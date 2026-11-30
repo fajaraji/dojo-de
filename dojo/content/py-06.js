@@ -1,11 +1,9 @@
 // Bab 6 Python: pandas 2 — membersihkan data mentah (raw.supplier_price_upload, raw.customer_snapshot),
 // tipe data (str pandas 3, to_numeric, Int64), tanggal (to_datetime, .dt, resample), drop_duplicates,
 // validasi sederhana, dan Parquet (to_parquet/read_parquet, pyarrow.parquet).
-// Fakta pandas dicek lewat Context7 /pandas-dev/pandas (user_guide/text.rst, basics.rst, integer_na.rst,
-// timeseries.rst, indexing.rst, io.rst, scale.rst, whatsnew/v2.0.0.rst, v3.0.0.rst, pandas/core/frame.py,
-// pandas/io/parquet.py); Parquet lewat /apache/parquet-site (Concepts, File Format); pyarrow lewat /apache/arrow
-// (docs/source/python/parquet/parquet.rst, python/pyarrow/parquet/core.py, tests/test_table.py);
-// Delta Lake lewat /delta-io/delta (delta-faq.mdx); Fabric lewat /microsoftdocs/fabric-docs (onelake/*).
+// Fakta dicek di situs resmi: pandas 3.0 (pandas.pydata.org/pandas-docs/version/3.0/), pyarrow (arrow.apache.org/docs/python),
+// Parquet (parquet.apache.org/docs), Python (docs.python.org/3.14), Delta Lake (docs.delta.io), Fabric dan DP-700
+// (learn.microsoft.com). Daftar klaim dan URL: docs/riset/2026-11-27-sumber-py-06.md.
 // Angka dari data dihitung dengan kode Python di Pyodide dan dicocokkan dengan tools/query.mjs.
 
 const BERSIH = `import pandas as pd
@@ -23,7 +21,6 @@ bersih = pd.DataFrame({"row_no": u["row_no"], "sku": sku, "harga": harga, "berla
 export default {
   id: "py-06",
   part: "python",
-  draft: true, // KERANGKA: masih draf sampai klaim yang belum diverifikasi dicek lewat Context7 (kuota Context7 habis 26 Nov 2026)
   title: "pandas 2: data kotor, tanggal, dan Parquet",
   minutes: 90,
   goals: [
@@ -59,7 +56,21 @@ print(u.dtypes)
 print(len(u), "baris")
 print(u.isna().sum())
 print(u.head(4))`,
-          note: "Hanya <code>row_no</code> yang dibaca sebagai angka (<code>int64</code>); empat kolom lain bertipe <code>str</code>. Ada 61 baris dan satu sel kosong di <code>price_text</code> (baris 2), yang tampil sebagai NaN. Spasi di <code>'TK10812 '</code> (baris 3) ikut terbaca, karena di berkas CSV teks itu diberi tanda kutip." },
+          note: "Hanya <code>row_no</code> yang dibaca sebagai angka (<code>int64</code>); empat kolom lain bertipe <code>str</code>. Ada 61 baris dan satu sel kosong di <code>price_text</code> (baris 2), yang tampil sebagai NaN. Spasi di <code>'TK10812 '</code> (baris 3) ikut terbaca sebagai bagian dari teks." },
+      ],
+    },
+    {
+      title: "Menentukan tipe kolom saat membaca",
+      html: `<p>Kalau tebakan <code>read_csv</code> salah, tentukan tipenya sendiri dengan parameter <code>dtype=</code>, berisi dict nama kolom → tipe. Contohnya kolom <code>phone</code> di <code>app.customers</code>. Di bab sebelumnya, kolom itu terbaca sebagai float64 dan angka 0 di depannya hilang. Dengan <code>dtype={"phone": "str"}</code>, isinya dibaca sebagai teks apa adanya. Sel kosong tetap menjadi NaN.</p>`,
+      examples: [
+        { lang: "py", code: `import pandas as pd
+
+tebak = pd.read_csv("/data/app/customers.csv")
+paksa = pd.read_csv("/data/app/customers.csv", dtype={"phone": "str"})
+print(tebak["phone"].dtype, tebak["phone"].head(3).tolist())
+print(paksa["phone"].dtype, paksa["phone"].head(3).tolist())
+print("kosong:", paksa["phone"].isna().sum())`,
+          note: "Dengan <code>dtype=</code>, telepon pelanggan 1 kembali menjadi <code>087883032573</code>, sama dengan isi database. 65 telepon kosong tetap NaN." },
       ],
     },
     {
@@ -108,7 +119,7 @@ print("terisi:", harga.count(), "| total:", int(harga.sum()), "| tipe:", harga.d
     },
     {
       title: "Bilangan bulat yang boleh kosong: Int64",
-      html: `<p>Karena NaN adalah nilai pecahan, kolom bilangan bulat yang punya sel kosong dibaca sebagai <code>float64</code>. Contohnya <code>handled_by</code> di <code>app.orders</code> (nomor staf yang menangani pesanan). Nomor staf <code>3.0</code> terlihat aneh, dan nomor yang sangat besar bisa berubah nilainya kalau disimpan sebagai pecahan.</p>
+      html: `<p>Karena NaN adalah nilai pecahan, kolom bilangan bulat yang punya sel kosong dibaca sebagai <code>float64</code>. Contohnya <code>handled_by</code> di <code>app.orders</code> (nomor staf layanan pelanggan yang menangani pesanan). Nomor staf <code>3.0</code> terlihat aneh. Dokumentasi pandas juga mencatat bahwa sebagian bilangan bulat tidak bisa disimpan persis sebagai pecahan, jadi nomor yang sangat besar bisa berubah nilainya.</p>
 <p>Tipe <b>Int64</b> (huruf I besar) adalah bilangan bulat yang boleh kosong. Nilai kosongnya ditampilkan <code>&lt;NA&gt;</code>. Ubah dengan <code>astype("Int64")</code>.</p>`,
       examples: [
         { lang: "py", code: `import pandas as pd
@@ -119,12 +130,12 @@ o["handled_by"] = o["handled_by"].astype("Int64")
 print("sesudah:", o["handled_by"].dtype)
 print("kosong:", o["handled_by"].isna().sum(), "dari", len(o))
 print(o["handled_by"].dropna().head(3))`,
-          note: "10.589 dari 12.007 pesanan tidak ditangani staf. Isinya tetap bilangan bulat, tanpa <code>.0</code>." },
+          note: "10.589 dari 12.007 pesanan tidak ditangani staf layanan pelanggan. Isinya tetap bilangan bulat, tanpa <code>.0</code>." },
       ],
     },
     {
       title: "Tanggal: pd.to_datetime dengan format",
-      html: `<p><code>pd.to_datetime</code> mengubah teks menjadi tanggal bertipe <code>datetime64[us]</code>. Di pandas 3, satuan terkecilnya mikrodetik (<code>us</code>). Tulis bentuk teksnya di <code>format=</code>, misalnya <code>"%d/%m/%Y"</code> untuk 29/09/2025 (<code>%d</code> hari, <code>%m</code> bulan, <code>%Y</code> tahun empat angka). Dengan <code>errors="coerce"</code>, teks yang tidak cocok menjadi <b>NaT</b> (<i>not a time</i>), penanda tanggal kosong.</p>
+      html: `<p><code>pd.to_datetime</code> mengubah teks menjadi tanggal bertipe <code>datetime64[us]</code>. Sejak pandas 3, teks tanggal dibaca dengan satuan mikrodetik (<code>us</code>, sepersejuta detik) secara bawaan; versi sebelumnya memakai nanodetik (sepermiliar detik). Tulis bentuk teksnya di <code>format=</code>, misalnya <code>"%d/%m/%Y"</code> untuk 29/09/2025 (<code>%d</code> hari, <code>%m</code> bulan, <code>%Y</code> tahun empat angka). Dengan <code>errors="coerce"</code>, teks yang tidak cocok menjadi <b>NaT</b> (<i>not a time</i>), penanda tanggal kosong.</p>
 <p>Berkas pemasok memakai dua format. Caranya: baca dengan format pertama, baca lagi dengan format kedua, lalu isi yang kosong dari hasil pertama dengan hasil kedua memakai <code>fillna</code>.</p>
 <p>Dua jalan pintas yang salah:</p>
 <ul><li>Tanpa <code>format=</code>, pandas menebak format dari nilai pertama yang terisi, lalu memakai format itu untuk semua baris. Di berkas ini hasilnya error di baris 2.</li>
@@ -215,8 +226,8 @@ print("gagal:", gagal.sum(), "| lolos:", (~gagal).sum())`,
       html: `<p>CSV adalah teks biasa, ditulis baris demi baris. Berkas itu tidak menyimpan tipe kolom, sehingga setiap pembaca harus menebak lagi: tanggal kembali menjadi teks dan <code>Int64</code> kembali menjadi <code>float64</code>.</p>
 <p><b>Parquet</b> adalah format berkas biner sumber terbuka dari proyek Apache. Datanya disimpan per kolom (<b>format kolumnar</b>):</p>
 <ul><li>Berkas dibagi menjadi satu atau lebih <b>row group</b> (potongan baris). Setiap row group berisi satu <i>column chunk</i> (potongan kolom) untuk setiap kolom.</li>
-<li>Di akhir berkas ada metadata: daftar kolom beserta tipenya, letak setiap column chunk, dan statistik seperti nilai terkecil, terbesar, dan jumlah nilai kosong.</li>
-<li>Setiap kolom dikompresi sendiri. pandas memakai kompresi <code>snappy</code> kalau tidak diminta lain. Nilai dalam satu kolom bertipe sama dan sering berulang, sehingga mudah dipadatkan.</li></ul>
+<li>Metadata ditulis di akhir berkas, sesudah datanya: daftar kolom beserta tipenya, letak setiap column chunk, dan statistik setiap column chunk seperti nilai terkecil, terbesar, dan jumlah nilai kosong.</li>
+<li>Setiap column chunk dikompresi (dipadatkan) sendiri. pandas memakai kompresi <code>snappy</code> kalau tidak diminta lain. Menurut dokumentasi pandas, Parquet memakai berbagai teknik kompresi untuk memperkecil berkas sambil tetap cepat dibaca.</li></ul>
 <p>Tulis dengan <code>df.to_parquet(path, engine="pyarrow", index=False)</code> dan baca dengan <code>pd.read_parquet(path)</code>. Kalau <code>engine</code> tidak ditulis, pandas memakai pyarrow bila tersedia. <code>index=False</code> mencegah nomor baris DataFrame ikut ditulis sebagai kolom.</p>`,
       examples: [
         { lang: "py", code: `import os
@@ -241,10 +252,10 @@ print(pd.DataFrame({"dari CSV": dari_csv.dtypes, "dari Parquet": dari_pq.dtypes}
     },
     {
       title: "Membaca sebagian kolom dan melihat metadata",
-      html: `<p>Karena kolom disimpan terpisah, <code>pd.read_parquet(path, columns=[…])</code> hanya membaca kolom yang diminta. Untuk tabel lebar, cara ini jauh lebih hemat waktu dan memori. Di CSV, setiap baris tetap harus dibaca utuh.</p>
+      html: `<p>Karena kolom disimpan terpisah, <code>pd.read_parquet(path, columns=[…])</code> hanya membaca kolom yang diminta. Menurut dokumentasi pyarrow, cara ini bisa jauh lebih cepat daripada membaca seluruh berkas, karena datanya tersusun per kolom. Contoh di dokumentasi pandas untuk tabel lebar memakai sekitar sepersepuluh memori dibanding membaca semua kolom lalu memilihnya. Di CSV, nilai semua kolom satu baris ditulis berdampingan dalam satu baris teks, jadi pembaca tetap harus melewati setiap baris utuh.</p>
 <p>Metadata bisa dibaca tanpa membaca datanya dengan modul <code>pyarrow.parquet</code>:</p>
 <ul><li><code>pq.read_metadata(path)</code> memberi <code>num_rows</code>, <code>num_columns</code>, dan <code>num_row_groups</code>.</li>
-<li><code>.row_group(i).column(j).statistics</code> memberi nilai <code>min</code>, <code>max</code>, dan <code>null_count</code> sebuah column chunk. Mesin query memakai statistik ini untuk melewati row group yang pasti tidak berisi data yang dicari.</li>
+<li><code>.row_group(i).column(j).statistics</code> memberi nilai <code>min</code>, <code>max</code>, dan <code>null_count</code> sebuah column chunk. Menurut dokumentasi pyarrow, pembacaan dengan saringan bisa melewati seluruh row group berdasarkan statistik min/max ini, karena row group itu pasti tidak berisi data yang dicari.</li>
 <li><code>pq.ParquetFile(path).schema_arrow</code> memberi skema (daftar kolom dan tipenya). <code>.field("nama").type</code> memberi tipe satu kolom.</li></ul>`,
       examples: [
         { lang: "py", code: `import pyarrow.parquet as pq
@@ -270,7 +281,7 @@ for nama in ["order_id", "order_ts", "status"]:
     },
     {
       title: "Parquet, lakehouse, dan Microsoft Fabric",
-      html: `<p>Parquet adalah dasar penyimpanan modern untuk analitik. Delta Lake menyimpan isi tabel sebagai berkas Parquet, ditambah catatan transaksi (folder <code>_delta_log</code>) yang mencatat setiap perubahan. Di Microsoft Fabric, OneLake menyimpan data tabel dalam format Delta Parquet, dan Delta adalah format bawaan tabel di <b>lakehouse</b>. Lakehouse adalah penyimpanan berkas dalam jumlah besar (<i>data lake</i>) yang tabelnya bisa di-query seperti gudang data. Ini materi ujian DP-700.</p>
+      html: `<p>Parquet adalah dasar penyimpanan modern untuk analitik. Delta Lake menyimpan isi tabel sebagai berkas Parquet, ditambah catatan transaksi (di folder <code>_delta_log</code> dalam folder tabel) yang mencatat setiap perubahan yang disimpan ke tabel. Di Microsoft Fabric, mesin-mesin analitik menyimpan data di OneLake dalam format Delta Parquet, dan Delta Lake adalah format tabel bawaan di <b>lakehouse</b>. Lakehouse adalah penyimpanan berkas dalam jumlah besar (<i>data lake</i>) yang tabelnya bisa di-query seperti gudang data. Panduan belajar ujian DP-700 memuat keterampilan mengoptimalkan tabel lakehouse.</p>
 <p>Delta Lake dan Fabric dibahas rinci di Bagian 6. Untuk sekarang, cukup ingat: tabel di lakehouse pada dasarnya adalah kumpulan berkas Parquet seperti yang baru kamu tulis.</p>`,
     },
   ],
@@ -282,7 +293,7 @@ for nama in ["order_id", "order_ts", "status"]:
     "Selalu tulis <code>format=</code> untuk tanggal. <code>format=\"mixed\"</code> + <code>dayfirst=True</code> bisa salah membaca tanggal tanpa error.",
     "<code>Int64</code> menjaga bilangan bulat yang boleh kosong. <code>resample(\"MS\", on=…)</code> setara DATE_TRUNC per bulan.",
     "\"Ambil versi terbaru\" = urutkan menurut tanggal, lalu <code>drop_duplicates(subset=kunci, keep=\"last\")</code>.",
-    "Parquet menyimpan tipe kolom, lebih kecil dari CSV, bisa dibaca per kolom, dan menjadi dasar Delta Lake dan OneLake.",
+    "Parquet menyimpan tipe kolom, dikompresi per kolom (di contoh bab ini sekitar 35% ukuran CSV), bisa dibaca per kolom, dan menjadi dasar Delta Lake dan OneLake.",
   ],
   drills: [
     { id: "py-06-01", kind: "choice", prompt: "Kenapa <code>pd.read_parquet(path, columns=[\"status\"])</code> bisa jauh lebih cepat daripada membaca CSV yang sama lalu memilih kolom <code>status</code>?",
@@ -430,7 +441,7 @@ gagal = bersih["harga"].isna() | ~bersih["sku"].isin(p["sku"]) | dobel
 print((~gagal).sum())`,
       why: "1 harga kosong, 4 kode tidak dikenal (baris 51–54), dan 7 baris dobel (baris 55–61), tanpa baris yang gagal di dua pemeriksaan. 61 − 12 = 49 baris lolos.", hint: "Gabungkan tiga Series True/False dengan |, balik dengan ~, lalu .sum()." },
     { id: "py-06-14", kind: "explain", level: "wawancara", prompt: "Pertanyaan wawancara: \"Data mentah dari sistem sumber akan disimpan di lakehouse dan dibaca berkali-kali oleh analis. Kenapa kamu menyimpannya sebagai Parquet, bukan CSV?\" Jawab dengan kalimatmu sendiri, sebut minimal tiga alasan.",
-      model: "Pertama, Parquet menyimpan tipe setiap kolom, jadi tanggal tetap tanggal dan bilangan bulat yang boleh kosong tetap bilangan bulat. CSV hanya teks, sehingga setiap pembaca harus menebak tipe lagi dan bisa menebak berbeda. Kedua, Parquet menyimpan data per kolom dan mengompresi setiap kolom, sehingga berkasnya lebih kecil; di data pesanan TokoKita, Parquet sekitar 35% ukuran CSV. Ketiga, analis biasanya hanya butuh beberapa kolom. Parquet bisa dibaca per kolom, dan statistik min/max di metadata membuat mesin query bisa melewati row group yang tidak relevan, sehingga lebih cepat dan lebih murah. Terakhir, Parquet adalah dasar Delta Lake dan OneLake di Microsoft Fabric, jadi formatnya langsung cocok dengan lakehouse.",
+      model: "Pertama, Parquet menyimpan tipe setiap kolom, jadi tanggal tetap tanggal dan bilangan bulat yang boleh kosong tetap bilangan bulat. CSV hanya teks, sehingga setiap pembaca harus menebak tipe lagi dan bisa menebak berbeda. Kedua, Parquet menyimpan data per kolom dan mengompresi setiap kolom, sehingga berkasnya lebih kecil; di data pesanan TokoKita, Parquet sekitar 35% ukuran CSV. Ketiga, analis biasanya hanya butuh beberapa kolom. Parquet bisa dibaca per kolom, dan statistik min/max di metadata membuat pembaca bisa melewati row group yang tidak berisi data yang dicari, sehingga lebih cepat. Terakhir, Parquet adalah dasar Delta Lake dan OneLake di Microsoft Fabric, jadi formatnya langsung cocok dengan lakehouse.",
       hint: "Pikirkan tipe data, ukuran berkas, membaca sebagian kolom, dan alat yang dipakai di lakehouse." },
   ],
 };

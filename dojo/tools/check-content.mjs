@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { sqlFeatures, KNOWN_FEATURES } from "./lib/sql-features.mjs";
-import { pyFeatures, isKnownPyFeature } from "./lib/py-features.mjs";
+import { pyFeatures, isKnownPyFeature, localModules } from "./lib/py-features.mjs";
 import { writeData, prepare, runCode } from "../app/py-core.js";
 import { normalizeStdout } from "../app/drills.js";
 import { compareResults } from "../app/checker.js";
@@ -97,9 +97,13 @@ for (let i = 0; i < lessons.length; i++) {
   for (const s of L.sections || []) for (const ex of s.examples || []) { const c = exampleCode(ex); if (c) codes.push(c); }
   for (const d of L.drills || []) codes.push(...drillCodes(d));
   const flagged = new Set();
+  // modul yang kodenya ditulis sendiri oleh bab ini ke /kerja boleh di-import tanpa diajarkan
+  const ownMods = localModules([...codes.filter(c => c && c.lang === "py").map(c => c.code),
+    ...(L.sections || []).flatMap(s => (s.examples || []).map(e => e.setup)), ...(L.drills || []).map(d => d.setup)]);
   for (const { lang, code } of codes.filter(c => c && c.code)) {
     for (const f of lang === "py" ? pyFeatures(code) : sqlFeatures(code)) {
       if (allowed.has(f) || flagged.has(f)) continue;
+      if (f.startsWith("py:import ") && ownMods.has(f.slice(10))) continue;
       flagged.add(f);
       const at = taughtAt.get(f);
       report(L.id, `${f} dipakai sebelum diajarkan (${at === undefined ? "belum diajarkan di bab mana pun" : "diajarkan di " + lessons[at].id})`);

@@ -16,6 +16,8 @@ export function normalizeValue(value, typeId) {
     return /^\d{4}-\d{2}-\d{2} 00:00:00$/.test(value) ? value.slice(0, 10) : value;
   }
   if (typeof value === "boolean") return value ? "true" : "false";
+  // jsonb/json dikembalikan PGlite sebagai objek atau array JavaScript
+  if (typeof value === "object") return JSON.stringify(value);
   if (typeof value === "number" || typeof value === "bigint" || NUMERIC_TYPES.has(typeId)) {
     const n = Number(value);
     if (Number.isFinite(n)) return String(Math.round(n * 100) / 100);

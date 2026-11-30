@@ -55,6 +55,7 @@ function cell(v, typeId) {
   if (v === null || v === undefined) return { text: "NULL", cls: "null" };
   if (v instanceof Date) { const iso = v.toISOString(); return { text: typeId === DATE ? iso.slice(0, 10) : iso.slice(0, 19).replace("T", " "), cls: "" }; }
   if (typeof v === "boolean") return { text: v ? "true" : "false", cls: "" };
+  if (typeof v === "object") return { text: JSON.stringify(v), cls: "" }; // jsonb/json
   return { text: String(v), cls: NUMERIC_TYPES.has(typeId) ? "num" : "" };
 }
 function resultHtml(result, max = 200) {
@@ -77,15 +78,20 @@ function pyErrorHtml(r) {
   const tb = r.error.traceback ? r.error.traceback.trim().split("\n").slice(-4).join("\n") : r.error.message;
   return `<div class="fb bad"><b>${esc(ex.judul)}.</b> ${esc(ex.isi)}<br><span class="kbd">Pesan asli Python:</span><pre class="pyout">${esc(tb)}</pre></div>`;
 }
-const stdoutHtml = (r) => r.stdout && r.stdout.trim()
+// stderr (misalnya pesan logging tanpa stream=sys.stdout, atau peringatan) ditampilkan terpisah;
+// penilaian soal tetap hanya memakai stdout
+const stderrHtml = (r) => r.stderr && r.stderr.trim()
+  ? `<p class="meta">Keluaran ke stderr (pesan log dan peringatan; tidak ikut dinilai):</p><pre class="pyout pyerr">${esc(r.stderr.replace(/\n+$/, ""))}</pre>`
+  : "";
+const stdoutHtml = (r) => (r.stdout && r.stdout.trim()
   ? `<pre class="pyout">${esc(r.stdout.replace(/\n+$/, ""))}</pre>`
-  : '<p class="meta">Kode berjalan tanpa mencetak apa pun. Pakai print() untuk menampilkan hasil.</p>';
+  : (r.stderr && r.stderr.trim() ? "" : '<p class="meta">Kode berjalan tanpa mencetak apa pun. Pakai print() untuk menampilkan hasil.</p>')) + stderrHtml(r);
 
 async function runPyInto(key, code, setup = "") {
   const fb = $("fb-" + key), out = $("out-" + key);
   fb.innerHTML = '<div class="fb info">Menjalankan Python…</div>'; out.innerHTML = "";
   const r = await pyEngine.run(code, { setup });
-  if (!r.ok) { fb.innerHTML = pyErrorHtml(r); if (r.stdout && r.stdout.trim()) out.innerHTML = stdoutHtml(r); return r; }
+  if (!r.ok) { fb.innerHTML = pyErrorHtml(r); if ((r.stdout && r.stdout.trim()) || (r.stderr && r.stderr.trim())) out.innerHTML = stdoutHtml(r); return r; }
   fb.innerHTML = `<p class="meta">Selesai dalam ${r.ms} ms.${r.exitCode !== undefined ? ` Program berhenti lewat sys.exit dengan kode keluar ${esc(String(r.exitCode))}${String(r.exitCode) === "0" ? " (berhasil)" : " (selain 0 berarti gagal)"}.` : ""}</p>`;
   out.innerHTML = stdoutHtml(r);
   return r;

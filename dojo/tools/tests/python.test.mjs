@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkDrill, normalizeStdout } from "../../app/drills.js";
 import { explainPyError } from "../../app/hints.js";
-import { pyFeatures } from "../lib/py-features.mjs";
+import { pyFeatures, localModules } from "../lib/py-features.mjs";
 
 // runPy palsu: "menjalankan" kode dengan mencetak isi baris print('...') saja
 const fakePy = async (code) => {
@@ -76,4 +76,17 @@ test("pyFeatures: metode seperti df.sum() bukan fungsi bawaan sum()", () => {
   const f = pyFeatures("df.sum()\nlen(df)\n");
   assert.ok(!f.has("py:sum()"));
   assert.ok(f.has("py:len()"));
+});
+
+test("pyFeatures: argumen match= bukan pernyataan match", () => {
+  const f = pyFeatures("with pytest.raises(ValueError, match=\"harga\"):\n    ubah('x')\nm = re.match('a', s)\n");
+  assert.ok(!f.has("py:match"));
+  const g = pyFeatures("match status:\n    case 'paid':\n        print(1)\n");
+  assert.ok(g.has("py:match"));
+  assert.ok(g.has("py:case"));
+});
+
+test("localModules: nama modul yang ditulis kode sendiri ke /kerja", () => {
+  const mods = localModules(["Path('/kerja/rapikan.py').write_text(src)\nimport rapikan", "open(\"/kerja/test_harga.py\", \"w\")"]);
+  assert.deepEqual([...mods].sort(), ["rapikan", "test_harga"]);
 });

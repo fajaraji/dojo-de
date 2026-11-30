@@ -62,6 +62,7 @@ table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 10px;text-
 table.t th{font-size:12px;color:var(--muted);font-weight:700;background:var(--sunken)}
 table.t td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--f-mono);font-size:12.5px}
 table.t td.null{color:var(--muted);font-style:italic}
+table.t td{white-space:pre-wrap}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin:18px 0;min-width:0}
 textarea.ed{width:100%;min-height:140px;resize:vertical;background:var(--code-bg);color:var(--code-fg);border:1px solid var(--line);border-radius:8px;font-family:var(--f-mono);font-size:13.5px;line-height:1.55;padding:12px 14px;tab-size:2}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
@@ -118,3 +119,4 @@ pre.sh{border-left:4px solid var(--warn)}
 pre.pyout{background:var(--sunken);color:var(--ink);font-family:var(--f-mono);font-size:13px;line-height:1.5;padding:10px 14px;border-radius:8px;overflow-x:auto;white-space:pre;margin:8px 0}
 textarea.ed.py{tab-size:4}
 pre.file{border-left:4px solid var(--accent)}
+pre.pyout.pyerr{border-left:3px solid var(--warn)}

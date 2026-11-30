@@ -48,9 +48,10 @@ Orang yang baru masuk dunia data, target akhirnya siap kerja sebagai data engine
 ## Tambahan untuk Bagian 3–8 (alat kerja, Python, pipeline, cloud, lanjutan, karier)
 Rencana: `D:\de-practice\docs\superpowers\plans\2026-11-26-dojo-bagian-3-8.md` (cari tiket babmu).
 
-- **Context7 WAJIB untuk setiap klaim tentang alat.** Ini berlaku untuk Python, pandas, pyarrow, pytest, Git, GitHub Actions, Docker, PostgreSQL, SQL Server, Airflow, dbt, Spark, Delta Lake, Microsoft Fabric, Power BI, Kafka, Terraform, AWS, GCP, dan alat lain. Caranya: muat tool dengan ToolSearch (`select:mcp__plugin_context7_context7__resolve-library-id,mcp__plugin_context7_context7__query-docs`), cari library ID resmi (Source Reputation High), lalu tanyakan satu konsep per query.
-  - **Kalau Context7 tidak bisa dipakai, BERHENTI dan laporkan.** Jangan diganti dengan WebFetch, curl, atau ingatan.
-  - Laporan akhir mencantumkan library ID dan URL sumber yang dikembalikan Context7 untuk setiap fakta penting.
+- **Setiap klaim tentang alat dicek ke situs dokumentasi RESMI pemilik alat dengan WebFetch.** Berlaku untuk Python, pandas, pyarrow, pytest, Git, GitHub Actions, Docker, PostgreSQL, SQL Server, Airflow, dbt, Spark, Delta Lake, Microsoft Fabric, Power BI, Kafka, Terraform, AWS, GCP, dan alat lain. (Sejak 27 Nov 2026 kuota Context7 habis; pemilik kursus secara eksplisit menyetujui situs resmi sebagai sumber. Jangan memakai Context7.)
+  - Hanya situs resmi: docs.python.org, pandas.pydata.org, arrow.apache.org, docs.pytest.org, git-scm.com, docs.github.com, docs.docker.com, postgresql.org/docs, learn.microsoft.com, airflow.apache.org, docs.getdbt.com, spark.apache.org, docs.delta.io, kafka.apache.org, developer.hashicorp.com, docs.aws.amazon.com, cloud.google.com, mongodb.com/docs, redis.io/docs, dan sejenisnya. Blog, Medium, Stack Overflow, dan situs kursus lain BUKAN sumber.
+  - Ingatan bukan sumber. Klaim yang tidak bisa dipastikan dari halaman resmi ditulis ulang menjadi kalimat yang bisa dipastikan, atau dihapus.
+  - Laporan akhir mencantumkan URL halaman resmi untuk setiap fakta penting, dan bab mendapat catatan sumber di `D:\de-practice\docs\riset\2026-11-27-sumber-<id>.md` (tabel: klaim, URL, status).
 - **Contoh** (`sections[].examples[]`) punya `lang`:
   - `{ lang: "py", code, note, setup? }`: dijalankan di Python (Pyodide, Python 3.14, pandas 3.0.2, numpy, pyarrow 22, pytest 9). Harus mencetak sesuatu dengan `print()`.
   - `{ lang: "file", filename, code, note }`: ISI BERKAS (Dockerfile, compose.yaml, .env, skrip) yang disimpan pengguna di laptop; tampil dengan nama berkas dan tombol "Salin isi berkas".

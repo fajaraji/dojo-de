@@ -30,11 +30,15 @@ const HEAVY = ["pyarrow", "pandas", "numpy", "pytest"];
 export async function prepare(py, code) {
   const found = new Set(py.pyodide_py.code.find_imports(code).toJs());
   if (/parquet/i.test(code)) found.add("pyarrow");
+  // import di dalam teks berkas yang ditulis kode ke /kerja (misalnya berkas tes pytest) tidak terlihat
+  // oleh find_imports, jadi paket berat yang disebut di teks seperti itu juga dimuat
+  for (const name of HEAVY) if (new RegExp(`(^|[\\s'"])(import|from)\\s+${name}\\b`, "m").test(code)) found.add(name);
   const loaded = (name) => py.runPython(`import sys; ${JSON.stringify(name)} in sys.modules`);
   if (found.has("pyarrow") && !loaded("pyarrow") && loaded("pandas")) return { ok: false, restart: true };
   const quiet = () => {};
   await py.loadPackagesFromImports(code, { messageCallback: quiet, errorCallback: quiet });
-  if (found.has("pyarrow")) await py.loadPackage("pyarrow", { messageCallback: quiet, errorCallback: quiet });
+  const extra = HEAVY.filter(n => found.has(n));
+  if (extra.length) await py.loadPackage(extra, { messageCallback: quiet, errorCallback: quiet });
   for (const name of HEAVY) if (found.has(name)) await py.runPythonAsync(`import ${name}`);
   return { ok: true };
 }
@@ -72,6 +76,10 @@ if "_dojo_run" not in globals():
             return None
         except SystemExit as e:
             return e.code if e.code is not None else 0
+        finally:
+            # teks terakhir tanpa ganti baris (print(..., end="")) baru terkirim setelah flush
+            _s.stdout.flush()
+            _s.stderr.flush()
 del _k, _m, _f, _root, _lgr
 `;
 
@@ -86,8 +94,11 @@ export async function runCode(py, code, setup = "") {
   // kode dijalankan seperti skrip: __name__ == "__main__"
   ns.set("__name__", "__main__");
   try {
-    py.setStdout({ batched: (s) => { out += s + "\n"; } });
-    py.setStderr({ batched: (s) => { err += s + "\n"; } });
+    // write (bukan batched): teks dicatat persis seperti ditulis, sehingga keluaran tanpa ganti baris
+    // (misalnya titik progres pytest atau print(..., end="")) tidak dipecah menjadi satu baris per flush
+    const dOut = new TextDecoder(), dErr = new TextDecoder();
+    py.setStdout({ write: (buf) => { out += dOut.decode(buf, { stream: true }); return buf.length; } });
+    py.setStderr({ write: (buf) => { err += dErr.decode(buf, { stream: true }); return buf.length; } });
     const runner = py.globals.get("_dojo_run");
     let exitCode = null;
     try {

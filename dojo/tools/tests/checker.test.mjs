@@ -65,3 +65,9 @@ test("NULL hanya sama dengan NULL", () => {
   assert.equal(compareResults(res([["x", TEXT]], [[""]]), res([["x", TEXT]], [[null]])).ok, false);
   assert.equal(compareResults(res([["x", INT]], [[0]]), res([["x", INT]], [[null]])).ok, false);
 });
+
+test("normalizeValue: jsonb (objek/array) dibandingkan isinya, bukan [object Object]", () => {
+  assert.equal(normalizeValue({ a: 1, b: [2, 3] }, 3802), '{"a":1,"b":[2,3]}');
+  assert.notEqual(normalizeValue({ a: 1 }, 3802), normalizeValue({ a: 2 }, 3802));
+  assert.equal(normalizeValue([1, "x"], 3802), '[1,"x"]');
+});

@@ -9,6 +9,8 @@ const BUILTINS = ["print", "len", "range", "sum", "min", "max", "sorted", "enume
   "str", "bool", "list", "dict", "set", "tuple", "type", "isinstance", "round", "abs", "map", "filter", "any", "all",
   "reversed", "input", "repr", "hasattr", "getattr"];
 
+const SOFT = ["match", "case"];
+
 export const KNOWN_PY_FEATURES = new Set([
   ...KEYWORDS.map(k => "py:" + k), ...BUILTINS.map(b => `py:${b}()`), "py:f-string", "py:comprehension",
 ]);
@@ -40,7 +42,11 @@ export function pyFeatures(src) {
   const { code, fstring } = strip(String(src || ""));
   const found = new Set();
   if (fstring) found.add("py:f-string");
-  for (const k of KEYWORDS) if (new RegExp(`(^|[^.\\w])${k}\\b`).test(code)) found.add("py:" + k);
+  for (const k of KEYWORDS) {
+    // match dan case hanya kata kunci di awal pernyataan ("match x:"); match= dan re.match bukan
+    const re = SOFT.includes(k) ? new RegExp(`^\\s*${k}\\b(?!\\s*[=.(,)])[^\\n]*:\\s*$`, "m") : new RegExp(`(^|[^.\\w])${k}\\b`);
+    if (re.test(code)) found.add("py:" + k);
+  }
   for (const b of BUILTINS) if (new RegExp(`(^|[^.\\w])${b}\\s*\\(`).test(code)) found.add(`py:${b}()`);
   for (const m of code.matchAll(/^\s*import\s+([\w.]+(?:\s*,\s*[\w.]+)*)/gm)) for (const name of m[1].split(",")) found.add("py:import " + name.trim().split(".")[0]);
   for (const m of code.matchAll(/^\s*from\s+([\w.]+)\s+import\b/gm)) found.add("py:import " + m[1].split(".")[0]);
@@ -51,3 +57,11 @@ export function pyFeatures(src) {
 
 /** Nama fitur import dianggap dikenal kalau berbentuk "py:import <nama>". */
 export const isKnownPyFeature = (f) => KNOWN_PY_FEATURES.has(f) || /^py:import [\w]+$/.test(f);
+
+/** Nama modul yang ditulis sendiri oleh kode bab ke /kerja (misalnya "/kerja/rapikan.py"); import modul ini bukan fitur yang diajarkan. */
+export function localModules(codes) {
+  const mods = new Set();
+  const re = /\/kerja\/(?:[\w-]+\/)*(\w+)\.py\b/g;
+  for (const c of codes) for (const m of String(c || "").matchAll(re)) mods.add(m[1]);
+  return mods;
+}
