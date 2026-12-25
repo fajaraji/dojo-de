@@ -149,3 +149,5 @@ Pembaca baru (model kecil, hanya melihat teksnya) membaca empat potongan bab yan
 - Di layar 375 px, 38 halaman punya tabel yang memotong kata di tengah. Kode di dalam tabel sekarang pindah baris sesudah tanda sambung (`titikPutus` di `app/tabel.js`), dan `uji-browser.mjs` memeriksanya.
 
 Yang tidak diikuti, karena pembaca hanya melihat potongan bab: istilah yang sudah dijelaskan di bab sebelumnya (`TypeError`, `transfer_va`), cara membuat repo (ada di tools-02), dan nomor bab yang tidak bisa ia cocokkan.
+
+Putaran penuh terakhir, pada isi commit `2778cd1`: 491 contoh dan 805 soal dijalankan lewat tombolnya di 501 halaman, tanpa masalah.
