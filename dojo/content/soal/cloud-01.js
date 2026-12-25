@@ -57,7 +57,7 @@ export const drills = [
         "Tagihan menjadi dua kali lipat sampai VM dinyalakan lagi",
       ],
       answer: 1,
-      why: "Tagihan komputasi baru berhenti di status Stopped (deallocated). Menurut dokumentasi status VM Azure, shutdown dari dalam sistem operasi menghasilkan status Stopped yang masih ditagih. Status Deallocated melepas perangkat keras dan tidak ditagih untuk komputasi, walaupun disk dan jaringan tetap ditagih.",
+      why: "Tagihan komputasi baru berhenti di status Stopped (deallocated). Menurut dokumentasi status VM Azure, mematikan VM dari dalam sistem operasinya menghasilkan status Stopped, yang masih ditagih. Status Deallocated melepas perangkat keras dan tidak ditagih untuk komputasi, walaupun disk dan jaringan tetap ditagih.",
       hint: "Bedakan Stopped dan Stopped (deallocated).",
     },
     {

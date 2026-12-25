@@ -247,7 +247,7 @@ for p in pesanan:
           { t: "<p>104489 dari android. Kali ini kuncinya sudah ada, jadi nilai lama 1 ditambah 1: <code>{'android': 2, 'web': 1}</code>.</p>" },
           { t: "<p>Setelah delapan putaran: <code>{'android': 3, 'web': 4, 'ios': 1}</code>. Pesanan batal masih ikut di sini.</p>" },
         ] },
-        `<p>Untuk manajer, pakai list of dict seperti di bagian sebelumnya, kali ini dengan channel-nya. Urutannya tetap 104487 sampai 104494, dan pesanan batal dilewati dengan <code>continue</code>:</p>`,
+        `<p>Untuk manajer, pakai list of dict seperti di bagian sebelumnya, kali ini dengan channel-nya. Pesanannya tetap 104487 sampai 104494, berurutan. Nomornya tidak ikut ditulis karena tidak dipakai menghitung. Pesanan batal dilewati dengan <code>continue</code>:</p>`,
         { lang: "py", code: `pesanan = [
     {"channel": "android", "status": "completed", "shipping_fee": 12000},
     {"channel": "web",     "status": "returned",  "shipping_fee": 9000},
@@ -270,7 +270,7 @@ for p in pesanan:
 
 for c, n in sorted(hitung.items()):
     print(c, n, total[c])`, note: "Android tinggal 2 pesanan karena 104492 batal, dan ongkirnya 12000 + 15000 = 27000. Dict <code>hitung</code> bekerja seperti <code>count(*)</code>, dict <code>total</code> seperti <code>sum(shipping_fee)</code>." },
-        `<p><code>.items()</code> memberi pasangan (kunci, nilai). Ada juga <code>.keys()</code> dan <code>.values()</code>. Sejak Python 3.7, dict menyimpan urutan saat kunci dimasukkan, sedangkan PostgreSQL tidak menjamin urutan tanpa ORDER BY.</p>
+        `<p><code>.items()</code> memberi pasangan (kunci, nilai). Kalau hanya butuh salah satunya, pakai <code>.keys()</code> untuk kunci atau <code>.values()</code> untuk nilai. Sejak Python 3.7, dict menyimpan urutan saat kunci dimasukkan, sedangkan PostgreSQL tidak menjamin urutan tanpa ORDER BY.</p>
 <h3>tuple: pasangan yang tidak bisa diubah</h3>
 <p>Setiap pasangan dari <code>.items()</code> adalah <b>tuple</b>: urutan seperti list, tetapi isinya tidak bisa diubah setelah dibuat (mencobanya memberi <code>TypeError</code>). Tuple juga bisa jadi kunci dict. Isinya bisa dibongkar ke beberapa variabel sekaligus, seperti <code>c, n</code> di atas. <code>sorted()</code> membandingkan tuple dari isi pertama, lalu isi kedua kalau yang pertama sama.</p>`,
         { lang: "py", code: `pasangan = ("web", 4)
@@ -305,7 +305,7 @@ print(berbayar)
 print([f for f in ongkir if f > 0])
 print({k: len(k) for k in ["web", "android", "ios"]})`, note: "Dua baris pertama keluaran sama persis: comprehension hanya menulis <code>for</code> dan <code>.append()</code> tadi dalam satu baris. Seperti SQL, bagian <code>if</code> adalah WHERE dan bagian depan adalah SELECT." },
         `<h3>sum(), min(), max()</h3>
-<p>Padanan SUM, MIN, dan MAX. Bedanya pada koleksi kosong: <code>sum([])</code> memberi 0, sedangkan <code>min([])</code> dan <code>max([])</code> gagal dengan <code>ValueError</code>, kecuali diberi <code>default=</code>.</p>`,
+<p>Padanan SUM, MIN, dan MAX. Bedanya pada koleksi kosong: <code>sum([])</code> memberi 0, sedangkan <code>min([])</code> dan <code>max([])</code> gagal dengan <code>ValueError</code>, kecuali diberi <code>default=</code>, nilai yang dipakai kalau koleksinya kosong.</p>`,
         { lang: "py", code: `berbayar = [12000, 9000, 15000, 9000, 9000, 18000, 12000]
 print(sum(berbayar), min(berbayar), max(berbayar))
 print(sum([]), max([], default=0))`, note: "Jumlahnya 84000 dalam tujuh pesanan." },

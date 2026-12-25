@@ -6,7 +6,7 @@ export default {
   part: "sql",
   title: "Data, tabel, dan SELECT pertama",
   topik: "SELECT, FROM, AS, ORDER BY, LIMIT, dan OFFSET",
-  lead: "Hari pertamamu di TokoKita, sebuah toko online. Rekan-rekanmu mulai minta daftar: pesanan, produk, pelanggan. Di bab ini kamu belajar mengambil daftar itu sendiri dari database, walaupun sebelumnya kamu hanya pernah membuka spreadsheet.",
+  lead: "Hari pertamamu di TokoKita, sebuah toko online. Rekan-rekanmu mulai minta daftar: pesanan, produk, pelanggan. Di bab ini kamu belajar mengambil daftar itu sendiri dari database, walaupun sebelumnya kamu hanya pernah membuka Excel.",
   minutes: 60,
   goals: [
     "Menjelaskan apa itu database, tabel, baris, kolom, dan skema.",

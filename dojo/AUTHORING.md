@@ -57,7 +57,7 @@ HTML yang punya tampilan khusus:
 - `<aside class="tips">`, `<aside class="jebak">` (jebakan), `<aside class="kerja">` (kebiasaan di tempat kerja), masing-masing berisi `<p>`. Paling banyak satu per bagian.
 - `<details class="lanjut"><summary>Cocokkan hitunganmu</summary><p>…</p></details>`: jawaban yang dibuka sendiri, atau rincian untuk yang penasaran.
 - `<blockquote class="tiket" lang="en"><b>Finance team, chat</b><p>…</p></blockquote>`: permintaan berbahasa Inggris.
-- `<div class="tw"><table class="t"><tr><th>…`: tabel yang isinya bukan dari database, misalnya pilihan dan alasannya.
+- `<div class="tw"><table class="t"><tr><th>…`: tabel yang isinya bukan dari database, misalnya pilihan dan alasannya. Kode di dalam sel otomatis boleh pindah baris sesudah `_`, `.`, `/`, dan tanda sambung lain, jadi `<wbr>` tidak perlu ditulis sendiri.
 - `<h3>` untuk memecah bagian. Dilarang `<h1>` dan `<h2>`.
 
 Yang perlu diketahui tentang tampilannya:

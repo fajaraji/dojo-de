@@ -60,7 +60,7 @@ export const drills = [
       sampleOutput: "halo-dari-induk\n",
       why: "PowerShell kedua adalah program yang dijalankan dari jendela pertama, jadi ia mewarisi variabel lingkungan jendela pertama. Tanda kutip tunggal membuat <code>$env:DOJO_LATIHAN</code> dikirim apa adanya dan baru dibaca oleh PowerShell kedua. Jendela PowerShell lain yang dibuka dari menu Start tidak punya variabel ini.",
       hint: "Jalankan kedua baris di jendela yang sama." },
-    { id: "tools-01-12", kind: "choice", prompt: "Di jendela PowerShell A kamu menjalankan <code>$env:DB_HOST = \"localhost\"</code>. Lalu kamu membuka jendela PowerShell B dari menu Start dan menjalankan <code>$env:DB_HOST</code>. Apa hasilnya di jendela B?",
+    { id: "tools-01-12", kind: "choice", prompt: "Di jendela PowerShell A kamu menjalankan <code>$env:DB_HOST = \"localhost\"</code> (<i>localhost</i> berarti komputer ini sendiri). Lalu kamu membuka jendela PowerShell B dari menu Start dan menjalankan <code>$env:DB_HOST</code>. Apa hasilnya di jendela B?",
       options: ["localhost", "Kosong, karena perubahan $env: hanya berlaku di jendela A dan program yang dijalankan dari sana", "Error, karena DB_HOST hanya bisa dibaca administrator", "localhost, tetapi baru setelah laptop dinyalakan ulang"], answer: 1,
       why: "Perubahan lewat <code>$env:</code> hanya berlaku di sesi PowerShell itu. Jendela B dibuka dari menu Start, bukan dari jendela A, jadi tidak mewarisinya. Untuk perubahan permanen, pakai pengaturan Environment Variables di Windows.",
       hint: "Ingat dari mana sebuah program menerima variabel lingkungannya." },

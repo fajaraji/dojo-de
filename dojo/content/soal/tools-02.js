@@ -224,7 +224,7 @@ nothing added to commit but untracked files present (use "git add" to track)`,
     },
     {
       id: "tools-02-14", kind: "explain",
-      prompt: "Jelaskan dengan kalimatmu sendiri kenapa tim memakai feature branch dan pull request, bukan langsung commit ke <code>main</code>.",
+      prompt: "Jelaskan dengan kalimatmu sendiri kenapa tim membuat branch terpisah untuk setiap perubahan (<i>feature branch</i>) dan pull request, bukan langsung commit ke <code>main</code>.",
       model: "Dengan feature branch, setiap perubahan dikerjakan di jalur terpisah, jadi main tetap berisi versi yang sudah diperiksa dan bisa dipakai. Pull request memberi tempat bagi rekan untuk membaca perubahan baris demi baris, memberi komentar, menjalankan pemeriksaan otomatis, lalu menyetujui atau meminta perbaikan sebelum digabung. Kesalahan tertangkap sebelum masuk main, riwayatnya tercatat bersama diskusinya, dan setiap orang tetap bisa menarik main tanpa ikut menarik pekerjaan yang belum selesai.",
       hint: "Pikirkan apa yang terjadi pada rekan yang menjalankan git pull di main kalau kamu commit query setengah jadi ke sana.",
     },

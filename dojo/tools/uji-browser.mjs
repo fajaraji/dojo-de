@@ -2,7 +2,7 @@
 //   const u = await import(new URL("tools/uji-browser.mjs", document.baseURI)); u.mulai(["sql-05", "py-02"]);
 // Setiap bagian dibuka satu per satu. Yang diperiksa: isi yang bolong, halaman yang melebar melewati layar, tombol peraga, cek pemahaman,
 // kode yang tampil sama dengan kode di materi, tombol Ubah, dan setiap contoh dijalankan lalu dicocokkan dengan rekamannya. Perkembangannya ada di window.__uji.
-// Pilihan: {lebar: true} hanya memeriksa lebar halaman; {soal: true} hanya mengerjakan semua soal latihan dengan mengklik tombolnya
+// Pilihan: {lebar: true} hanya memeriksa lebar halaman dan kata yang terpotong di tabel; {soal: true} hanya mengerjakan semua soal latihan dengan mengklik tombolnya
 // (jawaban salah, petunjuk, solusi, jawaban benar). Progres di browser dikembalikan sesudahnya; muat ulang halaman setelah selesai.
 import { loadLesson } from "../content/index.js";
 import { itemByKey, pagesOf } from "../app/bagian.js";
@@ -19,11 +19,26 @@ async function buka(id, n) {
   return sampai(() => document.querySelector("main h1") && document.querySelector("main").dataset.uji !== `${id}/${n}` && document.title && location.hash === `#${id}/${n}`, 5000);
 }
 
+// Kata di dalam sel tabel yang terpotong di tengah karena kolomnya terlalu sempit, misalnya "Requireme" lalu "nts"
+function kataTerpotong(main) {
+  const potong = [];
+  for (const kode of main.querySelectorAll("table.t code")) {
+    const teks = document.createTreeWalker(kode, NodeFilter.SHOW_TEXT);
+    while (teks.nextNode()) for (const m of teks.currentNode.data.matchAll(/[A-Za-z0-9]{2,}/g)) {
+      const r = document.createRange(); r.setStart(teks.currentNode, m.index); r.setEnd(teks.currentNode, m.index + m[0].length);
+      if (new Set([...r.getClientRects()].map(k => Math.round(k.top))).size > 1) potong.push(m[0]);
+    }
+  }
+  return potong;
+}
+
 async function halaman(id, n, snaps, lebar, L) {
   const main = document.getElementById("main"), masalah = [];
   main.innerHTML = ""; await buka(id, n); await sampai(() => main.querySelector("h1")); await tidur(80);
   const catat = (x) => masalah.push(`${id}/${n}: ${x}`);
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth) catat(`halaman melebar ${document.documentElement.scrollWidth} px`);
+  const potong = kataTerpotong(main);
+  if (potong.length) catat(`kata terpotong di tabel: ${potong.join(", ")}`);
   if (lebar) return masalah;
   const luar = main.cloneNode(true); luar.querySelectorAll("pre, code, textarea, table").forEach(x => x.remove());
   if (/undefined|\[object Object\]|NaN%/.test(luar.textContent)) catat("ada teks undefined / [object Object]");

@@ -112,6 +112,7 @@ pre.pyout.pyerr{background:var(--warn-soft)}
 table.t{border-collapse:collapse;font-size:14px;line-height:1.5;min-width:100%}
 table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top}
 table.t th{font-size:13px;font-weight:700;background:var(--sunken)}
+table.t code{overflow-wrap:break-word}
 table.t .num{text-align:right;font-variant-numeric:tabular-nums}
 table.t td.null{color:var(--muted);font-style:italic}
 table.t tr.hi td{background:var(--warn-soft)}
@@ -251,6 +252,7 @@ details.tbl p{margin:6px 0}
   dl.terms dd{margin-bottom:10px}
   ol.peta li{grid-template-columns:1fr;gap:2px}
   .segs a{height:28px}
+  table.t th,table.t td{padding:6px 8px}
   .cek,.box,.peraga{padding:14px}
   .maju{width:100%}
   .alur,.prose>.alur{flex-direction:column;gap:26px;padding-right:0}

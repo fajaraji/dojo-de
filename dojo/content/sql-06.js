@@ -121,13 +121,13 @@ export default {
           { nama: "Di ON", sql: "select o.order_id, s.courier\nfrom app.orders as o\nleft join app.shipments as s on s.order_id = o.order_id\n  and s.courier = 'JNE'\nwhere o.order_id between 104487 and 104494\norder by o.order_id;",
             t: "<p>Delapan baris. ON bekerja saat mencari pasangan: kurir selain JNE dianggap tidak cocok, tetapi pesanannya tetap disimpan dengan NULL.</p>" },
         ] },
-        `<p>Di INNER JOIN, letak syarat tambahan tidak mengubah hasil. Di outer join, mengubah. Aturannya: syarat untuk <b>tabel kanan</b> LEFT JOIN ditaruh di ON, syarat untuk tabel kiri (seperti nomor pesanan di sini) di WHERE. Satu pengecualian: <code>IS NULL</code> untuk mencari yang tidak punya pasangan tetap di WHERE, karena NULL itu baru ada sesudah join.</p>
+        `<p>Di INNER JOIN, letak syarat tambahan tidak mengubah hasil. Di outer join, mengubah. Aturannya: syarat untuk <b>tabel kanan</b> LEFT JOIN ditaruh di ON, syarat untuk tabel kiri (seperti nomor pesanan di sini) di WHERE. Satu pengecualian, yaitu anti-join dari halaman sebelumnya: syarat <code>IS NULL</code>-nya ditulis di WHERE, karena NULL itu baru ada sesudah join.</p>
 <p>Salah menaruh syarat paling merugikan di laporan yang harus memuat semua orang. Atasan minta jumlah pesanan yang ditangani setiap karyawan di Oktober 2025. Ada 25 karyawan:</p>`,
         { sql: "select count(distinct s.staff_id) as jumlah_karyawan, count(o.order_id) as jumlah_pesanan\nfrom app.staff as s\nleft join app.orders as o on o.handled_by = s.staff_id\n  and o.order_ts >= '2025-10-01' and o.order_ts < '2025-11-01';", note: "Syarat tanggal di ON: 25 karyawan, 65 pesanan." },
         { sql: "select count(distinct s.staff_id) as jumlah_karyawan, count(o.order_id) as jumlah_pesanan\nfrom app.staff as s\nleft join app.orders as o on o.handled_by = s.staff_id\nwhere o.order_ts >= '2025-10-01' and o.order_ts < '2025-11-01';", note: "Syarat tanggal di WHERE: hanya 14 karyawan. Pesanannya tetap 65, tetapi 11 karyawan dengan 0 pesanan lenyap dari laporan." },
       ],
       cek: {
-        q: "Laporan semua pelanggan dan pesanan mereka yang berstatus <code>completed</code>, termasuk pelanggan tanpa pesanan begitu. Di mana <code>o.status = 'completed'</code> ditulis?",
+        q: "Laporannya harus memuat <b>semua</b> pelanggan. Pesanan yang ditampilkan hanya yang berstatus <code>completed</code>, dan pelanggan yang tidak punya pesanan seperti itu tetap muncul. Di mana <code>o.status = 'completed'</code> ditulis?",
         opsi: [
           { t: "Di WHERE, karena itu penyaring", kenapa: "WHERE membuang pelanggan yang o.status-nya NULL, sehingga mereka hilang dari laporan." },
           { t: "Di ON, sebagai syarat pasangan", benar: true, kenapa: "Pesanan lain tidak dipasangkan, tetapi setiap pelanggan tetap muncul." },
@@ -164,7 +164,7 @@ export default {
           { t: "3.333, karena ongkir dibagi rata", kenapa: "Database tidak membagi nilai antar salinan. Ia menyalin nilai aslinya." },
         ],
       },
-      latihan: ["sql-06-01"],
+      latihan: ["sql-06-13"],
     },
     {
       title: "Bagaimana tahu kalau sudah berlipat?",
@@ -191,7 +191,7 @@ export default {
           { t: "Ada 20 pembayaran yang hilang", kenapa: "Baris yang lebih banyak berarti salinan, bukan kehilangan." },
         ],
       },
-      latihan: ["sql-06-11"],
+      latihan: ["sql-06-01", "sql-06-11"],
     },
     {
       title: "Siapa agen yang membantu, dan siapa atasannya?",

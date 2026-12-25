@@ -1,6 +1,10 @@
 // Mengubah hasil query menjadi tabel HTML. Tidak memakai DOM, supaya dipakai halaman dan pembuat rekaman hasil.
 export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+/** Kode di dalam tabel: di layar sempit, baris pindah sesudah _ / \ . , ( atau = dan tidak di tengah kata. <wbr> menandai tempatnya, tidak terlihat. */
+export const titikPutus = (html) => html.replace(/<table[\s\S]*?<\/table>/g, tabel => tabel.replace(/<code>[\s\S]*?<\/code>/g, kode =>
+  kode.replace(/<[^>]*>|[_/\\](?=[A-Za-z0-9])|[.,(=](?=[A-Za-z])/g, m => m[0] === "<" ? m : m + "<wbr>")));
+
 const DATE = 1082;
 const NUMERIC_TYPES = new Set([20, 21, 23, 700, 701, 1700]);
 

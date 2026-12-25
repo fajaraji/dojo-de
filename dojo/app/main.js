@@ -8,7 +8,7 @@ import { load, save } from "./store.js";
 import { checkDrill } from "./drills.js";
 import { exampleResultHtml, lessonHtml } from "./lesson.js";
 import { groupsOf, pagesOf, itemByKey } from "./bagian.js";
-import { esc, resultHtml, toSnapshot } from "./tabel.js";
+import { esc, resultHtml, titikPutus, toSnapshot } from "./tabel.js";
 import { homeHtml } from "./beranda.js";
 import { pgErrorHtml as errorHtml, pyErrorHtml } from "./galat.js";
 import { tombolEditor } from "./editor.js";
@@ -233,7 +233,7 @@ async function show(hash) {
     if (mine !== turn) return; // pengguna sudah pindah halaman lagi
     lesson = L; current = L.id;
     page = at === "semua" ? "semua" : Math.min(n, Math.max(1, Number.isInteger(at) ? at : 1));
-    main.innerHTML = lessonHtml(L, { index: i, total: lessons.length, prev: lessons[i - 1], next: lessons[i + 1], at: page, state, snaps: data });
+    main.innerHTML = titikPutus(lessonHtml(L, { index: i, total: lessons.length, prev: lessons[i - 1], next: lessons[i + 1], at: page, state, snaps: data }));
     title = page === "semua" ? L.title : pagesOf(L)[page - 1].title;
     if (page !== "semua") {
       state.baca[L.id] = { selesai: [], ...state.baca[L.id], p: page };
@@ -243,7 +243,7 @@ async function show(hash) {
     if (L.exam) startExamClock();
   } else {
     current = TOOLS.some(t => t[0] === id) ? id : "mulai";
-    if (current === "kamus") main.innerHTML = pageDictionary();
+    if (current === "kamus") main.innerHTML = titikPutus(pageDictionary());
     else if (current === "coba") main.innerHTML = pagePlayground();
     else if (current === "coba-py") main.innerHTML = pagePlaygroundPy();
     else if (current === "uji") { main.innerHTML = pageSelfTest(); runSelfTest(); }

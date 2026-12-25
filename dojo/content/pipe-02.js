@@ -182,11 +182,11 @@ print("header sisa:", r.headers["x-ratelimit-remaining"])`, note: "Jalankan deng
         `<aside class="jebak"><p>Berbeda dengan urllib, requests tidak otomatis error saat menerima 4xx atau 5xx. Panggil <code>r.raise_for_status()</code>, yang melempar <code>requests.exceptions.HTTPError</code>. Berhasilnya <code>r.json()</code> juga bukan bukti, karena server bisa mengirim pesan error berbentuk JSON. Dan selalu isi <code>timeout</code>: tanpanya permintaan bisa menunggu tanpa akhir.</p></aside>`,
       ],
       cek: {
-        q: "Script memakai <code>requests.get</code> tanpa <code>raise_for_status()</code>. Server membalas 500 dengan body JSON berisi pesan error. Apa yang terjadi?",
+        q: "Sebuah program memakai <code>requests.get</code> tanpa <code>raise_for_status()</code>. Server membalas 500 dengan body JSON berisi pesan error. Apa yang terjadi?",
         opsi: [
-          { t: "Script lanjut dan mengolah pesan error itu", benar: true, kenapa: "requests tidak melempar error sendiri, dan r.json() tetap berhasil membaca JSON apa pun." },
+          { t: "Program lanjut dan mengolah pesan error itu", benar: true, kenapa: "requests tidak melempar error sendiri, dan r.json() tetap berhasil membaca JSON apa pun." },
           { t: "requests otomatis mengulang permintaannya", kenapa: "Secara bawaan requests tidak mengulang permintaan yang gagal." },
-          { t: "Script berhenti dengan HTTPError", kenapa: "Itu perilaku urlopen, atau requests sesudah raise_for_status() dipanggil." },
+          { t: "Program berhenti dengan HTTPError", kenapa: "Itu perilaku urlopen, atau requests sesudah raise_for_status() dipanggil." },
         ],
       },
       latihan: ["pipe-02-13", "pipe-02-14", "pipe-02-15"],
@@ -392,7 +392,7 @@ print("pulih pada", dt.datetime.fromtimestamp(core["reset"], dt.UTC))`, note: "<
     {
       title: "Siap dijadwalkan tiap pagi?",
       isi: [
-        `<p>Script-mu sudah mengambil 17 pesanan. Data engineer senior bertanya dua hal: "Kalau minggu depan hitunganmu ternyata salah, dari mana kamu mengulang? Dan kuncinya kamu taruh di mana?"</p>
+        `<p>Programmu sudah mengambil 17 pesanan. Data engineer senior bertanya dua hal: "Kalau minggu depan hitunganmu ternyata salah, dari mana kamu mengulang? Dan kuncinya kamu taruh di mana?"</p>
 <h3>Simpan aslinya dulu</h3>
 <p>Tulis body setiap respons <b>persis seperti yang dikirim</b> ke berkas, sebelum diubah. Tempat ini sering disebut lapisan <i>raw</i> atau <i>landing</i> (tempat data mendarat). Kalau aturan pengolahanmu salah, cukup olah ulang berkasnya tanpa memakai kuota lagi. Data di sumber bisa berubah, dan berkas mentah menjadi bukti apa yang dikirim waktu itu.</p>`,
         { lang: "py", siap: "API tiruan, dipanggil lewat <code>ambil(url)</code>", setup: API_TIRUAN, code: `import json

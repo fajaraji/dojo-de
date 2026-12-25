@@ -307,7 +307,7 @@ print(int(t[:-3]))`, note: "<code>141900,00</code> masih membawa buntutnya. <cod
 print(ke_angka("192900"))
 print(ke_angka("Rp 63.900"))`, note: "Teks pertama menjalankan <code>try</code>, <code>else</code>, lalu <code>finally</code>. Teks kedua gagal di <code>int()</code>, jadi yang jalan <code>except</code> lalu <code>finally</code>, dan hasilnya None." },
         `<p><code>else</code> hanya berjalan kalau tidak ada error. <code>finally</code> selalu berjalan, biasanya untuk membereskan sesuatu seperti menutup koneksi. <code>as err</code> menyimpan exception-nya supaya pesannya bisa dicatat. Beberapa jenis ditangkap sekaligus dengan <code>except (ValueError, TypeError):</code>.</p>
-<aside class="jebak"><p>Selalu sebut jenisnya. <code>except:</code> kosong menangkap <i>semua</i> error, termasuk salah ketik nama variabel (<code>NameError</code>), sehingga bug-mu ikut tersembunyi.</p></aside>
+<aside class="jebak"><p>Selalu sebut jenisnya. <code>except:</code> kosong menangkap <i>semua</i> error, termasuk salah ketik nama variabel (<code>NameError</code>), sehingga kesalahan di kodemu sendiri (<i>bug</i>) ikut tersembunyi.</p></aside>
 <h3>Membuat error sendiri dengan raise</h3>
 <p><code>raise</code> memunculkan exception dengan pesan pilihanmu. Sebutkan apa yang salah beserta nilainya. Di dalam <code>except</code> pun boleh, untuk mengganti pesan bawaan dengan yang lebih jelas.</p>`,
         { lang: "py", code: `${BERSIHKAN_HARGA}

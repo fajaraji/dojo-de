@@ -112,6 +112,7 @@ Kurikulum dibandingkan dengan daftar keterampilan resmi DP-700 (berlaku 19 Oktob
 | V13 | lulus | Commit `2a8aa8e` tayang; di situs live `#uji` lulus 8 dari 8, dan 52 contoh di lima bab dijalankan tanpa masalah |
 | V14 Temuan tinjauan akhir penasihat | lulus | Sepuluh temuan diperiksa ke berkas dan data, lalu diperbaiki (lihat di bawah) |
 | V15 Jalur tanpa Docker di laptop | lulus, tetapi langkahnya belum dicoba di codespace sungguhan | tools-03 bagian 4, dan padanan bash di tools-04, pipe-03, pipe-04, adv-01, adv-02, career-01 |
+| V16 Pembaca uji kedua untuk halaman yang baru ditulis | lulus | Enam belas temuan diperbaiki (lihat "Putaran pembaca uji kedua"). Sesudahnya: 51 bab lulus `check-content`, 123 uji otomatis lulus, 501 halaman lolos di lebar 375 px, serta 121 contoh dan 192 soal di 12 bab yang berubah dijalankan di browser tanpa masalah |
 
 ## Tinjauan akhir penasihat (25 Des 2026)
 
@@ -135,3 +136,16 @@ Dua usulan diterapkan dengan cara lain. Terjemahan istilah Inggris tidak dihapus
 Peringatan penasihat yang tetap berlaku: pembaca uji adalah model kecil yang sudah mengenal SQL dan Python, jadi 403 dari 405 tidak membuktikan bahwa pemula paham.
 
 Yang tidak bisa diuji di sini: perintah yang butuh Docker, Kafka, Airflow, Spark, Terraform, dbt, MongoDB, Redis, Fabric, atau GitHub Actions sungguhan. Bagian itu dicocokkan dengan dokumentasi resmi saja. Berkas `dojo/data/tokokita-sqlserver.sql`, contoh T-SQL, dan contoh KQL juga belum pernah dijalankan di mesin aslinya.
+
+## Putaran pembaca uji kedua (25 Des 2026)
+
+Pembaca baru (model kecil, hanya melihat teksnya) membaca empat potongan bab yang baru diubah. Yang terbukti benar dan diperbaiki:
+
+- adv-04-09 adalah satu-satunya dari 804 soal yang butuh perintah yang belum diajarkan (`extract(epoch from …)`). Dicari dengan mencocokkan setiap jawaban ke materi sampai bab itu. Penjelasan dan contohnya ditambahkan di adv-04 bagian 8.
+- Halaman syarat Docker menyebut syarat tanpa cara memeriksanya. Diganti tiga perintah, tabel arti hasilnya, dan apa yang dilakukan kalau tidak cocok. Ketiga perintah dicoba di Windows 11.
+- sql-06-01 menuntut perkalian baris sebelum halaman yang menjelaskannya. Soalnya dipindah satu halaman, dan tempatnya diisi soal baru sql-06-13 (jumlah soal menjadi 805).
+- Dua kalimat di sql-06 bisa dibaca dengan dua arti, dan beberapa langkah di adv-04 menyuruh membuka sesuatu tanpa menyebut tempatnya.
+- Kata yang belum pernah dijelaskan di mana pun: dashboard, localhost, bug, script, deploy, feature branch. Dijelaskan saat pertama dipakai atau diganti kata biasa.
+- Di layar 375 px, 38 halaman punya tabel yang memotong kata di tengah. Kode di dalam tabel sekarang pindah baris sesudah tanda sambung (`titikPutus` di `app/tabel.js`), dan `uji-browser.mjs` memeriksanya.
+
+Temuan yang tidak diikuti: istilah yang ternyata sudah dijelaskan di bab sebelumnya (`TypeError`, `transfer_va`, run), karena pembaca hanya melihat potongan bab.

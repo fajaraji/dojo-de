@@ -17,7 +17,7 @@ export default {
     "Menulis pesan commit yang baik dalam bahasa Inggris dengan bentuk perintah.",
     "Membuat branch, berpindah dengan <code>git switch</code>, menggabungkan dengan <code>git merge</code>, dan menyelesaikan konflik merge.",
     "Menjaga data, kata sandi, dan berkas <code>.env</code> keluar dari repo dengan <code>.gitignore</code>.",
-    "Bekerja dengan GitHub: <code>clone</code>, <code>push</code>, <code>pull</code>, <code>fetch</code>, pull request, dan review.",
+    "Bekerja dengan GitHub: <code>clone</code>, <code>push</code>, <code>pull</code>, <code>fetch</code>, pull request, dan tinjauan rekan (<i>review</i>).",
     "Memeriksa pull request rekan: menguji query di data kecil, lalu menulis komentar berisi alasan, bukti, dan usul perbaikan.",
   ],
   terms: [
@@ -434,7 +434,7 @@ where o.order_id between 104487 and 104494;`, note: "Selisih Rp 48.000. Ongkir d
     "Branch memisahkan pekerjaan; git merge menggabungkannya secara fast-forward atau dengan merge commit.",
     "Konflik merge diselesaikan dengan menulis isi akhir, menghapus penanda, lalu git add dan git commit.",
     "Data, rahasia, dan .env masuk .gitignore. Rahasia yang terlanjur di-push harus dicabut atau diganti.",
-    "Kerja tim: feature branch, git push -u, pull request, review, merge, lalu git pull di main.",
+    "Kerja tim: buat branch baru untuk setiap perubahan, git push -u, buka pull request, perbaiki sesuai tinjauan, merge, lalu git pull di main.",
     "Memeriksa PR: coba query-nya di beberapa baris yang bisa dihitung sendiri, lalu tulis alasan, bukti, dan usul. Hal kecil yang tidak wajib diawali Nit:.",
     "Commit yang sudah di-push dibatalkan dengan git revert, bukan dengan mengubah riwayat.",
   ],

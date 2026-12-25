@@ -351,7 +351,7 @@ order by name;`, note: "pg_settings berisi semua pengaturan server. Di halaman i
     {
       title: "Pipeline berwarna hijau, datanya kosong",
       isi: [
-        `<p>Akses sudah beres. Lalu suatu pagi laporan aktivitas web untuk kemarin kosong, padahal tidak ada error. Pemeriksaan otomatis bahwa pipeline berjalan, datanya datang tepat waktu, dan jumlahnya wajar disebut <b>monitoring</b>. Uji freshness dan volume dari bab uji kualitas data sudah termasuk. Sumber tambahannya <b>catatan run</b>: satu baris per run pipeline.</p>
+        `<p>Akses sudah beres. Lalu suatu pagi laporan aktivitas web untuk kemarin kosong, padahal tidak ada error. Pemeriksaan otomatis bahwa pipeline berjalan, datanya datang tepat waktu, dan jumlahnya wajar disebut <b>monitoring</b>. Uji freshness dan volume dari bab uji kualitas data sudah termasuk. Sumber tambahannya <b>catatan run</b>: satu baris setiap kali pipeline dijalankan (sekali jalan disebut <i>run</i>).</p>
 <p>Tabel <code>ops.pipeline_runs</code> di bawah adalah catatan buatan. Jumlah barisnya sama dengan data asli per tanggal:</p>`,
         { setup: RUNS, tabel: `select run_id, pipeline, to_char(run_date, 'DD/MM') as tanggal, to_char(finished_at, 'DD/MM HH24:MI') as selesai, status, rows_loaded from ops.pipeline_runs order by run_id`, judul: "Catatan run 29 sampai 31 Oktober 2025", kolom: ["Run", "Pipeline", "Tanggal data", "Selesai", "Status", "Baris dimuat"], sorot: [5, 6, 7] },
         `<p>Pemuatannya sengaja jalan sesudah tengah malam. Kalau jalan pukul 23:00, pesanan jam terakhir tidak ikut: 30 Oktober, misalnya, punya pesanan pukul 23:15.</p>
@@ -359,7 +359,7 @@ order by name;`, note: "pg_settings berisi semua pengaturan server. Di halaman i
 <ul><li><b>Gagal</b>: run 5 berstatus failed.</li>
 <li><b>Sukses tapi kosong</b>: run 6 success dengan 0 baris. Monitoring yang hanya melihat status akan hijau.</li>
 <li><b>Terlambat</b>: run 7 mengulang run yang gagal dan selesai 00:58. Datanya lengkap, SLA terlewati.</li></ul>
-<p>Query berikut mengambil run terakhir tiap pipeline pada 31 Oktober dengan ROW_NUMBER, lalu memberi label dengan CASE. CASE memakai syarat pertama yang cocok, jadi urutannya penting. Status diperiksa paling dulu. Kalau tidak, run yang gagal pukul 00:52 akan diberi label "terlambat", dan kegagalannya tidak terlihat.</p>`,
+<p>Query berikut mengambil run terakhir tiap pipeline pada 31 Oktober dengan ROW_NUMBER, lalu memberi label dengan CASE. CASE memakai syarat pertama yang cocok, jadi urutannya penting. Status diperiksa paling dulu. Kalau tidak, run yang gagal sesudah batas waktu, misalnya pukul 00:52, akan diberi label "terlambat" dan kegagalannya tidak terlihat.</p>`,
         { setup: RUNS, sql: `select pipeline, status, finished_at, rows_loaded,
        case when status <> 'success' then 'gagal'
             when rows_loaded = 0 then 'sukses tapi kosong'
@@ -372,8 +372,17 @@ from (
 ) as t
 where urutan = 1
 order by pipeline;`, note: "Dua baris, keduanya perlu tindakan: muat_orders terlambat dari SLA, muat_web_events sukses tapi kosong." },
+        `<p>Terlambat berapa lama? Dua timestamp yang dikurangkan memberi interval. Supaya bisa dibandingkan dengan sebuah angka batas, ubah interval itu menjadi jumlah detik dengan <code>extract(epoch from …)</code>, lalu bagi 60 untuk menit atau 3600 untuk jam:</p>`,
+        { setup: RUNS, sql: `select run_id, finished_at, selisih,
+       round(extract(epoch from selisih) / 60) as menit_terlambat
+from (
+  select run_id, finished_at,
+         finished_at - timestamp '2025-11-01 00:45' as selisih
+  from ops.pipeline_runs
+  where run_id = 7
+) as t;`, note: "Selesai 13 menit sesudah batas. Kolom <code>selisih</code> enak dibaca orang, kolom <code>menit_terlambat</code> bisa dipakai di syarat, misalnya kirim pemberitahuan kalau lebih dari 10." },
         `<p>Hasil pemeriksaan tidak berguna kalau tidak ada yang membacanya. <b>Alert</b> mengirim pemberitahuan otomatis ke orang yang bertugas saat pemeriksaan gagal. Saran praktisnya (bukan aturan resmi): kirim hanya untuk hal yang butuh tindakan, sebut pipeline, pemeriksaan, nilai dibanding batasnya, dan tautan ke catatan run, serta tentukan penerimanya.</p>
-<p>Di Fabric, <i>Monitor hub</i> (masih <i>preview</i>, versi uji) mengumpulkan riwayat run job dari semua item yang boleh kamu lihat, dan halaman <i>Alerts</i>-nya mengatur siapa yang diberi tahu saat job gagal.</p>`,
+<p>Di Fabric, <i>Monitor hub</i> (masih <i>preview</i>, versi uji) mengumpulkan riwayat <i>job</i> (satu pekerjaan yang dijalankan, misalnya sekali jalan sebuah pipeline) dari semua item yang boleh kamu lihat. Halaman <i>Alerts</i>-nya mengatur siapa yang diberi tahu saat job gagal.</p>`,
       ],
       cek: { q: "Pemeriksaan monitoring-mu hanya <code>status &lt;&gt; 'success'</code>. Dari pilihan ini, masalah tanggal 31 mana yang lolos tanpa alert?", opsi: [
         { t: "Run yang gagal pukul 00:03", kenapa: "Statusnya failed, jadi justru tertangkap syarat itu." },
@@ -387,6 +396,7 @@ order by pipeline;`, note: "Dua baris, keduanya perlu tindakan: muat_orders terl
       isi: [
         `<p>Alert-nya belum sempat dipasang, jadi yang pertama tahu justru pemakai laporan. Sabtu 1 November pukul 08:10, minggu ini kamu yang bertugas:</p>
 <blockquote class="tiket" lang="en"><b>Marketing lead, chat</b><p>Morning! The web activity dashboard shows nothing for yesterday. Orders look fine. Is something broken?</p></blockquote>
+<p>Isinya: <i>dashboard</i> aktivitas web, halaman berisi angka dan grafik ringkas, kosong untuk kemarin. Pesanan terlihat normal.</p>
 <p>Kejadian yang mengganggu pemakai dan perlu segera ditangani disebut <b>insiden</b> (<i>incident</i>). Jangan langsung menjalankan ulang semuanya: tanpa tahu sebabnya, kamu bisa menambah baris dobel. Urutan yang lebih aman:</p>
 <ol class="alur"><li>Balas <small>sedang diperiksa</small></li><li>Ukur dampaknya <small>tabel mana, sejak kapan</small></li><li>Cari sebabnya <small>catatan run, lalu log</small></li><li>Pulihkan <small>lalu buka dashboard-nya</small></li><li>Kabari dan cegah <small>apa yang diubah</small></li></ol>
 <h3>Balas dulu, walaupun belum tahu sebabnya</h3>
@@ -402,12 +412,12 @@ order by pipeline;`, note: "Dua baris, keduanya perlu tindakan: muat_orders terl
 from generate_series(timestamp '2025-10-28', timestamp '2025-10-31', interval '1 day') as hari
 order by tanggal;`, note: "Hanya aktivitas web tanggal 31 yang hilang. Hari itu ada 17 pesanan, jadi toko buka dan 0 aktivitas tidak masuk akal. <code>generate_series</code> membuat daftar harinya, supaya hari tanpa baris tetap tampil sebagai 0." },
         `<h3>Cari sebabnya</h3>
-<p>Catatan run tadi berkata <code>muat_web_events</code> sukses dengan 0 baris. Kenapa 0? Buka log-nya, catatan yang ditulis program selama berjalan. Log ini buatan, untuk latihan:</p>`,
+<p>Catatan run tadi berkata <code>muat_web_events</code> sukses dengan 0 baris. Kenapa 0? Jawabannya ada di <b>log</b>, catatan yang ditulis program selama berjalan. Ini log untuk run itu (buatan, untuk latihan):</p>`,
         { lang: "file", filename: "muat_web_events.log", code: `2025-11-01 00:10:02 INFO    start run_date=2025-10-31
 2025-11-01 00:10:03 INFO    looking for /landing/web_events/2025-10-31.csv
 2025-11-01 00:10:03 WARNING file not found, nothing to load
 2025-11-01 00:12:00 INFO    finished status=success rows_loaded=0` },
-        `<p>Pukul 00:10 berkasnya belum ada, dan program menganggap itu sama dengan "tidak ada aktivitas". Di folder, berkas itu tercatat tiba pukul 00:21. Terlambat sebelas menit, dan tidak ada yang mencoba lagi.</p>`,
+        `<p>Pukul 00:10 berkasnya belum ada, dan program menganggap itu sama dengan "tidak ada aktivitas". Di folder <code>/landing/web_events</code>, berkas itu tercatat tiba pukul 00:21. Terlambat sebelas menit, dan tidak ada yang mencoba lagi.</p>`,
       ],
       cek: { q: "Dari log dan jam tibanya berkas, kenapa run itu memuat 0 baris?", opsi: [
         { t: "Program mencari berkasnya sebelum berkas itu tiba, lalu selesai tanpa error", benar: true, kenapa: "Dicari pukul 00:10, tiba pukul 00:21. Log mencatat <code>file not found</code>, tetapi hanya sebagai WARNING, jadi run-nya tetap sukses." },
@@ -419,7 +429,7 @@ order by tanggal;`, note: "Hanya aktivitas web tanggal 31 yang hilang. Hari itu 
     {
       title: "Sebabnya ketemu. Bagaimana mengisi datanya lagi dengan aman?",
       isi: [
-        `<p>Mengisi ulang hari yang terlewat namanya <i>backfill</i>, sudah kamu temui di <a href="#pipe-03">bab 36</a>. Berkas yang terlambat itu sudah dibaca ke tabel <code>landing.web_events_20251031</code>. Tinggal memindahkannya, dengan cara yang aman kalau tidak sengaja dijalankan dua kali:</p>`,
+        `<p>Mengisi ulang hari yang terlewat namanya <i>backfill</i>, sudah kamu temui di <a href="#pipe-03">bab 36</a>. Berkas yang terlambat itu sudah dibaca ke tabel <code>landing.web_events_20251031</code>. Skema <code>landing</code> adalah tempat data mendarat sebelum masuk <code>raw</code>. Tinggal memindahkannya, dengan cara yang aman kalau tidak sengaja dijalankan dua kali:</p>`,
         { setup: BERKAS_TELAT, sql: `insert into raw.web_events (event_id, customer_id, event_ts, event_type, page)
 select event_id, customer_id, event_ts, event_type, page
 from landing.web_events_20251031 as baru
@@ -432,9 +442,9 @@ select count(*) as aktivitas_31_oktober,
        count(distinct event_id) as nomor_berbeda
 from raw.web_events
 where event_ts >= timestamp '2025-10-31'
-  and event_ts < timestamp '2025-11-01';`, note: "365 baris, dan nomornya 365 yang berbeda, jadi tidak ada yang dobel. Buktikan sendiri: tekan Ubah, tempel perintah insert yang sama sekali lagi di bawah yang pertama, lalu jalankan. Angkanya tetap 365, karena <code>not exists</code> melewati nomor yang sudah ada. Isi berkas ini buatan: aktivitas 30 Oktober disalin, tanggalnya dimajukan sehari, dan setiap baris diberi nomor baru." },
+  and event_ts < timestamp '2025-11-01';`, note: "365 baris, dan nomornya 365 yang berbeda, jadi tidak ada yang dobel. Buktikan sendiri: tekan <b>Ubah</b> di atas kode, salin perintah insert dan tempel sekali lagi tepat di bawahnya, lalu tekan <b>Jalankan</b>. Angkanya tetap 365, karena <code>not exists</code> melewati nomor yang sudah ada. Isi berkas ini buatan: aktivitas 30 Oktober disalin, tanggalnya dimajukan sehari, dan setiap baris diberi nomor baru." },
         `<h3>Jangan bilang beres dulu</h3>
-<p>Yang baru terisi adalah tabel mentah. Dashboard pemasaran membaca tabel ringkasan yang dibangun darinya, jadi jalankan ulang pembuat ringkasan itu, lalu buka sendiri dashboard-nya. Kalau 31 Oktober sudah menampilkan 365, barulah kabar "sudah beres" itu benar.</p>
+<p>Yang baru terisi adalah tabel mentah. Dashboard pemasaran membaca tabel ringkasan yang dibangun darinya, jadi langkah pipeline yang membuat ringkasan itu juga harus dijalankan ulang. Sesudah itu, buka sendiri dashboard-nya. Kalau 31 Oktober sudah menampilkan 365, barulah kabar "sudah beres" itu benar.</p>
 <h3>Kabari, lalu cegah</h3>
 <p>Pukul 08:40, kabar kedua menjawab empat hal: apa yang terjadi, apa yang terdampak, apa yang sudah dibetulkan, dan apa yang berubah sesudah ini.</p>
 <blockquote class="tiket" lang="en"><b>Kamu, chat</b><p>Yesterday's web activity is back on the dashboard. The source file arrived 11 minutes late, so our load found nothing and finished with zero rows. Only web activity for 31 October was affected; orders were correct. I've loaded the file (365 rows), rebuilt the summary, and checked the dashboard. Next, we'll make the load wait for the file, and alert us if it never arrives.</p></blockquote>
@@ -455,6 +465,7 @@ where event_ts >= timestamp '2025-10-31'
     { pg: "grant select (customer_id, city_id, segment) on app.customers to r;", tsql: "GRANT SELECT ON app.customers (customer_id, city_id, segment) TO r;", note: "Hak per kolom di SQL Server hanya untuk SELECT, REFERENCES, UPDATE, dan UNMASK." },
     { pg: "set role tim_jawa;\n...\nreset role;", tsql: "EXECUTE AS USER = 'budi';\n...\nREVERT;", note: "EXECUTE AS butuh user, bukan role: nama yang dipakai tidak boleh grup atau role. Uji dengan user anggota role itu." },
     { pg: "alter table app.customers enable row level security;\ncreate policy pelanggan_jawa on app.customers\n  for select to tim_jawa using (...);", tsql: "CREATE FUNCTION keamanan.fn_jawa(@city_id int)\n  RETURNS TABLE WITH SCHEMABINDING\nAS RETURN SELECT 1 AS boleh FROM app.cities\n  WHERE city_id = @city_id AND island = 'Jawa' AND USER_NAME() = 'budi';\nGO\nCREATE SECURITY POLICY keamanan.filter_jawa\n  ADD FILTER PREDICATE keamanan.fn_jawa(city_id) ON app.customers\n  WITH (STATE = ON);", note: "Syaratnya ditulis sebagai inline table-valued function (fungsi yang mengembalikan tabel), lalu dipasang dengan CREATE SECURITY POLICY. Bedanya dengan PostgreSQL: policy SQL Server berlaku untuk semua pengguna, termasuk pemilik database (dbo) dan pemilik tabel. Fabric Warehouse hanya mendukung filter predicate." },
+    { pg: "extract(epoch from selesai - batas) / 60", tsql: "DATEDIFF(second, batas, selesai) / 60.0", note: "DATEDIFF menghitung batas satuan yang dilewati, jadi DATEDIFF(minute, …) dari 00:45:59 ke 00:46:00 sudah memberi 1. Hitung dalam detik dulu, lalu bagi." },
     { pg: "right(phone, 4)", tsql: "RIGHT(phone, 4)", note: "Sama. SQL Server juga punya dynamic data masking yang dipasang di kolom: ALTER TABLE app.customers ALTER COLUMN email ADD MASKED WITH (FUNCTION = 'email()'); tampil seperti aXXX@XXXX.com untuk pengguna tanpa hak UNMASK. Data yang tersimpan tidak berubah." },
     { pg: "encode(sha256(convert_to('garam' || x, 'UTF8')), 'hex')", tsql: "HASHBYTES('SHA2_256', 'garam' + x)", note: "HASHBYTES mengembalikan varbinary (deretan byte), bukan teks heksadesimal. MD2, MD4, MD5, SHA, dan SHA1 sudah usang sejak SQL Server 2016; pakai SHA2_256 atau SHA2_512." },
     { pg: "log_statement = 'ddl'", tsql: "CREATE SERVER AUDIT ...;\nCREATE DATABASE AUDIT SPECIFICATION ...;", note: "SQL Server Audit menulis ke berkas, Windows Security log, atau Windows Application log. Audit dibuat dalam keadaan mati dan harus dinyalakan." },

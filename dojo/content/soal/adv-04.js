@@ -133,7 +133,7 @@ order by order_id;`,
     },
     {
       id: "adv-04-09", kind: "sql",
-      prompt: "Tulis pemeriksaan freshness dalam jam untuk <code>app.orders</code> (kolom <code>order_ts</code>) dan <code>raw.web_events</code> (kolom <code>event_ts</code>). Tampilkan <code>tabel</code>, <code>data_terakhir</code>, dan <code>umur_jam</code>: selisih jam antara data terakhir dan akhir hari ini (<code>timestamp '2025-11-01 00:00'</code>), dibulatkan 2 desimal. Urutkan menurut umur_jam dari terkecil.",
+      prompt: "Tulis pemeriksaan freshness dalam jam untuk <code>app.orders</code> (kolom <code>order_ts</code>) dan <code>raw.web_events</code> (kolom <code>event_ts</code>). Tampilkan <code>tabel</code>, <code>data_terakhir</code>, dan <code>umur_jam</code>: selisih jam antara data terakhir dan akhir 31 Oktober (<code>timestamp '2025-11-01 00:00'</code>), dibulatkan 2 desimal. Urutkan menurut umur_jam dari terkecil.",
       start: "select 'app.orders' as tabel, max(order_ts) as data_terakhir\nfrom app.orders;",
       solution: `select tabel, data_terakhir,
        round(extract(epoch from timestamp '2025-11-01 00:00' - data_terakhir) / 3600, 2) as umur_jam

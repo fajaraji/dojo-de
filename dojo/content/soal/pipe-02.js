@@ -300,13 +300,13 @@ Summary: Python HTTP for Humans.
 Requires: certifi, charset_normalizer, idna, urllib3`,
       why: "Baris Name dan Version membuktikan requests terpasang di Python yang dipakai perintah <code>py</code>. Baris Requires menunjukkan pustaka lain yang ikut terpasang, termasuk urllib3 yang dipakai requests untuk mengirim permintaan.",
       hint: "Kalau muncul <i>WARNING: Package(s) not found</i>, perintah pertama gagal. Baca pesan error-nya, lalu jalankan lagi." },
-    { id: "pipe-02-14", kind: "paste", prompt: "Simpan berkas <code>cek_repo.py</code> di atas, jalankan, lalu tempel keluarannya. Script ini memanggil API GitHub sungguhan memakai pustaka standar.",
+    { id: "pipe-02-14", kind: "paste", prompt: "Simpan berkas <code>cek_repo.py</code> di atas, jalankan, lalu tempel keluarannya. Program ini memanggil API GitHub sungguhan memakai pustaka standar.",
       command: `py cek_repo.py`,
       expect: String.raw`^status:\s*200\s*$[\s\S]*^sisa kuota:\s*\d+\s*$[\s\S]*^python/cpython main \d+\s*$`,
       sampleOutput: `status: 200
 sisa kuota: 46
 python/cpython main 78473`,
-      why: "Status 200 berarti permintaan berhasil. Sisa kuota diambil dari header X-RateLimit-Remaining dan turun satu setiap kali script dijalankan. Baris terakhir berasal dari body JSON: full_name, default_branch, dan jumlah bintang.",
+      why: "Status 200 berarti permintaan berhasil. Sisa kuota diambil dari header X-RateLimit-Remaining dan turun satu setiap kali program dijalankan. Baris terakhir berasal dari body JSON: full_name, default_branch, dan jumlah bintang.",
       hint: "Kalau muncul <code>ditolak server: 403</code> atau <code>429</code>, kuota alamat IP-mu sedang habis; tunggu sampai jam berikutnya. Kalau <code>jaringan bermasalah</code>, periksa koneksi internet atau pengaturan jaringan kantor." },
     { id: "pipe-02-15", kind: "paste", prompt: "Simpan dan jalankan <code>cek_kuota.py</code> di atas. Tempel keluarannya.",
       command: `py cek_kuota.py`,
@@ -316,7 +316,7 @@ batas: 60 sisa: 58 terpakai: 2
 header sisa: 58`,
       why: "Tanpa token, batasnya 60 permintaan per jam per alamat IP. Endpoint /rate_limit tidak mengurangi kuota, jadi kamu bisa memakainya untuk memeriksa sisa kuota sebelum menjalankan pipeline. Header ditulis dengan huruf kecil di kode, tetapi tetap ditemukan karena r.headers tidak membedakan huruf besar dan kecil.",
       hint: "Kalau muncul <code>ModuleNotFoundError: No module named 'requests'</code>, kerjakan dulu soal pemasangan requests." },
-    { id: "pipe-02-16", kind: "paste", prompt: "Simpan dan jalankan <code>tag_cpython.py</code> di atas. Script mengikuti header Link sampai 3 halaman. Tempel keluarannya.",
+    { id: "pipe-02-16", kind: "paste", prompt: "Simpan dan jalankan <code>tag_cpython.py</code> di atas. Program ini mengikuti header Link sampai 3 halaman. Tempel keluarannya.",
       command: `py tag_cpython.py`,
       expect: String.raw`^halaman 1 : 10 tag, pertama v\S+\s*$[\s\S]*^halaman 3 : 10 tag, pertama v\S+\s*$[\s\S]*^total tag:\s*30\s*$`,
       sampleOutput: `halaman 1 : 10 tag, pertama v3.16.0a2

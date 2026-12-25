@@ -38,5 +38,8 @@ export const drills = [
       { id: "sql-06-12", kind: "sql", prompt: "Dengan <code>CROSS JOIN</code>, tampilkan semua pasangan kota di pulau Kalimantan: <code>city_name</code> asal dan <code>city_name</code> tujuan. Kali ini kota yang dipasangkan dengan dirinya sendiri tidak ikut.",
       solution: "select asal.city_name as kota_asal, tujuan.city_name as kota_tujuan from app.cities as asal cross join app.cities as tujuan where asal.island = 'Kalimantan' and tujuan.island = 'Kalimantan' and asal.city_id <> tujuan.city_id",
       why: "Tiga kota Kalimantan menghasilkan 3 × 3 = 9 pasangan. Tiga di antaranya kota dengan dirinya sendiri, dan WHERE membuangnya, sehingga tersisa 6.", hint: "app.cities dipakai dua kali dengan alias asal dan tujuan. Saring island di kedua sisi, lalu buang baris yang city_id-nya sama." },
+    { id: "sql-06-13", kind: "sql", prompt: "Kamu akan menggabung <code>app.orders</code> dengan <code>app.payments</code>. Sebelum itu, cari pesanan yang ongkirnya bakal ikut tersalin, yaitu yang punya lebih dari satu baris pembayaran. Tampilkan <code>order_id</code> dan jumlah pembayarannya.",
+      solution: "select order_id, count(*) as jumlah_pembayaran from app.payments group by order_id having count(*) > 1",
+      why: "Ada 227 pesanan seperti itu, masing-masing dengan dua pembayaran. Kalau digabung lalu dijumlahkan, ongkir ke-227 pesanan itu terhitung dua kali. Pesanan lain paling banyak punya satu pembayaran, jadi tidak tersalin.", hint: "Cukup satu tabel, tanpa join. Kelompokkan app.payments per order_id, lalu saring kelompok yang isinya lebih dari satu baris." },
   ];
 

@@ -147,7 +147,7 @@ export default {
 <li>Menghapusnya dengan <code>DROP MATERIALIZED VIEW</code>, bukan DROP VIEW.</li></ul></details>`,
       ],
       cek: {
-        q: "Dashboard stok gudang harus menunjukkan angka saat ini. Query-nya selesai dalam sekejap. Mana yang kamu pakai?",
+        q: "Dashboard (halaman ringkasan angka) untuk stok gudang harus menunjukkan angka saat ini. Query-nya selesai dalam sekejap. Mana yang kamu pakai?",
         opsi: [
           { t: "View biasa", benar: true, kenapa: "Angkanya selalu terbaru, dan query-nya sudah cukup cepat sehingga tidak perlu disimpan." },
           { t: "Materialized view, REFRESH tiap malam", kenapa: "Sepanjang hari gudang akan melihat angka tadi malam." },

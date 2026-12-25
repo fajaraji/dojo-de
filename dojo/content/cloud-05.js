@@ -151,7 +151,7 @@ alter table latihan.pesanan_wilayah enable row level security;</pre>
           { t: "<p>Kamu memperbaiki notebook, lalu <i>commit</i>. Yang tercatat adalah definisi item (notebook, pipeline, lakehouse, warehouse, Dataflow Gen2), bukan isi datanya.</p>" },
           { t: "<p>Rekanmu meninjau perubahan itu lewat pull request. Kalau ternyata salah, versi lama masih bisa diambil kembali.</p>" },
           { t: "<p><b>Deployment pipeline</b> menyalin item dari Development ke Test. Bawaannya tiga tahap (Development, Test, Production), bisa diatur 2 sampai 10, dan setiap tahap adalah satu workspace.</p>" },
-          { t: "<p>Sesudah diuji, deploy lagi ke Production. Item yang <i>paired</i> (dipasangkan dengan item di tahap sebelumnya) ditimpa. Item yang tidak berpasangan dibuat sebagai salinan baru.</p>" },
+          { t: "<p>Sesudah diuji, salin lagi dari Test ke Production. Menyalin ke tahap berikutnya seperti ini disebut <i>deploy</i>. Item yang <i>paired</i> (dipasangkan dengan item di tahap sebelumnya) ditimpa. Item yang tidak berpasangan dibuat sebagai salinan baru.</p>" },
         ] },
         `<p>Jadi Git integration menjawab "apa yang berubah dan siapa yang mengubah", deployment pipeline menjawab "bagaimana versi itu sampai ke produksi".</p>
 <p>Untuk warehouse ada jalan tambahan yang disebut <b><i>database project</i></b>: tabel, view, dan prosedur disimpan sebagai berkas <code>.sql</code> dalam proyek <code>.sqlproj</code> di Visual Studio Code. Proyek itu di-<i>build</i> (diperiksa dan dirakit menjadi berkas <code>.dacpac</code>), lalu di-<i>publish</i>, dan alatnya membuat skrip yang menyamakan warehouse dengan proyek. Untuk warehouse Fabric fitur ini masih <i>preview</i> (masa uji coba).</p>
