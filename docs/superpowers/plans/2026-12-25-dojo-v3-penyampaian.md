@@ -112,7 +112,7 @@ Kurikulum dibandingkan dengan daftar keterampilan resmi DP-700 (berlaku 19 Oktob
 | V13 | lulus | Commit `2a8aa8e` tayang; di situs live `#uji` lulus 8 dari 8, dan 52 contoh di lima bab dijalankan tanpa masalah |
 | V14 Temuan tinjauan akhir penasihat | lulus | Sepuluh temuan diperiksa ke berkas dan data, lalu diperbaiki (lihat di bawah) |
 | V15 Jalur tanpa Docker di laptop | lulus, tetapi langkahnya belum dicoba di codespace sungguhan | tools-03 bagian 4, dan padanan bash di tools-04, pipe-03, pipe-04, adv-01, adv-02, career-01 |
-| V16 Pembaca uji kedua untuk halaman yang baru ditulis | lulus | Enam belas temuan diperbaiki (lihat "Putaran pembaca uji kedua"). Sesudahnya: 51 bab lulus `check-content`, 123 uji otomatis lulus, 501 halaman lolos di lebar 375 px, serta 121 contoh dan 192 soal di 12 bab yang berubah dijalankan di browser tanpa masalah |
+| V16 Pembaca uji kedua untuk halaman yang baru ditulis | lulus | Dua puluh dua temuan diperbaiki (lihat "Putaran pembaca uji kedua"). Sesudahnya: 51 bab lulus `check-content`, 123 uji otomatis lulus, 501 halaman lolos di lebar 375 px, serta 121 contoh dan 192 soal di 12 bab yang berubah dijalankan di browser tanpa masalah |
 
 ## Tinjauan akhir penasihat (25 Des 2026)
 
@@ -148,4 +148,4 @@ Pembaca baru (model kecil, hanya melihat teksnya) membaca empat potongan bab yan
 - Kata yang belum pernah dijelaskan di mana pun: dashboard, localhost, bug, script, deploy, feature branch. Dijelaskan saat pertama dipakai atau diganti kata biasa.
 - Di layar 375 px, 38 halaman punya tabel yang memotong kata di tengah. Kode di dalam tabel sekarang pindah baris sesudah tanda sambung (`titikPutus` di `app/tabel.js`), dan `uji-browser.mjs` memeriksanya.
 
-Temuan yang tidak diikuti: istilah yang ternyata sudah dijelaskan di bab sebelumnya (`TypeError`, `transfer_va`, run), karena pembaca hanya melihat potongan bab.
+Yang tidak diikuti, karena pembaca hanya melihat potongan bab: istilah yang sudah dijelaskan di bab sebelumnya (`TypeError`, `transfer_va`), cara membuat repo (ada di tools-02), dan nomor bab yang tidak bisa ia cocokkan.
