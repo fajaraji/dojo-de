@@ -24,7 +24,7 @@ export function homeHtml(lessons, state) {
     : `<a class="maju besar" href="#${lessons[0].id}/1"><span>Mulai dari bab 1</span>${esc(lessons[0].title)} →</a>`;
   return `<h1 tabindex="-1">Hari pertamamu di TokoKita</h1>
 <div class="prose">
-<p class="lede">TokoKita adalah toko online fiktif, dan kamu data engineer barunya. Direktur ingin tahu omzet bulan ini, bagian keuangan punya angka yang berbeda, dan gudang menunggu daftar pesanan yang harus dikirim.</p>
+<p class="lede">TokoKita adalah toko online fiktif, dan kamu <b>data engineer</b> barunya: orang yang mengambil data dari berbagai sistem, merapikannya, dan memastikan angkanya bisa dipercaya. Direktur ingin tahu omzet bulan ini, bagian keuangan punya angka yang berbeda, dan gudang menunggu daftar pesanan yang harus dikirim.</p>
 <p>Kursus ini mengajarkan cara menjawab semua itu, dari query pertama sampai proses data yang jalan sendiri setiap malam. Database PostgreSQL dan Python-nya benar-benar jalan di halaman ini, jadi setiap contoh bisa kamu ubah dan jalankan. Tidak perlu tahu apa pun tentang database sebelumnya.</p>
 </div>
 ${next}

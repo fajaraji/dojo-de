@@ -402,7 +402,7 @@ export const SCHEMA_DOC = [
     C("qty", "integer", "Jumlah barang."), C("unit_price", "numeric(12,2)", "Harga satuan pada saat pesanan dibuat, dalam rupiah."), C("discount", "numeric(12,2)", "Potongan harga untuk baris ini, dalam rupiah (bukan persen).")] },
   { table: "app.payments", grain: "1 baris = 1 transaksi pembayaran", description: "Pembayaran pesanan. Satu pesanan bisa punya dua pembayaran (dibayar sebagian dengan e-wallet, sisanya transfer).", columns: [
     C("payment_id", "integer", "Nomor unik pembayaran (kunci utama)."), C("order_id", "integer", "Pesanan yang dibayar, merujuk ke app.orders."), C("paid_ts", "timestamp", "Tanggal dan jam uang diterima."),
-    C("method", "text", "Cara bayar: transfer_va, ewallet, kartu_kredit, cod (bayar di tempat), paylater."), C("amount", "numeric(12,2)", "Jumlah uang, dalam rupiah."),
+    C("method", "text", "Cara bayar: transfer_va (transfer bank ke nomor khusus untuk pesanan itu, disebut virtual account), ewallet (dompet digital), kartu_kredit, cod (bayar di tempat saat paket sampai), paylater (barang diterima dulu, dibayar belakangan)."), C("amount", "numeric(12,2)", "Jumlah uang, dalam rupiah."),
     C("status", "text", "success (uang diterima) atau refunded (uang dikembalikan karena pesanan dibatalkan).")] },
   { table: "app.shipments", grain: "1 baris = 1 pengiriman = 1 pesanan", description: "Pengiriman pesanan. Pesanan yang dibatalkan atau belum dikirim tidak punya baris di sini.", columns: [
     C("order_id", "integer", "Pesanan yang dikirim (kunci utama), merujuk ke app.orders."), C("courier", "text", "Jasa pengiriman."),

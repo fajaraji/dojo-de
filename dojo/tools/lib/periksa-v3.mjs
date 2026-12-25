@@ -1,7 +1,7 @@
 // Aturan penyampaian v3 (STYLE.md) yang bisa diperiksa tanpa manusia. Mengembalikan daftar masalah satu bab.
 import { sqlFeatures } from "./sql-features.mjs";
 import { pyFeatures } from "./py-features.mjs";
-import { blocksOf, examplesOf, htmlOf } from "../../app/bagian.js";
+import { blocksOf, examplesOf, htmlOf, preparedOf } from "../../app/bagian.js";
 
 const plain = (h) => String(h || "").replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
 const count = (t) => t.split(" ").filter(Boolean).length;
@@ -36,10 +36,28 @@ const drillFeatures = (d) => {
   return [d.start, d.solution, d.answerSql].filter(Boolean).flatMap(c => [...sqlFeatures(c)]);
 };
 
-export function checkV3(L) {
+const CODE_FIELDS = new Set(["sql", "code", "tabel", "setup", "start", "solution", "verify", "check", "answerSql", "answerPy", "pg", "tsql", "keluaran"]);
+/** Semua teks yang tampil di satu bab, tanpa kode. */
+function* visibleTexts(value, field) {
+  if (typeof value === "string") { if (!CODE_FIELDS.has(field)) yield value; }
+  else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) yield* visibleTexts(v, k);
+}
+
+/** "bab 9" harus berupa tautan, dan nomornya sama dengan nomor di menu. */
+export function checkChapterLinks(L, order) {
+  const out = [];
+  for (const text of visibleTexts(L)) for (const [found, , id, no] of text.matchAll(/(<a href=["']#([\w-]+)["']>)?\bbab (\d+)/gi)) {
+    if (!id) out.push(`"${found}" harus berupa tautan (misalnya <a href="#${order[0]}">bab 1</a>), supaya nomornya bisa diperiksa`);
+    else if (order.indexOf(id) + 1 !== Number(no)) out.push(`tautan ke ${id} menyebut bab ${no}, padahal nomornya di menu ${order.indexOf(id) + 1}`);
+  }
+  return out;
+}
+
+export function checkV3(L, order = []) {
   const out = [], drills = new Map(L.drills.map(d => [d.id, d])), placed = new Set();
   if (!L.lead) out.push("belum punya lead (kalimat pembuka bab)");
   if (!L.topik) out.push("belum punya topik (nama perintah atau konsep di bab ini)");
+  out.push(...checkChapterLinks(L, order));
   const own = new Set(L.introduces || []), seen = new Set();
   const all = [];
   L.sections.forEach((s, i) => {
@@ -57,6 +75,7 @@ export function checkV3(L) {
     }
     for (const b of blocks) if (b.langkah && (b.langkah.length < 2 || b.langkah.length > 8 || b.langkah.some(l => !l.t))) out.push(`${at}: peragaan harus punya 2–8 langkah, masing-masing dengan teks`);
     for (const b of blocks) if (b.banding && (b.banding.length < 2 || b.banding.length > 5 || b.banding.some(l => !l.nama || !l.t))) out.push(`${at}: pembanding harus punya 2–5 pilihan, masing-masing dengan nama dan teks`);
+    for (const ex of examplesOf(s)) { const p = preparedOf(ex, L); if (p && !p.label) out.push(`${at}: contoh memakai setup tanpa sebutan; isi siap dengan apa yang disiapkan`); }
     for (const f of shownIn(s)) seen.add(f);
     for (const id of s.latihan || []) {
       const d = drills.get(id);

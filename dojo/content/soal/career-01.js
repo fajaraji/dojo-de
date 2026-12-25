@@ -340,7 +340,7 @@ d-----        30/11/2026     10:12                inbox
       why: "COPY 365 adalah jumlah baris yang ditulis psql. Berkas berisi 366 baris: satu baris judul kolom dari opsi header, dan 365 baris data. Sejak sekarang pipeline hanya membaca berkas ini, tidak membaca raw.orders_batch2.",
       hint: "Seluruh perintah \\copy harus di satu baris; menurut dokumentasi psql, sisa baris itu dianggap argumen \\copy." },
     { id: "career-01-06", kind: "sql",
-      prompt: "Tulis query ekstrak task <code>muat_pesanan</code> untuk run berlogical date 2025-10-30 (data interval 2025-10-30 00:00 sampai 2025-10-31 00:00): semua kolom <code>order_id</code>, <code>customer_id</code>, <code>order_ts</code>, <code>channel</code>, <code>status</code>, <code>shipping_fee</code>, <code>voucher_code</code>, <code>updated_at</code> dari <code>app.orders</code> yang berubah di interval itu, urut menurut <code>order_id</code>.",
+      prompt: "Tulis query ekstrak task <code>muat_pesanan</code> untuk run dengan logical date 2025-10-30 (data interval 2025-10-30 00:00 sampai 2025-10-31 00:00): semua kolom <code>order_id</code>, <code>customer_id</code>, <code>order_ts</code>, <code>channel</code>, <code>status</code>, <code>shipping_fee</code>, <code>voucher_code</code>, <code>updated_at</code> dari <code>app.orders</code> yang berubah di interval itu, urut menurut <code>order_id</code>.",
       solution: `select ${KOLOM_O}
 from app.orders
 where updated_at >= '2025-10-30 00:00:00'
@@ -349,7 +349,7 @@ order by order_id;`, ordered: true,
       why: "Interval setengah terbuka atas updated_at memberi 32 pesanan; 29 di antaranya dipesan sebelum 30 Oktober, jadi yang berubah statusnya. Kalau memakai order_ts, perubahan status itu tidak pernah terambil.",
       hint: "where updated_at >= awal interval and updated_at < akhir interval" },
     { id: "career-01-07", kind: "number",
-      prompt: "Run berlogical date 2025-10-31 juga mengambil ulang isi pesanan (<code>app.order_items</code>) untuk setiap pesanan yang <code>updated_at</code>-nya di interval 31 Oktober 2025. Berapa baris isi pesanan yang diambil?",
+      prompt: "Run dengan logical date 2025-10-31 juga mengambil ulang isi pesanan (<code>app.order_items</code>) untuk setiap pesanan yang <code>updated_at</code>-nya di interval 31 Oktober 2025. Berapa baris isi pesanan yang diambil?",
       answerSql: "select count(*) from app.order_items as i join app.orders as o on o.order_id = i.order_id where o.updated_at >= '2025-10-31' and o.updated_at < '2025-11-01'",
       why: "56 pesanan berubah pada 31 Oktober, dengan total 137 baris isi pesanan. Isi pesanan diganti per order_id (delete-insert), sehingga pesanan lama yang berubah status tidak membuat baris dobel.",
       hint: "JOIN app.order_items ke app.orders, saring updated_at pesanan di interval itu, lalu hitung barisnya." },
@@ -359,7 +359,7 @@ order by order_id;`, ordered: true,
       why: "Backfill menambah 26 pesanan yang belum ada, dan melewati 30 pesanan yang sudah punya versi lebih baru dari berkas. Tanpa syarat where, 30 pesanan itu kembali ke versi lamanya, sehingga hanya 335 baris yang masih sama dengan versi berkas. Dengan syarat itu hasilnya 12.297 pesanan, 334 returned, dan 365 baris persis sama dengan versi berkas. Urutan muat tidak lagi menentukan hasil.",
       hint: "on conflict (order_id) do update set … where gudang_raw.orders.updated_at < excluded.updated_at" },
     { id: "career-01-09", kind: "sql", setup: GRAW_FINAL,
-      prompt: "Tabel <code>gudang_raw.orders</code> sudah berisi hasil upsert soal sebelumnya, dan <code>gudang_raw.order_items</code> berisi isi pesanan. Tulis query tes singular yang mengembalikan baris gagal: pesanan yang tidak punya satu pun baris isi pesanan. Kolom: <code>order_id</code>, <code>order_date</code> (tanggal dari <code>order_ts</code>), <code>status</code>, urut menurut <code>order_id</code>.",
+      prompt: "Tabel <code>gudang_raw.orders</code> sudah berisi hasil upsert soal sebelumnya, dan <code>gudang_raw.order_items</code> berisi isi pesanan. Tulis query untuk <i>singular test</i> yang mengembalikan baris gagal: pesanan yang tidak punya satu pun baris isi pesanan. Kolom: <code>order_id</code>, <code>order_date</code> (tanggal dari <code>order_ts</code>), <code>status</code>, urut menurut <code>order_id</code>.",
       solution: `select o.order_id, o.order_ts::date as order_date, o.status
 from gudang_raw.orders as o
 where not exists (select 1 from gudang_raw.order_items as i where i.order_id = o.order_id)

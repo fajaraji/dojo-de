@@ -72,7 +72,7 @@ print(tgl.isna().sum())
 print(tgl.min())
 print(tgl.max())`,
       why: "Format pertama mengisi tanggal berformat DD/MM/YYYY dan membuat sisanya NaT. <code>fillna</code> mengisi NaT itu dari hasil format kedua. Hasilnya 0 kosong, dari 2025-09-01 sampai 2025-10-11.", hint: "Hasil kode awal masih punya NaT untuk tanggal berformat YYYY-MM-DD." },
-    { id: "py-06-07", kind: "py", prompt: "Baca <code>/data/app/orders.csv</code>. Ubah <code>handled_by</code> menjadi bilangan bulat yang boleh kosong. Cetak dua baris: dtype kolom itu, lalu jumlah nilai kosongnya.",
+    { id: "py-06-07", kind: "py", prompt: "Baca <code>/data/app/orders.csv</code>. Ubah <code>handled_by</code> menjadi bilangan bulat yang boleh kosong. Cetak dua baris: dtype kolom itu sesudah diubah, lalu jumlah nilai kosongnya.",
       start: `import pandas as pd
 
 o = pd.read_csv("/data/app/orders.csv")
@@ -126,11 +126,15 @@ print(int(unik["harga"].sum()))`,
       why: "Tersisa 54 baris, sama dengan hasil DELETE di bab SQL \"Mengubah data dengan aman\". Total harga turun dari 7.499.000 menjadi 6.848.700 karena tujuh salinan (baris 55–61) tidak lagi terhitung dua kali.", hint: "Pakai subset berisi tiga kolom; keep=\"first\" adalah bawaan, tetapi tulis saja supaya jelas." },
     { id: "py-06-11", kind: "py", prompt: "DataFrame <code>bersih</code> (berkas pemasok yang sudah dirapikan) dibuat otomatis. Tulis ke <code>/kerja/harga.parquet</code> tanpa index, lalu baca lagi hanya kolom <code>sku</code> dan <code>harga</code>. Cetak dua baris: <code>shape</code> hasil bacaan, lalu dtype kolom <code>harga</code>.",
       setup: BERSIH,
-      start: `bersih.to_csv("/kerja/harga.csv", index=False)
+      start: `import pandas as pd
+
+bersih.to_csv("/kerja/harga.csv", index=False)
 baca = pd.read_csv("/kerja/harga.csv")
 print(baca.shape)
 print(baca["harga"].dtype)`,
-      solution: `bersih.to_parquet("/kerja/harga.parquet", index=False)
+      solution: `import pandas as pd
+
+bersih.to_parquet("/kerja/harga.parquet", index=False)
 baca = pd.read_parquet("/kerja/harga.parquet", columns=["sku", "harga"])
 print(baca.shape)
 print(baca["harga"].dtype)`,
@@ -149,13 +153,14 @@ print(meta.num_rows)
 print(meta.num_columns)
 print(meta.row_group(0).column(7).statistics.null_count)`,
       why: "Metadata Parquet mencatat 12.007 baris dan 9 kolom, dan statistik column chunk <code>handled_by</code> mencatat 10.589 nilai kosong. Semua angka ini dibaca dari akhir berkas, tanpa membaca isi kolomnya.", hint: "read_metadata → num_rows, num_columns; row_group(0).column(7).statistics → null_count." },
-    { id: "py-06-13", kind: "number", prompt: "Di berkas pemasok, berapa baris yang <b>lolos</b> ketiga pemeriksaan sekaligus: harga terisi setelah dibersihkan, kode produk bersih ada di <code>app.products.sku</code>, dan bukan baris dobel (kode bersih, <code>price_text</code>, dan <code>effective_date_text</code> sama dengan baris sebelumnya)?",
+    { id: "py-06-13", kind: "number", prompt: "Di berkas pemasok, berapa baris dari pemasok <b>CV Mekar Abadi</b> (huruf besar-kecil dan spasi di tepi diabaikan) yang <b>lolos</b> ketiga pemeriksaan sekaligus: harga terisi setelah dibersihkan, kode produk bersih ada di <code>app.products.sku</code>, dan bukan baris dobel (kode bersih, <code>price_text</code>, dan <code>effective_date_text</code> sama dengan salah satu baris di atasnya)?",
       answerPy: `${BERSIH}
 p = pd.read_csv("/data/app/products.csv")
 dobel = pd.DataFrame({"s": sku, "h": u["price_text"], "t": u["effective_date_text"]}).duplicated()
 gagal = bersih["harga"].isna() | ~bersih["sku"].isin(p["sku"]) | dobel
-print((~gagal).sum())`,
-      why: "1 harga kosong, 4 kode tidak dikenal (baris 51–54), dan 7 baris dobel (baris 55–61), tanpa baris yang gagal di dua pemeriksaan. 61 − 12 = 49 baris lolos.", hint: "Gabungkan tiga Series True/False dengan |, balik dengan ~, lalu .sum()." },
+mekar = u["supplier"].str.strip().str.lower() == "cv mekar abadi"
+print((~gagal & mekar).sum())`,
+      why: "CV Mekar Abadi mengirim 25 baris, dalam dua cara penulisan: CV Mekar Abadi (14) dan CV MEKAR ABADI (11). Tiga di antaranya gagal, jadi 22 baris lolos.", hint: "Gabungkan tiga Series True/False dengan |, balik dengan ~, lalu gabungkan dengan syarat pemasok memakai &. Rapikan nama pemasok dengan .str.strip().str.lower()." },
     { id: "py-06-14", kind: "explain", level: "wawancara", prompt: "Pertanyaan wawancara: \"Data mentah dari sistem sumber akan disimpan di lakehouse dan dibaca berkali-kali oleh analis. Kenapa kamu menyimpannya sebagai Parquet, bukan CSV?\" Jawab dengan kalimatmu sendiri, sebut minimal tiga alasan.",
       model: "Pertama, Parquet menyimpan tipe setiap kolom, jadi tanggal tetap tanggal dan bilangan bulat yang boleh kosong tetap bilangan bulat. CSV hanya teks, sehingga setiap pembaca harus menebak tipe lagi dan bisa menebak berbeda. Kedua, Parquet menyimpan data per kolom dan mengompresi setiap kolom, sehingga berkasnya lebih kecil; di data pesanan TokoKita, Parquet sekitar 35% ukuran CSV. Ketiga, analis biasanya hanya butuh beberapa kolom. Parquet bisa dibaca per kolom, dan statistik min/max di metadata membuat pembaca bisa melewati row group yang tidak berisi data yang dicari, sehingga lebih cepat. Terakhir, Parquet adalah dasar Delta Lake dan OneLake di Microsoft Fabric, jadi formatnya langsung cocok dengan lakehouse.",
       hint: "Pikirkan tipe data, ukuran berkas, membaca sebagian kolom, dan alat yang dipakai di lakehouse." },

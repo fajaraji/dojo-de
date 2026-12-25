@@ -41,7 +41,7 @@ export default {
         `<p>Fungsi tidak mengubah isi tabel. Hasilnya hanya ada di hasil query, jadi berkas aslinya tetap utuh.</p>`,
       ],
       cek: {
-        q: "Di layar, dua sel sama-sama terbaca <code>TK10476</code>, tetapi <code>=</code> menganggap keduanya berbeda. Pemeriksaan apa yang paling cepat memberi petunjuk?",
+        q: "Misalkan di layar ada dua sel yang sama-sama terbaca <code>TK10476</code>, tetapi <code>=</code> menganggap keduanya berbeda. Pemeriksaan apa yang paling cepat memberi petunjuk?",
         opsi: [
           { t: "Bandingkan <code>length</code> kedua nilai itu", benar: true, kenapa: "Spasi di awal atau akhir tidak terlihat, tetapi ikut dihitung. Panjang yang berbeda langsung membongkarnya." },
           { t: "Urutkan tabel menurut nomor baris", kenapa: "Urutan baris tidak memperlihatkan karakter yang tersembunyi di dalam teks." },
@@ -82,7 +82,7 @@ export default {
     {
       title: "Harga \"Rp141.900,00\" harus jadi angka",
       isi: [
-        `<p>Bagian pembelian akan membandingkan harga baru dengan harga lama, jadi teks seperti <code>Rp141.900,00</code> harus menjadi angka 141900. Caranya: buang semua yang bukan angka, lalu ubah tipenya dengan <code>::numeric</code>.</p>
+        `<p>Bagian pembelian akan membandingkan harga baru dengan harga lama, jadi teks seperti <code>Rp141.900,00</code> harus menjadi angka 141900. Caranya: buang <code>Rp</code>, spasi, titik, dan koma, lalu ubah tipenya dengan <code>::numeric</code>.</p>
 <p>Ada satu jebakan. Ekor <code>,00</code> itu dua angka di belakang koma. Kalau koma dibuang begitu saja, kedua nol itu menempel ke harga. Fungsi <code>left(x, n)</code> mengambil n karakter pertama, jadi <code>left(price_text, length(price_text) - 3)</code> memotong tiga karakter terakhir.</p>`,
         { judul: "Baris 11: kapan ',00' dibuang?", banding: [
           { nama: "Langsung buang semua tanda", sql: "select price_text,\n       replace(replace(replace(replace(price_text,\n         'Rp', ''), ' ', ''), '.', ''), ',', '') as hasil\nfrom raw.supplier_price_upload\nwhere row_no = 11;",
@@ -93,7 +93,7 @@ export default {
         `<p>Perhatikan <code>34,900</code> di baris 8: di situ koma adalah pemisah ribuan, jadi memang boleh dibuang. Itu sebabnya syaratnya persis <code>'%,00'</code>.</p>
 <p>Lalu baris 2, yang harganya kosong. Teks kosong (<code>''</code>, teks tanpa satu huruf pun) <i>bukan</i> NULL. Syarat <code>is not null</code> tetap meloloskannya, dan mengubahnya ke angka gagal:</p>`,
         { sql: "select price_text::numeric\nfrom raw.supplier_price_upload\nwhere row_no = 2;", galat: "22P02" },
-        `<p><code>nullif(x, '')</code> dari bab 3 mengubah teks kosong menjadi NULL, dan NULL boleh diubah ke angka. Ini resep lengkapnya:</p>`,
+        `<p><code>nullif(x, '')</code> dari <a href="#sql-03">bab 3</a> mengubah teks kosong menjadi NULL, dan NULL boleh diubah ke angka. Ini resep lengkapnya:</p>`,
         { sql: "select row_no, price_text,\n       nullif(replace(replace(replace(replace(\n         case when price_text like '%,00' then left(price_text, length(price_text) - 3) else price_text end,\n         'Rp', ''), ' ', ''), '.', ''), ',', ''), '')::numeric as harga\nfrom raw.supplier_price_upload\nwhere row_no in (1, 2, 3, 8, 11, 12)\norder by row_no;",
           note: "Baris 2 menjadi NULL, artinya harga belum diketahui. Lima baris lain menjadi angka biasa: 63900, 229900, 34900, 141900, dan 55900." },
       ],
@@ -139,7 +139,7 @@ export default {
           { nama: "Apa adanya", sql: "select distinct supplier\nfrom raw.supplier_price_upload\norder by supplier;",
             t: "<p>Lima nama. Ada <code> pt sumber elektronik</code> (spasi di depan, huruf kecil) di samping <code>PT Sumber Elektronik</code>.</p>" },
           { nama: "trim + lower", sql: "select distinct lower(trim(supplier)) as pemasok\nfrom raw.supplier_price_upload\norder by pemasok;",
-            t: "<p>Tiga pemasok. DISTINCT dari bab 3 menganggap dua teks sama hanya kalau persis sama, jadi rapikan dulu.</p>" },
+            t: "<p>Tiga pemasok. DISTINCT dari <a href=\"#sql-03\">bab 3</a> menganggap dua teks sama hanya kalau persis sama, jadi rapikan dulu.</p>" },
         ] },
         `<p>Pertanyaan susulan: mana yang PT dan mana yang CV? Bentuk usaha itu kata pertama di nama. <code>position('cari' in x)</code> memberi posisi pertama teks yang dicari, atau 0 kalau tidak ada. <code>split_part(x, pemisah, n)</code> memecah teks di setiap pemisah lalu mengambil bagian ke-n.</p>`,
         { sql: "select row_no,\n       position(' ' in trim(supplier)) as posisi_spasi,\n       split_part(upper(trim(supplier)), ' ', 1) as bentuk_usaha\nfrom raw.supplier_price_upload\nwhere row_no in (1, 2, 3, 8, 11, 12)\norder by row_no;",
@@ -190,7 +190,7 @@ export default {
       title: "Sudah berapa hari harga baru itu berlaku?",
       isi: [
         `<p>Hari ini di cerita kita tanggal 31 Oktober 2025. Bagian pembelian ingin tahu harga mana di berkas yang sudah berlaku lebih dari sebulan, karena itu yang harus segera dimasukkan ke katalog.</p>
-<p>Tanggal dikurangi tanggal menghasilkan jumlah hari, berupa bilangan bulat. Menambah lama waktu ditulis dengan <b>interval</b>, misalnya <code>interval '30 days'</code>. Satuan lain: <code>'2 hours'</code>, <code>'1 month'</code>, <code>'1 year'</code>. Kata <code>date</code> di depan teks memberi tahu PostgreSQL bahwa teks itu tanggal. Baris 8 dan 12 ditulis DD/MM/YYYY, jadi polanya cukup satu:</p>`,
+<p>Tanggal dikurangi tanggal menghasilkan jumlah hari, berupa bilangan bulat. Menambah lama waktu ditulis dengan <b>interval</b>, misalnya <code>interval '30 days'</code>. Satuan lain: <code>'2 hours'</code>, <code>'1 month'</code>, <code>'1 year'</code>. Kata <code>date</code> di depan teks memberi tahu PostgreSQL bahwa teks itu tanggal. Baris 1, 8, dan 12 semuanya ditulis DD/MM/YYYY, jadi polanya cukup satu:</p>`,
         { sql: "select row_no,\n       date '2025-10-31' - to_date(effective_date_text, 'DD/MM/YYYY') as hari_berlaku,\n       (to_date(effective_date_text, 'DD/MM/YYYY') + interval '30 days')::date as genap_30_hari\nfrom raw.supplier_price_upload\nwhere row_no in (1, 8, 12)\norder by row_no;",
           note: "Baris 1 dan 8 sudah 32 hari, baris 12 baru 20 hari. Tanggal ditambah interval menghasilkan timestamp, jadi <code>::date</code> membuang jamnya." },
         `<h3>Kenapa bukan tanggal hari ini sungguhan?</h3>
@@ -198,13 +198,14 @@ export default {
         { sql: "select current_date as hari_ini_sebenarnya,\n       now() as sekarang,\n       date '2025-10-31' as hari_ini_di_latihan;", note: "Dua kolom pertama mengikuti jam dan zona waktu komputermu. Kolom ketiga selalu sama." },
         `<p>Kolom bertipe <code>timestamp</code> di TokoKita tidak menyimpan zona waktu, dan kamus data juga tidak menyebutnya. Di kursus ini, anggap semuanya WIB (Waktu Indonesia Barat, tujuh jam di depan UTC, waktu acuan dunia). Sistem nyata sering memakai <code>timestamptz</code>, yang menyimpan satu titik waktu yang pasti (dalam UTC) lalu menampilkannya sesuai zona yang sedang dipakai, misalnya WIB atau WITA. Hati-hati membandingkan data dari dua sistem yang zonanya berbeda.</p>
 <h3>Pertanyaan sampingan: berapa lama kiriman di jalan?</h3>
+<p>Tabel <code>app.shipments</code> mencatat dua waktu untuk setiap paket: <code>shipped_ts</code> saat diserahkan ke kurir dan <code>delivered_ts</code> saat diterima.</p>
 <p>Untuk kolom tanggal-dan-jam, ubah dulu dengan <code>::date</code> kalau yang dibutuhkan jumlah hari. Kalau dua timestamp dikurangi langsung, hasilnya interval, misalnya <code>2 days 05:00:00</code>. <code>age(a, b)</code> menulis selisih dalam tahun, bulan, dan hari, cocok untuk umur atau lama menjadi pelanggan.</p>`,
         { sql: "select order_id,\n       delivered_ts::date - shipped_ts::date as hari_kirim,\n       delivered_ts - shipped_ts as lama_tepat\nfrom app.shipments\nwhere order_id in (104487, 104489, 104493)\norder by order_id;",
           note: "104489 tercatat 3 hari, padahal lamanya 2 hari 5 jam. <code>hari_kirim</code> menghitung pergantian tanggal, <code>lama_tepat</code> menghitung jam." },
         { sql: "select full_name, signup_date,\n       age(date '2025-10-31', signup_date) as lama_jadi_pelanggan\nfrom app.customers\nwhere customer_id = 1305;", note: "Eko Harahap, pemesan 104487, sudah menjadi pelanggan 2 tahun (years), 3 bulan (mons), dan 12 hari (days)." },
       ],
       cek: {
-        q: "Paket dikirim 1 Oktober pukul 23.00 dan sampai 2 Oktober pukul 01.00. Apa hasil <code>delivered_ts::date - shipped_ts::date</code>?",
+        q: "Paket dikirim 1 Oktober pukul 23:00 dan sampai 2 Oktober pukul 01:00. Apa hasil <code>delivered_ts::date - shipped_ts::date</code>?",
         opsi: [
           { t: "0, karena belum genap sehari", kenapa: "Jamnya sudah dibuang oleh ::date, jadi yang dihitung hanya selisih tanggal." },
           { t: "1, walaupun hanya dua jam", benar: true, kenapa: "Tanggalnya berganti sekali. Kalau yang ditanyakan lama sebenarnya, kurangkan timestamp-nya langsung." },
@@ -227,7 +228,7 @@ export default {
 <ol><li>Lihat dulu semua variasi setiap kolom, jangan menebak.</li><li>Seragamkan teksnya dengan TRIM, UPPER atau LOWER, dan REPLACE.</li><li>Ubah ke tipe yang benar. Teks kosong jadikan NULL dengan NULLIF sebelum <code>::numeric</code>, dan tanggal dibaca dengan TO_DATE.</li><li>Periksa hasilnya berdampingan dengan teks asli.</li><li>Jangan pernah menimpa data mentah. Bersihkan di query atau tabel baru, supaya selalu bisa diulang.</li></ol>`,
         { sql: "select row_no,\n       'TK-' || substring(replace(upper(trim(sku_text)), '-', '') from 3) as sku,\n       nullif(replace(replace(replace(replace(\n         case when price_text like '%,00' then left(price_text, length(price_text) - 3) else price_text end,\n         'Rp', ''), ' ', ''), '.', ''), ',', ''), '')::numeric as harga,\n       case when effective_date_text like '__/__/____' then to_date(effective_date_text, 'DD/MM/YYYY')\n            else to_date(effective_date_text, 'YYYY-MM-DD') end as berlaku_mulai,\n       lower(trim(supplier)) as pemasok\nfrom raw.supplier_price_upload\nwhere row_no in (1, 2, 3, 8, 11, 12)\norder by row_no;",
           note: "Enam baris rapi: kode, harga berupa angka, tanggal, dan nama pemasok. Hapus WHERE untuk seluruh berkas." },
-        `<p>Sebelum diserahkan, periksa hasil penuhnya. Berkas berisi 61 baris tetapi hanya 54 kode berbeda: sebagian tertulis dua kali, misalnya baris 55 mengulang baris 24. Empat kode (baris 51 sampai 54, TK-99000 sampai TK-99039) tidak ada di katalog. Laporkan keduanya ke bagian pembelian, jangan dihapus diam-diam.</p>`,
+        `<p>Sebelum diserahkan, periksa hasil penuhnya. Berkas berisi 61 baris tetapi hanya 54 kode berbeda: sebagian tertulis dua kali, misalnya baris 55 mengulang baris 24. Empat kode di baris 51 sampai 54, yaitu TK-99000, TK-99013, TK-99026, dan TK-99039, tidak ada di katalog. Laporkan keduanya ke bagian pembelian, jangan dihapus diam-diam.</p>`,
       ],
       cek: {
         q: "Kamu diminta angka bulan setiap pesanan Januari 2024 dan Januari 2025 untuk laporan per bulan. Apa risiko memakai <code>extract(month from order_ts)</code> saja?",

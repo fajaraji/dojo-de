@@ -39,7 +39,7 @@ export default {
     { term: "database dokumen", def: "Database NoSQL yang menyimpan data sebagai dokumen, biasanya berbentuk JSON, berisi kunci, nilai, list, dan objek bersarang. Contoh: MongoDB dan Azure Cosmos DB for NoSQL." },
     { term: "key-value store", def: "Database NoSQL yang menyimpan setiap nilai di bawah satu kunci unik dan terutama dibaca lewat kunci itu. Contoh: Redis." },
     { term: "wide-column", def: "Disebut juga column-family: database NoSQL yang menyimpan baris berkolom jarang, dengan kolom yang dikelompokkan dalam column family. Contoh: Apache Cassandra dan HBase." },
-    { term: "database graf", def: "Database NoSQL yang menyimpan data sebagai simpul (node) dan hubungan (edge), keduanya boleh punya properti. Contoh: Neo4j." },
+    { term: "database graf", def: "Database NoSQL yang menyimpan data sebagai simpul (node) dan hubungan (edge), keduanya boleh membawa keterangan (properti), misalnya tanggal. Contoh: Neo4j." },
     { term: "embed", def: "Di model dokumen: menyisipkan data terkait di dalam dokumen induknya, misalnya barang pesanan di dalam dokumen pesanan." },
     { term: "referensi", def: "Di model dokumen: menyimpan data terkait di dokumen atau koleksi lain, lalu menyimpan nomornya saja, mirip foreign key." },
     { term: "skema fleksibel", def: "Sifat database dokumen: dokumen di satu koleksi tidak wajib punya kunci atau tipe data yang sama." },
@@ -63,10 +63,10 @@ from katalog order by product_id`, judul: "Satu kolom untuk setiap isian", kolom
 <p>Ada database yang memilih kompromi lain. Sebutannya <b>NoSQL</b>, yaitu database <b>nonrelasional</b>. Menurut panduan arsitektur Azure, database jenis ini dioptimalkan untuk skema yang fleksibel, <i>horizontal scale</i> (menambah kapasitas dengan menambah server, bukan memperbesar satu server), dan pola akses tertentu. Sebagai gantinya, sebagian sifat relasional dilonggarkan, misalnya kekakuan skema dan cakupan transaksi.</p>
 <p>Panduan yang sama membagi database nonrelasional yang utama menjadi empat jenis:</p>
 <div class="tw"><table class="t"><tr><th>Jenis</th><th>Bentuk data</th><th>Contoh produk</th><th>Kegunaan</th></tr>
-<tr><td><b>Database dokumen</b></td><td>Dokumen, biasanya JSON, berisi nilai, list, dan objek bersarang</td><td>MongoDB, Azure Cosmos DB for NoSQL</td><td>Katalog produk, manajemen konten, profil</td></tr>
+<tr><td><b>Database dokumen</b></td><td>Dokumen, biasanya JSON, berisi nilai, list, dan objek bersarang. Dokumen sejenis dikumpulkan dalam <i>koleksi</i>, padanan tabel</td><td>MongoDB, Azure Cosmos DB for NoSQL</td><td>Katalog produk, manajemen konten, profil</td></tr>
 <tr><td><b>Key-value store</b></td><td>Satu nilai per kunci unik, dibaca lewat kunci</td><td>Redis, Azure Managed Redis</td><td><i>Cache</i> (salinan cepat data yang sering dibaca), sesi, profil pengguna</td></tr>
 <tr><td><b>Wide-column</b> (<i>column-family</i>)</td><td>Baris berkolom jarang, kolom dikelompokkan dalam <i>column family</i></td><td>Apache Cassandra, HBase</td><td>Data sensor perangkat IoT (<i>Internet of Things</i>), personalisasi</td></tr>
-<tr><td><b>Database graf</b></td><td>Simpul (<i>node</i>) dan hubungan (<i>edge</i>), keduanya boleh punya properti</td><td>Neo4j, ekstensi graf di SQL Server</td><td>Jejaring sosial, jaringan penipuan, rantai pasok</td></tr></table></div>
+<tr><td><b>Database graf</b></td><td>Simpul (<i>node</i>) dan hubungan (<i>edge</i>), keduanya boleh membawa keterangan (<i>properti</i>)</td><td>Neo4j, ekstensi graf di SQL Server</td><td>Jejaring sosial, jaringan penipuan, rantai pasok</td></tr></table></div>
 <p>Satu produk bisa mendukung lebih dari satu jenis (<i>multimodel</i>). Azure Cosmos DB, misalnya, punya API (antarmuka untuk program) untuk dokumen, MongoDB, Cassandra, Gremlin (graf), dan Table (key-value).</p>
 <p>Katalog tadi cocok dengan baris pertama, keranjang dengan baris kedua. Kamu akan mencoba keduanya.</p>
 <details class="lanjut"><summary>Seperti apa wide-column dan graf?</summary><p><b>Apache Cassandra</b> (wide-column) merancang tabel dari query. Ia tidak mendukung JOIN, jadi semua kolom yang dibutuhkan satu query dikumpulkan di satu tabel, dan data yang sama boleh disalin ke beberapa tabel. Contohnya tabel untuk pertanyaan "pesanan terbaru pelanggan X":</p>
@@ -77,7 +77,7 @@ from katalog order by product_id`, judul: "Satu kolom untuk setiap isian", kolom
     status text,
     PRIMARY KEY ((customer_id), order_ts)
 ) WITH CLUSTERING ORDER BY (order_ts DESC);</pre>
-<p>Bagian pertama <i>primary key</i> adalah <b>kunci partisi</b>, yang menentukan di partisi mana baris disimpan. Kolom sesudahnya disebut <b>kolom clustering</b>, yang mengurutkan baris di dalam partisi. Jadi semua pesanan satu pelanggan ada di satu tempat, sudah urut dari yang terbaru.</p>
+<p>Bagian pertama <i>primary key</i>, yang ada di kurung dalam, adalah <b>kunci partisi</b>. Ia menentukan di partisi mana baris disimpan. Kolom sesudahnya disebut <b>kolom clustering</b>, yang mengurutkan baris di dalam partisi. Jadi semua pesanan satu pelanggan ada di satu tempat, sudah urut dari yang terbaru.</p>
 <p><b>Database graf</b> seperti Neo4j menyimpan simpul (misalnya Pelanggan dan Produk), hubungan bernama yang punya arah (misalnya MEMBELI), dan properti di keduanya. Bahasa query-nya bernama Cypher. Ia kuat untuk menelusuri hubungan berlapis, misalnya mencari akun-akun yang memakai alamat dan kartu yang sama.</p></details>`,
       ],
       cek: {
@@ -116,7 +116,7 @@ where isian -> 'warna' = 'hijau'`, galat: "22P02" },
 <h3>json atau jsonb?</h3>
 <p>PostgreSQL punya dua tipe. <code>json</code> menyimpan salinan persis teks masukan, termasuk spasi, urutan kunci, dan kunci dobel, lalu mengurainya lagi setiap kali diolah. <code>jsonb</code> menyimpan bentuk biner yang sudah diurai: sedikit lebih lambat saat ditulis, jauh lebih cepat saat diolah. Dokumentasi PostgreSQL menyarankan jsonb untuk sebagian besar aplikasi.</p>`,
         { sql: `select '{"b": 1, "a": 2, "a": 3}'::json::text as sebagai_json,
-       '{"b": 1, "a": 2, "a": 3}'::jsonb::text as sebagai_jsonb`, note: "jsonb tidak menyimpan urutan kunci, dan dari dua kunci <code>a</code> hanya nilai terakhir yang dipakai. Di halaman ini <code>::text</code> dipakai supaya isinya tampil di tabel hasil. Fungsi <code>jsonb_pretty()</code> juga mengubahnya menjadi teks berjorok." },
+       '{"b": 1, "a": 2, "a": 3}'::jsonb::text as sebagai_jsonb`, note: "jsonb tidak menyimpan urutan kunci, dan dari dua kunci <code>a</code> hanya nilai terakhir yang dipakai. Di halaman ini <code>::text</code> dipakai supaya isinya tampil di tabel hasil. Fungsi <code>jsonb_pretty()</code> juga mengubahnya menjadi teks, dengan baris yang menjorok supaya mudah dibaca." },
       ],
       cek: {
         q: "Kamu menulis <code>where isian -&gt;&gt; 'bahan' = 'kaca'</code> untuk kelima barang. Empat barang tidak punya kunci <code>bahan</code>. Apa yang terjadi?",
@@ -233,7 +233,7 @@ print(df["shipping_fee"].dtype)`, note: "<code>shipping_fee</code> punya tiga ti
         `<p>Satu keluaran itu memuat empat masalah yang perlu kamu cari di setiap kiriman: <b>kunci hilang</b> (200003), <b>tipe berubah</b> (200002), <b>nama kunci berubah</b> (<code>status</code> menjadi <code>state</code> di 200004), dan <b>struktur bersarang</b> (<code>voucher</code>, yang menjadi kolom <code>voucher.code</code>). Periksa <b>seluruh</b> dokumen, bukan beberapa contoh.</p>
 <h3>Larik tidak rata sendiri</h3>
 <p><code>pd.json_normalize</code> mengubah list dict menjadi DataFrame, dan objek bersarang menjadi kolom bertitik (pemisahnya bisa diganti dengan <code>sep</code>). Larik seperti <code>items</code> dibiarkan utuh, kecuali kamu memberi dua argumen: <code>record_path="items"</code> menjadikan setiap elemen satu baris, dan <code>meta=[...]</code> menyalin kunci dokumen induk ke setiap baris. Kunci bersarang ditulis sebagai list. Contohnya tiga dokumen pesanan dalam satu teks <code>respons</code>:</p>`,
-        { lang: "py", setup: RESPONS, code: `import json
+        { lang: "py", siap: "variabel <code>respons</code>, teks JSON berisi tiga dokumen pesanan", setup: RESPONS, code: `import json
 import pandas as pd
 
 dokumen = json.loads(respons)
@@ -246,7 +246,7 @@ print(barang["order_id"].dtype)
 barang["order_id"] = barang["order_id"].astype(int)
 print((barang["qty"] * barang["unit_price"] - barang["discount"]).sum())`, note: "Tiga dokumen menjadi 8 baris, grain yang sama dengan <code>app.order_items</code>. Kolom dari <code>meta</code> bertipe object di pandas 3.0.2 ini, jadi ubah dengan <code>astype(int)</code>. Totalnya 1.034.000 rupiah." },
         `<p>Kalau kunci di <code>meta</code> tidak selalu ada, fungsi itu memberi KeyError. Argumen <code>errors="ignore"</code> mengabaikannya.</p>
-<p>Di DP-700 kamu akan bertemu <b>mirroring</b> Azure Cosmos DB ke Fabric. Menurut dokumentasinya, kunci baru menjadi kolom baru, kunci yang hilang menjadi null, kunci yang diganti namanya menyisakan dua kolom (lama dan baru), dan tipe yang tidak bisa diubah menjadi null. Data bersarang tampil sebagai teks JSON yang dibongkar dengan <code>OPENJSON</code> di T-SQL.</p>`,
+<p>Di DP-700 kamu akan bertemu <b>mirroring</b> Azure Cosmos DB ke Fabric. Menurut dokumentasinya, kunci baru menjadi kolom baru, kunci yang hilang menjadi null, kunci yang diganti namanya menyisakan dua kolom (lama dan baru), dan tipe yang tidak bisa diubah menjadi null. Data bersarang tampil sebagai teks JSON. Di T-SQL, fungsi <code>OPENJSON</code> mengubah teks itu menjadi baris dan kolom.</p>`,
       ],
       cek: {
         q: "Kamu memeriksa 100 dokumen pertama dari satu juta. Semuanya punya <code>shipping_fee</code> berupa angka. Apa langkahmu?",
@@ -315,7 +315,7 @@ docker exec latihan-redis redis-cli TTL keranjang:322`, keluaran: "PONG\nOK\n3\n
 <li><b>Eventual consistency</b>: replika akhirnya sama, tetapi pembacaan bisa mengembalikan nilai lama, bahkan lebih lama dari yang pernah dibaca sebelumnya. Cocok kalau urutan tidak penting, misalnya jumlah suka.</li></ul>
 <p>Azure Cosmos DB menyediakan lima tingkat, dari yang terkuat:</p>
 <ol><li><b>Strong</b>: selalu membaca tulisan terbaru yang sudah di-commit.</li>
-<li><b>Bounded staleness</b>: ketertinggalan antarwilayah selalu di bawah batas, K versi atau T detik.</li>
+<li><b>Bounded staleness</b>: ketertinggalan antarwilayah selalu di bawah batas yang kamu tentukan, yaitu K versi (jumlah perubahan) atau T detik.</li>
 <li><b>Session</b>: di dalam satu sesi (satu rangkaian permintaan dari satu pengguna aplikasi), kamu selalu bisa membaca tulisanmu sendiri. Ini tingkat bawaan akun Cosmos DB, dan paling banyak dipakai.</li>
 <li><b>Consistent prefix</b>: tulisan dalam satu transaksi selalu terlihat bersama, tidak pernah setengah.</li>
 <li><b>Eventual</b>: tanpa jaminan urutan.</li></ol>
@@ -329,7 +329,7 @@ docker exec latihan-redis redis-cli TTL keranjang:322`, keluaran: "PONG\nOK\n3\n
 <tr><td>Data sensor berkolom banyak, jarang terisi, dan sering ditulis</td><td>Wide-column, atau database time series (khusus data berurutan waktu)</td></tr>
 <tr><td>Penelusuran hubungan yang dalam</td><td>Graf</td></tr>
 <tr><td>Analisis riwayat dalam jumlah besar</td><td>Analitik/OLAP</td></tr></table></div>
-<p>Jadi pembayaran dan rekonsiliasi keuangan TokoKita tetap relasional, sedangkan katalog cocok menjadi dokumen. Panduan itu juga memberi tanda bahaya: kalau query JOIN dadakan di database dokumen terus bertambah, tambahkan model relasional untuk dibaca.</p>
+<p>Jadi pembayaran dan rekonsiliasi keuangan TokoKita tetap relasional, sedangkan katalog cocok menjadi dokumen. Panduan itu juga memberi tanda bahaya: kalau orang makin sering meminta gabungan data yang tidak direncanakan dari database dokumen, siapkan juga salinan relasional untuk dibaca.</p>
 <p>Pilihannya tidak harus salah satu. PostgreSQL dengan jsonb dan SQL Server dengan fungsi JSON menyimpan kolom biasa dan dokumen di satu tabel. Untuk analisis, data NoSQL tetap dimuat ke gudang data atau lakehouse, misalnya lewat mirroring Cosmos DB ke OneLake.</p>`,
       ],
       cek: {

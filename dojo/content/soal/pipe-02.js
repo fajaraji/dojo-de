@@ -104,7 +104,7 @@ core = json.loads(respons)["resources"]["core"]
 print("batas", core["limit"], "sisa", core["remaining"], "terpakai", core["used"])`,
       why: "<code>respons</code> masih teks, jadi ubah dulu dengan <code>json.loads</code>. Sesudah itu rangkai kunci <code>[\"resources\"][\"core\"]</code>. Kode awal error karena teks tidak bisa diambil dengan kunci.",
       hint: "Rangkai <code>json.loads(respons)[\"resources\"][\"core\"]</code>, lalu ambil tiga kuncinya." },
-    { id: "pipe-02-06", kind: "py", setup: API_TIRUAN, prompt: "Dengan API tiruan, ambil semua produk lewat paginasi nomor halaman: <code>https://api.tokokita.example/v1/products?page=N&amp;per_page=40</code>, mulai <code>page=1</code>, berhenti sesudah halaman ke-<code>total_pages</code>. Cetak dua baris: <code>produk: N</code> (jumlah semua produk) dan <code>aktif: N</code> (jumlah produk dengan <code>is_active</code> True).",
+    { id: "pipe-02-06", kind: "py", setup: API_TIRUAN, prompt: "Fungsi <code>ambil(url)</code> untuk API tiruan sudah disiapkan, dan balasannya teks JSON. Ambil semua produk lewat paginasi nomor halaman: <code>https://api.tokokita.example/v1/products?page=N&amp;per_page=40</code>, mulai <code>page=1</code>, berhenti sesudah halaman ke-<code>total_pages</code>. Cetak dua baris: <code>produk: N</code> (jumlah semua produk) dan <code>aktif: N</code> (jumlah produk dengan <code>is_active</code> True).",
       start: `import json
 
 data = json.loads(ambil("https://api.tokokita.example/v1/products?page=1&per_page=40"))
@@ -125,7 +125,7 @@ print("produk:", len(semua))
 print("aktif:", len([p for p in semua if p["is_active"]]))`,
       why: "Kode awal hanya mengambil halaman pertama (40 produk). Dengan loop sampai <code>total_pages</code> (4 halaman), hasilnya 150 produk dan 141 aktif, sama dengan <code>select count(*), count(*) filter (where is_active) from app.products</code>. Kesalahan ini sering terjadi: API mengembalikan 200 untuk halaman pertama, jadi tidak ada error yang memberi tahu bahwa datanya belum lengkap.",
       hint: "Ulangi dengan <code>while</code>, tambahkan <code>data[\"data\"]</code> ke list, dan hentikan kalau <code>halaman &gt;= data[\"total_pages\"]</code>." },
-    { id: "pipe-02-07", kind: "py", setup: API_TIRUAN, prompt: "Ambil semua produk dengan paginasi offset: <code>https://api.tokokita.example/v1/products?offset=O&amp;limit=70</code>, mulai <code>offset=0</code>, naikkan offset sebesar 70 setiap putaran, berhenti kalau offset sudah mencapai <code>total</code> dari respons. Hitung sendiri jumlah permintaan. Cetak tiga baris: <code>permintaan: N</code>, <code>produk: N</code>, dan <code>id terakhir: N</code> (<code>product_id</code> produk terakhir).",
+    { id: "pipe-02-07", kind: "py", setup: API_TIRUAN, prompt: "Fungsi <code>ambil(url)</code> untuk API tiruan sudah disiapkan. Ambil semua produk dengan paginasi offset: <code>https://api.tokokita.example/v1/products?offset=O&amp;limit=70</code>, mulai <code>offset=0</code>, naikkan offset sebesar 70 setiap putaran, berhenti kalau offset sudah mencapai <code>total</code> dari respons. Hitung sendiri jumlah permintaan. Cetak tiga baris: <code>permintaan: N</code>, <code>produk: N</code>, dan <code>id terakhir: N</code> (<code>product_id</code> produk terakhir).",
       start: `import json
 
 offset = 0
@@ -149,7 +149,7 @@ print("produk:", len(semua))
 print("id terakhir:", semua[-1]["product_id"])`,
       why: "Offset 0, 70, dan 140 memberi 70, 70, dan 10 produk, jadi 3 permintaan untuk 150 produk. Sesudah permintaan ketiga offset menjadi 210, melewati total 150, dan loop berhenti tanpa meminta halaman kosong. Syarat <code>permintaan &gt;= 50</code> adalah batas jaga-jaga.",
       hint: "Di dalam <code>while True</code>: ambil, tambah penghitung, perpanjang list, naikkan offset, lalu <code>break</code> kalau <code>offset &gt;= data[\"total\"]</code>." },
-    { id: "pipe-02-08", kind: "py", setup: API_TIRUAN, prompt: "Ambil semua pesanan tanggal 31 Oktober 2025 dengan paginasi cursor: mulai dari <code>https://api.tokokita.example/v1/orders?date=2025-10-31&amp;limit=5</code>, lalu tambahkan <code>&amp;cursor=</code> + nilai <code>next_cursor</code> dari respons sebelumnya, sampai <code>next_cursor</code> bernilai None. Cetak <code>permintaan: N</code>, <code>pesanan: N</code>, lalu jumlah pesanan per <code>status</code> satu per baris dengan format <code>status jumlah</code>, urut abjad menurut status.",
+    { id: "pipe-02-08", kind: "py", setup: API_TIRUAN, prompt: "Fungsi <code>ambil(url)</code> untuk API tiruan sudah disiapkan. Ambil semua pesanan tanggal 31 Oktober 2025 dengan paginasi cursor: mulai dari <code>https://api.tokokita.example/v1/orders?date=2025-10-31&amp;limit=5</code>, lalu tambahkan <code>&amp;cursor=</code> + nilai <code>next_cursor</code> dari respons sebelumnya, sampai <code>next_cursor</code> bernilai None. Cetak <code>permintaan: N</code>, <code>pesanan: N</code>, lalu jumlah pesanan per <code>status</code> satu per baris dengan format <code>status jumlah</code>, urut abjad menurut status.",
       start: `import json
 
 data = json.loads(ambil("https://api.tokokita.example/v1/orders?date=2025-10-31&limit=5"))
@@ -180,7 +180,7 @@ for status in sorted(jumlah):
     print(status, jumlah[status])`,
       why: "Ada 4 permintaan (5, 5, 5, dan 2 pesanan) untuk 17 pesanan: cancelled 3, processing 11, shipped 3. Angkanya sama dengan <code>select status, count(*) from app.orders where order_ts::date = date '2025-10-31' group by status</code>. Cursor tidak dihitung sendiri; nilainya selalu diambil dari respons terakhir.",
       hint: "Simpan <code>data[\"next_cursor\"]</code> ke variabel, lalu pakai untuk menyusun URL putaran berikutnya. Berhenti kalau nilainya None." },
-    { id: "pipe-02-09", kind: "number", setup: API_TIRUAN, prompt: "Rekanmu menulis loop paginasi nomor halaman yang baru berhenti kalau <code>data</code> di respons kosong, tanpa melihat <code>total_pages</code>. Dengan <code>per_page=40</code> di API tiruan, berapa permintaan yang dikirim loop itu sampai berhenti?",
+    { id: "pipe-02-09", kind: "number", setup: API_TIRUAN, prompt: "Rekanmu menulis loop paginasi nomor halaman yang baru berhenti kalau <code>data</code> di respons kosong, tanpa melihat <code>total_pages</code>. Untuk nomor halaman sesudah yang terakhir, API tiruan membalas <code>data</code> kosong. Dengan <code>per_page=40</code> di API tiruan, berapa permintaan yang dikirim loop itu sampai berhenti? Kalau mau mencobanya, fungsi <code>ambil(url)</code> sudah disiapkan.",
       answerPy: `import json
 
 halaman = 1
@@ -237,7 +237,7 @@ for pola in [[503, "putus", 502], [(429, 7), 500], [503, 503, 503, 503], [404]]:
         print(pola, "menyerah", err.code, jeda)`,
       why: "Hasil yang benar: [503, 'putus', 502] berhasil dengan jeda [1, 2, 4]; [(429, 7), 500] berhasil dengan jeda [7, 2] (Retry-After 7 dipakai sekali, sedangkan hitungan backoff tetap berjalan 1 lalu 2); empat kali 503 menyerah dengan jeda [1, 2, 4] tanpa menunggu sesudah percobaan terakhir; 404 menyerah tanpa jeda. Di wawancara, sebut juga: hanya kegagalan sementara yang diulang, jumlah percobaan dibatasi, dan kegagalan akhir dilaporkan supaya pipeline berhenti dengan jelas.",
       hint: "Tangkap <code>urllib.error.HTTPError</code> lebih dulu, baru <code>urllib.error.URLError</code>, karena HTTPError adalah turunan URLError. Contoh retry di atas hampir sama; bedanya, di soal ini fungsi tidak mencetak apa pun." },
-    { id: "pipe-02-11", kind: "py", setup: API_TIRUAN, prompt: "Ambil semua halaman produk dengan <code>per_page=50</code> (berhenti sesudah halaman ke-<code>total_pages</code>). Untuk setiap halaman, tulis teks respons <b>apa adanya</b> ke <code>/kerja/raw/products/2025-10-31/page_N.json</code> (N = nomor halaman) sebelum diubah dengan <code>json.loads</code>. Buat foldernya kalau belum ada. Cetak <code>produk: N</code>. Kode pemeriksa lalu mencetak nama berkas di folder itu dan memeriksa apakah isinya sama persis dengan respons API.",
+    { id: "pipe-02-11", kind: "py", setup: API_TIRUAN, prompt: "Fungsi <code>ambil(url)</code> untuk API tiruan sudah disiapkan. Ambil semua halaman produk dengan <code>per_page=50</code> (berhenti sesudah halaman ke-<code>total_pages</code>). Untuk setiap halaman, tulis teks respons <b>apa adanya</b> ke <code>/kerja/raw/products/2025-10-31/page_N.json</code> (N = nomor halaman) sebelum diubah dengan <code>json.loads</code>. Buat foldernya kalau belum ada. Cetak <code>produk: N</code>. Kode pemeriksa lalu mencetak nama berkas di folder itu dan memeriksa apakah isinya sama persis dengan respons API.",
       start: `import json
 from pathlib import Path
 

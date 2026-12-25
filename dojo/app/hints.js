@@ -73,6 +73,7 @@ const PY_ERRORS = {
 export function explainPyError(error) {
   // nama error terakhir di awal baris; modulnya boleh ikut tertulis, misalnya json.decoder.JSONDecodeError
   const teks = String(error && (error.traceback || error.message) || "");
+  if (/TLS not supported in this environment|urlopen error \[Errno 53\]/.test(teks)) return { judul: "Tidak ada internet di mesin latihan", isi: "Python di halaman ini berjalan di dalam browser-mu dan tidak bisa membuka alamat internet. Kodenya mungkin sudah benar: coba jalankan dengan Python di laptopmu. Data latihan di sini ada di /data/app/ dan /data/raw/." };
   const name = ([...teks.matchAll(/^(?:\w+\.)*(\w+(?:Error|Exception))\b/gm)].pop() || [])[1];
   const [judul, isi] = PY_ERRORS[name] || ["Kode gagal dijalankan", "Baca baris terakhir pesan error dari Python: nama error dan keterangannya biasanya menunjukkan masalahnya."];
   return { judul, isi };

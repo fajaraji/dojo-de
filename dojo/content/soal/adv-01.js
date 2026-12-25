@@ -277,7 +277,7 @@ CONTAINER ID   IMAGE                COMMAND                  CREATED         STA
     },
     {
       id: "adv-01-12", kind: "paste",
-      prompt: "Buat topic <code>web-events</code> dengan 3 partition, lalu jelaskan topic itu. Tempel seluruh keluarannya.",
+      prompt: "Buat topic <code>web-events</code> dengan 3 partition, lalu tampilkan rinciannya dengan <code>--describe</code>. Tempel seluruh keluarannya.",
       command: `docker exec broker /opt/kafka/bin/kafka-topics.sh --create --topic web-events --partitions 3 --bootstrap-server localhost:9092
 docker exec broker /opt/kafka/bin/kafka-topics.sh --describe --topic web-events --bootstrap-server localhost:9092`,
       expect: String.raw`(?=[\s\S]*Topic:\s*web-events\s.*PartitionCount:\s*3\b)(?=[\s\S]*Partition:\s*0\b)(?=[\s\S]*Partition:\s*2\b)`,

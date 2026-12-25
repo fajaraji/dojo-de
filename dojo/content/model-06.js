@@ -167,7 +167,7 @@ export default {
         { sql: `select ${SKU_BERSIH} as sku_bersih,\n       count(*) as jumlah\nfrom raw.supplier_price_upload\ngroup by ${SKU_BERSIH}\nhaving count(*) > 1\norder by sku_bersih;`, note: "Tujuh kode kembar. Uji pada <code>sku_text</code> mentah hanya menemukan satu, karena tulisan yang beda huruf atau spasi dianggap nilai lain." },
       ],
       cek: {
-        q: "Uji unique pada teks mentah nama pemasok lulus (0 baris). Apakah berarti tidak ada pemasok yang tercatat dua kali?",
+        q: "Misalkan uji unique pada nama pemasok yang belum dirapikan lulus (0 baris). Apakah berarti tidak ada pemasok yang tercatat dua kali?",
         opsi: [
           { t: "Belum, karena beda huruf besar atau spasi membuat dua tulisan dianggap berbeda", benar: true, kenapa: "Rapikan dulu nilainya, baru diuji." },
           { t: "Ya, karena GROUP BY mengabaikan perbedaan huruf besar dan spasi saat membuat kelompok", kenapa: "GROUP BY membandingkan teks apa adanya. 'A' dan 'a' adalah dua kelompok." },
@@ -179,7 +179,7 @@ export default {
     {
       title: "Dugaan 2: ada baris yang hilang diam-diam",
       isi: [
-        `<p>Angka bisa juga terlalu kecil. Laporan per merek yang memakai JOIN biasa membuang tiga baris 111994 tanpa pesan apa pun, karena <code>product_sk</code>-nya kosong. Uji <b>not null</b> mencari kolom wajib yang kosong. Di tabel fakta, wajib minimal semua kunci dimensi dan semua measure:</p>`,
+        `<p>Angka bisa juga terlalu kecil. Laporan per merek yang memakai JOIN biasa membuang tiga baris 111994 tanpa pesan apa pun, karena <code>product_sk</code>-nya kosong. Uji <b>not null</b> mencari kolom wajib yang kosong. Di tabel fakta, yang wajib minimal semua kunci dimensi dan semua measure. Mulai dari kuncinya:</p>`,
         { setup: RUSAK, sql: "select order_id, line_no, order_date_key, customer_sk, product_sk\nfrom dw.fact_order_line\nwhere order_date_key is null\n   or customer_sk is null\n   or product_sk is null\norder by order_id, line_no;", note: "Tiga baris pesanan 111994. Untuk kolom teks di data mentah, periksa juga teks kosong (<code>''</code>), yang bukan NULL: <code>price_text</code> di berkas pemasok tidak punya NULL, tetapi 1 barisnya teks kosong." },
         `<p>111992 beda lagi. Kuncinya terisi, 99999, tetapi nomor itu tidak ada di <code>dw.dim_customer</code>. Baris yang kuncinya merujuk ke baris yang tidak ada disebut <b>orphan</b> (baris yatim). Di JOIN biasa ia juga hilang.</p>
 <p>Uji relasi adalah anti-join dari bab JOIN (LEFT JOIN lalu ambil yang pasangannya NULL, atau NOT EXISTS):</p>`,

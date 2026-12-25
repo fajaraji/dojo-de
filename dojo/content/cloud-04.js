@@ -138,7 +138,7 @@ for nama in ["urut", "acak"]:
     lolos = fragmen.split_by_row_group(filter=oktober)
     print(nama, "| row group dibaca:", len(lolos), "dari", fragmen.num_row_groups,
           "| baris Oktober 2025:", d.to_table(filter=oktober).num_rows)`, tebak: "Berkas kedua berisi pesanan yang sama, hanya diurutkan menurut nomor pelanggan. Apakah jumlah row group yang dibaca sama?",
-          note: "Berkas yang urut waktu cukup membaca 1 dari 5 row group. Yang diurutkan menurut <code>customer_id</code> harus membaca kelimanya, karena setiap row group berisi tanggal dari awal sampai akhir. Hasilnya tetap sama, 590 pesanan, sama dengan <code>select count(*) from app.orders where order_ts &gt;= '2025-10-01'</code>." },
+          note: "Di pyarrow, satu berkas di dalam dataset disebut <i>fragment</i>, dan <code>split_by_row_group</code> memecahnya menjadi row group yang lolos syarat. Berkas yang urut waktu cukup membaca 1 dari 5 row group. Yang diurutkan menurut <code>customer_id</code> harus membaca kelimanya, karena setiap row group berisi tanggal dari awal sampai akhir. Hasilnya tetap sama, 590 pesanan, sama dengan <code>select count(*) from app.orders where order_ts &gt;= '2025-10-01'</code>." },
         `<aside class="tips"><p>Urutkan data menurut kolom yang paling sering difilter sebelum menulisnya. Statistik hanya berguna kalau rentang tiap potongan sempit.</p></aside>`,
       ],
       cek: {
@@ -219,11 +219,11 @@ ringkas([Path("/kerja/satu.parquet")])`, note: "590 pesanan yang sama: 93 berkas
 <p>Jadi pilih kolom partisi yang nilainya sedikit dan sering dipakai di filter. Kalau berkas kecil sudah terlanjur banyak, gabungkan. Di Delta Lake, penggabungan itu dikerjakan perintah bernama OPTIMIZE.</p>`,
       ],
       cek: {
-        q: "Tabel 2 GB dipartisi menurut <code>customer_id</code> yang punya 1.500 nilai. Kira-kira apa yang akan kamu dapat?",
+        q: "Tabel 2 GB dipartisi menurut <code>customer_id</code> yang punya 1.000 nilai. Kira-kira apa yang akan kamu dapat?",
         opsi: [
           { t: "Query per pelanggan dan semua query lain sama-sama jadi cepat", kenapa: "Query untuk satu pelanggan memang hanya membuka satu folder. Query lain harus membuka ratusan atau ribuan berkas kecil." },
-          { t: "Sekitar 1.500 folder berisi berkas kecil, jauh di bawah pedoman 20 MB", benar: true, kenapa: "2 GB dibagi 1.500 hanya sekitar 1,4 MB per folder. Metadata dan pembukaan berkas mulai mendominasi." },
-          { t: "Pemuatan ditolak karena pelanggan terlalu banyak untuk Parquet", kenapa: "Parquet tidak membatasi itu. pyarrow menolak di atas 1.024 partisi secara bawaan, tetapi batasnya bisa dinaikkan, dan masalah berkas kecilnya tetap ada." },
+          { t: "Sekitar 1.000 folder berisi berkas kecil, jauh di bawah pedoman 20 MB", benar: true, kenapa: "2 GB dibagi 1.000 hanya sekitar 2 MB per folder. Metadata dan pembukaan berkas mulai mendominasi." },
+          { t: "Pemuatan ditolak karena pelanggan terlalu banyak untuk Parquet", kenapa: "Parquet tidak membatasi jumlah folder. Batas 1.024 partisi milik <code>write_dataset</code>, dan 1.000 masih di bawahnya. Jadi pemuatannya berhasil, dan masalahnya baru terasa saat dibaca." },
         ],
       },
       latihan: ["cloud-04-09"],
@@ -284,7 +284,7 @@ VACUUM orders DRY RUN;            -- hanya menampilkan berkas yang akan dihapus
 VACUUM orders;                    -- retensi bawaan 7 hari
 VACUUM orders RETAIN 168 HOURS;   -- 168 jam = 7 hari, ditulis eksplisit`, note: "Contoh untuk dibaca. <code>DESCRIBE HISTORY</code> menampilkan versi, waktu, dan operasi, dari yang terbaru. <code>RESTORE</code> mengembalikan tabel, dan tercatat sebagai versi baru. <code>DRY RUN</code> hanya menampilkan berkas yang akan dihapus." },
         `<p>Riwayat log disimpan 30 hari secara bawaan. Ada satu perintah yang bisa memutus jalan pulang: <b>VACUUM</b>. Ia menghapus berkas data yang tidak lagi dirujuk tabel dan lebih tua dari batas retensi (masa simpan), bawaannya 7 hari. Berkas log tidak dihapus, dan VACUUM tidak berjalan sendiri. Tiruannya bisa kamu jalankan:</p>`,
-        { lang: "py", setup: TIRUAN, code: `${PUTAR}
+        { lang: "py", siap: "tabel tiruan <code>/kerja/orders_delta</code> dengan dua versi log", setup: TIRUAN, code: `${PUTAR}
 
 print("berkas di disk:", sorted(p.name for p in tabel.glob("*.parquet")))
 print("versi 0 masih bisa dibaca:", len(baca(0)), "baris")
@@ -323,8 +323,8 @@ batch = spark.read.option("header", True).option("inferSchema", True).csv("Files
 batch.write.format("delta").mode("append").saveAsTable("orders_tiruan")
 
 # Berhasil: kolom voucher_code ditambahkan ke tabel (schema evolution)
-batch.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable("orders_tiruan")`, note: "Contoh untuk dibaca. <code>mergeSchema</code> menambahkan kolom yang belum ada di tabel. Untuk mengganti skema seluruhnya dipakai <code>overwriteSchema</code>. <code>header</code> dan <code>inferSchema</code> bawaannya false; tanpa <code>inferSchema</code> semua kolom terbaca sebagai teks, dan tipe yang tidak cocok juga membuat tulisan gagal. <code>append</code> menambah data secara atomik (utuh atau tidak sama sekali), <code>overwrite</code> mengganti seluruh isi secara atomik." },
-        `<p>Data susulan itu juga berisi pesanan lama yang statusnya berubah. Kalau di-append, pesanan itu jadi dobel. Pakai MERGE, sama seperti di bab mengubah data dengan aman: kunci yang cocok diubah, yang tidak cocok ditambahkan.</p>`,
+batch.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable("orders_tiruan")`, note: "Contoh untuk dibaca. <code>mergeSchema</code> menambahkan kolom yang belum ada di tabel. Untuk mengganti skema seluruhnya dipakai <code>overwriteSchema</code>. <code>header</code> dan <code>inferSchema</code> bawaannya false; tanpa <code>inferSchema</code> semua kolom terbaca sebagai teks, dan tipe yang tidak cocok juga membuat tulisan gagal. Di tabel Delta, <code>append</code> (menambah data) dan <code>overwrite</code> (mengganti seluruh isi) sama-sama atomik: berhasil utuh atau tidak mengubah apa pun." },
+        `<p>Data susulan itu juga berisi pesanan lama yang statusnya berubah. Kalau di-append, pesanan itu jadi dobel. Pakai MERGE, sama seperti di bab mengubah data dengan aman: kunci yang cocok diubah, yang tidak cocok ditambahkan. Di contoh ini, berkas susulan tadi sudah dimuat menjadi tabel <code>orders_batch2</code>.</p>`,
         { lang: "file", filename: "merge_orders.sql", code: `MERGE INTO orders AS t
 USING orders_batch2 AS s
 ON t.order_id = s.order_id
@@ -349,18 +349,18 @@ WHEN NOT MATCHED THEN
     {
       title: "Sebulan kemudian tabelnya lambat lagi",
       isi: [
-        `<p>Setiap tulisan menambah berkas, dan keluhan berkas kecil kembali, sekarang di tabel Delta. <b>OPTIMIZE</b> menggabungkan berkas kecil menjadi berkas yang lebih besar. Isi tabel tidak berubah, menjalankannya ulang tidak berpengaruh, dan bisa dibatasi dengan <code>WHERE</code> ke sebagian partisi. Berkas lama tetap ada sampai VACUUM.</p>`,
+        `<p>Setiap tulisan menambah berkas, dan keluhan berkas kecil kembali, sekarang di tabel Delta. <b>OPTIMIZE</b> menggabungkan berkas kecil menjadi berkas yang lebih besar. Isi tabel tidak berubah, dan kalau langsung dijalankan sekali lagi tidak ada yang digabung lagi. Kamu bisa membatasinya dengan <code>WHERE</code> ke sebagian partisi. Berkas lama tetap ada sampai VACUUM.</p>`,
         { lang: "file", filename: "rawat_orders.sql", code: `-- Sel %%sql di notebook Fabric
 OPTIMIZE orders;                                   -- gabungkan berkas kecil
-OPTIMIZE orders WHERE year = 2025;                 -- hanya partisi tertentu (tabel berpartisi year)
+OPTIMIZE orders WHERE year = 2025;                 -- satu partisi saja, kalau tabelnya dipartisi per year
 OPTIMIZE orders ZORDER BY (customer_id);           -- susun ulang menurut customer_id
 OPTIMIZE orders ZORDER BY (customer_id) VORDER;    -- urutannya: gabung, Z-order, lalu V-Order
 
 SET spark.sql.parquet.vorder.default=TRUE;         -- tulisan berikutnya di sesi ini memakai V-Order
 ALTER TABLE orders SET TBLPROPERTIES("delta.parquet.vorder.enabled" = "true");`, note: "Contoh untuk dibaca. Hasil OPTIMIZE (berkas ditambah dan dibuang) tercatat di <code>DESCRIBE HISTORY</code>. Properti tabel hanya berpengaruh ke tulisan berikutnya; berkas lama tetap sampai di-OPTIMIZE." },
         `<p>Di Fabric, target ukuran berkas OPTIMIZE bawaannya 1 GB. Ada juga <i>auto compaction</i>, OPTIMIZE otomatis sesudah tulisan kalau berkas kecil terlalu banyak, yang dianjurkan Microsoft sebagai cara bawaan untuk sebagian besar pemuatan data.</p>
-<p><b>Z-order</b> (<code>ZORDER BY (customer_id)</code>) mengumpulkan nilai yang mirip di berkas yang sama, sehingga lebih banyak berkas bisa dilewati. Gagasannya sama dengan berkas urut lawan acak tadi. Cocok untuk kolom yang sering difilter dan nilainya banyak. Efeknya melemah setiap kolom ditambah, dan tidak idempoten: tiap dijalankan, berkas disusun ulang lagi.</p>
-<p><b>V-Order</b> adalah cara Fabric menata row group, encoding, dan kompresi saat menulis supaya mesinnya membaca lebih cepat. Berkasnya tetap Parquet standar. Menulis menjadi rata-rata sekitar 15% lebih lambat, dan di workspace baru V-Order <b>nonaktif secara bawaan</b>. Aktifkan lewat <code>spark.sql.parquet.vorder.default=true</code>, properti tabel <code>delta.parquet.vorder.enabled</code>, profil sumber daya <code>readHeavyforSpark</code>, atau <code>OPTIMIZE orders VORDER</code>. Di portal, klik kanan tabel di Lakehouse explorer (panel daftar tabel dan berkas) lalu pilih Maintenance untuk OPTIMIZE dan VACUUM.</p>
+<p><b>Z-order</b> (<code>ZORDER BY (customer_id)</code>) mengumpulkan nilai yang mirip di berkas yang sama, sehingga lebih banyak berkas bisa dilewati. Gagasannya sama dengan berkas urut lawan acak tadi. Cocok untuk kolom yang sering difilter dan nilainya banyak. Efeknya melemah setiap kolom ditambah. Berbeda dari OPTIMIZE biasa, setiap kali dijalankan berkasnya disusun ulang lagi.</p>
+<p><b>V-Order</b> adalah cara Fabric menata row group, encoding, dan kompresi saat menulis supaya mesinnya membaca lebih cepat. Berkasnya tetap Parquet standar. Menulis menjadi rata-rata sekitar 15% lebih lambat, dan di workspace baru V-Order <b>nonaktif secara bawaan</b>. Aktifkan lewat <code>spark.sql.parquet.vorder.default=true</code>, properti tabel <code>delta.parquet.vorder.enabled</code>, profil sumber daya (paket pengaturan siap pakai) <code>readHeavyforSpark</code>, atau <code>OPTIMIZE orders VORDER</code>. Di portal, klik kanan tabel di Lakehouse explorer (panel daftar tabel dan berkas) lalu pilih Maintenance untuk OPTIMIZE dan VACUUM.</p>
 <blockquote class="tiket" lang="en"><b>Practice question, DP-700 style</b><p>Reports read a Delta table in a new Fabric workspace slowly. You need to improve read performance for existing files. Writes may become slower. What should you run?</p></blockquote>
 <p>Tiga potongan menentukan. <i>Existing files</i>: mengubah pengaturan saja tidak cukup, berkas yang ada harus ditulis ulang. <i>Read performance</i> dan <i>writes may become slower</i> adalah pertukaran V-Order. Jawabannya <code>OPTIMIZE</code> dengan <code>VORDER</code>.</p>`,
       ],

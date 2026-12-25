@@ -2,7 +2,7 @@
 
 Tanggal: 26 November 2026
 Bab: `model-05` (load bertahap), `model-06` (uji kualitas dan rekonsiliasi), `model-07` (model untuk BI dan pola modern), `capstone-a` (Capstone A).
-Pedoman: `dojo/VERIFY-CONTEXT7.md`, `dojo/AUTHORING.md`, `dojo/STYLE.md`.
+Pedoman: `dojo/VERIFIKASI.md`, `dojo/AUTHORING.md`, `dojo/STYLE.md`.
 
 ## Pustaka Context7 yang dipakai
 

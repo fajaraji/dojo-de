@@ -98,17 +98,21 @@ print(len(mart))
 print(okt["order_count"], okt["customer_count"], okt["net_amount"])`,
       why: "Gabung isi pesanan dengan pesanan untuk mendapat tanggal dan pelanggan, lalu ringkas per tahun dan bulan dengan <code>nunique</code> untuk hitungan berbeda. Hasilnya 22 bulan dan <code>590 454 274329100</code>, sama dengan <code>mart.sales_monthly</code> di Capstone A.",
       hint: "Merge dengan <code>orders[[\"order_id\", \"customer_id\", \"order_ts\"]]</code>, ambil <code>.dt.year</code> dan <code>.dt.month</code>, lalu <code>groupby([\"year\", \"month\"]).agg(...)</code>." },
-    { id: "pipe-01-06", kind: "py", prompt: "Fungsi <code>muat</code> dipanggil dua kali, seperti pipeline yang jalan dua kali. Ubah isinya supaya idempoten: setelah dua kali, tabel <code>sales</code> di SQLite tetap berisi 2 baris. Kode pemeriksa mencetak jumlah baris tabel itu.",
+    { id: "pipe-01-06", kind: "py", prompt: "DataFrame <code>mart</code> berisi 2 baris dan sudah disiapkan. Fungsi <code>muat</code> menyimpannya ke tabel <code>sales</code> di SQLite, dan dipanggil dua kali, seperti pipeline yang jalan dua kali. Ubah isinya supaya idempoten: setelah dua kali, tabelnya tetap berisi 2 baris. Kode pemeriksa mencetak jumlah baris tabel itu.",
       setup: `import sqlite3
 import pandas as pd
 mart = pd.DataFrame({"year": [2025, 2025], "month": [9, 10], "order_count": [544, 590]})`,
-      start: `def muat(df, con):
+      start: `import sqlite3
+
+def muat(df, con):
     df.to_sql("sales", con, if_exists="append", index=False)
 
 con = sqlite3.connect("/kerja/gudang.db")
 muat(mart, con)
 muat(mart, con)`,
-      solution: `def muat(df, con):
+      solution: `import sqlite3
+
+def muat(df, con):
     df.to_sql("sales", con, if_exists="replace", index=False)
 
 con = sqlite3.connect("/kerja/gudang.db")
@@ -117,7 +121,7 @@ muat(mart, con)`,
       check: `print(pd.read_sql("select count(*) as baris from sales", con)["baris"].iloc[0])`,
       why: "<code>\"replace\"</code> menghapus tabel lalu mengisinya lagi, sehingga hasil putaran kedua sama dengan putaran pertama. <code>\"delete_rows\"</code> juga lulus: isi tabel dikosongkan lalu diisi lagi. Dengan <code>\"append\"</code>, isinya 4 baris.",
       hint: "Ganti nilai <code>if_exists</code>. Baca lagi tabel pilihannya di bagian tentang jadwal yang jalan dua kali." },
-    { id: "pipe-01-07", kind: "py", prompt: "Kode di bawah menulis pesanan September dan Oktober 2025 sebagai Parquet berpartisi per bulan, dua kali. Perbaiki penulisannya supaya dataset tidak berisi baris dobel. Kode pemeriksa mencetak jumlah berkas dan jumlah baris yang terbaca.",
+    { id: "pipe-01-07", kind: "py", prompt: "DataFrame <code>dua_bulan</code> berisi pesanan September dan Oktober 2025 dan sudah disiapkan. Kode di bawah menulisnya sebagai Parquet berpartisi per bulan, dua kali. Perbaiki penulisannya supaya dataset tidak berisi baris dobel. Kode pemeriksa mencetak jumlah berkas dan jumlah baris yang terbaca.",
       setup: `import pandas as pd
 from pathlib import Path
 o = pd.read_csv("/data/app/orders.csv")
@@ -152,7 +156,7 @@ with open("/kerja/diubah.csv", "wb") as f:
 print(len(sidik(asal)), sidik("/kerja/salinan.csv") == sidik(asal), sidik("/kerja/diubah.csv") == sidik(asal))`,
       why: "Kode awal hanya mengambil 64 huruf pertama berkas, sehingga perubahan di bagian lain tidak terlihat dan berkas yang diubah dianggap sama. <code>file_digest</code> menghitung dari seluruh isi, dan berkas harus dibuka dalam mode biner. Hasil yang benar: <code>64 True False</code>.",
       hint: "Buka dengan <code>\"rb\"</code>, lalu <code>hashlib.file_digest(f, \"sha256\").hexdigest()</code>." },
-    { id: "pipe-01-09", kind: "py", prompt: "Watermark tersimpan di <code>/kerja/state.json</code> (sudah disiapkan). Baca watermark itu, ambil baris <code>/data/raw/orders_batch2.csv</code> dengan <code>updated_at &gt;=</code> watermark, lalu simpan watermark baru (nilai <code>updated_at</code> terbesar dari baris yang diambil, sebagai teks) ke berkas yang sama. Cetak satu baris: jumlah baris yang diambil dan watermark baru, dipisah spasi. Kode pemeriksa lalu mencetak isi watermark di berkas.",
+    { id: "pipe-01-09", kind: "py", prompt: "Watermark tersimpan di <code>/kerja/state.json</code> (sudah disiapkan). Baca watermark itu, ambil baris <code>/data/raw/orders_batch2.csv</code> dengan <code>updated_at &gt;=</code> watermark, lalu simpan watermark baru (nilai <code>updated_at</code> terbesar dari baris yang diambil, sebagai teks) ke berkas yang sama. Cetak satu baris: jumlah baris yang diambil, spasi, lalu watermark baru. Kode pemeriksa lalu mencetak isi watermark di berkas.",
       setup: `import json
 with open("/kerja/state.json", "w", encoding="utf-8") as f:
     json.dump({"watermark": "2025-10-31 23:20:33"}, f)`,
@@ -197,15 +201,15 @@ hasil = hasil.sort_values("updated_at").drop_duplicates(subset="order_id", keep=
 print(len(hasil), (hasil["status"] == "returned").sum())`,
       why: "Kode awal hanya menyambung, sehingga 75 pesanan koreksi muncul dua kali (12372 baris). Setelah diurutkan menurut <code>updated_at</code> dan disisakan versi terakhir, hasilnya <code>12297 334</code>: 290 pesanan baru masuk, dan 15 pesanan berubah menjadi returned.",
       hint: "Urutkan menurut <code>updated_at</code>, lalu <code>drop_duplicates(subset=\"order_id\", keep=\"last\")</code>." },
-    { id: "pipe-01-11", kind: "number", prompt: "Setelah upsert seperti soal sebelumnya, berapa pesanan yang dipesan (<code>order_ts</code>) pada Oktober 2025?",
+    { id: "pipe-01-11", kind: "number", prompt: "Setelah upsert seperti soal sebelumnya, berapa pesanan yang dipesan (<code>order_ts</code>) pada November 2025?",
       answerPy: `import pandas as pd
 
 KOLOM = ["order_id", "customer_id", "order_ts", "channel", "status", "shipping_fee", "voucher_code", "updated_at"]
 hasil = pd.concat([pd.read_csv("/data/app/orders.csv")[KOLOM], pd.read_csv("/data/raw/orders_batch2.csv")[KOLOM]], ignore_index=True)
 hasil = hasil.sort_values("updated_at").drop_duplicates(subset="order_id", keep="last")
-print((hasil["order_ts"].str[:7] == "2025-10").sum())`,
-      why: "630. Sebelum batch2 ada 590 pesanan Oktober; batch2 membawa 40 pesanan baru ber-order_ts Oktober 2025 yang belum ada di app.orders. Inilah alasan periode yang sudah dilaporkan kadang harus dihitung ulang.",
-      hint: "Ambil 7 huruf pertama <code>order_ts</code> (tahun-bulan) dan hitung yang bernilai <code>2025-10</code>." },
+print((hasil["order_ts"].str[:7] == "2025-11").sum())`,
+      why: "250, dan semuanya datang dari batch2, karena pesanan terakhir di app.orders bertanggal 31 Oktober 2025. Batch2 membawa 290 pesanan baru. Sisanya, 40 pesanan, ternyata bertanggal Oktober, dan itulah alasan bulan yang sudah dilaporkan kadang harus dihitung ulang.",
+      hint: "Ambil 7 huruf pertama <code>order_ts</code> (tahun-bulan) dan hitung yang bernilai <code>2025-11</code>." },
     { id: "pipe-01-12", kind: "py", level: "wawancara", prompt: "Pertanyaan wawancara: \"Bagaimana kamu membuktikan pipeline-mu tidak kehilangan atau menggandakan data?\" Kerjakan rekonsiliasi (pencocokan angka sumber dan tujuan) untuk mart bulanan: hitung <code>mart</code> dengan <code>transform</code> (sudah disiapkan), lalu cetak tiga baris: <code>sumber: &lt;total nilai bersih semua baris order_items&gt;</code>, <code>mart: &lt;total net_amount mart&gt;</code>, dan <code>cocok: True</code> atau <code>cocok: False</code>.",
       setup: `import logging
 import sys

@@ -151,7 +151,7 @@ from raw.supplier_price_upload`,
     },
     {
       id: "pipe-05-08", kind: "sql", level: "wawancara",
-      prompt: "Pipeline berjalan 1 November 2025 pukul 06.00. Tulis tes kesegaran untuk lima tabel: <code>app.orders</code> (<code>order_ts</code>), <code>app.payments</code> (<code>paid_ts</code>), <code>app.shipments</code> (<code>shipped_ts</code>), <code>app.returns</code> (<code>return_ts</code>), dan <code>raw.web_events</code> (<code>event_ts</code>). Tampilkan hanya tabel yang waktu terbarunya lebih tua dari 24 jam sebelum waktu jalan, dengan kolom <code>nama_tabel</code> (misalnya 'app.orders') dan <code>data_terakhir</code>, urut menurut <code>nama_tabel</code>.",
+      prompt: "Pipeline berjalan 1 November 2025 pukul 06:00. Tulis tes kesegaran untuk lima tabel: <code>app.orders</code> (<code>order_ts</code>), <code>app.payments</code> (<code>paid_ts</code>), <code>app.shipments</code> (<code>shipped_ts</code>), <code>app.returns</code> (<code>return_ts</code>), dan <code>raw.web_events</code> (<code>event_ts</code>). Tampilkan hanya tabel yang waktu terbarunya lebih tua dari 24 jam sebelum waktu jalan, dengan kolom <code>nama_tabel</code> (misalnya 'app.orders') dan <code>data_terakhir</code>, urut menurut <code>nama_tabel</code>.",
       start: "select 'app.orders' as nama_tabel, max(order_ts) as data_terakhir from app.orders",
       solution: `with terakhir as (
   select 'app.orders' as nama_tabel, max(order_ts) as data_terakhir from app.orders

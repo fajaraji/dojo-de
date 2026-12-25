@@ -7,7 +7,7 @@ export const drills = [
 orders = pd.read_csv("/data/app/orders.csv")
 print(orders.shape)
 print(list(orders.columns)[:3])`, why: "<code>shape</code> berisi (jumlah baris, jumlah kolom). <code>columns</code> diubah menjadi list dengan <code>list()</code>, lalu dipotong dengan slicing <code>[:3]</code>.", hint: "<code>pd.read_csv(alamat)</code>, lalu <code>shape</code> dan <code>columns</code>." },
-    { id: "py-05-04", kind: "py", prompt: "Hitung pesanan berstatus <code>returned</code> yang dibuat lewat kanal <code>android</code>. Cetak satu angka: <code>154</code>.", start: "import pandas as pd\n\norders = pd.read_csv(\"/data/app/orders.csv\")\n", solution: `import pandas as pd
+    { id: "py-05-04", kind: "py", prompt: "Hitung pesanan berstatus <code>returned</code> yang dibuat lewat channel <code>android</code>. Cetak satu angka: <code>154</code>.", start: "import pandas as pd\n\norders = pd.read_csv(\"/data/app/orders.csv\")\n", solution: `import pandas as pd
 
 orders = pd.read_csv("/data/app/orders.csv")
 mask = (orders["status"] == "returned") & (orders["channel"] == "android")
@@ -60,7 +60,7 @@ payments = pd.read_csv("/data/app/payments.csv")
 sukses = payments[payments["status"] == "success"]
 dibayar = orders[orders["order_id"].isin(sukses["order_id"])]
 print(dibayar["shipping_fee"].sum())`, why: "Ada 227 pesanan yang punya dua pembayaran success. Merge menyalin pesanan itu dua kali, sehingga ongkirnya terjumlah dua kali (baris berlipat). <code>isin</code> hanya menyaring <code>orders</code>, jadi setiap pesanan dihitung sekali. Cara lain: merge dengan <code>sukses[[\"order_id\"]].drop_duplicates()</code>. SQL padanannya <code>where order_id in (select order_id from app.payments where status = 'success')</code>.", hint: "Satu pesanan bisa punya dua pembayaran. Pakai cara yang tidak menambah baris <code>orders</code>." },
-    { id: "py-05-11", kind: "py", level: "wawancara", prompt: "Untuk setiap <code>brand</code>, cari 2 produk dengan omzet terbesar. Omzet = jumlah <code>qty * unit_price - discount</code> di <code>order_items</code>, dan brand diambil dari <code>products</code>. Hasilnya DataFrame <code>hasil</code> dengan kolom <code>brand</code>, <code>product_id</code>, <code>omzet</code>, urut menurut brand (A–Z) lalu omzet (terbesar dulu). Cetak dengan <code>print(hasil.to_string(index=False))</code>.", start: "import pandas as pd\n\nitems = pd.read_csv(\"/data/app/order_items.csv\")\nproducts = pd.read_csv(\"/data/app/products.csv\")\n", solution: `import pandas as pd
+    { id: "py-05-11", kind: "py", level: "wawancara", prompt: "Untuk setiap <code>brand</code>, cari 2 produk dengan omzet terbesar. Omzet sebuah produk = jumlah <code>qty * unit_price - discount</code> dari semua barisnya di <code>order_items</code>. Brand diambil dari <code>products</code>. Hasilnya DataFrame <code>hasil</code> dengan kolom <code>brand</code>, <code>product_id</code>, <code>omzet</code>, urut menurut brand (A–Z) lalu omzet (terbesar dulu). Cetak dengan <code>print(hasil.to_string(index=False))</code>.", start: "import pandas as pd\n\nitems = pd.read_csv(\"/data/app/order_items.csv\")\nproducts = pd.read_csv(\"/data/app/products.csv\")\n", solution: `import pandas as pd
 
 items = pd.read_csv("/data/app/order_items.csv")
 products = pd.read_csv("/data/app/products.csv")

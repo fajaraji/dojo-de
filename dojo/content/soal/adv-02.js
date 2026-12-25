@@ -86,7 +86,7 @@ where doc @> '{"items": [{"product_id": 82}]}'`,
     {
       id: "adv-02-06", kind: "fix",
       setup: DOK,
-      prompt: "Query ini ingin menghitung dokumen berstatus <code>completed</code>, tetapi error. Perbaiki.",
+      prompt: "Tabel <code>latihan.pesanan_dok</code> menyimpan satu pesanan per baris, sebagai dokumen jsonb di kolom <code>doc</code>. Query ini ingin menghitung dokumen berstatus <code>completed</code>, tetapi error. Perbaiki.",
       start: `select count(*) as jumlah
 from latihan.pesanan_dok
 where doc -> 'status' = 'completed'`,

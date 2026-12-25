@@ -166,7 +166,7 @@ group by 1, 2, 3
 having count(*) > 1
 order by 1`,
           note: "Tes duplikat: 7 kombinasi muncul dua kali, termasuk pasangan baris 24 dan 55. Hasilnya tidak kosong, jadi tes gagal." },
-        `<p>Sekarang harga kosong. Yang paling sering ditulis orang adalah <code>price_text is null</code>. Coba hitung keduanya:</p>`,
+        `<p>Sekarang harga kosong. Yang pertama terpikir pasti <code>price_text is null</code>. Coba hitung keduanya:</p>`,
         { sql: `select count(*) filter (where price_text is null) as pakai_is_null,
        count(*) filter (where price_text is null or trim(price_text) = '') as pakai_trim
 from raw.supplier_price_upload`,
@@ -190,7 +190,7 @@ from raw.supplier_price_upload`,
         { tabel: "select count(*) as baris, count(*) - count(distinct event_id) as dobel, count(*) filter (where event_type not in ('view', 'search', 'add_to_cart', 'checkout', 'purchase')) as jenis_asing, count(*) filter (where customer_id not in (select customer_id from app.customers)) as pelanggan_asing, max(event_ts) as terakhir from raw.web_events",
           judul: "raw.web_events lolos pemeriksaan isi", kolom: ["Baris", "Dobel", "Jenis asing", "Pelanggan asing", "Aktivitas terakhir"] },
         `<p>Tidak ada <code>event_id</code> dobel, tidak ada <code>event_type</code> di luar lima jenis, tidak ada pelanggan asing. Nol di mana-mana. Tetapi kalau sumbernya berhenti mengirim sejak kemarin, semua hitungan itu tetap nol, dan laporan memakai data lama tanpa ada yang sadar. Yang menangkapnya adalah <b>kesegaran data</b> (<i>freshness</i>): selisih waktu antara baris terbaru dan waktu pemeriksaan.</p>
-<p>Selisih dua waktu di pandas bertipe <code>Timedelta</code>, artinya lama waktu. <code>pd.Timedelta(hours=24)</code> adalah 24 jam, dan <code>.total_seconds()</code> mengubah lama waktu menjadi detik. Anggap pipeline berjalan 31 Oktober 2025 pukul 06.00.</p>`,
+<p>Selisih dua waktu di pandas bertipe <code>Timedelta</code>, artinya lama waktu. <code>pd.Timedelta(hours=24)</code> adalah 24 jam, dan <code>.total_seconds()</code> mengubah lama waktu menjadi detik. Anggap pipeline berjalan 31 Oktober 2025 pukul 06:00.</p>`,
         { lang: "py", code: `import pandas as pd
 
 ev = pd.read_csv("/data/raw/web_events.csv")
@@ -203,7 +203,7 @@ print("umur data:", umur)
 print("umur dalam jam:", round(umur.total_seconds() / 3600, 1))
 print("segar (maksimal 24 jam):", umur <= pd.Timedelta(hours=24))
 print("segar (maksimal 6 jam):", umur <= pd.Timedelta(hours=6))`,
-          note: "Aktivitas terakhir 30 Okt 2025 pukul 20.46.27, jadi umurnya 9 jam 13 menit 33 detik. Lolos aturan 24 jam, gagal aturan 6 jam. Data yang sama bisa lolos atau gagal, jadi batasnya harus disepakati dulu." },
+          note: "Aktivitas terakhir 30 Okt 2025 pukul 20:46:27, jadi umurnya 9 jam 13 menit 33 detik. Lolos aturan 24 jam, gagal aturan 6 jam. Data yang sama bisa lolos atau gagal, jadi batasnya harus disepakati dulu." },
       ],
       cek: {
         q: "Tim keuangan memakai laporan setiap pagi. Sumber pembayaran diam sejak kemarin siang. Pemeriksaan mana yang berbunyi?",
@@ -255,7 +255,7 @@ print("kode keluar pytest:", int(kode))`,
         q: "Unit test untuk <code>cek_referensi</code> memakai tabel induk berisi satu kode dan data berisi dua kode, salah satunya asing. Apa yang harus di-assert?",
         opsi: [
           { t: "Hasilnya 1", benar: true, kenapa: "Jawabannya diketahui dari data buatan: satu kode tidak ada di induk." },
-          { t: "Hasilnya sama dengan jumlah kode asing di berkas pemasok", kenapa: "Berkas pemasok berubah setiap hari, jadi tesnya bisa gagal walau fungsinya benar." },
+          { t: "Hasilnya sama dengan jumlah kode asing di berkas pemasok hari ini", kenapa: "Berkas pemasok berubah setiap hari, jadi tesnya bisa gagal walau fungsinya benar." },
           { t: "Fungsinya selesai tanpa error", kenapa: "Fungsi yang selalu menjawab 0 juga selesai tanpa error." },
         ],
       },
@@ -266,7 +266,7 @@ print("kode keluar pytest:", int(kode))`,
       isi: [
         `<p>Unit test itu baru berguna kalau dijalankan setiap kali kode berubah, dan orang lupa. Serahkan ke mesin. Kebiasaan sering menggabungkan commit ke repo bersama, lalu mengujinya otomatis setiap kali, disebut <b>CI</b> (<i>continuous integration</i>). Kesalahan ketahuan cepat, saat perubahan yang harus diperiksa masih sedikit.</p>
 <p><b>GitHub Actions</b> adalah layanan CI milik GitHub. Kamu menulis <b>workflow</b>: berkas YAML di folder <code>.github/workflows</code> repo, berakhiran <code>.yml</code> atau <code>.yaml</code>. Sebuah <i>event</i> (kejadian, misalnya push) memicunya. Isinya <i>job</i>, kumpulan langkah (<i>step</i>) di satu mesin bernama <b>runner</b>. Beberapa job berjalan bersamaan, langkah di dalam satu job berurutan. Runner GitHub (Ubuntu Linux, Windows, atau macOS) selalu mesin virtual baru, jadi workflow harus menyiapkan semuanya: ambil kode, pasang Python, pasang paket, jalankan tes.</p>
-<p>Repo latihannya berisi empat berkas, simpan dengan VS Code. Workflow-nya ada di folder <code>.github\\workflows</code> (nama <code>.github</code> diawali titik). Berikut kode, tes, daftar paket, lalu workflow:</p>`,
+<p>Repo latihannya berisi empat berkas. <code>cek_kualitas.py</code> berisi kodenya, <code>test_cek_kualitas.py</code> tesnya, <code>requirements.txt</code> daftar paketnya, dan <code>uji.yml</code> workflow-nya, di folder <code>.github\\workflows</code> (nama <code>.github</code> diawali titik). Simpan dengan VS Code:</p>`,
         { lang: "file", filename: "cek_kualitas.py", code: `import pandas as pd
 
 
@@ -349,7 +349,7 @@ git push -u origin main`,
           note: "Remote origin sudah harus terpasang, seperti di bab Git. -q membuat keluaran pytest ringkas. Yang tampil di atas hanya keluaran pytest-nya.",
           keluaran: String.raw`...                                                                      [100%]
 3 passed in 0.41s` },
-        `<p>Di halaman repo, klik tab <b>Actions</b>, pilih workflow di panel kiri, klik nama run, lalu klik job <code>uji</code>. Langkah yang gagal terbuka sendiri. Hasilnya <i>success</i>, <i>failure</i>, <i>canceled</i> (dibatalkan), atau <i>neutral</i> (tidak berhasil dan tidak gagal). Secara bawaan, sesudah satu langkah gagal, langkah berikutnya tidak jalan. Pada pull request, hasilnya tampil di halaman pull request, jadi peninjau melihatnya sebelum menggabungkan. Dengan aturan <i>require status checks</i> pada branch <code>main</code> yang dilindungi, pull request tidak bisa digabung sebelum pemeriksaan wajib lulus.</p>
+        `<p>Di halaman repo, klik tab <b>Actions</b>, pilih workflow di panel kiri, klik nama run, lalu klik job <code>uji</code>. Langkah yang gagal terbuka sendiri. Hasilnya <i>success</i>, <i>failure</i>, <i>canceled</i> (dibatalkan), atau <i>neutral</i> (tidak berhasil dan tidak gagal). Secara bawaan, sesudah satu langkah gagal, langkah berikutnya tidak jalan. Pada pull request, hasilnya tampil di halaman pull request, jadi peninjau melihatnya sebelum menggabungkan. Branch <code>main</code> juga bisa dilindungi di pengaturan repo: dengan aturan bernama <i>require status checks</i>, pull request tidak bisa digabung sebelum pemeriksaan yang diwajibkan lulus.</p>
 <h3>Tes dbt juga bisa jalan di sana</h3>
 <p>Tes dbt adalah query, jadi butuh database, dan runner baru tidak punya. GitHub Actions bisa menyalakan <b>service container</b>: container tambahan, di sini PostgreSQL, yang hidup selama job berjalan. Ini butuh runner Linux, dan database dihubungi di <code>localhost</code> port 5432. Kata sandinya diambil dari <i>secret</i> GitHub, nilai rahasia yang disimpan di Settings repo, lalu dibaca <code>profiles.yml</code> lewat <code>env_var</code>.</p>`,
         { lang: "file", filename: ".github/workflows/dbt.yml", code: `name: Uji dbt
@@ -381,8 +381,8 @@ jobs:
         env:
           DBT_PASSWORD: \${{ secrets.DB_PASSWORD }}
         run: dbt build`,
-          note: "Contoh untuk dibaca. --health-cmd pg_isready membuat job menunggu sampai PostgreSQL siap. dbt build menjalankan model dan tes sesuai urutan ketergantungan. requirements.txt di repo ini berisi paket dbt dan adapter PostgreSQL dari bab dbt, dan folder utama proyek berisi profiles.yml yang membaca env_var('DBT_PASSWORD')." },
-        `<p>Database CI kosong, jadi dbt hanya menguji data yang dimuat di job itu, misalnya data contoh kecil. Data produksi diuji di pipeline terjadwal, misalnya dari Airflow. Jadi permintaan tim pemasaran dijawab di dua tempat: uji data menghentikan berkas buruk saat pipeline jalan, dan CI menjaga kode pemeriksanya setiap kali diubah.</p>
+          note: "Contoh untuk dibaca. --health-cmd pg_isready membuat job menunggu sampai PostgreSQL siap. dbt build menjalankan model dan tes sesuai urutan ketergantungan. requirements.txt di repo ini berisi paket dbt dan adapter PostgreSQL dari bab dbt, dan folder utama proyek berisi profiles.yml. Berkas itu boleh ikut ke repo karena tidak memuat kata sandinya, hanya env_var('DBT_PASSWORD')." },
+        `<p>Database di CI selalu mulai kosong. Jadi sebelum <code>dbt build</code> perlu satu langkah yang memuat data contoh kecil (tidak ditulis di contoh ini), dan hanya data itu yang diuji. Data produksi diuji di pipeline terjadwal, misalnya dari Airflow. Jadi permintaan tim pemasaran dijawab di dua tempat: uji data menghentikan berkas buruk saat pipeline jalan, dan CI menjaga kode pemeriksanya setiap kali diubah.</p>
 <aside class="kerja"><p>Untuk DP-700: panduan ujiannya memuat <i>Implement lifecycle management in Fabric</i> (version control dan <i>deployment pipelines</i>, jalur memindahkan isi workspace dari pengembangan ke produksi), serta menangani data dobel, kosong, dan terlambat.</p></aside>`,
       ],
       cek: {

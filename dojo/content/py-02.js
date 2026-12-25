@@ -11,7 +11,7 @@ export default {
   part: "python",
   title: "Alur program dan koleksi: if, for, list, dict, set",
   topik: "if, for, while, list, tuple, dict, set, comprehension, enumerate, zip",
-  lead: "Tim operasional TokoKita memintamu memeriksa delapan pesanan hari Sabtu: mana yang harus ditindaklanjuti, berapa ongkirnya per channel, dan dari kota mana saja. Di SQL kamu menjawabnya dengan WHERE dan GROUP BY. Di bab ini kamu menjawabnya dengan Python, sambil belajar membuat program memilih dan mengulang.",
+  lead: "Tim operasional TokoKita memintamu memeriksa delapan pesanan hari Sabtu: mana yang harus ditindaklanjuti, berapa ongkirnya per channel, dan dari kota mana saja pembelinya. Di SQL kamu menjawabnya dengan WHERE dan GROUP BY. Di bab ini kamu menjawabnya dengan Python, sambil belajar membuat program memilih dan mengulang.",
   minutes: 75,
   goals: [
     "Memilih blok kode yang dijalankan dengan <code>if</code>, <code>elif</code>, dan <code>else</code>, dan menulis indentasi dengan benar.",
@@ -30,7 +30,7 @@ export default {
     { term: "tuple", def: "Koleksi berurutan yang isinya dipisah koma, biasanya di dalam kurung biasa, misalnya <code>(\"web\", 3)</code>. Isinya tidak bisa diubah setelah dibuat." },
     { term: "set", def: "Koleksi tanpa nilai kembar dan tanpa urutan, misalnya <code>{151, 322}</code>. Disebut juga himpunan." },
     { term: "kunci", def: "Bagian pasangan di dict yang dipakai untuk mencari nilainya. Disebut juga <i>key</i>." },
-    { term: "comprehension", def: "Cara singkat membuat list atau dict dari sebuah perulangan dalam satu ekspresi, misalnya <code>[x for x in data if x &gt; 0]</code>." },
+    { term: "comprehension", def: "Cara singkat membuat list atau dict dari sebuah perulangan dalam satu baris, misalnya <code>[x for x in data if x &gt; 0]</code>." },
     { term: "list of dict", def: "List yang setiap isinya sebuah dict. Setiap dict mewakili satu baris data, dengan nama kolom sebagai kunci." },
   ],
   introduces: ["py:if","py:elif","py:else","py:for","py:while","py:break","py:continue","py:range()","py:list()","py:dict()","py:set()","py:tuple()","py:enumerate()","py:zip()","py:sorted()","py:sum()","py:min()","py:max()","py:comprehension","py:pass"],
@@ -38,7 +38,7 @@ export default {
     {
       title: "104492 dibatalkan. Apa yang harus dilakukan?",
       isi: [
-        `<p>Tim operasional mengirim delapan pesanan hari Sabtu, 21 September 2024, dan minta setiap pesanan diberi tindak lanjut. Yang selesai tidak perlu apa-apa, yang batal uangnya dikembalikan, yang diretur barangnya diperiksa.</p>`,
+        `<p>Tim operasional mengirim delapan pesanan hari Sabtu, 21 September 2024, dan minta setiap pesanan diberi tindak lanjut. Yang selesai tidak perlu apa-apa, yang batal uangnya dikembalikan, yang dikembalikan (<code>returned</code>) barangnya diperiksa.</p>`,
         { tabel: "select order_id, channel, status, shipping_fee::int from app.orders where order_id between 104487 and 104494 order by order_id",
           judul: "Delapan pesanan Sabtu", kolom: ["Nomor", "Channel", "Status", "Ongkir"], sorot: [6] },
         `<p>Sampai sekarang programmu menjalankan setiap baris dari atas ke bawah. Kali ini sebagian baris hanya boleh jalan kalau syaratnya terpenuhi. Mulai dari satu pesanan, 104492:</p>`,
@@ -57,7 +57,7 @@ print("Selesai diperiksa")`, note: "Syarat <code>if</code> salah, syarat <code>e
         { lang: "py", code: `status = "cancelled"
 if status == "cancelled":
 print("Kembalikan uang pelanggan")`, galat: "IndentationError" },
-        `<p>Kadang sebuah blok belum ada isinya, misalnya penanganan retur belum diputuskan. Python menolak blok kosong, jadi tulis <code>pass</code>, pernyataan yang tidak melakukan apa-apa.</p>`,
+        `<p>Kadang sebuah blok belum ada isinya, misalnya tindak lanjut untuk barang yang dikembalikan belum diputuskan. Python menolak blok kosong, jadi tulis <code>pass</code>, pernyataan yang tidak melakukan apa-apa.</p>`,
         { lang: "py", code: `status = "returned"
 if status == "returned":
     pass  # belum diputuskan
@@ -181,7 +181,7 @@ while i < len(status):
         break
     i += 1
 print("Retur pertama di indeks", i)`, note: "Indeks 1, yaitu pesanan kedua (104488). <code>i += 1</code> menjamin syarat suatu saat menjadi False." },
-        `<aside class="jebak"><p>Kalau tidak ada yang mengubah syaratnya, <code>while</code> berputar tanpa ujung. Di sini mesin latihan menghentikannya setelah batas waktu.</p></aside>
+        `<aside class="jebak"><p>Kalau tidak ada yang mengubah syaratnya, <code>while</code> berputar tanpa ujung. Halaman ini menghentikan kode yang berjalan lebih dari 15 detik.</p></aside>
 <p>Kedua perintah itu, <code>break</code> dan <code>continue</code>, bisa dipakai di <code>for</code> maupun <code>while</code>.</p>`,
       ],
       cek: {
@@ -210,7 +210,7 @@ print(p)`, note: "Kunci <code>voucher_code</code> belum ada, tetapi <code>.get()
         { lang: "py", code: `p = {"order_id": 104490, "status": "completed"}
 print(p["voucher_code"])`, galat: "KeyError" },
         `<h3>Delapan dict dalam satu list</h3>
-<p>Satu baris tabel menjadi satu dict, dan semuanya ditaruh dalam list. Bentuk ini disebut <b>list of dict</b>. Data JSON (format teks yang umum dikirim API) juga terbaca begini: menurut dokumentasi Python, objek JSON menjadi dict dan array JSON menjadi list.</p>`,
+<p>Satu baris tabel menjadi satu dict, dan semuanya ditaruh dalam list. Bentuk ini disebut <b>list of dict</b>. Data JSON (format teks yang umum dikirim API) juga terbaca begini: menurut dokumentasi Python, objek JSON (pasangan nama dan nilai di dalam <code>{}</code>) menjadi dict, dan array JSON (daftar di dalam <code>[]</code>) menjadi list.</p>`,
         { lang: "py", code: `pesanan = [
     {"order_id": 104487, "status": "completed", "shipping_fee": 12000},
     {"order_id": 104488, "status": "returned",  "shipping_fee": 9000},
@@ -262,7 +262,7 @@ for i in range(len(channel)):
     total[c] = total.get(c, 0) + ongkir[i]
 
 for c, n in sorted(hitung.items()):
-    print(c, n, total[c])`, note: "Android 2 pesanan (27000), ios 1 (0), web 4 (48000). Dict pertama menghitung seperti <code>count(*)</code>, yang kedua menjumlah seperti <code>sum(shipping_fee)</code>." },
+    print(c, n, total[c])`, note: "<code>android</code> 2 pesanan (27000), <code>ios</code> 1 (0), <code>web</code> 4 (48000). Dict pertama menghitung seperti <code>count(*)</code>, yang kedua menjumlah seperti <code>sum(shipping_fee)</code>." },
         `<p><code>.items()</code> memberi pasangan (kunci, nilai). Ada juga <code>.keys()</code> dan <code>.values()</code>. Sejak Python 3.7, dict menyimpan urutan saat kunci dimasukkan, sedangkan PostgreSQL tidak menjamin urutan tanpa ORDER BY.</p>
 <h3>tuple: pasangan yang tidak bisa diubah</h3>
 <p>Setiap pasangan dari <code>.items()</code> adalah <b>tuple</b>: urutan seperti list, tetapi isinya tidak bisa diubah setelah dibuat (mencobanya memberi <code>TypeError</code>). Tuple juga bisa jadi kunci dict. Isinya bisa dibongkar ke beberapa variabel sekaligus, seperti <code>c, n</code> di atas. <code>sorted()</code> membandingkan tuple dari isi pertama, lalu isi kedua kalau yang pertama sama.</p>`,

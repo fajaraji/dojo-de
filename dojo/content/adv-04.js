@@ -5,7 +5,7 @@
 
 // Catatan run pipeline buatan untuk latihan monitoring. Jumlah baris (rows_loaded) sama dengan jumlah baris
 // app.orders dan raw.web_events pada tanggal itu; waktu, status, dan nama pipeline adalah contoh buatan.
-import { drills, RUNS } from "./soal/adv-04.js";
+import { drills, RUNS, BERKAS_TELAT } from "./soal/adv-04.js";
 
 // Keadaan awal: akun magang diberi hak baca atas semua tabel app. Ditulis sama persis di tiap contoh supaya halaman melipatnya.
 const SETUP_MAGANG = `create role magang;
@@ -26,9 +26,9 @@ export default {
   id: "adv-04",
   part: "advanced",
   title: "Keamanan, tata kelola, dan monitoring data",
-  topik: "data pribadi, GRANT, view, row-level security, masking, hash bergaram, katalog data, audit log, monitoring",
-  lead: "Anak magang ternyata bisa membaca nomor telepon semua pelanggan. Kamu menutup aksesnya tanpa menghentikan pekerjaannya, mencatat siapa pemilik datanya, lalu memastikan ada yang berbunyi kalau pipeline bermasalah.",
-  minutes: 75,
+  topik: "data pribadi, GRANT, view, row-level security, masking, hash bergaram, katalog data, audit log, monitoring, insiden",
+  lead: "Anak magang ternyata bisa membaca nomor telepon semua pelanggan. Kamu menutup aksesnya tanpa menghentikan pekerjaannya, mencatat siapa pemilik datanya, lalu menangani satu insiden: laporan kosong di Sabtu pagi.",
+  minutes: 90,
   goals: [
     "Menunjuk kolom data pribadi di TokoKita dan memberi setiap kolom kelas klasifikasi.",
     "Memberi hak akses minimum di PostgreSQL dengan <code>CREATE ROLE</code>, <code>GRANT</code>, dan <code>REVOKE</code>, lalu mengujinya dengan <code>SET ROLE</code>.",
@@ -36,6 +36,7 @@ export default {
     "Menyamarkan data dengan masking (tampilkan sebagian) dan pseudonimisasi (hash bergaram) di SQL maupun Python.",
     "Menjelaskan katalog data, pemilik data, glosarium bisnis, dan lineage, termasuk padanannya di Microsoft Fabric.",
     "Memantau pipeline dari catatan run: gagal, sukses tapi kosong, dan terlambat dari SLA, lalu menjelaskan alert dan audit log.",
+    "Menangani satu insiden sampai selesai: balas, ukur dampak, baca log, isi ulang datanya tanpa baris dobel, lalu tulis kabarnya dalam bahasa Inggris.",
   ],
   terms: [
     { term: "data governance", def: "Tata kelola data: aturan, peran, dan proses yang menentukan siapa bertanggung jawab atas suatu data, apa artinya, siapa boleh memakainya, dan bagaimana mutunya dijaga." },
@@ -54,6 +55,8 @@ export default {
     { term: "monitoring", def: "Pemeriksaan rutin dan otomatis bahwa pipeline berjalan, datanya datang tepat waktu, dan jumlahnya wajar." },
     { term: "alert", def: "Pemberitahuan otomatis ke orang yang bertugas (lewat email, chat, dan sejenisnya) saat sebuah pemeriksaan monitoring gagal." },
     { term: "SLA", def: "<i>Service level agreement</i>: kesepakatan tertulis tentang layanan, misalnya \"data pesanan hari ini siap paling lambat pukul 23:45\". Monitoring memeriksa apakah kesepakatan itu dipenuhi." },
+    { term: "insiden", def: "Kejadian yang mengganggu pemakai data dan perlu segera ditangani, misalnya laporan yang kosong. Dalam bahasa Inggris: <i>incident</i>." },
+    { term: "postmortem", def: "Catatan tertulis sesudah insiden: apa yang terjadi, dampaknya, tindakan yang diambil, penyebabnya, dan tindak lanjutnya, tanpa menyalahkan orang." },
     { term: "audit log", def: "Catatan tentang siapa melakukan apa, kapan, dan terhadap data mana, yang disimpan supaya bisa diperiksa kemudian." },
   ],
   introduces: ["RIGHT()"],
@@ -122,7 +125,7 @@ grant select on app.orders, app.order_items to magang;
 set role magang;
 select count(phone) as telepon_terbaca from app.customers;`, galat: "42501" },
         `<p>Ditolak: <code>permission denied for table customers</code>. Kalau yang lupa diberikan <code>USAGE</code>, pesannya <code>permission denied for schema app</code>.</p>
-<aside class="jebak"><p>Di mesin latihan kamu masuk sebagai <code>postgres</code>, seorang <i>superuser</i> (pengguna dengan semua hak). Superuser melewati semua pemeriksaan hak kecuali hak login, jadi query-mu sendiri selalu berhasil. Uji hak dengan <code>SET ROLE</code>, dan kembali dengan <code>RESET ROLE</code>. Role buatan contoh ikut hilang saat transaksinya dibatalkan.</p></aside>
+<aside class="jebak"><p>Di mesin latihan kamu masuk sebagai <code>postgres</code>, seorang <i>superuser</i> (pengguna dengan semua hak). Superuser melewati semua pemeriksaan hak kecuali hak login, jadi query-mu sendiri selalu berhasil. Uji hak dengan <code>SET ROLE</code>, dan kembali dengan <code>RESET ROLE</code>. Role yang dibuat di contoh hilang begitu query-nya selesai, karena halaman ini membatalkan semua perubahan.</p></aside>
 <p><code>TO PUBLIC</code> memberi hak ke semua role sekaligus. Jangan dipakai untuk data yang tidak publik. Objek yang baru dibuat hanya bisa dipakai pemiliknya (pembuatnya) atau superuser sampai kamu memberikan haknya.</p>`,
       ],
       cek: { q: "Kamu sudah menjalankan <code>grant select on app.orders to magang</code>, tetapi ia tetap mendapat <code>permission denied for schema app</code>. Apa yang kurang?", opsi: [
@@ -198,7 +201,7 @@ select count(*) as terlihat,
        count(*) filter (where customer_id <= 4) as dari_empat_contoh
 from app.customers;`, t: "<p>1.030 pelanggan, sama dengan jumlah pelanggan yang kotanya di pulau Jawa. Dari empat contoh tinggal tiga. Query-nya tidak menyebut pulau sama sekali.</p>" },
         ] },
-        `<p>Dua pengecualian yang sering menjebak. Superuser dan role beratribut <code>BYPASSRLS</code> selalu melewati RLS. Pemilik tabel biasanya juga, kecuali tabelnya diberi <code>FORCE ROW LEVEL SECURITY</code>. Lalu policy tanpa <code>TO</code> berlaku untuk semua role.</p>
+        `<p>Dua pengecualian yang sering menjebak. Superuser dan role yang diberi pilihan <code>BYPASSRLS</code> (boleh melewati RLS) tidak pernah tersaring. Pemilik tabel biasanya juga, kecuali tabelnya diberi <code>FORCE ROW LEVEL SECURITY</code>. Lalu policy tanpa <code>TO</code> berlaku untuk semua role.</p>
 <p>Pengecualian pertama punya akibat yang tidak terduga. View dari bagian sebelumnya dimiliki <code>postgres</code>, dan view memakai hak pemiliknya:</p>`,
         { sql: SETUP_VIEW + `
 grant select (customer_id, city_id, segment) on app.customers to magang;
@@ -300,8 +303,8 @@ with open("/data/app/customers.csv", encoding="utf-8", newline="") as f:
 print(kode[:4])
 print("pelanggan:", len(kode), "kode berbeda:", len(set(kode)))
 print("garam lain:", hashlib.sha256(("garam-lain" + "1").encode("utf-8")).hexdigest()[:16])`, note: "Empat kode pertama sama persis dengan hasil SQL. Semua 1.500 kode berbeda. Dengan garam lain, kode pelanggan 1 berubah total." },
-        `<p>Hash nilai yang tidak berubah. Di <code>raw.customer_snapshot</code>, 46 pelanggan berganti email antara Januari dan Oktober 2025. Hash email mereka ikut berganti dan riwayatnya terputus. <code>customer_id</code> tidak berubah.</p>
-<p>Menurut definisi UK GDPR, data hasil pseudonimisasi tidak bisa lagi dikaitkan ke orangnya <b>tanpa informasi tambahan</b>, dan informasi tambahan itu harus disimpan terpisah serta dilindungi. Artinya pemegang garam masih bisa mengaitkannya kembali, jadi data ini tetap dijaga. Untuk <b>kata sandi</b>, hash SHA-256 bergaram tidak cocok, menurut dokumentasi Python. Ada fungsi khusus yang sengaja lambat.</p>`,
+        `<p>Pilih nilai yang tidak pernah berubah untuk di-hash. Di <code>raw.customer_snapshot</code>, 46 pelanggan berganti email antara Januari dan Oktober 2025. Kalau emailnya yang di-hash, kode mereka ikut berganti dan riwayatnya terputus. <code>customer_id</code> tidak berubah, jadi itu yang dipakai di atas.</p>
+<p>Menurut definisi UK GDPR, data hasil pseudonimisasi tidak bisa lagi dikaitkan ke orangnya <b>tanpa informasi tambahan</b>, dan informasi tambahan itu harus disimpan terpisah serta dilindungi. Artinya pemegang garam masih bisa mengaitkannya kembali, jadi data ini tetap dijaga. Untuk <b>kata sandi</b>, hash SHA-256 bergaram tidak cocok, menurut dokumentasi Python. Untuk itu ada fungsi khusus yang sengaja lambat, misalnya <code>hashlib.scrypt</code>.</p>`,
       ],
       cek: { q: "Garam pipeline ditulis langsung di berkas <code>.py</code> yang tersimpan di repo tim. Apa masalahnya?", opsi: [
         { t: "Semua pembaca repo bisa membongkar kodenya", benar: true, kenapa: "Dengan garamnya, siapa pun bisa meng-hash daftar nomor lalu mencocokkan." },
@@ -331,13 +334,13 @@ order by ordinal_position;`, note: "Kolom yang belum diberi kelas tampil NULL, j
         { sql: `select name as pengaturan, setting as nilai
 from pg_settings
 where name in ('log_statement', 'log_connections', 'log_disconnections')
-order by name;`, note: "Di mesin latihan semuanya mati: log_connections kosong, log_disconnections off, log_statement none. Di server kantor, nilai ini diatur admin database." },
+order by name;`, note: "pg_settings berisi semua pengaturan server. Di halaman ini ketiga pencatatan itu mati: log_connections kosong, log_disconnections off, log_statement none. Di server kantor, nilai ini diatur admin database." },
         `<p>SQL Server memakai <i>SQL Server Audit</i>: spesifikasi audit tingkat server dan tingkat database, dengan hasil ke berkas atau event log Windows.</p>
 <p>Ujian DP-700 (sertifikasi Microsoft Fabric) memuat bagian <i>Configure security and governance</i> dan <i>Monitor Fabric items</i>. Padanan alat di Fabric:</p>
 <ul><li><i>Sensitivity label</i> dari Microsoft Purview Information Protection untuk klasifikasi. Dipasang pada item (lakehouse, laporan, dan lainnya) dan secara bawaan menurun ke item yang bergantung padanya.</li>
 <li><i>Lineage view</i> tersedia otomatis di setiap workspace: hubungan semua item di dalamnya, ditambah item di luar workspace yang berada satu langkah di hulunya.</li>
 <li><i>Endorsement</i>, lencana kepercayaan: <b>Promoted</b> (dipasang siapa pun yang punya hak tulis), <b>Certified</b> (diperiksa peninjau yang ditunjuk admin), <b>Master data</b> (sumber utama; hanya pengguna yang ditunjuk admin).</li></ul>
-<p>Microsoft Purview Unified Catalog punya <i>governance domain</i> (data per bidang bisnis), <i>data product</i> (kumpulan data untuk satu kebutuhan), dan <i>glossary term</i>. Menurut halaman Microsoft Learn-nya, tata kelola data Purview sedang dihentikan dan dipindah ke Fabric; yang sudah ada dirawat sampai 12 November 2027. Fitur keamanan dan kepatuhan Purview, termasuk sensitivity label, tidak ikut dihentikan.</p>`,
+<p>Microsoft Purview Unified Catalog punya <i>governance domain</i> (data per bidang bisnis), <i>data product</i> (kumpulan data untuk satu kebutuhan), dan <i>glossary term</i> (istilah bisnis beserta artinya). Menurut halaman Microsoft Learn-nya, tata kelola data Purview sedang dihentikan dan dipindah ke Fabric; yang sudah ada dirawat sampai 12 November 2027. Fitur keamanan dan kepatuhan Purview, termasuk sensitivity label, tidak ikut dihentikan.</p>`,
       ],
       cek: { q: "Analis pemasaran minta akses ke email pelanggan. Kamu yang mengelola pipeline-nya. Siapa yang memutuskan boleh atau tidak?", opsi: [
         { t: "Kamu, karena kamu yang menjalankan GRANT", kenapa: "Kamu menjalankan perintahnya, tetapi persetujuan datang dari yang bertanggung jawab atas datanya." },
@@ -355,7 +358,7 @@ order by name;`, note: "Di mesin latihan semuanya mati: log_connections kosong, 
 <ul><li><b>Gagal</b>: run 5 berstatus failed.</li>
 <li><b>Sukses tapi kosong</b>: run 6 success dengan 0 baris. Monitoring yang hanya melihat status akan hijau.</li>
 <li><b>Terlambat</b>: run 7 mengulang run yang gagal dan selesai 23:58. Datanya lengkap, SLA terlewati.</li></ul>
-<p>Query berikut mengambil run terakhir tiap pipeline pada 31 Oktober dengan ROW_NUMBER, lalu memberi label dengan CASE. Urutan WHEN penting: status diperiksa dulu, karena run gagal punya <code>rows_loaded</code> NULL.</p>`,
+<p>Query berikut mengambil run terakhir tiap pipeline pada 31 Oktober dengan ROW_NUMBER, lalu memberi label dengan CASE. CASE memakai syarat pertama yang cocok, jadi urutannya penting. Status diperiksa paling dulu. Kalau tidak, run yang gagal pukul 23:52 akan diberi label "terlambat", dan kegagalannya tidak terlihat.</p>`,
         { setup: RUNS, sql: `select pipeline, status, finished_at, rows_loaded,
        case when status <> 'success' then 'gagal'
             when rows_loaded = 0 then 'sukses tapi kosong'
@@ -371,12 +374,75 @@ order by pipeline;`, note: "Dua baris, keduanya perlu tindakan: muat_orders terl
         `<p>Hasil pemeriksaan tidak berguna kalau tidak ada yang membacanya. <b>Alert</b> mengirim pemberitahuan otomatis ke orang yang bertugas saat pemeriksaan gagal. Saran praktisnya (bukan aturan resmi): kirim hanya untuk hal yang butuh tindakan, sebut pipeline, pemeriksaan, nilai dibanding batasnya, dan tautan ke catatan run, serta tentukan penerimanya.</p>
 <p>Di Fabric, <i>Monitor hub</i> (masih <i>preview</i>, versi uji) mengumpulkan riwayat run job dari semua item yang boleh kamu lihat, dan halaman <i>Alerts</i>-nya mengatur siapa yang diberi tahu saat job gagal.</p>`,
       ],
-      cek: { q: "Pemeriksaan monitoring-mu hanya <code>status &lt;&gt; 'success'</code>. Run mana dari tanggal 31 yang tidak pernah membunyikan alert?", opsi: [
+      cek: { q: "Pemeriksaan monitoring-mu hanya <code>status &lt;&gt; 'success'</code>. Dari pilihan ini, masalah tanggal 31 mana yang lolos tanpa alert?", opsi: [
         { t: "Run yang gagal pukul 23:03", kenapa: "Statusnya failed, jadi justru tertangkap syarat itu." },
         { t: "Run web yang sukses dengan 0 baris", benar: true, kenapa: "Statusnya success. Hanya pemeriksaan jumlah baris yang menangkapnya." },
         { t: "Tidak ada, semua masalah berstatus gagal", kenapa: "Run kosong dan run terlambat sama-sama berstatus success." },
       ] },
       latihan: ["adv-04-09", "adv-04-10"],
+    },
+    {
+      title: "Sabtu pagi ada pesan masuk. Apa yang dikerjakan lebih dulu?",
+      isi: [
+        `<p>Alert-nya belum sempat dipasang, jadi yang pertama tahu justru pemakai laporan. Sabtu 1 November pukul 08:10, minggu ini kamu yang bertugas:</p>
+<blockquote class="tiket" lang="en"><b>Marketing lead, chat</b><p>Morning! The web activity dashboard shows nothing for yesterday. Orders look fine. Is something broken?</p></blockquote>
+<p>Kejadian yang mengganggu pemakai dan perlu segera ditangani disebut <b>insiden</b> (<i>incident</i>). Jangan langsung menjalankan ulang semuanya: tanpa tahu sebabnya, kamu bisa menambah baris dobel. Urutan yang lebih aman:</p>
+<ol class="alur"><li>Balas <small>sedang diperiksa</small></li><li>Ukur dampaknya <small>tabel mana, sejak kapan</small></li><li>Cari sebabnya <small>catatan run, lalu log</small></li><li>Pulihkan <small>lalu hitung lagi</small></li><li>Kabari dan cegah <small>apa yang diubah</small></li></ol>
+<h3>Balas dulu, walaupun belum tahu sebabnya</h3>
+<blockquote class="tiket" lang="en"><b>Kamu, chat</b><p>Thanks for flagging this. I'm looking into it and will update you by 08:40.</p></blockquote>
+<p><i>Flagging</i> di sini berarti memberi tahu ada masalah. Yang ditunggu orang adalah jam kabar berikutnya. Tepati jam itu, walaupun isinya baru "masih dicari".</p>
+<h3>Ukur dampaknya</h3>
+<p>Benarkah hanya kemarin, dan hanya aktivitas web? Hitung keduanya berdampingan:</p>`,
+        { sql: `select hari::date as tanggal,
+       (select count(*) from raw.web_events as e
+        where e.event_ts >= hari and e.event_ts < hari + interval '1 day') as aktivitas_web,
+       (select count(*) from app.orders as o
+        where o.order_ts >= hari and o.order_ts < hari + interval '1 day') as pesanan
+from generate_series(timestamp '2025-10-28', timestamp '2025-10-31', interval '1 day') as hari
+order by tanggal;`, note: "Hanya aktivitas web tanggal 31 yang hilang. Hari itu ada 17 pesanan, jadi toko buka dan 0 aktivitas tidak masuk akal. <code>generate_series</code> membuat daftar harinya, supaya hari tanpa baris tetap tampil sebagai 0." },
+        `<h3>Cari sebabnya</h3>
+<p>Catatan run tadi berkata <code>muat_web_events</code> sukses dengan 0 baris. Kenapa 0? Buka log-nya, catatan yang ditulis program selama berjalan. Log ini buatan, untuk latihan:</p>`,
+        { lang: "file", filename: "muat_web_events.log", code: `2025-10-31 23:10:02 INFO    start run_date=2025-10-31
+2025-10-31 23:10:03 INFO    looking for /landing/web_events/2025-10-31.csv
+2025-10-31 23:10:03 WARNING file not found, nothing to load
+2025-10-31 23:12:00 INFO    finished status=success rows_loaded=0` },
+        `<p>Pukul 23:10 berkasnya belum ada, dan program menganggap itu sama dengan "tidak ada aktivitas". Di folder, berkas itu tercatat tiba pukul 23:21. Terlambat sebelas menit, dan tidak ada yang mencoba lagi.</p>`,
+      ],
+      cek: { q: "Dari log dan jam tibanya berkas, kenapa run itu memuat 0 baris?", opsi: [
+        { t: "Program mencari berkasnya sebelum berkas itu tiba, lalu selesai tanpa error", benar: true, kenapa: "Dicari pukul 23:10, tiba pukul 23:21. Log mencatat <code>file not found</code>, tetapi hanya sebagai WARNING, jadi run-nya tetap sukses." },
+        { t: "Tidak ada pelanggan yang membuka toko hari itu", kenapa: "Ada 17 pesanan di hari yang sama, dan orang yang memesan pasti membuka halaman toko." },
+        { t: "Database menolak barisnya karena nomornya dobel", kenapa: "Tidak ada pesan penolakan di log. Program bahkan belum pernah membaca berkasnya." },
+      ] },
+      latihan: ["adv-04-18"],
+    },
+    {
+      title: "Sebabnya ketemu. Bagaimana mengisi datanya lagi dengan aman?",
+      isi: [
+        `<p>Mengisi ulang hari yang terlewat namanya <i>backfill</i>, sudah kamu temui di <a href="#pipe-03">bab 36</a>. Berkas yang terlambat itu sudah dibaca ke tabel <code>landing.web_events_20251031</code>. Tinggal memindahkannya, dengan cara yang aman kalau tidak sengaja dijalankan dua kali:</p>`,
+        { setup: BERKAS_TELAT, sql: `insert into raw.web_events (event_id, customer_id, event_ts, event_type, page)
+select event_id, customer_id, event_ts, event_type, page
+from landing.web_events_20251031 as baru
+where not exists (
+  select 1 from raw.web_events as lama
+  where lama.event_id = baru.event_id
+);
+
+select count(*) as aktivitas_31_oktober,
+       count(distinct event_id) as nomor_berbeda
+from raw.web_events
+where event_ts >= timestamp '2025-10-31'
+  and event_ts < timestamp '2025-11-01';`, note: "365 baris, dan nomornya 365 yang berbeda, jadi tidak ada yang dobel. Buktikan sendiri: tekan Ubah, tempel perintah insert yang sama sekali lagi di bawah yang pertama, lalu jalankan. Angkanya tetap 365, karena <code>not exists</code> melewati nomor yang sudah ada. Isi berkas ini buatan: aktivitas 30 Oktober disalin, tanggalnya dimajukan sehari, dan setiap baris diberi nomor baru." },
+        `<h3>Kabari, lalu cegah</h3>
+<p>Pukul 08:40, kabar kedua menjawab empat hal: apa yang terjadi, apa yang terdampak, apa yang sudah dibetulkan, dan apa yang berubah sesudah ini.</p>
+<blockquote class="tiket" lang="en"><b>Kamu, chat</b><p>Yesterday's web activity is back on the dashboard. The source file arrived 11 minutes late, so our load found nothing and finished with zero rows. Only web activity for 31 October was affected; orders were correct. I've loaded the file (365 rows) and checked the count. Next, we'll make the load fail and alert us when the file is missing.</p></blockquote>
+<p>Sesudahnya, banyak tim menulis <b>postmortem</b>: catatan tertulis tentang insiden, dampaknya, tindakan yang diambil, penyebabnya, dan tindak lanjutnya. Buku <i>Site Reliability Engineering</i> dari Google menyarankan isinya mencari penyebab tanpa menyalahkan orang. Jadi tulis "program menganggap berkas yang belum datang sama dengan tidak ada aktivitas", bukan "Rani lupa memeriksa". Kalimat pertama bisa diperbaiki di kode.</p>`,
+      ],
+      cek: { q: "Log berkata <code>file not found</code>, tetapi run-nya tetap sukses. Perubahan mana yang membuat timmu tahu sebelum pemakai laporan?", opsi: [
+        { t: "Coba lagi tiga kali, lalu tetap selesai dengan status sukses", kenapa: "Mencoba lagi menolong kalau berkasnya terlambat sebentar. Kalau tidak pernah datang, run tetap hijau dan tidak ada yang diberi tahu." },
+        { t: "Selesai dengan status gagal kalau berkasnya tidak ada", benar: true, kenapa: "Status gagal membunyikan alert malam itu juga. Mencoba lagi beberapa kali sebelum menyerah juga baik, asalkan akhirnya gagal, bukan sukses." },
+        { t: "Pindahkan jadwalnya ke pukul 23:40", kenapa: "Pemuatan ini biasanya butuh 12 sampai 14 menit, jadi SLA 23:45 terlewati. Kalau berkasnya terlambat lagi, hasilnya tetap 0 dan tetap sukses." },
+      ] },
+      latihan: ["adv-04-17", "adv-04-19"],
     },
   ],
   tsql: [
@@ -398,6 +464,7 @@ order by pipeline;`, note: "Dua baris, keduanya perlu tindakan: muat_orders terl
     "Masking menampilkan sebagian (left, right, split_part) dan tidak cukup sendirian. Pseudonimisasi memakai hash bergaram atas nilai yang tidak berubah, dengan garam disimpan di luar kode.",
     "Tata kelola: katalog data, pemilik data, glosarium bisnis, dan lineage. Di Fabric: lineage view, endorsement (Promoted, Certified, Master data), dan sensitivity label.",
     "Monitoring memeriksa run gagal, sukses tapi kosong, dan terlambat dari SLA, ditambah freshness dan volume. Alert dikirim hanya untuk hal yang butuh tindakan.",
+    "Saat insiden: balas dulu dan sebut jam kabar berikutnya, ukur dampaknya, cari sebabnya di catatan run dan log, pulihkan dengan perintah yang aman diulang, lalu kabari dan tulis postmortem.",
     "Audit log mencatat siapa melakukan apa dan kapan: log_statement dan log_connections di PostgreSQL, SQL Server Audit di SQL Server.",
   ],
   drills,

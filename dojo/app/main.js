@@ -11,6 +11,7 @@ import { groupsOf, pagesOf, itemByKey } from "./bagian.js";
 import { esc, resultHtml, toSnapshot } from "./tabel.js";
 import { homeHtml } from "./beranda.js";
 import { pgErrorHtml as errorHtml, pyErrorHtml } from "./galat.js";
+import { tombolEditor } from "./editor.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -121,7 +122,7 @@ function editExample(key) {
   const code = ex.lang ? ex.code : ex.sql;
   const ed = document.createElement("textarea");
   ed.className = "ed" + (ex.lang === "py" ? " py" : ""); ed.id = "ed-" + key; ed.dataset.run = key; ed.dataset.contoh = "1"; ed.spellcheck = false;
-  ed.setAttribute("aria-label", "Kode contoh yang bisa diubah (Ctrl+Enter untuk menjalankan)");
+  ed.setAttribute("aria-label", "Kode contoh yang bisa diubah (Ctrl+Enter menjalankan, Esc lalu Tab keluar)");
   ed.value = code; ed.rows = Math.min(24, code.split("\n").length + 1);
   pre.after(ed); pre.hidden = true; btn.textContent = "Kembalikan"; ed.focus();
 }
@@ -180,7 +181,7 @@ ${SCHEMA_DOC.map(d => `<details class="tbl" data-table="${d.table}"><summary>${d
 function pagePlayground() {
   return `<div class="eyebrow">Alat</div><h1>Ruang coba SQL</h1>
 <p class="lede">Tulis query apa saja di sini. Perubahan data (INSERT, UPDATE, DELETE) dibatalkan otomatis setelah query selesai, jadi data latihan selalu kembali seperti semula.</p>
-<div class="box"><label class="kbd" for="ed-coba">Editor (Ctrl+Enter untuk menjalankan)</label>
+<div class="box"><label class="kbd" for="ed-coba">Editor (Ctrl+Enter menjalankan, Esc lalu Tab keluar)</label>
 <textarea class="ed" id="ed-coba" data-run="coba" data-draft="coba" spellcheck="false">${esc(state.drafts.coba ?? "select order_id, customer_id, order_ts, status\nfrom app.orders\nlimit 10;")}</textarea>
 <div class="row"><button class="pri" data-act="run" data-target="coba">Jalankan</button></div>
 <div id="fb-coba"></div><div class="out" id="out-coba"></div></div>`;
@@ -189,7 +190,7 @@ function pagePlayground() {
 function pagePlaygroundPy() {
   return `<div class="eyebrow">Alat</div><h1>Ruang coba Python</h1>
 <p class="lede">Tulis kode Python apa saja di sini. Data TokoKita tersedia sebagai berkas CSV di /data/app/ dan /data/raw/, misalnya /data/app/orders.csv. Mesin Python dinyalakan saat pertama kali kamu menjalankan kode.</p>
-<div class="box"><label class="kbd" for="ed-coba-py">Editor (Ctrl+Enter untuk menjalankan)</label>
+<div class="box"><label class="kbd" for="ed-coba-py">Editor (Ctrl+Enter menjalankan, Esc lalu Tab keluar)</label>
 <textarea class="ed py" id="ed-coba-py" data-run="coba-py" data-draft="coba-py" spellcheck="false">${esc(state.drafts["coba-py"] ?? "import pandas as pd\n\norders = pd.read_csv('/data/app/orders.csv')\nprint(orders.head())")}</textarea>
 <div class="row"><button class="pri" data-act="run" data-target="coba-py">Jalankan</button></div>
 <div id="fb-coba-py"></div><div class="out" id="out-coba-py"></div></div>`;
@@ -356,7 +357,7 @@ document.addEventListener("keydown", (e) => {
     else if (isPy(k, d)) runPyInto(k, t.value, d && d.setup || "");
     else runInto(k, t.value, d && d.setup || "");
   }
-  else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); t.setRangeText(t.classList.contains("py") ? "    " : "  ", t.selectionStart, t.selectionEnd, "end"); }
+  else tombolEditor(e);
 });
 document.addEventListener("input", (e) => {
   const key = e.target.dataset && e.target.dataset.draft;

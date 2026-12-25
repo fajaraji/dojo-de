@@ -47,7 +47,7 @@ export default {
         { sql: "create schema latihan;\ncreate table latihan.pesanan_masuk as\nselect * from raw.orders_batch2 where false;\n\ninsert into latihan.pesanan_masuk\nselect * from raw.orders_batch2\nwhere order_id in (111970, 112003, 112013, 112036, 112040, 112273);\n\ninsert into latihan.pesanan_masuk\nselect * from raw.orders_batch2\nwhere order_id in (111970, 112003, 112013, 112036, 112040, 112273);\n\nselect count(*) as baris, count(distinct order_id) as nomor_pesanan,\n       sum(shipping_fee) as ongkir\nfrom latihan.pesanan_masuk;", note: "<code>where false</code> membuat tabel dengan kolom yang sama tanpa satu baris pun. Hasilnya 12 baris untuk 6 nomor, dan ongkir 252.000, dua kali lipat. Tidak ada pesan error." },
         `<p>Untuk seluruh ekstrak, akibatnya 730 baris untuk 365 nomor. Primary key (kolom yang tidak boleh kembar) memang menolak baris dobel. Tetapi sebagian nomor di ekstrak sudah ada di gudang data dengan isi lama, jadi INSERT biasa gagal sejak percobaan pertama, dan perbaikannya tidak ikut masuk:</p>
 <pre class="sql"><code>ERROR: duplicate key value violates unique constraint "fact_order_pkey"</code></pre>
-<p>Jadi primary key mencegah dobel, tetapi tidak menerapkan koreksi.</p>
+<p>Artinya nomor itu sudah ada, sehingga seluruh INSERT ditolak. Primary key mencegah dobel, tetapi tidak menerapkan koreksi.</p>
 <p>Sifat yang diminta tiket itu sudah kamu kenal dari bab mengubah data: <b>idempoten</b>. Di pipeline artinya lebih luas. Proses boleh diulang kapan saja, termasuk setelah gagal di tengah jalan atau saat jadwal tidak sengaja jalan dua kali, dan isi tabel tujuan tetap benar.</p>
 <h3>Kosongkan lalu isi ulang semuanya?</h3>
 <p>Cara itu disebut <b>load penuh</b> (<i>full load</i>): hasilnya benar selama sumbernya lengkap, tetapi setiap malam seluruh riwayat dibaca lagi. Lawannya <b>load bertahap</b> (<i>incremental load</i>): hanya baris yang baru atau berubah sejak pemuatan terakhir yang diambil. Di sini load penuh mustahil kalau hanya memakai ekstrak ini, karena isinya 365 baris sedangkan <code>app.orders</code> berisi 12.007 pesanan.</p>`,
@@ -108,7 +108,7 @@ export default {
           { t: "<p>Geser watermark ke waktu perubahan terbesar yang sekarang ada di fakta.</p>" },
         ] },
         `<p>Urutan dua langkah terakhir penting. Kalau watermark digeser lebih dulu lalu muatnya gagal, baris itu tidak akan pernah diambil lagi. Di database sungguhan keduanya dijalankan dalam satu transaksi. Ini pola lengkapnya, sengaja dua kali:</p>`,
-        { setup: BASE, sql: `-- putaran 1\n${LOAD_WM}\n\n-- putaran 2, perintah yang sama persis\n${LOAD_WM}\n\nselect count(*) as pesanan,\n       count(*) filter (where status = 'returned') as returned,\n       (select last_loaded_at from etl.load_watermark where table_name = 'dw.fact_order') as watermark\nfrom dw.fact_order;`, note: "12.297 pesanan (12.007 ditambah 290) dan watermark di 8 November 2025 pukul 00:02. Putaran kedua hanya membaca ulang baris pada waktu itu dan menimpanya dengan nilai yang sama." },
+        { setup: BASE, sql: `-- putaran 1\n${LOAD_WM}\n\n-- putaran 2, perintah yang sama persis\n${LOAD_WM}\n\nselect count(*) as pesanan,\n       count(*) filter (where status = 'returned') as returned,\n       (select last_loaded_at from etl.load_watermark where table_name = 'dw.fact_order') as watermark\nfrom dw.fact_order;`, note: "12.297 pesanan (12.007 ditambah 290) dan watermark di 8 November 2025 pukul 00:02. Putaran kedua hanya membaca ulang baris yang <code>updated_at</code>-nya tepat sama dengan watermark, lalu menimpanya dengan nilai yang sama." },
       ],
       cek: {
         q: "Proses muatmu menggeser watermark, lalu gagal sebelum data sempat masuk. Tidak ada transaksi. Apa yang terjadi saat diulang?",
@@ -121,7 +121,7 @@ export default {
       latihan: ["model-05-13"],
     },
     {
-      title: "Lima baris bertanda 05.00: ikut atau tidak?",
+      title: "Lima baris bertanda 05:00: ikut atau tidak?",
       isi: [
         `<p>Lihat lagi kolom terakhir tabel enam baris. Lima di antaranya berubah tepat pada 1 November pukul 05:00:00. Misalkan proses sebelumnya berhenti dengan watermark 05:00:00, dan salah satu dari lima itu baru tersimpan di sumber sesudah ekstrak diambil.</p>`,
         { judul: "Watermark 05:00:00", banding: [
@@ -150,8 +150,8 @@ export default {
         `<p>Dua aturan menyelesaikannya. Pertama, timpa hanya kalau versinya lebih baru: <code>when matched and s.updated_at &gt; t.source_updated_at then update …</code> di MERGE, atau <code>do update set … where dw.fact_order.source_updated_at &lt; excluded.source_updated_at</code> di ON CONFLICT. Baris yang syaratnya tidak benar dibiarkan.</p>
 <p>Kedua, ambil dulu satu versi terbaru per nomor. Kalau 112003 masuk ke MERGE dengan dua baris, keduanya mengincar baris tujuan yang sama, dan database menolak:</p>
 <pre class="sql"><code>ERROR: MERGE command cannot affect row a second time</code></pre>
-<p>ON CONFLICT DO UPDATE menolaknya juga. Jalan keluarnya <code>row_number() over (partition by order_id order by updated_at desc)</code>, lalu pakai hanya baris bernomor 1. Hasil MERGE dengan kedua aturan itu:</p>`,
-        { setup: BATCH3_SETUP, sql: `with hasil as (\n  ${MERGE_B3.replace(/;$/, "").replace(/\n/g, "\n  ")}\n  returning merge_action() as tindakan\n)\nselect tindakan, count(*) as baris\nfrom hasil\ngroup by tindakan\norder by tindakan;`, note: "<code>returning merge_action()</code> menyebut tindakan untuk setiap baris yang disentuh MERGE. Kiriman 44 baris: 12 pesanan diubah menjadi returned, 5 pesanan baru (112298 sampai 112302) ditambahkan, dan 15 salinan lama dilewati tanpa muncul di daftar tindakan." },
+<p>Artinya satu baris tujuan tidak boleh diubah dua kali oleh MERGE yang sama. ON CONFLICT DO UPDATE menolaknya juga. Jalan keluarnya <code>row_number() over (partition by order_id order by updated_at desc)</code>, lalu pakai hanya baris bernomor 1. Hasil MERGE dengan kedua aturan itu:</p>`,
+        { setup: BATCH3_SETUP, sql: `with hasil as (\n  ${MERGE_B3.replace(/;$/, "").replace(/\n/g, "\n  ")}\n  returning merge_action() as tindakan\n)\nselect tindakan, count(*) as baris\nfrom hasil\ngroup by tindakan\norder by tindakan;`, note: "<code>returning merge_action()</code> menyebut tindakan untuk setiap baris yang disentuh MERGE. Dari 44 baris kiriman, 12 sudah dibuang <code>row_number</code> karena nomornya dikirim dua kali. Sisanya 32: 12 pesanan diubah menjadi returned, 5 pesanan baru (112298 sampai 112302) ditambahkan, dan 15 versi lama dilewati tanpa muncul di daftar tindakan." },
       ],
       cek: {
         q: "Sumber di MERGE-mu sudah satu baris per pesanan, tetapi syarat <code>s.updated_at &gt; t.source_updated_at</code> kamu hapus. Apa yang terjadi pada 111445?",
@@ -169,7 +169,7 @@ export default {
         `<p>Suatu malam jadwalnya tertukar: fakta dimuat sebelum dimensi pelanggan diperbarui. Kamu ingat proses muat fakta mencari <code>customer_sk</code> di dimensi. Kalau pelanggannya belum ada, LEFT JOIN tidak menemukan pasangan dan <code>coalesce(d.customer_sk, -1)</code> memberi -1.</p>
 <p>Contoh ini meniru keadaan terburuk, dimensi yang masih kosong:</p>`,
         { setup: BASE, sql: `delete from dw.dim_customer;  -- meniru dimensi yang belum dimuat\n\n${LOAD_WM}\n\nselect count(*) filter (where customer_sk = -1) as pesanan_tanpa_pelanggan\nfrom dw.fact_order;`, note: "365 pesanan mendapat -1. Sebelum dimensi dikosongkan, semua 12.007 pesanan lama punya kunci pelanggan." },
-        `<p>365 itu seluruh isi ekstrak. Dari jumlah itu, 75 adalah koreksi: kunci pelanggannya tadinya benar, lalu ditimpa -1 oleh upsert. Angka -1 itu tidak berubah sendiri ketika dimensi akhirnya dimuat; fakta harus dimuat ulang.</p>
+        `<p>365 itu seluruh isi ekstrak. Dari jumlah itu, 75 adalah koreksi: kunci pelanggannya tadinya benar, lalu ditimpa -1 oleh upsert. Angka -1 itu tidak berubah sendiri ketika dimensi akhirnya dimuat. Load malam berikutnya juga hanya membaca baris sejak watermark, jadi rentang yang rusak harus dimuat ulang.</p>
 <aside class="kerja"><p>Jadwalkan langkah dimensi sebelum langkah fakta, dan jalankan langkah fakta hanya kalau langkah dimensi berhasil.</p></aside>`,
       ],
       cek: {
@@ -194,7 +194,7 @@ export default {
 delete from mart.orders_daily where order_date_key between 20251001 and 20251031;
 insert into mart.orders_daily (…) select … where order_date_key between 20251001 and 20251031 group by …;
 commit;</code></pre>
-<p>Menurut dokumentasi PostgreSQL, perubahan yang belum di-COMMIT tidak terlihat oleh transaksi lain, lalu terlihat bersamaan saat COMMIT. Kalau INSERT gagal, penghapusannya ikut batal. Kotak di atas hanya untuk dibaca, karena mesin latihan sudah membungkus setiap jawaban dalam transaksi.</p>`,
+<p>Menurut dokumentasi PostgreSQL, perubahan yang belum di-COMMIT tidak terlihat oleh transaksi lain, lalu terlihat bersamaan saat COMMIT. Kalau INSERT gagal, penghapusannya ikut batal. Contoh <code>begin</code> sampai <code>commit</code> di atas hanya untuk dibaca, karena halaman ini sudah membungkus setiap jawaban dalam transaksi.</p>`,
       ],
       cek: {
         q: "Delete-insert-mu menghapus Oktober, tetapi SELECT pengisinya lupa diberi syarat tanggal. Apa hasilnya?",

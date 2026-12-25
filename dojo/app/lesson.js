@@ -1,5 +1,5 @@
 // Membuat HTML halaman bab: satu bagian per layar, contoh dengan hasilnya, cek pemahaman, latihan, dan rangkuman.
-import { PART, blocksOf, openingLabel, pagesOf, repeatedOpenings, shuffled } from "./bagian.js";
+import { PART, blocksOf, openingLabel, pagesOf, preparedOf, repeatedOpenings, shuffled } from "./bagian.js";
 import { esc, resultHtml, smallTableHtml } from "./tabel.js";
 import { highlight } from "./sorot.js";
 import { pgErrorHtml, pyErrorHtml } from "./galat.js";
@@ -27,8 +27,19 @@ function codeHtml(ex, fold) {
   return `<div class="kode"><details class="lipat"><summary><code>${esc(openingLabel(opening))}</code> <span>sama seperti contoh sebelumnya</span></summary>${block(opening)}</details>${block(lines.slice(n).join("\n"))}</div>`;
 }
 
-function exampleHtml(ex, key, { snaps, fold }) {
-  const snap = snaps[key];
+/** Baris "Sudah disiapkan" di atas kode. Persiapan yang sama cukup disebut sekali per halaman. */
+function preparedHtml(ex, { lesson, seen }) {
+  const p = preparedOf(ex, lesson);
+  if (!p || seen.has(ex.setup)) return "";
+  seen.add(ex.setup);
+  const lang = ex.lang || "sql";
+  return p.code
+    ? `<details class="siap"><summary>Sudah disiapkan: ${p.label}</summary><pre class="${lang}"><code>${highlight(p.code, lang)}</code></pre></details>`
+    : `<p class="siap">Sudah disiapkan: ${p.label}</p>`;
+}
+
+function exampleHtml(ex, key, ctx) {
+  const { snaps, fold } = ctx, snap = snaps[key];
   const lang = ex.lang || "sql";
   const runnable = lang === "sql" || lang === "py";
   const bar = runnable
@@ -39,16 +50,17 @@ function exampleHtml(ex, key, { snaps, fold }) {
   if (runnable && snap) result = exampleResultHtml(snap, ex);
   if (!runnable && ex.keluaran) result = `<p class="meta">Contoh keluaran:</p>${pyOut(ex.keluaran)}`;
   const body = `<div class="out" id="out-${key}">${result}</div>${ex.note ? `<p class="note">${ex.note}</p>` : ""}`;
-  return `<div class="ex" id="ex-${key}">${head}${codeHtml(ex, fold)}
+  return `<div class="ex" id="ex-${key}">${head}${preparedHtml(ex, ctx)}${codeHtml(ex, fold)}
 <div id="fb-${key}"></div>${ex.tebak
     ? `<div class="tebak"><p><b>Tebak dulu.</b> ${ex.tebak}</p><button data-act="tebak">Lihat hasilnya</button></div><div hidden>${body}</div>`
     : body}</div>`;
 }
 
 // isi satu langkah peragaan atau satu pilihan pembanding: teks, lalu tabel kecil atau kode dengan hasilnya
-function panelHtml(l, key, { snaps, fold }) {
+function panelHtml(l, key, ctx) {
+  const { snaps, fold } = ctx;
   if (l.tabel) return l.t + smallTableHtml(l, snaps[key]);
-  if (l.sql || l.lang) return `${codeHtml(l, fold)}<div class="out">${snaps[key] ? exampleResultHtml(snaps[key], l) : ""}</div>${l.t}`;
+  if (l.sql || l.lang) return `${preparedHtml(l, ctx)}${codeHtml(l, fold)}<div class="out">${snaps[key] ? exampleResultHtml(snaps[key], l) : ""}</div>${l.t}`;
   return l.t;
 }
 
@@ -102,7 +114,7 @@ export function drillHtml(d, n, state, exam) {
 <button data-act="sol" data-id="${d.id}" ${done || tries >= 2 ? "" : "disabled"} title="Aktif setelah 2 kali cek">Lihat contoh keluaran</button></div>`;
   } else if (["sql", "fix", "build", "py"].includes(d.kind)) {
     const value = state.drafts[d.id] ?? d.start ?? "";
-    body = `<label class="kbd" for="ed-${d.id}">Editor (Ctrl+Enter untuk menjalankan)</label>
+    body = `<label class="kbd" for="ed-${d.id}">Editor (Ctrl+Enter menjalankan, Esc lalu Tab keluar)</label>
 <textarea class="ed${d.kind === "py" ? " py" : ""}" id="ed-${d.id}" data-run="${d.id}" data-draft="${d.id}" spellcheck="false">${esc(value)}</textarea>
 <div class="row"><button class="pri" data-act="check" data-id="${d.id}">Cek jawaban</button><button data-act="run" data-target="${d.id}">Jalankan saja</button>
 ${hintBtn}<button data-act="sol" data-id="${d.id}" ${done || tries >= 2 ? "" : "disabled"} title="Aktif setelah 2 kali cek">Lihat solusi</button>
@@ -127,7 +139,7 @@ ${d.start ? `<button data-act="reset" data-id="${d.id}">Kembalikan kode awal</bu
 // Penghitung waktu bab ujian (L.exam = { minutes }). Jam diperbarui oleh main.js.
 function examHtml(L) {
   return `<div class="callout exam"><b class="lab">Waktu ujian: ${L.exam.minutes} menit</b>
-<p>Mulai penghitung waktu, lalu kerjakan semua soal tanpa membuka bab lain. Petunjuk dan solusi baru aktif setelah dua kali cek.</p>
+<p>Mulai penghitung waktu, lalu kerjakan semua soal tanpa membuka bab lain. Petunjuk dan solusi sebuah soal baru bisa dibuka setelah kamu menekan Cek dua kali di soal itu.</p>
 <div class="row"><span class="clock" id="exam-clock">${L.exam.minutes}:00</span><button class="pri" data-act="exam-start" data-id="${L.id}">Mulai</button><button data-act="exam-reset" data-id="${L.id}">Ulang dari awal</button></div></div>`;
 }
 
@@ -145,10 +157,11 @@ function drillNumbers(pages) {
   return no;
 }
 
-function pageBody(L, page, no, state, ctx) {
+function pageBody(L, page, no, state, shared) {
+  const ctx = { ...shared, lesson: L, seen: new Set() };
   const drills = page.drills.map(d => drillHtml(d, no.get(d.id), state, !!L.exam)).join("");
   if (page.type === "rangkuman") return summaryHtml(L);
-  if (page.type === "latihan") return `${L.exam ? examHtml(L) : `<p class="prose">Soal di halaman ini mencampur semua isi bab. Tombol "Lihat solusi" aktif setelah dua kali cek. Kalau kamu membukanya, tutup lagi lalu ketik ulang jawabannya dari ingatan.</p>`}${drills}`;
+  if (page.type === "latihan") return `${L.exam ? examHtml(L) : `<p class="prose">Soal di halaman ini mencampur semua isi bab. Tombol "Lihat solusi" bisa ditekan setelah kamu mencoba menjawab soal itu dua kali. Kalau kamu membukanya, tutup lagi lalu ketik ulang jawabannya dari ingatan.</p>`}${drills}`;
   const s = L.sections[page.si];
   return `<div class="prose">${blocksOf(s).map((b, bi) => blockHtml(b, `${page.si}-${bi}`, ctx)).join("")}</div>
 ${s.cek ? checkHtml(s.cek, page.si) : ""}${drills ? `<h2 class="coba">Coba sendiri</h2>${drills}` : ""}`;

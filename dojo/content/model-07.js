@@ -22,13 +22,13 @@ export default {
     "Menjelaskan secara singkat Data Vault, lakehouse dengan Parquet dan Delta Lake, medallion di Microsoft Fabric, dan dbt.",
   ],
   terms: [
-    { term: "model semantik", def: "Kumpulan tabel, relasi, dan rumus hitungan di Power BI yang siap dipakai laporan. Model di Power BI Desktop pada dasarnya adalah model tabular Analysis Services." },
+    { term: "model semantik", def: "Kumpulan tabel, relasi, dan rumus hitungan di Power BI yang siap dipakai laporan." },
     { term: "visual", def: "Satu grafik, tabel, atau kartu angka di halaman laporan Power BI. Setiap visual mengirim query ke model semantik." },
     { term: "slicer", def: "Visual berupa daftar pilihan untuk menyaring laporan, misalnya daftar pulau atau tahun." },
     { term: "relasi (di Power BI)", def: "Hubungan antara satu kolom di satu tabel model dan satu kolom di tabel lain. Relasi meneruskan filter dari satu tabel ke tabel lain, mirip JOIN yang selalu siap dipakai. Relasi tidak menjaga integritas data seperti foreign key." },
     { term: "kardinalitas", def: "Sifat relasi menurut keunikan kedua kolomnya: satu-ke-banyak, banyak-ke-satu, satu-ke-satu, atau banyak-ke-banyak. Sisi \"satu\" berarti kolomnya berisi nilai unik." },
     { term: "arah filter", def: "Arah filter diteruskan lewat sebuah relasi. Satu arah (<i>Single</i>): dari sisi satu (dimensi) ke sisi banyak (fakta). Dua arah (<i>Both</i>): juga dari fakta kembali ke dimensi." },
-    { term: "DAX", def: "Data Analysis Expressions, bahasa rumus di Power BI, Analysis Services, dan Power Pivot di Excel." },
+    { term: "DAX", def: "Data Analysis Expressions, bahasa rumus di Power BI. Bahasa yang sama dipakai fitur Power Pivot di Excel." },
     { term: "measure (DAX)", def: "Rumus DAX yang dihitung saat visual memintanya, mengikuti filter yang sedang berlaku. Hasilnya tidak disimpan di model. Padanannya di SQL: agregasi setelah WHERE dan GROUP BY." },
     { term: "kolom terhitung", def: "Kolom yang ditambahkan ke tabel model dengan rumus DAX. Nilainya dihitung per baris saat data dimuat ulang, lalu disimpan di model. Padanannya di SQL: kolom hitungan per baris." },
     { term: "tabel tanggal", def: "Tabel dimensi tanggal yang ditandai dengan Mark as date table di Power BI. Kolom tanggalnya harus unik, tidak kosong, dan bersambung tanpa tanggal yang hilang." },
@@ -193,9 +193,9 @@ Persen Diskon Baris = DIVIDE(fact_order_line[discount], fact_order_line[gross_am
           note: "Barisnya sama, 28.495, tetapi OBT sekitar 30% lebih besar. Padahal ia hanya membawa 10 kolom keterangan, sedangkan ketiga dimensi punya 29 kolom." },
         `<p>Keterangan yang berulang juga mahal saat berubah. Andaikan merek Garuda Home berganti nama (nama barunya rekaan):</p>`,
         { setup: WITH_OBT, sql: "update mart.obt_order_line set brand = 'Garuda Living' where brand = 'Garuda Home';\nupdate dw.dim_product set brand = 'Garuda Living' where brand = 'Garuda Home';\n\nselect 'mart.obt_order_line' as tabel, count(*) as baris_berubah\nfrom mart.obt_order_line where brand = 'Garuda Living'\nunion all\nselect 'dw.dim_product', count(*)\nfrom dw.dim_product where brand = 'Garuda Living';",
-          note: "957 baris di OBT, 11 baris di dimensi. Satu baris saja terlewat, dan laporan menampilkan dua nama untuk satu merek. Ini anomali update." },
+          note: "957 baris di OBT, 11 baris di dimensi. Kalau satu baris saja lupa diubah, laporan menampilkan dua nama untuk satu merek. Masalah ini disebut <i>anomali update</i>." },
         `<p>OBT juga sulit ditambah proses bisnis lain. Pembayaran punya grain sendiri; menempelkannya ke baris pesanan membuat angka berlipat. Star schema cukup menambah <code>fact_payment</code> yang memakai dimensi yang sama.</p>
-<p>Karena itu dokumentasi Power BI menganjurkan tabel dimensi (untuk menyaring dan mengelompokkan) dipisah dari tabel fakta (untuk diringkas), dengan grain fakta yang konsisten. Meratakan sebatas dimensi malah dianjurkan: produk, kategori, dan kategori induk digabung menjadi satu <code>dim_product</code>. Modelnya lebih sederhana, biasanya lebih cepat, dan hirarki (kategori induk, kategori, produk) bisa dibuat, sebab kolom satu hirarki harus berada di satu tabel. OBT tetap berguna sebagai tabel hasil untuk satu kebutuhan, dan bisa dibangun ulang dari star schema.</p>`,
+<p>Karena itu dokumentasi Power BI menganjurkan tabel dimensi (untuk menyaring dan mengelompokkan) dipisah dari tabel fakta (untuk diringkas), dengan grain fakta yang konsisten. Meratakan sebatas dimensi malah dianjurkan: produk, kategori, dan kategori induk digabung menjadi satu <code>dim_product</code>. Modelnya lebih sederhana, biasanya lebih cepat, dan hierarki (kategori induk, kategori, produk) bisa dibuat, sebab kolom satu hierarki harus berada di satu tabel. OBT tetap berguna sebagai tabel hasil untuk satu kebutuhan, dan bisa dibangun ulang dari star schema.</p>`,
       ],
       cek: {
         q: "Satu analis minta ekspor sekali pakai berisi baris pesanan lengkap dengan nama pelanggan dan merek. Apa usulmu?",
@@ -217,7 +217,7 @@ Persen Diskon Baris = DIVIDE(fact_order_line[discount], fact_order_line[gross_am
         `<p><b>Delta Lake</b> adalah format tabel di atas berkas Parquet ditambah log transaksi di folder <code>_delta_log</code>. Setiap perubahan yang berhasil menjadi satu versi baru di log. Hasilnya:</p>
 <ul><li>Transaksi <b>ACID</b> (atomicity, consistency, isolation, durability): perubahan terjadi utuh atau tidak sama sekali, dan pembaca tidak melihat data setengah jadi.</li>
 <li><b>Time travel</b>: membaca tabel seperti keadaannya di versi atau waktu lama, misalnya <code>select * from t version as of 5</code> di Spark SQL. Ini hanya membaca; mengembalikan tabel ke versi lama memakai perintah lain, RESTORE.</li></ul>
-<p>Semua data Fabric disimpan di <b>OneLake</b>, satu data lake untuk seluruh organisasi. Mesin Fabric (T-SQL, Spark, Analysis Services) menyimpan tabel dalam format Delta Parquet, sehingga satu salinan data dibaca bersama. Medallion (lapisan bronze, silver, gold) sebaiknya dipisah, misalnya satu lakehouse atau warehouse per lapisan, dan silver serta gold memakai tabel Delta. Fabric Warehouse, gudang datanya, dikerjakan dengan T-SQL, dan Power BI bisa membaca tabel Delta di OneLake langsung dengan mode Direct Lake tanpa menyalin data.</p>`,
+<p>Semua data Fabric disimpan di <b>OneLake</b>, satu data lake untuk seluruh organisasi. Mesin-mesin Fabric (T-SQL, Spark, dan Analysis Services yang menjalankan model Power BI) menyimpan tabel dalam format Delta Parquet, sehingga satu salinan data dibaca bersama. Medallion (lapisan bronze, silver, gold) sebaiknya dipisah, misalnya satu lakehouse atau warehouse per lapisan, dan silver serta gold memakai tabel Delta. Fabric Warehouse, gudang datanya, dikerjakan dengan T-SQL, dan Power BI bisa membaca tabel Delta di OneLake langsung dengan mode Direct Lake tanpa menyalin data.</p>`,
       ],
       cek: {
         q: "Muatan pagi tadi salah mengisi tabel Delta, dan kamu ingin <i>melihat</i> isinya kemarin tanpa mengubah apa pun. Apa yang kamu pakai?",

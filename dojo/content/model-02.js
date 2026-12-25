@@ -130,7 +130,7 @@ export default {
           { nama: "Satu tabel dimensi", setup: STAR, sql: "select p.parent_category_name, c.island,\n       sum(f.net_amount) as nilai_bersih\nfrom contoh.fact_sales f\njoin contoh.dim_product p on p.product_id = f.product_id\njoin contoh.dim_customer c on c.customer_id = f.customer_id\nwhere f.order_id between 104487 and 104494\ngroup by p.parent_category_name, c.island\norder by nilai_bersih desc;",
             t: "<p>Dua JOIN, masing-masing langsung dari tabel fakta. Angkanya sama dengan query enam JOIN di awal. Gambarnya seperti bintang, jadi namanya <b>star schema</b>.</p>" },
           { nama: "Dimensi dipecah", setup: SNOW, sql: "select pc.category_name as parent_category_name, c.island,\n       sum(f.net_amount) as nilai_bersih\nfrom contoh.fact_sales f\njoin contoh.dim_product_snow p on p.product_id = f.product_id\njoin contoh.dim_category k on k.category_id = p.category_id\njoin contoh.dim_category pc on pc.category_id = k.parent_id\njoin contoh.dim_customer c on c.customer_id = f.customer_id\nwhere f.order_id between 104487 and 104494\ngroup by pc.category_name, c.island\norder by nilai_bersih desc;",
-            t: "<p>Produk menunjuk ke kategori, kategori menunjuk ke induknya. Hasilnya sama, JOIN-nya empat. Cabangnya mirip kristal salju, jadi namanya <b>snowflake schema</b>.</p>" },
+            t: "<p>Di sini <code>contoh.dim_product_snow</code> hanya menyimpan nomor kategori, dan nama kategorinya ada di <code>contoh.dim_category</code>. Produk menunjuk ke kategori, kategori menunjuk ke induknya. Hasilnya sama, JOIN-nya empat. Cabangnya mirip kristal salju, jadi namanya <b>snowflake schema</b>.</p>" },
         ] },
         `<p>Dokumentasi Microsoft Fabric menyarankan star schema, dengan snowflake sebagai pengecualian, misalnya untuk dimensi yang sangat besar. Dimensi produk TokoKita hanya 150 baris, jadi bentuk bintang lebih cocok.</p>
 <aside class="jebak"><p>Kunci di tabel dimensi harus unik. Kalau satu <code>product_id</code> punya dua baris di <code>dim_product</code>, setiap baris fakta untuk produk itu dihitung dua kali.</p></aside>`,
@@ -151,7 +151,7 @@ export default {
         `<p>Pertanyaan ketiga direktur. Cara yang terasa wajar: hitung persen potongan setiap baris, lalu rata-ratakan. Coba di tiga baris:</p>`,
         { tabel: "select order_id, line_no, qty * unit_price, discount, round(discount / (qty * unit_price) * 100, 2) from app.order_items where order_id in (104493,104494) and (order_id = 104493 or line_no = 1) order by 1, 2",
           judul: "Tiga baris", kolom: ["Pesanan", "Baris", "Nilai kotor", "Potongan", "Persen"] },
-        `<p>Rata-rata kolom persen: (5,00 + 0 + 0) ÷ 3 = 1,67. Padahal potongan 27.400 dari nilai kotor 805.400 adalah 3,40%. Rata-rata persen memberi baris kecil dan baris besar bobot yang sama. Di data lengkap, baris bernilai kotor 12.900 (yang terkecil) dihitung sama pentingnya dengan baris 3.219.500 (yang terbesar). Hasil seluruh data:</p>`,
+        `<p>Rata-rata kolom persen: (5,00 + 0 + 0) ÷ 3 = 1,67. Padahal potongan 27.400 dari nilai kotor 805.400 adalah 3,40%. Rata-rata persen menganggap baris kecil dan baris besar sama pentingnya. Di data lengkap, persen dari baris bernilai kotor 12.900 (yang terkecil) dihitung setara dengan persen dari baris 3.219.500 (yang terbesar). Hasil seluruh data:</p>`,
         { sql: "select round(sum(discount / (qty * unit_price) * 100)) as persen_dijumlah,\n       round(avg(discount / (qty * unit_price) * 100), 2) as rata_rata_persen,\n       round(sum(discount) / sum(qty * unit_price) * 100, 2) as persen_sebenarnya\nfrom app.order_items;",
           note: "Menjumlah persen memberi 39.851, angka yang tidak berarti. Merata-ratakannya memberi 1,40, padahal yang benar 1,29." },
         `<p>Jadi ada tiga sifat measure, dan ceklah sebelum menjumlah:</p>
@@ -166,8 +166,8 @@ export default {
       cek: {
         q: "Toko A: potongan 10% dari penjualan 100.000. Toko B: potongan 0% dari penjualan 900.000. Berapa persen potongan gabungannya?",
         opsi: [
-          { t: "5%, rata-rata 10% dan 0%", kenapa: "Itu memberi kedua toko bobot sama, padahal toko B menjual sembilan kali lebih banyak." },
-          { t: "1%, potongan 10.000 dibagi penjualan 1.000.000", benar: true, kenapa: "Komponennya dijumlah dulu, baru dibagi, sehingga toko besar berbobot lebih besar." },
+          { t: "5%, rata-rata 10% dan 0%", kenapa: "Itu menganggap kedua toko sama pentingnya, padahal toko B menjual sembilan kali lebih banyak." },
+          { t: "1%, potongan 10.000 dibagi penjualan 1.000.000", benar: true, kenapa: "Komponennya dijumlah dulu, baru dibagi, sehingga toko besar lebih menentukan hasilnya." },
           { t: "10%, karena hanya toko A yang memberi potongan", kenapa: "Itu persentase toko A saja dan mengabaikan seluruh penjualan toko B." },
         ],
       },
@@ -180,7 +180,7 @@ export default {
         { sql: "select count(distinct customer_id::text || '-' || to_char(order_ts, 'YYYY-MM')) as jumlah_angka_bulanan,\n       count(distinct customer_id) as pelanggan_unik\nfrom app.orders\nwhere order_ts >= '2025-01-01';",
           note: "4.314 kalau angka bulanan Januari sampai Oktober dijumlah, padahal orangnya 1.352." },
         `<p>Pelanggan yang belanja di Januari dan Maret terhitung sekali di setiap bulan, tetapi orangnya satu. Jumlah pelanggan unik itu non-additive. (Teks <code>customer_id || '-' || to_char(…)</code> membuat satu nilai untuk setiap pasangan pelanggan dan bulan.)</p>
-<p>Ada juga angka yang hanya boleh dijumlah ke satu arah. <code>raw.customer_snapshot</code> menyimpan potret pelanggan setiap akhir bulan:</p>`,
+<p>Ada juga angka yang boleh dijumlah antar kelompok, tetapi tidak boleh dijumlah antar tanggal. <code>raw.customer_snapshot</code> menyimpan potret pelanggan setiap akhir bulan:</p>`,
         { sql: "select snapshot_date,\n       count(*) as pelanggan,\n       count(*) filter (where segment = 'Gold') as gold\nfrom raw.customer_snapshot\ngroup by snapshot_date\norder by snapshot_date;",
           note: "Setiap baris adalah keadaan di satu akhir bulan." },
         `<p>Di satu tanggal potret, jumlah per segmen boleh dijumlah: pada 31 Oktober 2025 totalnya 1.500, sama dengan jumlah pelanggan. Antar tanggal tidak boleh. Tabel itu punya 13.782 baris untuk 1.500 orang, dan menjumlah kolom Gold sepuluh bulan memberi 1.291, angka tanpa arti. Itulah <b>semi-additive</b>.</p>
@@ -208,7 +208,7 @@ export default {
 <tr><td><b>Periodic snapshot</b></td><td>satu anggota per periode tetap, ada atau tidak ada kejadian</td><td>pelanggan per segmen per akhir bulan, stok per produk per hari</td></tr>
 <tr><td><b>Accumulating snapshot</b></td><td>satu perjalanan proses, diperbarui tiap tahap baru</td><td>pesanan: dibuat, dikirim, diterima</td></tr>
 <tr><td><b>Factless fact table</b></td><td>satu kejadian tanpa measure; yang dihitung barisnya</td><td><code>raw.web_events</code></td></tr></table></div>
-<p>Jenis pertama paling umum. Pada jenis ketiga, kolom tahap yang belum terjadi dibiarkan kosong. Dari 12.007 pesanan, 760 belum punya baris pengiriman (dibatalkan atau belum dikirim), dan 49 lagi masih di perjalanan.</p>
+<p>Jenis pertama paling umum. Pada jenis ketiga, kolom tahap yang belum terjadi dibiarkan kosong. Dari 12.007 pesanan, 760 tidak punya baris pengiriman karena dibatalkan atau belum dikirim. Selain itu, 49 pesanan sudah dikirim tetapi belum sampai.</p>
 <p>Untuk aktivitas situs, tidak ada angka untuk dijumlah:</p>`,
         { sql: "select event_type, count(*) as aktivitas\nfrom raw.web_events\ngroup by event_type\norder by aktivitas desc;",
           note: "Ukurannya adalah banyaknya baris." },

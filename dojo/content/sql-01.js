@@ -31,7 +31,7 @@ export default {
     {
       title: "Hari pertama: delapan pesanan di layar",
       isi: [
-        `<p>Selamat datang di TokoKita. Data engineer senior di meja sebelah membuka layarnya dan menunjukkan delapan pesanan dari Sabtu, 21 September 2024. "Kenali dulu bentuknya," katanya.</p>`,
+        `<p>Selamat datang di TokoKita. Mulai hari ini kamu <b>data engineer</b>: orang yang mengambil data dari berbagai sistem, merapikannya, dan menyiapkannya supaya angkanya bisa dipercaya. Rekan senior di meja sebelah membuka layarnya dan menunjukkan delapan pesanan dari Sabtu, 21 September 2024. "Kenali dulu bentuknya," katanya.</p>`,
         { tabel: "select order_id, order_ts, channel, status, shipping_fee, voucher_code from app.orders where order_id between 104487 and 104494 order by order_id",
           judul: "Delapan pesanan, Sabtu 21 September 2024" },
         `<p>Kalau kamu pernah membuka spreadsheet seperti Excel, bentuk ini sudah akrab. Catatan seperti ini, tentang pesanan, pelanggan, atau produk, disebut <b>data</b>. Data disimpan secara teratur di sebuah <b>database</b>, dan di dalamnya disusun menjadi <b>tabel</b>.</p>
@@ -82,7 +82,7 @@ export default {
       title: "Kenapa database menolak query-ku?",
       isi: [
         `<p>Cepat atau lambat kamu akan salah ketik, lalu muncul kotak merah berisi <i>error</i>, yaitu pesan bahwa query-mu tidak bisa dijalankan. Itu wajar, dan orang berpengalaman pun mengalaminya setiap hari. Pesannya justru membantu, karena menunjuk tempat masalahnya.</p>
-<p>Ada tiga yang paling sering dialami pemula. Klik satu per satu:</p>`,
+<p>Tiga salah ketik di bawah ini gampang terjadi. Klik satu per satu. Tulisan seperti <i>kode 42601</i> di ujung pesan adalah nomor jenis kesalahan. Tidak perlu dihafal: gunanya untuk mencari penjelasannya di dokumentasi PostgreSQL.</p>`,
         { judul: "Tiga salah ketik, tiga pesan", banding: [
           { nama: "Koma berlebih", sql: "select order_id, channel,\nfrom app.orders;", galat: "42601",
             t: "<p>Ada koma setelah <code>channel</code>, jadi database menunggu nama kolom berikutnya, tetapi yang datang <code>from</code>. Pesan <i>syntax error</i> berarti susunan kalimatnya salah. Hapus koma itu.</p>" },
@@ -115,7 +115,7 @@ export default {
         { sql: "select *\nfrom app.products\nlimit 3;",
           note: "Tiga baris dengan semua delapan kolom: product_id, sku, product_name, category_id, brand, list_price, is_active, dan created_at. Ada kolom sku (stock keeping unit), yaitu kode unik produk di kemasan, misalnya TK-10007." },
         `<p><code>LIMIT 3</code> berarti "paling banyak tiga baris". Berguna sekali untuk tabel besar: tabel pelanggan berisi 1.500 baris, tabel pesanan 12.007 baris.</p>
-<p>Ada satu hal penting. LIMIT menjamin <i>jumlah</i> barisnya, tetapi tidak menjamin <i>baris mana</i> yang keluar. Tabel di database tidak punya urutan tetap seperti spreadsheet yang kamu lihat di layar. Jadi tiga produk di atas tidak boleh disebut "tiga produk pertama" atau "tiga produk termurah".</p>
+<p>Ada satu hal penting. LIMIT menjamin <i>jumlah</i> barisnya, tetapi tidak menjamin <i>baris mana</i> yang keluar. Tabel di database tidak punya urutan tetap seperti spreadsheet yang kamu lihat di layar. Kalau urutannya tidak diminta, hasilnya tergantung cara PostgreSQL membaca tabel saat itu, dan bisa berubah. Jadi tiga produk di atas tidak boleh disebut "tiga produk pertama" atau "tiga produk termurah".</p>
 <aside class="kerja"><p><code>select *</code> enak untuk mengintip. Di query yang disimpan untuk dipakai berulang, sebutkan kolomnya satu per satu. Query dengan <code>*</code> ikut membawa kolom yang tidak dipakai, dan hasilnya berubah diam-diam kalau tabel itu ditambah kolom baru.</p></aside>`,
       ],
       cek: {

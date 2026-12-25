@@ -86,9 +86,9 @@ export default {
 <p><i>Those eight</i> berarti delapan pesanan tadi. <i>Web orders</i> berarti channel harus web. <i>Cancelled or returned</i> berarti salah satu dari dua status, dibatalkan atau diretur (barang dikirim balik). Kata <i>or</i> ditulis <code>OR</code>: baris disimpan kalau salah satu sisinya benar.</p>
 <p>Jebakannya ada saat <code>AND</code> dan <code>OR</code> bercampur. PostgreSQL mengerjakan AND lebih dulu, seperti perkalian didahulukan dari penjumlahan. Bandingkan dua query ini:</p>`,
         { judul: "Letak kurung mengubah jawaban", banding: [
-          { nama: "Tanpa kurung di sekitar OR", sql: "select order_id, channel, status\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and (status = 'cancelled'\n   or status = 'returned' and channel = 'web')\norder by order_id;",
+          { nama: "AND dikerjakan dulu", sql: "select order_id, channel, status\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and (status = 'cancelled'\n   or status = 'returned' and channel = 'web')\norder by order_id;",
             t: "<p>Di dalam kurung luar, AND dikerjakan dulu, jadi artinya \"batal dari mana saja, atau diretur dari web\". Pesanan 104492 dari android ikut, sehingga hasilnya 3 baris.</p>" },
-          { nama: "Dengan kurung", sql: "select order_id, channel, status\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and (status = 'cancelled' or status = 'returned')\n  and channel = 'web'\norder by order_id;",
+          { nama: "OR dikurung sendiri", sql: "select order_id, channel, status\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and (status = 'cancelled' or status = 'returned')\n  and channel = 'web'\norder by order_id;",
             t: "<p>Kurung membuat OR selesai lebih dulu, baru syarat web diterapkan. Hasilnya 104488 dan 104494, dua pelanggan yang perlu ditelepon.</p>" },
         ] },
         `<p>Kalau kamu memakai AND dan OR bersama, beri kurung walaupun menurutmu tidak perlu. Pembaca query berikutnya tidak perlu menebak.</p>
@@ -168,7 +168,7 @@ export default {
           catatan: "Batas 23:59 berarti 23:59:00, sehingga pesanan pukul 23:59:59 terbuang." },
         `<p>Cara yang tidak meleset: mulai dari tanggal 21 (ikut), berhenti <b>sebelum</b> tanggal 22 (tidak ikut). Ini disebut <b>rentang setengah terbuka</b>.</p>`,
         { sql: "select order_id, order_ts, status\nfrom app.orders\nwhere order_ts >= '2024-09-21'\n  and order_ts < '2024-09-22'\norder by order_ts;",
-          note: "19 pesanan, dari 104483 pukul 00.59 sampai 104501 pukul 23.59. Delapan yang tadi ada di tengahnya." },
+          note: "19 pesanan, dari 104483 pukul 00:59 sampai 104501 pukul 23:59. Delapan yang tadi ada di tengahnya." },
         `<p>Untuk satu bulan polanya sama: <code>&gt;= '2025-10-01'</code> dan <code>&lt; '2025-11-01'</code>. Kamu tidak perlu mengingat apakah bulan itu 30 atau 31 hari, dan jam berapa pun di hari terakhir ikut.</p>
 <aside class="kerja"><p>Kesalahan batas tanggal tidak memunculkan error. Angkanya hanya lebih kecil sedikit, dan laporan bulanan seperti itu bisa dipakai lama sebelum ada yang curiga.</p></aside>`,
       ],
@@ -176,7 +176,7 @@ export default {
         q: "Laporan Oktober 2025 memakai <code>order_ts &gt;= '2025-10-01' and order_ts &lt;= '2025-10-31'</code>. Apa yang terjadi?",
         opsi: [
           { t: "Semua pesanan Oktober ikut, karena batasnya pakai &lt;=", kenapa: "Batas <code>'2025-10-31'</code> dibaca sebagai pukul 00:00:00, jadi hari terakhir hampir seluruhnya berada di atasnya." },
-          { t: "Pesanan 31 Oktober setelah pukul 00.00 hilang", benar: true, kenapa: "Tanggal tanpa jam berarti tengah malam di awal hari. Pakai &lt; '2025-11-01'." },
+          { t: "Pesanan 31 Oktober setelah pukul 00:00 hilang", benar: true, kenapa: "Tanggal tanpa jam berarti tengah malam di awal hari. Pakai &lt; '2025-11-01'." },
           { t: "Pesanan 1 Oktober ikut terbuang", kenapa: "Batas bawah &gt;= pukul 00:00 tanggal 1 mengikutkan seluruh hari pertama." },
         ],
       },
@@ -185,7 +185,7 @@ export default {
     {
       title: "Pesanan mana yang belum ditangani siapa pun?",
       isi: [
-        `<p>Kolom <code>handled_by</code> mencatat nomor agen layanan pelanggan yang membantu sebuah pesanan. Di delapan pesanan kita, sebagian besar selnya kosong. Database menandai sel kosong dengan <b>NULL</b>, seperti yang kamu lihat di bab 1.</p>
+        `<p>Kolom <code>handled_by</code> mencatat nomor agen layanan pelanggan yang membantu sebuah pesanan. Di delapan pesanan kita, sebagian besar selnya kosong. Database menandai sel kosong dengan <b>NULL</b>, seperti yang kamu lihat di <a href="#sql-01">bab 1</a>.</p>
 <p>Atasanmu minta daftar pesanan yang belum pernah dibantu agen. Wajar kalau kamu menulis <code>= null</code>:</p>`,
         { sql: "select order_id, handled_by\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and handled_by = null;", note: "Kosong, padahal kamu bisa melihat banyak sel kosong di tabelnya.", expectEmpty: true },
         `<p>NULL berarti "nilainya tidak diketahui". Kalau ditanya "apakah nilai yang tidak diketahui ini sama dengan nilai yang tidak diketahui itu?", jawaban yang jujur adalah "tidak tahu". Maka perbandingan apa pun dengan NULL, termasuk <code>= null</code>, hasilnya <i>tidak diketahui</i>. WHERE hanya menyimpan baris yang hasilnya <b>benar</b>, sehingga semuanya terbuang.</p>
@@ -221,7 +221,7 @@ export default {
 <p>Kalau pesanan tanpa voucher harus ikut, tulis terang-terangan:</p>`,
         { sql: "select order_id, voucher_code\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and (voucher_code <> 'GRATISONGKIR' or voucher_code is null)\norder by order_id;",
           note: "Tujuh baris, sesuai harapan. Kurungnya penting karena ada AND dan OR dalam satu syarat." },
-        `<aside class="jebak"><p><code>NOT IN</code> mengalami hal yang sama. Di seluruh tabel, 772 pesanan memakai GRATISONGKIR, tetapi <code>voucher_code &lt;&gt; 'GRATISONGKIR'</code> hanya mengembalikan 1.268 baris. Sisanya, 9.967 pesanan tanpa voucher, hilang tanpa pesan apa pun.</p></aside>
+        `<aside class="jebak"><p><code>NOT IN</code> mengalami hal yang sama. Di seluruh tabel ada 12.007 pesanan, dan 772 di antaranya memakai GRATISONGKIR. Kamu berharap <code>voucher_code &lt;&gt; 'GRATISONGKIR'</code> memberi 11.235 sisanya, tetapi yang keluar hanya 1.268 baris. Sebanyak 9.967 pesanan tanpa voucher hilang tanpa pesan apa pun.</p></aside>
 <p>Setiap kali menulis "bukan" atau "tidak sama dengan" pada kolom yang bisa kosong, tanyakan: baris yang kosong seharusnya ikut atau tidak?</p>`,
       ],
       cek: {

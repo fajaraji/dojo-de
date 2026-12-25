@@ -12,6 +12,13 @@ insert into ops.pipeline_runs values
 (6, 'muat_web_events', '2025-10-31', '2025-10-31 23:10', '2025-10-31 23:12', 'success', 0),
 (7, 'muat_orders',     '2025-10-31', '2025-10-31 23:50', '2025-10-31 23:58', 'success', 17);`;
 
+// Berkas aktivitas web 31 Oktober yang terlambat tiba, sudah dibaca ke tabel landing. Isinya buatan: aktivitas 30 Oktober digeser sehari.
+export const BERKAS_TELAT = `create schema landing;
+create table landing.web_events_20251031 as
+select event_id + 365 as event_id, customer_id, event_ts + interval '1 day' as event_ts, event_type, page
+from raw.web_events
+where event_ts >= timestamp '2025-10-30';`;
+
 export const drills = [
     {
       id: "adv-04-01", kind: "choice",
@@ -36,7 +43,7 @@ export const drills = [
     },
     {
       id: "adv-04-03", kind: "build",
-      prompt: "Buat role <code>analis_laporan</code> yang boleh membaca <code>app.orders</code> dan <code>app.order_items</code> saja (ingat hak pada skema <code>app</code>). Jangan beri hak pada tabel lain. Pemeriksa akan menampilkan hak role itu pada skema dan empat tabel.",
+      prompt: "Buat role <code>analis_laporan</code> yang boleh membaca <code>app.orders</code> dan <code>app.order_items</code> saja (ingat hak pada skema <code>app</code>). Jangan beri hak pada tabel lain. Pemeriksa akan menampilkan hak role itu pada skema dan pada empat tabel, termasuk dua yang harus tetap tertutup.",
       start: "create role analis_laporan;\n",
       solution: `create role analis_laporan;
 grant usage on schema app to analis_laporan;
@@ -260,5 +267,69 @@ with open("/data/app/customers.csv", encoding="utf-8", newline="") as f:
       prompt: "Pewawancara bertanya: \"Seorang analis pemasaran meminta akses ke tabel pelanggan untuk menganalisis segmen per kota. Bagaimana kamu memberikan aksesnya?\"",
       model: "Pertama saya tanyakan kolom apa yang benar-benar dibutuhkan, lalu meminta persetujuan pemilik data, misalnya tim CRM. Untuk segmen per kota, nama, email, dan telepon tidak dibutuhkan, jadi saya tidak memberi akses ke tabel asli. Saya membuat view berisi customer_id (atau kode samarannya), city_id, segment, dan signup_date, lalu memberi GRANT SELECT pada view itu ke role kelompok analis, bukan ke orangnya langsung, sehingga hak mudah dicabut kalau ia pindah tim. Kalau analis hanya boleh melihat wilayah tertentu, saya tambahkan row-level security. Saya menguji haknya dengan SET ROLE, mencatat permintaan dan persetujuannya, dan memastikan aksesnya tercatat di audit log. Itu penerapan hak akses minimum: ia mendapat persis yang dibutuhkan untuk tugasnya.",
       hint: "Pikirkan urutannya: kebutuhan, persetujuan, cara membatasi kolom dan baris, cara menguji, dan pencatatan.",
+    },
+    {
+      id: "adv-04-17", kind: "build",
+      prompt: "Pemulihan pertama terputus di tengah jalan: baru 120 dari 365 baris berkas <code>landing.web_events_20251031</code> yang masuk ke <code>raw.web_events</code>. Kalau perintah di bawah dijalankan, 120 baris itu menjadi dobel. Perbaiki supaya tanggal 31 Oktober berisi 365 baris, masing-masing sekali.",
+      setup: `${BERKAS_TELAT}
+insert into raw.web_events (event_id, customer_id, event_ts, event_type, page)
+select event_id, customer_id, event_ts, event_type, page
+from landing.web_events_20251031
+order by event_id
+limit 120;`,
+      start: `insert into raw.web_events (event_id, customer_id, event_ts, event_type, page)
+select event_id, customer_id, event_ts, event_type, page
+from landing.web_events_20251031 as baru;`,
+      verify: `select count(*) as baris, count(distinct event_id) as nomor_berbeda,
+       min(event_id) as nomor_pertama, max(event_id) as nomor_terakhir
+from raw.web_events
+where event_ts >= timestamp '2025-10-31' and event_ts < timestamp '2025-11-01'`,
+      solution: `insert into raw.web_events (event_id, customer_id, event_ts, event_type, page)
+select event_id, customer_id, event_ts, event_type, page
+from landing.web_events_20251031 as baru
+where not exists (
+  select 1 from raw.web_events as lama
+  where lama.event_id = baru.event_id
+);`,
+      why: "NOT EXISTS melewati 120 nomor yang sudah masuk, jadi hanya 245 baris yang ditambahkan. Cara lain yang juga benar: hapus dulu semua baris tanggal 31 Oktober, lalu masukkan seluruh isi berkas, keduanya dalam satu transaksi. Dengan dua cara itu, perintahnya aman diulang kapan pun terputus.",
+      hint: "Masukkan hanya baris yang event_id-nya belum ada di raw.web_events.",
+    },
+    {
+      id: "adv-04-18", kind: "sql", level: "menengah",
+      prompt: "Pemeriksaan ini seharusnya berbunyi Jumat malam. Untuk tanggal 8 sampai 31 Oktober 2025, bandingkan jumlah aktivitas web dengan rata-rata tujuh hari <b>sebelumnya</b>. Tampilkan hari yang jumlahnya kurang dari separuh rata-rata itu: <code>tanggal</code>, <code>aktivitas</code>, dan <code>rata_7_hari</code> (dibulatkan 1 desimal), urut menurut tanggal. Hitungan per hari sudah disiapkan di CTE <code>harian</code>.",
+      start: `with harian as (
+  select hari::date as tanggal,
+         (select count(*) from raw.web_events as e
+          where e.event_ts >= hari and e.event_ts < hari + interval '1 day') as aktivitas
+  from generate_series(timestamp '2025-10-01', timestamp '2025-10-31', interval '1 day') as hari
+)
+select tanggal, aktivitas
+from harian
+order by tanggal;`,
+      solution: `with harian as (
+  select hari::date as tanggal,
+         (select count(*) from raw.web_events as e
+          where e.event_ts >= hari and e.event_ts < hari + interval '1 day') as aktivitas
+  from generate_series(timestamp '2025-10-01', timestamp '2025-10-31', interval '1 day') as hari
+),
+banding as (
+  select tanggal, aktivitas,
+         round(avg(aktivitas) over (order by tanggal rows between 7 preceding and 1 preceding), 1) as rata_7_hari
+  from harian
+)
+select tanggal, aktivitas, rata_7_hari
+from banding
+where tanggal >= date '2025-10-08'
+  and aktivitas < rata_7_hari / 2
+order by tanggal;`,
+      ordered: true,
+      why: "Hanya 31 Oktober yang tertangkap: 0 aktivitas, padahal rata-rata tujuh hari sebelumnya 417,4. Frame <code>7 preceding and 1 preceding</code> tidak memasukkan hari itu sendiri, supaya angka 0 tidak ikut menurunkan pembandingnya. Hasil window function tidak bisa disaring di WHERE pada tingkat yang sama, jadi dihitung dulu di CTE kedua.",
+      hint: "AVG(aktivitas) OVER (ORDER BY tanggal ROWS BETWEEN 7 PRECEDING AND 1 PRECEDING) di CTE kedua, lalu saring di SELECT terluar.",
+    },
+    {
+      id: "adv-04-19", kind: "explain",
+      prompt: "Malam yang sama, <code>muat_orders</code> juga bermasalah: run pertama gagal pukul 23:03, diulang pukul 23:50, dan selesai pukul 23:58. Datanya lengkap (17 pesanan), tetapi SLA 23:45 terlewati. Tulis kabar untuk tim keuangan <b>dalam bahasa Inggris</b>, tiga atau empat kalimat pendek: apa yang terjadi, apakah angkanya bisa dipakai, dan apa langkah berikutnya.",
+      model: "Last night's order load finished at 23:58, 13 minutes after the agreed 23:45. The first run failed at 23:03, so we ran it again. All 17 orders for 31 October are in the report now, so you can use the numbers. We're checking why the first run failed and will share what we find on Monday. (Kalimat ketiga paling ditunggu tim keuangan: angkanya boleh dipakai. Kalau penyebabnya belum diketahui, tulis begitu dan sebut kapan kabar berikutnya, jangan menebak.)",
+      hint: "Mulai dari akibatnya bagi mereka, bukan dari nama program yang gagal.",
     },
   ];

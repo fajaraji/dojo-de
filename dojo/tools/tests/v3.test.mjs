@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { repeatedOpenings, openingLabel, blocksOf, examplesOf, itemByKey, itemsOf, pagesOf, shuffled } from "../../app/bagian.js";
+import { repeatedOpenings, openingLabel, blocksOf, examplesOf, itemByKey, itemsOf, pagesOf, preparedOf, shuffled } from "../../app/bagian.js";
 import { readable, resultHtml, smallTableHtml, toSnapshot } from "../../app/tabel.js";
 import { highlight } from "../../app/sorot.js";
 import { pgErrorHtml, pyErrorHtml, tracebackTail } from "../../app/galat.js";
@@ -9,7 +9,7 @@ import { explainPyError } from "../../app/hints.js";
 import { lessonHtml } from "../../app/lesson.js";
 import { homeHtml } from "../../app/beranda.js";
 import { daftarOf } from "../../app/bagian.js";
-import { checkV3 } from "../lib/periksa-v3.mjs";
+import { checkChapterLinks, checkV3 } from "../lib/periksa-v3.mjs";
 import { loadLessons } from "../../content/index.js";
 
 const teks = (n) => `<p>${"Tim gudang menunggu daftar pesanan hari ini. ".repeat(n)}</p>`;
@@ -49,6 +49,31 @@ test("urutan pilihan diacak, lengkap, dan selalu sama untuk soal yang sama", () 
   assert.deepEqual(shuffled(4, "sql-05-01"), shuffled(4, "sql-05-01"));
   const first = new Set(Array.from({ length: 40 }, (_, i) => shuffled(4, "soal-" + i)[0]));
   assert.equal(first.size, 4, "setiap pilihan pernah tampil paling atas");
+});
+
+test("contoh menyebut tabel yang disiapkan halaman, sekali per halaman, tanpa membuka jawaban soal", () => {
+  const L = contoh(), setup = "create schema latihan;\ncreate table latihan.catatan (id int);\ncreate role tim_cs;";
+  assert.deepEqual(preparedOf({ sql: "select 1", setup }, L), { label: "<code>latihan.catatan</code>, role <code>tim_cs</code>", code: setup });
+  assert.equal(preparedOf({ sql: "select 1" }, L), null);
+  assert.equal(preparedOf({ tabel: "select 1", setup }, L), null, "tabel kecil di dalam teks bukan contoh kode");
+  assert.equal(preparedOf({ lang: "py", code: "print(1)", setup: "x = 1", siap: "variabel <code>x</code>" }, L).label, "variabel <code>x</code>");
+  assert.equal(preparedOf({ sql: "select 1", setup: setup + "\n".repeat(60) + "select 1;" }, L).code, "", "persiapan panjang cukup disebut namanya");
+  const banyak = Array.from({ length: 7 }, (_, i) => `create view ${i < 5 ? "stg" : "dw"}.t${i} as select 1;`).join("\n");
+  assert.equal(preparedOf({ sql: "select 1", setup: banyak }, L).label, "semua isi skema <code>stg</code>, <code>dw</code> dari langkah sebelumnya");
+  L.sections[1].isi = [teks(10), { sql: "select 1", setup }, { sql: "select 2", setup }];
+  const halaman = (x) => lessonHtml(x, { index: 0, total: 1, at: 2, state: { progress: {}, tries: {}, drafts: {}, baca: {} } });
+  assert.equal(halaman(L).split("Sudah disiapkan").length - 1, 1);
+  assert.match(halaman(L), /<details class="siap">/);
+  L.drills[0].solution = "create table latihan.catatan (id int primary key);";
+  assert.equal(preparedOf({ sql: "select 1", setup }, L).code, "");
+  assert.match(halaman(L), /<p class="siap">Sudah disiapkan: /);
+});
+
+test("rujukan \"bab N\" harus berupa tautan dengan nomor yang sama seperti di menu", () => {
+  const order = ["sql-01", "model-01", "sql-02"], L = (html) => ({ sections: [{ isi: [html, { sql: "-- bab 9" }] }] });
+  assert.deepEqual(checkChapterLinks(L('<p>Lihat <a href="#sql-02">bab 3</a>.</p>'), order), []);
+  assert.match(checkChapterLinks(L("<p>Seperti di bab 2.</p>"), order)[0], /harus berupa tautan/);
+  assert.match(checkChapterLinks(L('<p><a href="#sql-02">bab 2</a></p>'), order)[0], /nomornya di menu 3/);
 });
 
 test("angka database menjadi angka yang enak dibaca", () => {

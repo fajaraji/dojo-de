@@ -4,5 +4,10 @@
 "2-1": {"k":["customer_id","full_name","segment"],"a":[1,0,0],"n":3,"r":[["129","Budi Ramadhan","Reguler"],["778","Tono Tanjung","Silver"],["784","Wulan Kusuma","Silver"]]},
 "2-3": {"galat":{"code":"42501","message":"permission denied for table customers"}},
 "4-1": {"k":["order_id","dipesan","diubah","di_tujuan","kiriman_baru"],"a":[1,0,0,0,0],"n":6,"r":[["111941","28/10 13.57","03/11 04.00","shipped","completed"],["111978","30/10 16.08","03/11 01.00","shipped","completed"],["111983","30/10 20.36","03/11 05.00","processing","shipped"],["112053","03/11 03.52","03/11 04.12",null,"shipped"],["112118","03/11 02.03","03/11 02.30",null,"shipped"],["112129","03/11 02.41","03/11 02.41",null,"processing"]]},
-"4-3": {"k":["aksi_merge","baris"],"a":[0,1],"n":2,"r":[["perbarui","21"],["tambah","182"]]}
+"4-3": {"k":["aksi_merge","baris"],"a":[0,1],"n":2,"r":[["perbarui","21"],["tambah","182"]]},
+"6-1-0": {"k":["customer_id","waktu","event_type","page"],"a":[1,0,0,0],"n":4,"r":[["132","30/10 00:00","search","/cari"],["257","30/10 00:00","search","/cari"],["222","30/10 00:00","search","/cari"],["222","30/10 00:01","view","/produk/TK-10847"]]},
+"6-1-1": {"k":["customer_id","waktu","event_type","page"],"a":[1,0,0,0],"n":4,"r":[["222","30/10 00:01","view","/produk/TK-10847"],["132","30/10 00:05","view","/produk/TK-10455"],["1286","30/10 00:06","view","/"],["132","30/10 00:06","view","/produk/TK-10805"]]},
+"6-1-2": {"k":["page","dibuka"],"a":[0,1],"n":4,"r":[["/","42"],["/produk/TK-10014","1"],["/produk/TK-10021","1"],["/produk/TK-10035","1"]]},
+"6-1-3": {"k":["page","dibuka"],"a":[0,1],"n":3,"r":[["/","42"],["/produk/TK-10959","23"],["/produk/TK-10469","16"]]},
+"6-3": {"k":["page","dibuka"],"a":[0,1],"n":3,"r":[["/","42"],["/produk/TK-10959","23"],["/produk/TK-10469","16"]]}
 }

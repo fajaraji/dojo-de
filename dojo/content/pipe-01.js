@@ -164,7 +164,7 @@ con.close()`, tebak: "Berapa total di tabel pertama?", note: "<code>sales_append
       title: "Berapa baris terbaca, berapa lama?",
       isi: [
         `<p>Besok pagi ringkasannya terlihat aneh, dan yang pertama ditanyakan: berapa baris yang terbaca, dan prosesnya berapa lama? Jawabannya harus ada di log setiap tahap, memakai <code>logging</code> dari bab sebelumnya.</p>
-<p>Modul bawaan <code>time</code> punya dua jam. <code>time.perf_counter()</code> untuk durasi: titik nolnya tidak ditentukan, jadi hanya selisih dua panggilan yang bermakna. <code>time.time()</code> memberi detik sejak 1 Januari 1970 00:00 UTC (waktu standar dunia), cocok untuk mencatat kapan proses dimulai, dan <code>time.strftime(format)</code> mengubah waktu saat ini menjadi teks.</p>
+<p>Modul bawaan <code>time</code> punya dua cara mengukur waktu. <code>time.perf_counter()</code> dipakai untuk durasi, seperti stopwatch: panggil sebelum dan sesudah, lalu hitung selisihnya. Angkanya sendiri tidak berarti apa-apa. <code>time.time()</code> memberi detik sejak 1 Januari 1970 00:00 UTC (waktu standar dunia), cocok untuk mencatat kapan proses dimulai, dan <code>time.strftime(format)</code> mengubah waktu saat ini menjadi teks.</p>
 <p>Sekarang seluruh data, dengan tiap tahap jadi satu fungsi supaya bisa diuji sendiri:</p>`,
         { lang: "py", code: `import logging
 import sys
@@ -199,7 +199,7 @@ orders, items = extract()
 mart = transform(orders, items)
 durasi = time.perf_counter() - mulai
 log.info("selesai di bawah 60 detik: %s", durasi < 60)
-print(mart.tail(2).to_string(index=False))`, note: "Ada 12.007 pesanan dan 28.495 baris barang menjadi 22 bulan. Oktober 2025: 590 pesanan, 454 pelanggan, nilai bersih 274.329.100. Di pipeline asli kamu mencatat <code>durasi</code> dengan <code>%.2f</code>; di sini tidak dicetak karena angkanya berubah tiap kali jalan." },
+print(mart.tail(2).to_string(index=False))`, note: "Ada 12.007 pesanan dan 28.495 baris barang menjadi 22 bulan. Oktober 2025: 590 pesanan, 454 pelanggan, nilai bersih 274.329.100. Di pekerjaan, lamanya ikut dicatat, misalnya <code>log.info(\"selesai dalam %.2f detik\", durasi)</code>; <code>%.2f</code> berarti dua angka di belakang koma. Di sini tidak dicetak, karena angkanya berubah tiap kali jalan." },
         `<p>Cocokkan dengan angka yang sudah diketahui benar. Query langsung ke tabel aplikasi:</p>`,
         { sql: `select extract(year from o.order_ts) as year, extract(month from o.order_ts) as month,
        count(distinct o.order_id) as order_count, count(distinct o.customer_id) as customer_count,
@@ -210,7 +210,7 @@ group by 1, 2
 order by 1 desc, 2 desc
 limit 2;`, note: "Sama persis dengan dua baris terakhir hasil pandas." },
         `<h3>Kalau sumbernya JSON</h3>
-<p>Aplikasi lain mengirim JSON Lines (satu objek JSON per baris). Tulis dengan <code>df.to_json(path, orient="records", lines=True)</code>, baca dengan <code>pd.read_json(path, lines=True)</code>.</p>`,
+<p>Aplikasi lain mengirim JSON Lines (satu objek JSON per baris). Tulis dengan <code>df.to_json(path, orient="records", lines=True)</code>, baca dengan <code>pd.read_json(path, lines=True)</code>. <code>orient="records"</code> berarti satu baris tabel menjadi satu objek.</p>`,
         { lang: "py", code: `import pandas as pd
 
 b = pd.read_csv("/data/raw/orders_batch2.csv")

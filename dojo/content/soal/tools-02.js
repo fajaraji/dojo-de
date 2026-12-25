@@ -234,4 +234,38 @@ nothing added to commit but untracked files present (use "git add" to track)`,
       model: "Karena commit sudah dibagikan, saya tidak mengubah riwayat dengan reset, amend, atau force push, karena itu akan merusak salinan rekan. Saya memakai git revert pada commit itu: Git membuat commit baru yang membalik perubahannya, lalu saya kirim lewat pull request seperti perubahan biasa. Kalau commit itu berisi kata sandi, saya anggap kata sandinya bocor, jadi langkah pertama adalah mencabut atau mengganti kata sandi itu, karena isinya masih ada di riwayat walaupun berkasnya dihapus di commit baru. Sesudah itu saya memasukkan berkas rahasianya ke .gitignore, dan membersihkan riwayat hanya kalau tim keamanan memintanya.",
       hint: "Bedakan dua masalah: membatalkan perubahan kode yang sudah dibagikan, dan rahasia yang sudah terlihat orang lain.",
     },
+    {
+      id: "tools-02-16", kind: "fix",
+      prompt: "Perbaiki query di PR Rani supaya <code>ongkir</code> terhitung sekali per pesanan dan <code>nilai_barang</code> tetap benar. Tampilkan <code>bulan</code>, <code>nilai_barang</code>, dan <code>ongkir</code>, urut menurut bulan.",
+      start: `select to_char(o.order_ts, 'YYYY-MM') as bulan,
+       sum(i.qty * i.unit_price - i.discount) as nilai_barang,
+       sum(o.shipping_fee) as ongkir
+from app.orders as o
+join app.order_items as i on i.order_id = o.order_id
+where o.order_ts >= timestamp '2025-08-01'
+group by to_char(o.order_ts, 'YYYY-MM')
+order by bulan;`,
+      solution: `with barang as (
+  select order_id, sum(qty * unit_price - discount) as nilai
+  from app.order_items
+  group by order_id
+)
+select to_char(o.order_ts, 'YYYY-MM') as bulan,
+       sum(b.nilai) as nilai_barang,
+       sum(o.shipping_fee) as ongkir
+from app.orders as o
+join barang as b on b.order_id = o.order_id
+where o.order_ts >= timestamp '2025-08-01'
+group by to_char(o.order_ts, 'YYYY-MM')
+order by bulan;`,
+      ordered: true,
+      why: "CTE <code>barang</code> merapatkan tabel barang menjadi satu baris per pesanan. Sesudah itu join-nya satu lawan satu, jadi ongkir tidak terulang. Ongkir Oktober turun dari Rp 17.057.000 menjadi Rp 7.622.000, dan nilai barangnya tetap Rp 274.329.100.",
+      hint: "Jumlahkan app.order_items per order_id dulu di CTE atau subquery, baru gabungkan dengan app.orders.",
+    },
+    {
+      id: "tools-02-17", kind: "explain",
+      prompt: "PR berikutnya berisi saringan untuk laporan Oktober:<pre>where order_ts between '2025-10-01' and '2025-10-31'</pre>Hasilnya 573 pesanan, sedangkan yang benar 590. Tulis komentar review <b>dalam bahasa Inggris</b>, dua atau tiga kalimat: apa yang terlewat, buktinya, dan usul perbaikannya.",
+      model: "This filter stops at the very start of 31 October, so the 17 orders placed that day are missing (573 instead of 590). Could we use order_ts >= '2025-10-01' and order_ts < '2025-11-01' instead? It works for every month, whatever its length. (Tanggal tanpa jam berarti pukul 00:00, jadi BETWEEN berhenti di awal hari terakhir. Komentar itu menyebut sebab, bukti, dan usul dalam tiga kalimat.)",
+      hint: "'2025-10-31' tanpa jam berarti pukul berapa?",
+    },
   ];

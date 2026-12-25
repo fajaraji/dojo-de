@@ -141,9 +141,9 @@ export default {
             t: "<p>Keduanya 591. <code>REFRESH MATERIALIZED VIEW</code> membuang seluruh isi lama dan menggantinya dengan hasil query yang baru.</p>" },
         ] },
         `<p>Pilih view kalau data harus selalu terbaru dan query-nya cukup cepat. Pilih materialized view kalau query-nya berat, dibaca berkali-kali, dan data yang sedikit tertinggal masih diterima, misalnya ringkasan penjualan yang di-REFRESH setiap malam oleh program penjadwal.</p>
-<details class="lanjut"><summary>Aturan lain materialized view</summary><ul><li><code>WITH NO DATA</code> di akhir CREATE MATERIALIZED VIEW membuatnya tanpa isi. Membacanya gagal dengan <code>has not been populated</code> sampai dijalankan REFRESH.</li>
+<details class="lanjut"><summary>Aturan lain materialized view</summary><ul><li><code>WITH NO DATA</code> di akhir CREATE MATERIALIZED VIEW membuatnya tanpa isi. Selama REFRESH belum dijalankan, membacanya gagal dengan pesan <code>has not been populated</code> (belum terisi).</li>
 <li>INSERT dan UPDATE tidak bisa dipakai padanya. Isinya hanya berasal dari query-nya.</li>
-<li>Selama REFRESH biasa berjalan, query yang membacanya bisa tertahan. <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> tidak menahan pembaca, dengan syarat ia sudah terisi dan punya UNIQUE index pada kolom biasa (penjaga keunikan, seperti UNIQUE yang kamu pakai di bab mengubah data).</li>
+<li>Selama REFRESH biasa berjalan, query yang membacanya bisa tertahan. <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> tidak menahan pembaca, dengan dua syarat: ia sudah terisi, dan punya index <code>UNIQUE</code> (penjaga keunikan, seperti di bab mengubah data) pada kolomnya langsung, bukan pada ekspresi seperti <code>lower(email)</code>.</li>
 <li>Menghapusnya dengan <code>DROP MATERIALIZED VIEW</code>, bukan DROP VIEW.</li></ul></details>`,
       ],
       cek: {
@@ -159,7 +159,7 @@ export default {
     {
       title: "Satu pelanggan, empat pesanan: apa yang dikerjakan database?",
       isi: [
-        `<p>Layanan pelanggan juga mengeluh: membuka riwayat satu pelanggan butuh waktu. Tabel TokoKita yang terbesar, <code>app.order_items</code>, hanya 28.495 baris, terlalu kecil untuk memperlihatkan masalahnya. Data engineer senior memberimu tabel latihan <code>latihan.pesanan_besar</code>: 100.000 pesanan buatan, bukan data TokoKita. Yang dicari hanya empat baris ini, milik pelanggan 4242:</p>`,
+        `<p>Layanan pelanggan juga mengeluh: membuka riwayat satu pelanggan butuh waktu. Tabel TokoKita yang terbesar, <code>app.order_items</code>, hanya 28.495 baris, terlalu kecil untuk memperlihatkan masalahnya. Data engineer senior memberimu tabel <code>latihan.pesanan_besar</code>: 100.000 pesanan buatan, bukan data TokoKita. Yang dicari hanya empat baris ini, milik pelanggan 4242:</p>`,
         { setup: BESAR, tabel: "select order_id, order_ts, status, total_amount from latihan.pesanan_besar where customer_id = 4242 order by order_ts",
           judul: "latihan.pesanan_besar, pelanggan 4242", kolom: ["Nomor pesanan", "Waktu", "Status", "Nilai"] },
         `<p>Isi seluruh tabelnya: 25.000 pelanggan, masing-masing tepat 4 pesanan. Satu pesanan setiap 9 menit 36 detik dari 1 Januari 2024 00:09:36 sampai 28 Oktober 2025 16:00:00, jadi sekitar 150 sehari. Statusnya tidak rata:</p>`,
@@ -193,7 +193,7 @@ analyze latihan.pesanan_besar;</code></pre></details>
 <ul><li><code>actual time=awal..akhir</code> dalam milidetik (sampai baris pertama, lalu sampai baris terakhir), <code>rows</code> yang benar-benar keluar (PostgreSQL 18 menulisnya 4.00), dan <code>loops</code>, berapa kali langkah dijalankan.</li>
 <li><code>Buffers: shared hit=…</code>: berapa <b>halaman</b> (blok berukuran tetap tempat baris disimpan) yang disentuh. <code>hit</code> ditemukan di memori PostgreSQL, <code>read</code> diambil dari penyimpanan. Sejak PostgreSQL 18 baris ini muncul otomatis.</li>
 <li><code>Planning Time</code> untuk menyusun rencana, <code>Execution Time</code> untuk menjalankannya. Waktunya berubah di setiap percobaan.</li></ul>
-<aside class="jebak"><p>EXPLAIN ANALYZE pada INSERT, UPDATE, atau DELETE sungguh mengubah data. Di server asli, bungkus dalam transaksi lalu batalkan. Di Dojo tidak perlu, karena setiap query sudah dibatalkan otomatis dan perintah transaksi ditolak.</p></aside>
+<aside class="jebak"><p>EXPLAIN ANALYZE pada INSERT, UPDATE, atau DELETE sungguh mengubah data. Di server asli, bungkus dalam transaksi lalu batalkan. Di halaman ini tidak perlu, karena setiap query dibatalkan otomatis.</p></aside>
 <pre class="sql"><code>begin;
 explain analyze update app.orders set status = 'cancelled' where order_id = 100001;
 rollback;</code></pre>`,
@@ -285,7 +285,7 @@ rollback;</code></pre>`,
           { nama: "Awalan tetap", setup: BESAR, sql: `${IDX_EMAIL}\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere email like 'Pelanggan4242@%';`, t: "<p>Index Scan. Lihat <code>Index Cond</code>: LIKE diubah menjadi rentang dari <code>Pelanggan4242@</code> sampai sebelum <code>Pelanggan4242A</code>, karena semua nilai berawalan itu berdekatan di index.</p>" },
           { nama: "Diawali %", setup: BESAR, sql: `${IDX_EMAIL}\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere email like '%4242@mail.example';`, t: "<p>Seq Scan. Tanpa awalan, database tidak tahu harus mulai di mana.</p>" },
         ] },
-        `<details class="lanjut"><summary>LIKE di server sungguhan</summary><p>Database latihan ini mengurutkan teks dengan aturan "C", jadi index biasa cukup untuk LIKE berawalan tetap. Di server dengan aturan urutan bahasa lain, index-nya perlu dibuat dengan <code>(email text_pattern_ops)</code>.</p></details>`,
+        `<details class="lanjut"><summary>LIKE di server sungguhan</summary><p>Database di halaman ini mengurutkan teks menurut kode hurufnya saja (aturan bernama "C"), jadi index biasa cukup untuk LIKE berawalan tetap. Server lain bisa mengurutkan menurut aturan bahasa. Di sana, buat index-nya dengan <code>(email text_pattern_ops)</code>, pilihan khusus untuk mencocokkan awalan teks.</p></details>`,
       ],
       cek: {
         q: "Kolom <code>order_ts</code> sudah di-index. Kamu mau semua pesanan bulan Maret 2025 memakai index itu. Syarat mana?",
@@ -309,7 +309,7 @@ rollback;</code></pre>`,
           { nama: "Waktu saja", setup: BESAR, sql: `${IDX_KOMPOSIT}\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere order_ts >= timestamp '2025-03-03'\n  and order_ts <  timestamp '2025-03-04';`, t: "<p>Seq Scan. Tanggal 3 Maret tersebar di seluruh index, sedikit di setiap pelanggan. Index pada <code>order_ts</code> saja yang cocok untuk query ini.</p>" },
         ] },
         `<p>Index komposit paling berguna kalau WHERE membatasi kolom paling kiri: <code>=</code> pada kolom depan, lalu rentang pada kolom berikutnya. Taruh di depan kolom yang paling sering dipakai dengan <code>=</code>.</p>
-<p>Sejak PostgreSQL 18 ada <i>skip scan</i>: index komposit tetap bisa dipakai tanpa syarat pada kolom pertama, tetapi biasanya hanya kalau kolom pertama punya sedikit nilai berbeda. Dokumentasi PostgreSQL menyarankan index komposit dipakai seperlunya, dan lebih dari tiga kolom jarang membantu.</p>`,
+<p>Sejak PostgreSQL 18 ada <i>skip scan</i>: index komposit tetap bisa dipakai walaupun WHERE tidak menyebut kolom pertamanya, tetapi biasanya hanya kalau kolom pertama punya sedikit nilai berbeda. Dokumentasi PostgreSQL menyarankan index komposit dipakai seperlunya, dan lebih dari tiga kolom jarang membantu.</p>`,
       ],
       cek: {
         q: "Laporan selalu menyaring <code>status = …</code> dan rentang <code>order_ts</code>. Urutan kolom mana yang lebih masuk akal?",
@@ -325,7 +325,7 @@ rollback;</code></pre>`,
       isi: [
         `<p>Rekanmu melihat hasilmu dan bertanya persis itu. Jawabannya: setiap index harus ikut diperbarui setiap kali ada baris masuk atau berubah. Masukkan 20.000 pesanan baru, sekali dengan satu index dan sekali dengan empat:</p>`,
         { judul: "Memasukkan 20.000 pesanan", banding: [
-          { nama: "Primary key saja", setup: BESAR, sql: MASUK_20000, t: "<p>Hanya satu index yang diperbarui. Catat <code>Execution Time</code> dan <code>Buffers</code>.</p>" },
+          { nama: "Primary key saja", setup: BESAR, sql: MASUK_20000, t: "<p>Hanya satu index yang diperbarui. Catat <code>Execution Time</code> dan <code>Buffers</code>. Di sana ada dua angka baru: <code>dirtied</code>, halaman yang isinya diubah, dan <code>written</code>, halaman yang ditulis ke disk.</p>" },
           { nama: "Tambah tiga index", setup: BESAR, sql: `create index on latihan.pesanan_besar (customer_id);\ncreate index on latihan.pesanan_besar (order_ts);\ncreate index on latihan.pesanan_besar (lower(email));\n\n${MASUK_20000}`, t: "<p>Baris yang masuk sama banyaknya, tetapi halaman yang disentuh dan waktunya jauh lebih besar.</p>" },
         ] },
         `<p>Index juga makan tempat. Bandingkan jumlah halaman tabel dengan satu index-nya:</p>`,
@@ -353,12 +353,12 @@ rollback;</code></pre>`,
     { pg: "refresh materialized view laporan.m", tsql: "(tidak ada)", note: "Tidak diperlukan, karena indexed view diperbarui otomatis bersama tabel asalnya." },
     { pg: "create index ix on t (kolom)", tsql: "create [nonclustered] index ix on t (kolom)", note: "Tanpa kata CLUSTERED, SQL Server membuat <i>nonclustered index</i>: struktur terpisah dengan penunjuk ke baris tabel, seperti index PostgreSQL di bab ini. <i>Clustered index</i> menentukan urutan penyimpanan baris tabel itu sendiri, jadi hanya boleh satu per tabel. Tabel tanpa clustered index disebut <i>heap</i>." },
     { pg: "primary key, unique", tsql: "primary key, unique", note: "PRIMARY KEY otomatis membuat clustered index, kecuali tabel sudah punya clustered index (maka dibuat nonclustered). UNIQUE otomatis membuat nonclustered index." },
-    { pg: "create index … (lower(email))", tsql: "alter table t add email_lower as lower(email);\ncreate index ix on t (email_lower);", note: "Tata bahasa CREATE INDEX di SQL Server hanya menerima nama kolom, bukan ekspresi; buat dulu <i>computed column</i> (kolom hitungan) lalu index kolom itu. Perbandingan teks di SQL Server biasanya sudah tidak membedakan huruf besar/kecil (tergantung collation, lihat bab 2), jadi LOWER sering tidak diperlukan." },
+    { pg: "create index … (lower(email))", tsql: "alter table t add email_lower as lower(email);\ncreate index ix on t (email_lower);", note: "Tata bahasa CREATE INDEX di SQL Server hanya menerima nama kolom, bukan ekspresi; buat dulu <i>computed column</i> (kolom hitungan) lalu index kolom itu. Perbandingan teks di SQL Server biasanya sudah tidak membedakan huruf besar/kecil (tergantung collation, lihat <a href=\"#sql-02\">bab 2</a>), jadi LOWER sering tidak diperlukan." },
     { pg: "explain select …", tsql: "Query → Display Estimated Execution Plan (SSMS), atau set showplan_xml on", note: "Query tidak dijalankan. Rencana tampil sebagai gambar di tab Execution Plan. Nama langkahnya berbeda: Table Scan (heap) atau Clustered Index Scan untuk membaca seluruh tabel, Index Seek atau Clustered Index Seek untuk mencari lewat index, Key Lookup atau RID Lookup untuk mengambil baris tabel." },
     { pg: "explain analyze select …", tsql: "Query → Include Actual Execution Plan (SSMS), atau set statistics xml on", note: "Query dijalankan, lalu rencana nyata ditampilkan setelah selesai." },
     { pg: "Buffers dan Execution Time di EXPLAIN ANALYZE", tsql: "set statistics io on; set statistics time on;", note: "STATISTICS IO menampilkan <i>logical reads</i> (halaman dibaca dari memori) dan <i>physical reads</i> (dari disk) per tabel. STATISTICS TIME menampilkan milidetik untuk parse, compile, dan eksekusi." },
     { pg: "analyze t", tsql: "update statistics t", note: "SQL Server memperbarui statistik secara otomatis sesuai kebutuhan; UPDATE STATISTICS atau sp_updatestats dipakai kalau perlu lebih sering." },
-    { pg: "select * from pg_indexes where tablename = 't'", tsql: "exec sp_helpindex 't'", note: "" },
+    { pg: "select * from pg_indexes where tablename = 't'", tsql: "exec sp_helpindex 't'", note: "Keduanya menampilkan daftar index milik satu tabel." },
   ],
   summary: [
     "View adalah query bernama yang dijalankan ulang setiap kali dipakai; view tidak menyimpan data, jadi selalu terbaru.",

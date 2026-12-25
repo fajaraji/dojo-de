@@ -55,7 +55,7 @@ export default {
 <p>Isi kurung setelah OVER menentukan jendelanya. <code>partition by channel</code> berarti: jendelaku adalah semua baris yang channelnya sama dengan punyaku. Kumpulan seperti itu disebut <b>partisi</b>. Kalau kurungnya kosong, jendelanya semua baris hasil query:</p>`,
         { sql: PAPAN + "select order_id, nilai,\n       count(*) over () as jumlah_pesanan,\n       sum(nilai) over () as total_semua\nfrom papan\norder by order_id\nlimit 3;",
           note: "Hanya 3 baris yang tampil, tetapi <code>jumlah_pesanan</code> tetap 8 dan <code>total_semua</code> tetap 3.061.200. LIMIT memotong tampilan, bukan isi jendela. Yang membatasi isi jendela adalah WHERE: window function hanya melihat baris yang lolos." },
-        `<p>COUNT, SUM, AVG, MIN, dan MAX dari bab 5 semuanya bisa diberi OVER.</p>`,
+        `<p>COUNT, SUM, AVG, MIN, dan MAX dari <a href="#sql-05">bab 5</a> semuanya bisa diberi OVER.</p>`,
       ],
       cek: {
         q: "Query <code>select order_id, sum(nilai) over () from papan</code> dijalankan pada delapan pesanan tadi. Seperti apa hasilnya?",
@@ -72,8 +72,8 @@ export default {
       isi: [
         `<p>Balasan datang cepat: "Pesanan 104493 itu berapa persen dari penjualan web?" Kamu butuh nilai pesanan dibagi total channelnya, dan dua angka itu sekarang bisa berada di baris yang sama.</p>`,
         { sql: PAPAN + "select order_id, channel, nilai,\n       round(100.0 * nilai\n             / sum(nilai) over (partition by channel), 1) as persen\nfrom papan\norder by channel, order_id;",
-          note: "104493 bernilai 727.100 dari 1.400.100, yaitu 51,9%. Pesanan ios 100%, karena ia sendirian di partisinya. Tulis <code>100.0</code>, bukan <code>100</code>: di bab 3 kamu melihat bilangan bulat dibagi bilangan bulat membuang angka di belakang koma." },
-        `<p>Total di bawah garis bagi dihitung ulang untuk setiap channel. Kalau <code>partition by channel</code> dihapus, pembaginya menjadi 3.061.200 dan persennya berarti "dari seluruh delapan pesanan". Dua angka itu sama-sama sah, jadi pastikan dulu yang mana yang diminta.</p>
+          note: "104493 bernilai 727.100 dari 1.400.100, yaitu 51,9%. Pesanan ios 100%, karena ia sendirian di partisinya. Tulis <code>100.0</code>, bukan <code>100</code>: di <a href=\"#sql-03\">bab 3</a> kamu melihat bilangan bulat dibagi bilangan bulat membuang angka di belakang koma." },
+        `<p>Pembaginya, <code>sum(nilai) over (partition by channel)</code>, dihitung ulang untuk setiap channel. Kalau <code>partition by channel</code> dihapus, pembaginya menjadi 3.061.200 dan persennya berarti "dari seluruh delapan pesanan". Dua angka itu sama-sama sah, jadi pastikan dulu yang mana yang diminta.</p>
 <h3>Di atas hasil GROUP BY</h3>
 <p>Window function dihitung setelah WHERE, GROUP BY, dan HAVING. Jadi ia boleh menghitung dari hasil ringkasan. Untuk seluruh tabel: berapa persen pesanan tiap status di dalam channelnya?</p>`,
         { sql: "select channel, status, count(*) as jumlah,\n       sum(count(*)) over (partition by channel) as total_channel,\n       round(100.0 * count(*)\n             / sum(count(*)) over (partition by channel), 1) as persen\nfrom app.orders\ngroup by channel, status\norder by channel, status;",
@@ -146,15 +146,15 @@ export default {
     {
       title: "Sudah berapa rupiah masuk sampai jam tiga sore?",
       isi: [
-        `<p>Pukul 11.16 masuk pesanan 111.800, pukul 13.03 menyusul 314.500. Atasanmu ingin melihat angka seperti itu menumpuk sepanjang hari: setelah tiap pesanan, sudah berapa jumlahnya? Jendelanya sekarang harus berubah dari baris ke baris. Delapan pesanan ini termasuk yang batal dan diretur, jadi anggap angkanya nilai pesanan yang dibuat, bukan uang yang diterima.</p>`,
+        `<p>Pukul 11:16 masuk pesanan 111.800, pukul 13:03 menyusul 314.500. Atasanmu ingin melihat angka seperti itu menumpuk sepanjang hari: setelah tiap pesanan, sudah berapa jumlahnya? Jendelanya sekarang harus berubah dari baris ke baris. Delapan pesanan ini termasuk yang batal dan diretur, jadi anggap angkanya nilai pesanan yang dibuat, bukan uang yang diterima.</p>`,
         { judul: "Jendela yang makin panjang", langkah: [
-          { t: "<p>Pesanan pertama, pukul 11.16. Jendelanya hanya dirinya: <b>111.800</b>.</p>",
+          { t: "<p>Pesanan pertama, pukul 11:16. Jendelanya hanya dirinya: <b>111.800</b>.</p>",
             tabel: PAPAN + "select to_char(order_ts, 'HH24.MI'), order_id, nilai from papan order by order_ts", kolom: ["Jam", "Nomor", "Nilai"], sorot: [1] },
           { t: "<p>Baris kedua. Jendelanya baris 1 dan 2: 111.800 + 314.500 = <b>426.300</b>.</p>",
             tabel: PAPAN + "select to_char(order_ts, 'HH24.MI'), order_id, nilai from papan order by order_ts", kolom: ["Jam", "Nomor", "Nilai"], sorot: [1, 2] },
           { t: "<p>Baris ketiga: 426.300 + 166.900 = <b>593.200</b>.</p>",
             tabel: PAPAN + "select to_char(order_ts, 'HH24.MI'), order_id, nilai from papan order by order_ts", kolom: ["Jam", "Nomor", "Nilai"], sorot: [1, 2, 3] },
-          { t: "<p>Baris keempat, pukul 14.57: 593.200 + 1.234.500 = <b>1.827.700</b>. Itu jawaban untuk jam tiga sore.</p>",
+          { t: "<p>Baris keempat, pukul 14:57: 593.200 + 1.234.500 = <b>1.827.700</b>. Itu jawaban untuk jam tiga sore.</p>",
             tabel: PAPAN + "select to_char(order_ts, 'HH24.MI'), order_id, nilai from papan order by order_ts", kolom: ["Jam", "Nomor", "Nilai"], sorot: [1, 2, 3, 4] },
         ] },
         `<p>Jumlah yang terus bertambah seperti ini disebut <b>total berjalan</b> (<i>running total</i>). Cara menulisnya: SUM dengan ORDER BY di dalam OVER.</p>`,
@@ -209,7 +209,7 @@ export default {
         `<p>WHERE dikerjakan sebelum window function, jadi peringkatnya belum ada. HAVING ditolak dengan alasan yang sama. Window function hanya boleh ditulis di SELECT dan ORDER BY. Caranya: hitung dulu di CTE atau subquery, beri nama, baru saring di luar.</p>`,
         { sql: PAPAN + ", berperingkat as (\n  select order_id, channel, nilai,\n         rank() over (partition by channel order by nilai desc) as peringkat\n  from papan\n)\nselect order_id, channel, nilai\nfrom berperingkat\nwhere peringkat = 1\norder by channel;",
           note: "Tiga baris: 104489 (android), 104490 (ios), 104493 (web). Itu yang dikirim ke tim pemasaran." },
-        `<p>Pola yang sama menjawab tiga pertanyaan wawancara yang sering muncul:</p>
+        `<p>Pola yang sama menjawab tiga pertanyaan bergaya wawancara:</p>
 <ul><li><b>Top-N per kelompok</b> (N baris teratas di tiap kelompok): saring <code>peringkat &lt;= N</code>. ROW_NUMBER memberi tepat N baris, RANK dan DENSE_RANK menyertakan semua yang seri.</li>
 <li><b>Baris terbaru per kunci</b>: <code>raw.customer_snapshot</code> menyimpan salinan data pelanggan per tanggal (disebut potret). Untuk potret terbaru tiap pelanggan, urutkan tanggalnya dengan DESC lalu ambil ROW_NUMBER = 1.</li>
 <li><b>Nilai tertinggi ke-N</b>: pakai DENSE_RANK. Dengan RANK, mencari pelanggan peringkat 3 dalam jumlah pesanan hasilnya kosong, karena angkanya melompat dari 2 ke 4.</li></ul>
@@ -232,9 +232,9 @@ export default {
     { pg: "fungsi(…) over (partition by … order by …)", tsql: "fungsi(…) OVER (PARTITION BY … ORDER BY …)", note: "Sintaksnya sama. Aturan bawaannya juga sama: dengan ORDER BY di dalam OVER, fungsi agregasi menghitung dari awal partisi sampai baris sekarang, termasuk baris yang seri; tanpa ORDER BY, seluruh partisi." },
     { pg: "row_number() over (), rank() over ()", tsql: "ROW_NUMBER() OVER (ORDER BY …)", note: "PostgreSQL membolehkan ROW_NUMBER, RANK, DENSE_RANK, LAG, dan LEAD tanpa ORDER BY di dalam OVER. Di SQL Server, ORDER BY di dalam OVER wajib untuk kelima fungsi itu." },
     { pg: "lag(x), lead(x), lag(x, n, pengganti)", tsql: "LAG(x), LEAD(x), LAG(x, n, pengganti)", note: "Sama, tersedia sejak SQL Server 2012. SQL Server 2022 ke atas juga punya pilihan IGNORE NULLS untuk melewati nilai NULL; PostgreSQL 18 belum mendukungnya (error sintaks)." },
-    { pg: "order_ts::date - lag(order_ts::date) over (…)", tsql: "DATEDIFF(day, LAG(order_ts) OVER (…), order_ts)", note: "Seperti di bab 4, SQL Server memakai DATEDIFF untuk jarak hari." },
+    { pg: "order_ts::date - lag(order_ts::date) over (…)", tsql: "DATEDIFF(day, LAG(order_ts) OVER (…), order_ts)", note: "Seperti di <a href=\"#sql-04\">bab 4</a>, SQL Server memakai DATEDIFF untuk jarak hari." },
     { pg: "row_number(), rank(), dense_rank() bertipe bigint", tsql: "bertipe bigint", note: "Sama di keduanya." },
-    { pg: "avg(qty) over (…) menghasilkan numeric", tsql: "AVG(qty) OVER (…) menghasilkan int", note: "Sama seperti AVG biasa di bab 5: di SQL Server, AVG kolom int menghasilkan int. Ubah tipenya dulu, misalnya AVG(qty * 1.0) OVER (…)." },
+    { pg: "avg(qty) over (…) menghasilkan numeric", tsql: "AVG(qty) OVER (…) menghasilkan int", note: "Sama seperti AVG biasa di <a href=\"#sql-05\">bab 5</a>: di SQL Server, AVG kolom int menghasilkan int. Ubah tipenya dulu, misalnya AVG(qty * 1.0) OVER (…)." },
     { pg: "ERROR 42P20: window functions are not allowed in WHERE", tsql: "Msg 4108: Windowed functions can only appear in the SELECT or ORDER BY clauses.", note: "Aturannya sama, dan cara mengatasinya juga sama: hitung di subquery atau CTE, lalu saring di query luar." },
     { pg: "count(distinct x) over (…) → ERROR 0A000: DISTINCT is not implemented for window functions", tsql: "COUNT(DISTINCT x) OVER (…) juga ditolak", note: "Dokumentasi OVER di SQL Server menyatakan OVER tidak bisa dipakai dengan agregasi DISTINCT. PostgreSQL 18 juga menolaknya, dengan pesan di kolom kiri." },
   ],

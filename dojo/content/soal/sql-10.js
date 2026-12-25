@@ -104,14 +104,24 @@ from app.orders
 where customer_id <= 10`,
       why: "Frame bawaan berakhir di baris sekarang, jadi LAST_VALUE mengambil baris sekarang. Perlebar frame sampai akhir partisi dengan rows between unbounded preceding and unbounded following. max(order_ts) over (partition by customer_id) tanpa ORDER BY juga memberi hasil yang benar.",
       hint: "Tambahkan frame yang berakhir di UNBOUNDED FOLLOWING." },
-    { id: "sql-10-11", kind: "number", prompt: "Dengan aturan \"aktivitas baru adalah sesi baru kalau jedanya lebih dari 30 menit sejak aktivitas sebelumnya milik pelanggan yang sama\", berapa jumlah seluruh sesi kunjungan di <code>raw.web_events</code>?",
+    { id: "sql-10-11", kind: "number", prompt: "Dengan aturan \"aktivitas baru adalah sesi baru kalau jedanya lebih dari 30 menit sejak aktivitas sebelumnya milik pelanggan yang sama\", berapa sesi di <code>raw.web_events</code> yang berisi 10 aktivitas atau lebih?",
       answerSql: `with dengan_tanda as (
-  select case when event_ts - lag(event_ts) over (partition by customer_id order by event_ts) <= interval '30 minutes' then 0 else 1 end as sesi_baru
+  select customer_id, event_ts,
+         case when event_ts - lag(event_ts) over (partition by customer_id order by event_ts) <= interval '30 minutes' then 0 else 1 end as sesi_baru
   from raw.web_events
+),
+bernomor as (
+  select customer_id, sum(sesi_baru) over (partition by customer_id order by event_ts) as sesi_ke
+  from dengan_tanda
+),
+per_sesi as (
+  select customer_id, sesi_ke, count(*) as aktivitas
+  from bernomor
+  group by customer_id, sesi_ke
 )
-select sum(sesi_baru) from dengan_tanda`,
-      why: "Setiap sesi dimulai dengan tepat satu tanda 1, jadi jumlah semua tanda sama dengan jumlah sesi. Aktivitas pertama setiap pelanggan (jeda NULL) masuk ELSE dan mendapat 1. Hasilnya 2.921.",
-      hint: "Tidak perlu nomor sesi. Cukup jumlahkan tanda sesi baru." },
+select count(*) from per_sesi where aktivitas >= 10`,
+      why: "Tandai sesi baru dengan LAG, jumlahkan tandanya menjadi nomor sesi, lalu GROUP BY pelanggan dan nomor sesi untuk menghitung aktivitasnya. Dari 2.921 sesi, 1.140 berisi 10 aktivitas atau lebih.",
+      hint: "Pakai query nomor sesi dari bab ini untuk semua pelanggan, hitung aktivitas per sesi, lalu hitung sesi yang jumlahnya minimal 10." },
     { id: "sql-10-12", kind: "explain", prompt: "Jelaskan dengan kalimatmu sendiri beda <code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> dan <code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>. Kapan hasilnya berbeda, dan apa yang sebaiknya dilakukan kalau kamu memakai ROWS?",
       model: "ROWS menghitung baris secara fisik: frame berhenti tepat di baris sekarang. RANGE menghitung berdasarkan nilai ORDER BY: frame berhenti di baris terakhir yang nilai urutannya sama dengan baris sekarang, jadi semua baris setara ikut masuk. Hasilnya hanya berbeda kalau ada nilai ORDER BY yang sama, misalnya dua pesanan di tanggal yang sama: dengan RANGE keduanya mendapat total yang sama, dengan ROWS yang satu belum memasukkan yang lain. Karena urutan baris setara tidak ditentukan, ROWS bisa memberi hasil berbeda setiap kali dijalankan. Kalau memakai ROWS, tambahkan kolom unik sebagai pemecah seri di ORDER BY, misalnya order_id.",
       hint: "Pikirkan dua pesanan dengan tanggal yang sama." },

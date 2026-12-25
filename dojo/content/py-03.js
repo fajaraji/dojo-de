@@ -66,7 +66,7 @@ print(bersihkan_harga("Rp 63.900"))
 print(bersihkan_harga("34,900"))
 print(bersihkan_harga("Rp141.900,00"))`, note: "Hasilnya 63900, 34900, dan 141900. Kalau aturannya salah, kamu cukup memperbaiki satu tempat." },
         `<p><code>def</code> diikuti nama fungsi, kurung berisi <b>parameter</b>, lalu titik dua. Isinya menjorok. <code>teks</code> adalah parameter, yaitu nama yang menampung nilai masukan. Nilai yang kamu kirim, misalnya <code>"34,900"</code>, disebut <i>argumen</i>. <code>return</code> menghentikan fungsi dan mengirim hasilnya ke tempat fungsi dipanggil. Menulis <code>def</code> belum menjalankan isinya. Isinya baru berjalan saat dipanggil dengan nama dan tanda kurung.</p>
-<p>Teks bertanda kutip tiga di baris pertama isi fungsi disebut <b>docstring</b>: penjelasan singkat tugas fungsi. Python menyimpannya di <code>bersihkan_harga.__doc__</code>, dan sebagian alat memakainya untuk membuat dokumentasi otomatis.</p>
+<p>Teks bertanda kutip tiga di baris pertama isi fungsi disebut <b>docstring</b>: penjelasan singkat tugas fungsi. Rekan yang membuka kodemu langsung tahu gunanya, dan ada alat yang mengumpulkannya menjadi halaman dokumentasi.</p>
 <h3>Satu fungsi, satu tugas</h3>
 <p>Kode produk juga berantakan, jadi ia mendapat fungsi sendiri. <code>.strip()</code> membuang spasi di ujung, <code>.upper()</code> menjadikan huruf besar, dan <code>[2:]</code> mengambil teks mulai karakter ketiga.</p>`,
         { lang: "py", code: `def bersihkan_sku(teks):
@@ -150,7 +150,7 @@ def baca_tanggal(teks):
 
 print(baca_tanggal("29/09/2025"))
 print(baca_tanggal("2025-09-16"))`, note: "Keduanya keluar dengan bentuk yang sama, tahun-bulan-hari." },
-        `<p>Bacaannya: kalau teksnya mengandung garis miring, urai dengan <code>strptime</code>. <code>%d</code> berarti hari dua angka, <code>%m</code> bulan, <code>%Y</code> tahun empat angka. Hasilnya tanggal beserta jam, jadi <code>.date()</code> membuang jamnya. Ini padanan <code>TO_DATE</code> di SQL. Teks bergaya tahun-bulan-hari (format <i>ISO</i>) cukup dibaca <code>date.fromisoformat</code>.</p>
+        `<p>Bacaannya: kalau teksnya mengandung garis miring, baca dengan <code>strptime</code>. <code>%d</code> berarti hari dua angka, <code>%m</code> bulan, <code>%Y</code> tahun empat angka. Hasilnya tanggal beserta jam, jadi <code>.date()</code> membuang jamnya. Ini padanan <code>TO_DATE</code> di SQL. Teks bergaya tahun-bulan-hari (format <i>ISO</i>) cukup dibaca <code>date.fromisoformat</code>.</p>
 <h3>Menghitung dengan tanggal</h3>
 <p>Ada tiga jenis nilai yang sering dipakai: <code>date</code> (tanggal saja), <code>datetime</code> (tanggal dan jam), dan <code>timedelta</code> (lama waktu). Anggap hari ini 31 Oktober 2025:</p>`,
         { lang: "py", code: `import datetime as dt
@@ -182,7 +182,7 @@ print(dt.datetime(2025, 10, 31, 8, 30) + dt.timedelta(hours=2))`, note: "Berturu
 
 for sku, harga in sorted(harga_baru, key=lambda baris: baris[1], reverse=True):
     print(sku, harga)`, note: "TK-10812 (229900) di atas, TK-10476 (34900) paling bawah." },
-        `<p><code>lambda baris: baris[1]</code> adalah fungsi kecil tanpa nama: sebelum titik dua parameternya, sesudahnya satu <b>ekspresi</b> (potongan kode yang menghasilkan nilai) yang otomatis dikembalikan. <code>sorted</code> memanggilnya untuk setiap isi, lalu mengurutkan menurut hasilnya. <code>reverse=True</code> membaliknya menjadi besar ke kecil.</p>
+        `<p><code>lambda baris: baris[1]</code> adalah fungsi kecil tanpa nama. Sebelum titik dua tertulis nama parameternya, sesudahnya nilai yang dikembalikan. Jadi ini sama dengan fungsi yang menerima <code>baris</code> lalu menjalankan <code>return baris[1]</code>. <code>sorted</code> memanggilnya untuk setiap isi, lalu mengurutkan menurut hasilnya. <code>reverse=True</code> membaliknya menjadi besar ke kecil.</p>
 <h3>Fungsi lain yang menerima fungsi</h3>
 <p>Baris 2 berkas pemasok harganya kosong. Sebelum mengubah teks menjadi angka, yang kosong perlu disisihkan.</p>`,
         { lang: "py", code: `teks_harga = ["63900", "", "229900", "34900"]
@@ -231,7 +231,7 @@ print(random.sample(range(1, 62), 5))
 random.seed(2025)
 print(random.sample(range(1, 62), 5))
 print(random.randint(1, 61))`, note: "Dua baris pertama sama persis. <code>sample</code> memilih 5 nomor berbeda, <code>randint</code> satu bilangan dari 1 sampai 61, termasuk keduanya." },
-        `<p><i>Seed</i> adalah nilai awal pembuat angka acak. Seed yang sama memberi pilihan yang sama, sehingga rekanmu bisa memeriksa baris yang sama. Jaminan antarversi Python hanya diberikan untuk fungsi <code>random()</code>, jadi anggap <code>sample</code> pasti sama di versi yang sama saja. Untuk password atau token (kode rahasia untuk masuk ke sistem), jangan pakai <code>random</code>. Dokumentasi Python menyarankan modul <code>secrets</code>.</p>
+        `<p><i>Seed</i> adalah nilai awal pembuat angka acak. Seed yang sama memberi pilihan yang sama, sehingga rekanmu bisa memeriksa baris yang sama. Kalau versi Python-nya berbeda, pilihan <code>sample</code> bisa ikut berbeda. Dokumentasi Python hanya menjamin fungsi <code>random()</code> tetap memberi angka yang sama. Untuk password atau token (kode rahasia untuk masuk ke sistem), jangan pakai <code>random</code>. Dokumentasi Python menyarankan modul <code>secrets</code>.</p>
 <h3>Yang sudah ada, dan yang harus dipasang</h3>
 <p><code>math</code>, <code>datetime</code>, dan <code>random</code> termasuk <b>pustaka standar</b>: ikut terpasang bersama Python. <b>Pustaka pihak ketiga</b> dibuat pihak lain, misalnya pandas untuk data berbentuk tabel. Ia diambil dari <b>PyPI</b> (<i>Python Package Index</i>, gudang paket publik) dengan <b>pip</b>, program pemasang paket yang ikut di penginstal resmi Python. Di mesin latihan Dojo tidak ada yang perlu dipasang. Di laptop Windows:</p>`,
         { lang: "shell", code: `py -m pip --version
@@ -321,7 +321,7 @@ for teks in ["Rp141.900,00", "", "Rp 12.9OO"]:
         { lang: "py", code: `hasil = 229900
 assert isinstance(hasil, int), "hasil harus int"
 print(isinstance(hasil, (int, float)), isinstance("229900", int))
-print(isinstance(True, int))`, note: "<code>assert</code> lolos tanpa suara. Baris terakhir True, karena di Python <code>bool</code> adalah turunan <code>int</code>." },
+print(isinstance(True, int))`, note: "<code>assert</code> lolos tanpa suara. Baris terakhir True, karena di Python <code>bool</code> termasuk jenis <code>int</code>: True bernilai 1 dan False bernilai 0." },
         `<p>Pakai <code>assert</code> untuk pemeriksaan saat mencoba kode, bukan untuk menyaring data di produksi (sistem yang dipakai sungguhan). Kalau Python dijalankan dengan pilihan <code>-O</code> (optimasi), semua <code>assert</code> dibuang. Untuk data, pakai <code>if</code> dan <code>raise</code>.</p>`,
       ],
       cek: {

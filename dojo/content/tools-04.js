@@ -13,7 +13,7 @@ export default {
     "Menjalankan PostgreSQL 18 di Docker dengan volume, lalu memakainya lewat <code>psql</code>.",
     "Memuat data TokoKita ke PostgreSQL dan SQL Server di laptopmu sendiri.",
     "Menjalankan SQL Server 2025 di Docker dan memakainya lewat <code>sqlcmd</code> dan SSMS.",
-    "Menjalankan ulang latihan T-SQL dari Bagian 1 (TOP, CHARINDEX, ISNULL, DATEADD, MERGE) di SQL Server sungguhan dan mengenali perbedaan dialeknya.",
+    "Menjalankan ulang latihan T-SQL dari bab-bab SQL (TOP, CHARINDEX, ISNULL, DATEADD, MERGE) di SQL Server sungguhan dan mengenali perbedaan dialeknya.",
     "Memakai password contoh dengan aman: hanya di laptop, port hanya untuk laptop sendiri, dan tidak pernah di produksi.",
   ],
   terms: [
@@ -86,7 +86,7 @@ docker ps`, note: "<code>docker ps</code> harus menampilkan container <code>pg18
 <tr><td><code>\\dt app.*</code></td><td>daftar tabel di skema <code>app</code></td></tr>
 <tr><td><code>\\d app.orders</code></td><td>kolom, tipe, NOT NULL, primary key, dan foreign key satu tabel</td></tr>
 <tr><td><code>\\q</code></td><td>keluar</td></tr></table></div>
-<p>Pola seperti <code>app.*</code> bisa dipakai di semua perintah <code>\\d</code>, dan huruf di pola diubah menjadi huruf kecil, sama seperti nama di SQL. Tanpa masuk prompt, <code>-c</code> menjalankan satu perintah dan <code>-f</code> menjalankan isi berkas.</p>
+<p>Pola seperti <code>app.*</code> bisa dipakai di semua perintah <code>\\d</code>. Huruf besar di dalamnya dibaca sebagai huruf kecil, jadi <code>\\dt APP.*</code> sama dengan <code>\\dt app.*</code>. Tanpa masuk prompt, <code>-c</code> menjalankan satu perintah dan <code>-f</code> menjalankan isi berkas.</p>
 <h3>Isi dengan data TokoKita</h3>
 <p>Unduh <a href="data/tokokita-postgres.sql" download>tokokita-postgres.sql</a> ke folder Downloads. Berkas ini berisi <code>create schema</code>, <code>create table</code>, dan <code>insert</code> untuk skema <code>app</code> dan <code>raw</code>, dari data yang sama dengan mesin latihan. Di PowerShell, <code>$HOME</code> berisi folder penggunamu, biasanya <code>C:\\Users\\&lt;nama&gt;</code>. Kamu membuat database <code>tokokita</code>, menyalin berkas ke container dengan <code>docker cp</code>, lalu menjalankannya:</p>`,
         { lang: "shell", code: `docker exec pg18 psql -U postgres -c "create database tokokita"
@@ -143,8 +143,8 @@ docker ps`, note: "Kolom <code>STATUS</code> untuk <code>sql1</code> harus beris
       isi: [
         `<p>Klien SQL Server bernama <b>sqlcmd</b>. Kamu masuk, mengetik query, menekan Enter, dan yang muncul cuma baris <code>2&gt;</code>. Berbeda dengan psql, titik koma tidak mengirim apa pun. Perintah baru dikirim setelah kamu mengetik <code>GO</code> di baris sendiri. Keluar dengan <code>EXIT</code> atau <code>QUIT</code>.</p>
 <p>Ada dua varian sqlcmd:</p>
-<ul><li><b>sqlcmd (ODBC)</b> sudah ada di dalam image, di <code>/opt/mssql-tools18/bin/sqlcmd</code>. Dipakai di bab ini.</li>
-<li><b>sqlcmd (Go)</b> bisa dipasang di Windows dengan <code>winget install sqlcmd</code>, lalu dijalankan dari PowerShell, misalnya <code>sqlcmd -S localhost,1433 -U sa</code>. SQL Server menulis port setelah koma, bukan titik dua.</li></ul>
+<ul><li><b>sqlcmd (ODBC)</b> sudah ada di dalam image, di <code>/opt/mssql-tools18/bin/sqlcmd</code>. Dipakai di bab ini. ODBC adalah cara baku sebuah program tersambung ke database.</li>
+<li><b>sqlcmd (Go)</b> ditulis dengan bahasa pemrograman Go, tidak ada hubungannya dengan perintah <code>GO</code>. Bisa dipasang di Windows dengan <code>winget install sqlcmd</code>, lalu dijalankan dari PowerShell, misalnya <code>sqlcmd -S localhost,1433 -U sa</code>. SQL Server menulis port setelah koma, bukan titik dua.</li></ul>
 <div class="tw"><table class="t"><tr><th>Opsi</th><th>Arti</th></tr>
 <tr><td><code>-S localhost</code></td><td>alamat server (tambahkan <code>,port</code> kalau bukan 1433)</td></tr>
 <tr><td><code>-U sa</code></td><td>nama login. Tanpa <code>-P</code>, password ditanyakan sehingga tidak tertulis di perintah</td></tr>
@@ -153,7 +153,7 @@ docker ps`, note: "Kolom <code>STATUS</code> untuk <code>sql1</code> harus beris
 <tr><td><code>-Q "…"</code></td><td>jalankan query lalu keluar. Jangan menulis GO di sini</td></tr>
 <tr><td><code>-i berkas.sql</code></td><td>jalankan isi berkas</td></tr>
 <tr><td><code>-b</code></td><td>berhenti kalau ada error</td></tr></table></div>
-<p><code>-C</code> diperlukan karena sqlcmd (ODBC) versi 18 mewajibkan enkripsi dan memeriksa sertifikat, sedangkan SQL Server di container memakai sertifikat buatan sendiri. Pakai hanya untuk server latihan; dokumentasi Microsoft memperingatkan cara ini membuka celah penyadapan.</p>
+<p>Kenapa perlu <code>-C</code>? sqlcmd (ODBC) versi 18 mengacak isi sambungan supaya tidak terbaca orang lain (enkripsi), lalu memeriksa sertifikat, yaitu bukti bahwa server di ujung sana memang server yang dituju. SQL Server di container membuat sertifikatnya sendiri, jadi pemeriksaan itu gagal, dan <code>-C</code> melewatinya. Pakai hanya untuk server latihan. Dokumentasi Microsoft memperingatkan bahwa tanpa pemeriksaan itu, orang lain bisa menyusup di tengah sambungan.</p>
 <p>Unduh <a href="data/tokokita-sqlserver.sql" download>tokokita-sqlserver.sql</a>. Berkas ini membuat database <code>tokokita</code> dan tabel yang sama, dengan tipe T-SQL: <code>nvarchar</code> untuk teks, <code>datetime2</code> untuk tanggal dan jam, <code>bit</code> untuk benar/salah. Isinya dibagi menjadi beberapa <i>batch</i> (kelompok perintah) yang dipisahkan GO.</p>`,
         { lang: "shell", code: `docker cp "$HOME\\Downloads\\tokokita-sqlserver.sql" sql1:/tmp/tokokita-sqlserver.sql
 
@@ -180,7 +180,7 @@ docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /
         { sql: "select count(*) as jumlah\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and status = 'COMPLETED';", note: "Hasilnya 0. PostgreSQL membedakan huruf besar dan kecil saat membandingkan teks dengan <code>=</code>. Dengan <code>'completed'</code>, lima dari delapan pesanan cocok." },
         `<p>Di SQL Server dengan <i>collation</i> (aturan membandingkan teks) <code>SQL_Latin1_General_CP1_CI_AS</code>, bawaan untuk sistem berbahasa Inggris AS, query yang sama menghasilkan 5. Di seluruh tabel hasilnya 10879, sama dengan <code>'completed'</code>. <code>CI</code> berarti <i>case-insensitive</i>, tidak membedakan huruf besar dan kecil. Tidak ada error, jadi bedanya mudah lolos ke laporan.</p>`,
         { lang: "shell", code: `docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d tokokita -Q "SELECT COUNT(*) AS jumlah FROM app.orders WHERE status = 'COMPLETED'; SELECT SERVERPROPERTY('Collation') AS collation_server;"`, keluaran: "Password: \njumlah\n-----------\n      10879\n\n(1 rows affected)\ncollation_server\n------------------------------\nSQL_Latin1_General_CP1_CI_AS\n\n(1 rows affected)", note: "Dua query dipisahkan titik koma di dalam <code>-Q</code>. Kalau collation server-mu berakhiran <code>_CS_</code> (<i>case-sensitive</i>), hasilnya 0 juga." },
-        `<h3>Perbedaan lain dari Bagian 1</h3>
+        `<h3>Perbedaan lain dari bab-bab SQL</h3>
 <p><b>TOP.</b> <code>SELECT TOP (3) order_id, order_ts FROM app.orders ORDER BY order_ts DESC</code> memberi pesanan 112007, 112006, dan 112005, sama dengan <code>LIMIT 3</code>. Tanpa ORDER BY, dokumentasi menyatakan TOP mengambil baris dalam urutan yang tidak tentu.</p>
 <p><b>CHARINDEX.</b> <code>CHARINDEX('@', email)</code> memberi posisi huruf @, mulai dari 1, dan 0 kalau tidak ditemukan. Untuk pelanggan 1, 2, dan 3 hasilnya 15, 14, dan 15, sama dengan <code>position('@' in email)</code>.</p>
 <p><b>ISNULL.</b> Hasilnya bertipe sama dengan nilai pertama. <code>SELECT ISNULL(CAST(NULL AS varchar(3)), 'tanpa voucher')</code> menghasilkan teks yang terpotong jadi tiga karakter. <code>COALESCE</code> tidak memotongnya.</p>
@@ -201,7 +201,7 @@ docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /
     {
       title: "MERGE ditolak gara-gara satu titik koma",
       isi: [
-        `<p>Di bab 12 kamu menyamakan pesanan dengan <code>raw.orders_batch2</code> memakai MERGE. Coba di SQL Server, langsung ke <code>app.orders</code>, di dalam transaksi supaya bisa dibatalkan. Buka prompt sqlcmd, lalu ketik baris demi baris:</p>
+        `<p>Di <a href="#sql-12">bab 14</a> kamu menyamakan pesanan dengan <code>raw.orders_batch2</code> memakai MERGE. Coba di SQL Server, langsung ke <code>app.orders</code>, di dalam transaksi supaya bisa dibatalkan. Buka prompt sqlcmd, lalu ketik baris demi baris:</p>
 <pre class="sql"><code>docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d tokokita
 
 1&gt; BEGIN TRANSACTION;
@@ -235,14 +235,14 @@ docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /
       isi: [
         `<p>Hari sudah sore. Mematikan server tidak membuang data: <code>docker stop</code> mematikannya, dan <code>docker start</code> menyalakannya lagi dengan isi yang sama, jadi TokoKita tidak perlu dimuat ulang.</p>`,
         { lang: "shell", code: "docker stop pg18 sql1\ndocker start pg18 sql1\n\n# menghapus container dan datanya (tidak bisa dibatalkan):\n# docker rm -f pg18\n# docker volume rm pgdata", note: "Baris penghapusan sengaja diberi tanda komentar <code>#</code>. Hapus tanda itu hanya kalau kamu benar-benar ingin mulai dari awal." },
-        `<p><code>docker rm pg18</code> menghapus container, tetapi volume bernama seperti <code>pgdata</code> dan <code>sqldata</code> tetap ada, bahkan dengan <code>docker rm -v</code>. Data baru hilang permanen kalau kamu menjalankan <code>docker volume rm pgdata</code>.</p>
+        `<p><code>docker rm pg18</code> menghapus container, tetapi volume bernama seperti <code>pgdata</code> dan <code>sqldata</code> tetap ada. Data baru hilang permanen kalau kamu menjalankan <code>docker volume rm pgdata</code>.</p>
 <h3>Kalau lebih suka tampilan grafis</h3>
 <p><b>SSMS</b> (<i>SQL Server Management Studio</i>) adalah aplikasi Windows gratis dari Microsoft. Pasang dari halaman resminya di learn.microsoft.com, atau dengan <code>winget install --id Microsoft.SQLServerManagementStudio -e</code>. Di jendela <i>Connect to Server</i>:</p>
 <ul><li><b>Server name</b>: <code>localhost,1433</code></li>
 <li><b>Authentication</b>: SQL Server Authentication, login <code>sa</code>, password dari <code>docker run</code></li>
 <li>Centang <b>Trust server certificate</b>, dengan alasan yang sama seperti <code>-C</code>. Hanya untuk server latihan.</li></ul>
 <p><i>Object Explorer</i> menampilkan database, skema, dan tabel sebagai pohon, padanan grafis <code>\\l</code>, <code>\\dn</code>, dan <code>\\dt</code>. Klik New Query untuk menulis T-SQL.</p>
-<p><b>Azure Data Studio sudah dihentikan</b> pada 28 Februari 2026 dan tidak lagi mendapat pembaruan atau perbaikan keamanan, padahal tutorial lama sering memakainya. Penggantinya Visual Studio Code dengan ekstensi MSSQL, atau SSMS. Pilihan lain, tidak wajib: <b>pgAdmin 4</b> untuk PostgreSQL (kode programnya terbuka, tersedia sebagai aplikasi desktop atau image <code>dpage/pgadmin4</code>) dan <b>DBeaver Community</b> yang gratis dan bisa membuka PostgreSQL maupun SQL Server. Untuk menyambung ke PostgreSQL: host <code>localhost</code>, port 5432, pengguna <code>postgres</code>, password dari <code>POSTGRES_PASSWORD</code>.</p>
+<p><b>Azure Data Studio sudah dihentikan</b> pada 28 Februari 2026 dan tidak lagi mendapat pembaruan atau perbaikan keamanan, padahal tutorial lama sering memakainya. Penggantinya Visual Studio Code ditambah ekstensi MSSQL (tambahan yang dipasang dari dalam VS Code), atau SSMS. Pilihan lain, tidak wajib: <b>pgAdmin 4</b> untuk PostgreSQL (kode programnya terbuka, tersedia sebagai aplikasi desktop atau image <code>dpage/pgadmin4</code>) dan <b>DBeaver Community</b> yang gratis dan bisa membuka PostgreSQL maupun SQL Server. Untuk menyambung ke PostgreSQL: host <code>localhost</code>, port 5432, pengguna <code>postgres</code>, password dari <code>POSTGRES_PASSWORD</code>.</p>
 <aside class="kerja"><p>Password di bab ini sengaja mudah dikenali sebagai contoh. Jangan memakainya di produksi atau untuk akun lain, dan jangan menyimpan password di berkas yang masuk repo Git atau dibagikan di GitHub. Buka port hanya untuk laptopmu dengan <code>-p 127.0.0.1:…</code>. <code>sa</code> dan <code>postgres</code> punya hak penuh; di tempat kerja, aplikasi dan laporan memakai akun sendiri dengan hak secukupnya.</p></aside>`,
       ],
       cek: {

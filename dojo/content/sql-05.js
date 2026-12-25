@@ -31,7 +31,7 @@ export default {
         { tabel: "select order_id, to_char(order_ts, 'HH24.MI') as jam, channel, status, shipping_fee from app.orders where order_id between 104487 and 104494 order by order_id",
           judul: "Delapan pesanan, Sabtu 21 September 2024", kolom: ["Nomor", "Jam", "Channel", "Status", "Ongkir"] },
         `<p>Coba jawab dulu tanpa komputer. Ada berapa pesanan? Berapa total ongkirnya? Jam berapa pesanan pertama dan terakhir masuk?</p>
-<details class="lanjut"><summary>Cocokkan hitunganmu</summary><p>Ada 8 pesanan. Ongkirnya 12.000 + 9.000 + 15.000 + 0 + 9.000 + 9.000 + 18.000 + 12.000 = 84.000. Yang pertama masuk pukul 11.16, yang terakhir pukul 18.36.</p></details>
+<details class="lanjut"><summary>Cocokkan hitunganmu</summary><p>Ada 8 pesanan. Ongkirnya 12.000 + 9.000 + 15.000 + 0 + 9.000 + 9.000 + 18.000 + 12.000 = 84.000. Yang pertama masuk pukul 11:16, yang terakhir pukul 18:36.</p></details>
 <p>Kamu baru saja mengubah delapan baris menjadi empat angka. PostgreSQL bisa melakukan hal yang sama:</p>`,
         { sql: "select count(*) as jumlah_pesanan,\n       sum(shipping_fee) as total_ongkir,\n       min(order_ts) as pesanan_pertama,\n       max(order_ts) as pesanan_terakhir\nfrom app.orders\nwhere order_id between 104487 and 104494;",
           note: "Baca dari bawah. Ambil pesanan nomor 104487 sampai 104494, lalu hitung barisnya (<code>count</code>), jumlahkan ongkirnya (<code>sum</code>), cari waktu paling awal (<code>min</code>) dan paling akhir (<code>max</code>). Delapan baris masuk, satu baris keluar." },
@@ -72,10 +72,10 @@ export default {
           ] },
         `<p>Dua angka itu sama-sama benar. Yang satu menjawab "berapa ongkir per pesanan", yang lain menjawab "berapa ongkir kalau tidak gratis".</p>
 <h3>Dua kejutan kecil</h3>
-<p>AVG untuk kolom bilangan bulat di PostgreSQL tetap menghasilkan desimal, tidak terpotong seperti <code>7 / 2</code> di bab 3. Di SQL Server sebaliknya. AVG dari 1, 1, dan 2 di sana menghasilkan 1, bukan 1,33, karena hasilnya ikut bertipe bilangan bulat. Kalikan dulu dengan desimal, misalnya <code>avg(qty * 1.0)</code>.</p>
+<p>AVG untuk kolom bilangan bulat di PostgreSQL tetap menghasilkan desimal, tidak terpotong seperti <code>7 / 2</code> di <a href="#sql-03">bab 3</a>. Di SQL Server sebaliknya. AVG dari 1, 1, dan 2 di sana menghasilkan 1, bukan 1,33, karena hasilnya ikut bertipe bilangan bulat. Kalikan dulu dengan desimal, misalnya <code>avg(qty * 1.0)</code>.</p>
 <p>Kejutan kedua muncul saat tidak ada satu baris pun yang lolos WHERE. Contohnya uang yang dikembalikan untuk pembayaran di tempat (<code>cod</code>), yang memang belum pernah terjadi:</p>`,
         { sql: "select count(*) as jumlah_baris,\n       sum(amount) as total,\n       coalesce(sum(amount), 0) as total_atau_nol\nfrom app.payments\nwhere method = 'cod' and status = 'refunded';",
-          note: "COUNT menjawab 0. SUM, AVG, MIN, dan MAX menjawab NULL, karena tidak ada nilai yang bisa dihitung. Kalau laporanmu butuh angka 0, bungkus dengan <code>coalesce</code> dari bab 3." },
+          note: "COUNT menjawab 0. SUM, AVG, MIN, dan MAX menjawab NULL, karena tidak ada nilai yang bisa dihitung. Kalau laporanmu butuh angka 0, bungkus dengan <code>coalesce</code> dari <a href=\"#sql-03\">bab 3</a>." },
       ],
       cek: {
         q: "Dari 11.247 pengiriman, 49 belum sampai, jadi <code>delivered_ts</code>-nya NULL. Kamu menghitung <code>avg(delivered_ts::date - shipped_ts::date)</code> dan mendapat 2,77 hari. Angka itu rata-rata dari apa?",
@@ -93,7 +93,7 @@ export default {
         `<p>Bagian keuangan mengirim catatan pembayaran untuk delapan pesanan tadi. Isinya sembilan baris. Ada yang membayar dobel?</p>`,
         { tabel: "select order_id, to_char(paid_ts, 'HH24.MI') as jam, method, amount, status from app.payments where order_id between 104487 and 104494 order by payment_id",
           judul: "Catatan pembayaran", kolom: ["Nomor pesanan", "Jam", "Cara bayar", "Jumlah", "Status"], sorot: [5, 6] },
-        `<p>Tidak ada. Pelanggan 104491 membayar 50.900 dengan dompet digital, lalu 98.800 sisanya lewat transfer. Satu pesanan, dua pembayaran.</p>
+        `<p>Tidak ada. Pesanan 104491 dilunasi dalam dua transaksi: 50.900 dengan dompet digital (<code>ewallet</code>), lalu 98.800 sisanya lewat transfer bank (<code>transfer_va</code>). <code>paylater</code> berarti barang diterima dulu dan dibayar belakangan. Totalnya 149.700, bukan dua kali lipat.</p>
 <p>Jadi sebelum menghitung apa pun, tanyakan dulu: satu baris di tabel ini mewakili apa? Di <code>app.orders</code>, satu baris adalah satu pesanan. Di <code>app.payments</code>, satu baris adalah satu transaksi pembayaran. Jawabannya disebut <b>grain</b>, yaitu tingkat rincian sebuah tabel. Di halaman <a href="#kamus">Kamus data</a>, grain setiap tabel tertulis di baris "Satu baris mewakili".</p>`,
         { sql: "select count(*) as transaksi,\n       count(distinct order_id) as pesanan_dibayar\nfrom app.payments\nwhere order_id between 104487 and 104494;",
           note: "<code>count(distinct order_id)</code> menghitung nomor pesanan yang berbeda. 104491 muncul dua kali tetapi dihitung sekali. NULL tidak pernah dihitung." },
@@ -156,7 +156,7 @@ export default {
           note: "Kelompoknya sekarang pasangan channel dan status. Ada lima pasangan di delapan pesanan ini. Pasangan yang tidak ada, misalnya ios dan cancelled, tidak muncul sebagai baris berisi 0." },
         `<p>Grain hasilnya ikut berubah. Tadi satu baris mewakili satu channel, sekarang satu pasangan channel dan status. Untuk hasil GROUP BY, grain-nya selalu bisa kamu baca dari daftar kolom di GROUP BY.</p>
 <h3>Mengelompokkan per bulan</h3>
-<p>Tidak ada kolom bulan di tabel pesanan. Buat dulu dari tanggalnya dengan <code>date_trunc</code> (bab 4), lalu kelompokkan menurut hasil itu:</p>`,
+<p>Tidak ada kolom bulan di tabel pesanan. Buat dulu dari tanggalnya dengan <code>date_trunc</code> (<a href="#sql-04">bab 4</a>), lalu kelompokkan menurut hasil itu:</p>`,
         { sql: "select date_trunc('month', order_ts)::date as bulan,\n       count(*) as jumlah_pesanan,\n       sum(shipping_fee) as total_ongkir\nfrom app.orders\nwhere order_ts >= '2025-01-01'\ngroup by date_trunc('month', order_ts)::date\norder by bulan;",
           note: "Sepuluh baris, Januari sampai Oktober 2025. Ekspresi di SELECT dan di GROUP BY ditulis sama persis." },
         `<h3>Jalan pintas: nomor kolom</h3>
@@ -217,7 +217,7 @@ export default {
 <h3>HAVING untuk mencari data dobel</h3>
 <p>Ingat sembilan pembayaran untuk delapan pesanan? Dengan HAVING, kamu bisa meminta PostgreSQL menunjuk pesanannya:</p>`,
         { sql: "select order_id,\n       count(*) as jumlah_transaksi,\n       sum(amount) as total_dibayar\nfrom app.payments\nwhere order_id between 104487 and 104494\ngroup by order_id\nhaving count(*) > 1;",
-          note: "Ketemu: 104491. Tanpa WHERE, daftarnya berisi 227 pesanan yang dibayar dua kali. Pola <code>group by … having count(*) &gt; 1</code> ini akan kamu pakai terus untuk memeriksa apakah sebuah tabel punya baris kembar." },
+          note: "Ketemu: 104491. Tanpa WHERE, daftarnya berisi 227 pesanan yang dilunasi dalam dua transaksi. Pola <code>group by … having count(*) &gt; 1</code> ini akan kamu pakai terus untuk memeriksa apakah sebuah tabel punya baris kembar." },
       ],
       cek: {
         q: "Tim layanan pelanggan mencari pelanggan yang punya minimal 3 pesanan batal. Ada dua syarat: <code>status = 'cancelled'</code> dan <code>count(*) &gt;= 3</code>. Di mana menulisnya?",
@@ -240,7 +240,7 @@ export default {
             { nama: "Di FILTER", sql: "select channel,\n       count(*) as total,\n       count(*) filter (where status = 'cancelled') as batal\nfrom app.orders\nwhere order_id between 104487 and 104494\ngroup by channel\norder by channel;",
               t: "<p><code>FILTER (WHERE …)</code> hanya berlaku untuk fungsi agregasi di depannya. Kolom <code>total</code> tetap menghitung semuanya: android punya 3 pesanan, 1 di antaranya batal.</p>" },
           ] },
-        `<p>Tinggal dibagi. Hasil COUNT adalah bilangan bulat, jadi ingat jebakan pembagian di bab 3 dan kalikan dengan <code>100.0</code>, bukan <code>100</code>. Ini untuk semua pesanan:</p>`,
+        `<p>Tinggal dibagi. Hasil COUNT adalah bilangan bulat, jadi ingat jebakan pembagian di <a href="#sql-03">bab 3</a> dan kalikan dengan <code>100.0</code>, bukan <code>100</code>. Ini untuk semua pesanan:</p>`,
         { sql: "select channel,\n       count(*) as total_pesanan,\n       count(*) filter (where status = 'cancelled') as dibatalkan,\n       round(100.0 * count(*) filter (where status = 'cancelled') / count(*), 1) as persen_batal\nfrom app.orders\ngroup by channel\norder by channel;",
           note: "Sekitar 6 dari setiap 100 pesanan batal, dan ketiga channel hampir sama. Tidak ada channel yang menonjol." },
         `<p>SQL Server tidak punya FILTER. Di sana orang menulis <code>sum(case when status = 'cancelled' then 1 else 0 end)</code>. Setiap baris yang batal bernilai 1, sisanya 0, lalu dijumlahkan. Cara itu juga jalan di PostgreSQL, jadi berguna kalau query-mu harus dipakai di dua database.</p>`,
@@ -274,7 +274,7 @@ export default {
     "<code>GROUP BY</code> menghasilkan satu baris per kelompok. Setiap kolom di SELECT harus ada di GROUP BY atau di dalam fungsi agregasi (kalau tidak, error 42803).",
     "Urutan proses: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT. WHERE menyaring baris; HAVING menyaring kelompok.",
     "<code>FILTER (WHERE …)</code> membatasi satu fungsi agregasi saja. Di SQL Server, pakai <code>SUM(CASE …)</code> atau <code>COUNT(CASE …)</code>.",
-    "Selalu tentukan grain: satu baris hasil mewakili apa. app.payments berisi transaksi, bukan pesanan: 227 pesanan dibayar dua kali.",
+    "Selalu tentukan grain: satu baris hasil mewakili apa. app.payments berisi transaksi, bukan pesanan: 227 pesanan dilunasi dalam dua transaksi.",
   ],
   drills,
 };

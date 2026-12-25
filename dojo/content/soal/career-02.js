@@ -80,7 +80,7 @@ export const drills = [
     },
     {
       id: "career-02-07", kind: "py",
-      prompt: "Hitung dari <code>/data/app/orders.csv</code> jumlah semua pesanan dan jumlah pesanan berstatus <code>cancelled</code>, lalu persentasenya (dibulatkan 1 desimal dengan <code>round</code>). Cetak satu baris poin CV persis dengan format: <code>- Flagged 747 cancelled orders (6.2% of 12,007 orders) for the revenue reconciliation.</code> Angka harus dihitung dari data, bukan ditulis langsung; jumlah semua pesanan memakai pemisah ribuan koma.",
+      prompt: "Hitung dari <code>/data/app/orders.csv</code> jumlah semua pesanan dan jumlah pesanan berstatus <code>cancelled</code>, lalu persentasenya (dibulatkan 1 desimal dengan <code>round</code>). Cetak satu baris poin CV, dan hasilnya harus persis seperti ini: <code>- Flagged 747 cancelled orders (6.2% of 12,007 orders) for the revenue reconciliation.</code> Angkanya harus dihitung dari data, bukan ditulis langsung; jumlah semua pesanan memakai pemisah ribuan koma.",
       start: `import pandas as pd
 
 pesanan = pd.read_csv("/data/app/orders.csv")
@@ -98,7 +98,7 @@ print(f"- Flagged {batal:,} cancelled orders ({persen}% of {total:,} orders) for
     },
     {
       id: "career-02-08", kind: "py",
-      prompt: "Variabel <code>draf</code> (sudah disiapkan) berisi draf README. Untuk setiap judul wajib di <code>wajib</code>, sesuai urutannya, cetak <code>&lt;judul&gt;: ada</code> atau <code>&lt;judul&gt;: tidak ada</code>. Judul dicocokkan dengan baris draf yang diawali <code>#</code>, setelah spasi di tepi dibuang, <b>tanpa membedakan huruf besar dan kecil</b>. Baris terakhir: <code>lengkap</code> kalau semua ada, atau <code>kurang N</code> (N = jumlah judul yang tidak ada).",
+      prompt: "Dua variabel sudah disiapkan: <code>draf</code> berisi draf README, dan <code>wajib</code> berisi daftar judul yang harus ada. Untuk setiap judul di <code>wajib</code>, sesuai urutannya, cetak <code>&lt;judul&gt;: ada</code> atau <code>&lt;judul&gt;: tidak ada</code>. Judul dicocokkan dengan baris draf yang diawali <code>#</code>, setelah spasi di tepi dibuang, <b>tanpa membedakan huruf besar dan kecil</b>. Baris terakhir: <code>lengkap</code> kalau semua ada, atau <code>kurang N</code> (N = jumlah judul yang tidak ada).",
       setup: `draf = """# tokokita-dw
 ## Problem
 TokoKita needs one trusted monthly revenue number.
@@ -145,7 +145,7 @@ print(round(bersih / 1000000, 1))`,
     },
     {
       id: "career-02-10", kind: "paste",
-      prompt: "Masuk ke folder repo portofolio Capstone A-mu di laptop (ganti alamatnya kalau berbeda), lalu tampilkan alamat remote. Tempel keluarannya.",
+      prompt: "Masuk ke folder repo portofolio Capstone A-mu di laptop (ganti nama foldernya kalau berbeda), lalu tampilkan alamat remote. Tempel keluarannya.",
       command: `cd $HOME\\tokokita-dw
 git remote -v`,
       expect: String.raw`(?=[\s\S]*^origin\s+(https://github\.com/|git@github\.com:)\S+\s+\(fetch\)\s*$)(?=[\s\S]*^origin\s+(https://github\.com/|git@github\.com:)\S+\s+\(push\)\s*$)`,

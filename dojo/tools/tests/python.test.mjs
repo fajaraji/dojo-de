@@ -56,6 +56,8 @@ test("explainPyError menjelaskan error Python yang umum dalam bahasa Indonesia",
   assert.match(explainPyError({ message: "KeyError: 'statu'" }).isi, /kunci|kolom/);
   assert.match(explainPyError({ message: "ModuleNotFoundError: No module named 'requests'" }).isi, /pustaka|modul/);
   assert.match(explainPyError({ message: "ZeroDivisionError: division by zero" }).isi, /nol/);
+  for (const pesan of ["RuntimeError: TLS not supported in this environment", "urllib.error.URLError: <urlopen error [Errno 53] Socket not connected>"]) assert.match(explainPyError({ message: pesan }).isi, /internet/);
+  assert.doesNotMatch(explainPyError({ message: "RuntimeError: gagal tiga kali" }).isi, /internet/);
   assert.ok(explainPyError({ message: "WeirdError: x" }).judul.length > 0);
 });
 

@@ -68,7 +68,7 @@ def jendela_harian(run_dibuat):
     },
     {
       id: "pipe-03-04", kind: "py",
-      prompt: "Fungsi <code>ringkas_pesanan</code> (sudah disiapkan) menghitung pesanan per status dengan <code>mulai &lt;= order_ts &lt; selesai</code>. Baca <code>/data/app/orders.csv</code> dengan <code>csv.DictReader</code>, panggil fungsinya untuk data interval 31 Oktober 2025 (<code>\"2025-10-31 00:00:00\"</code> sampai <code>\"2025-11-01 00:00:00\"</code>), lalu cetak satu baris per status dengan format <code>status jumlah</code>, urut abjad menurut status.",
+      prompt: "Fungsi <code>ringkas_pesanan(pesanan, mulai, selesai)</code> dari bagian tentang DAG sudah disiapkan. Ia menghitung pesanan per status dengan <code>mulai &lt;= order_ts &lt; selesai</code>. Baca <code>/data/app/orders.csv</code> dengan <code>csv.DictReader</code>, panggil fungsinya untuk data interval 31 Oktober 2025 (<code>\"2025-10-31 00:00:00\"</code> sampai <code>\"2025-11-01 00:00:00\"</code>), lalu cetak satu baris per status dengan format <code>status jumlah</code>, urut abjad menurut status.",
       setup: RINGKAS,
       start: `import csv
 
@@ -177,7 +177,7 @@ except ConnectionError as e:
     },
     {
       id: "pipe-03-09", kind: "choice",
-      prompt: "Task <code>ekstrak</code> membaca 2 juta baris pesanan menjadi DataFrame, dan task <code>transformasi</code> membutuhkannya. Cara mana yang sesuai saran dokumentasi Airflow?",
+      prompt: "Task <code>ekstrak</code> membaca 2 juta baris pesanan menjadi DataFrame, dan task <code>transformasi</code> membutuhkannya. Cara mana yang benar?",
       options: [
         "Kembalikan DataFrame dari ekstrak supaya dikirim lewat XCom",
         "Simpan DataFrame ke berkas Parquet di penyimpanan bersama, lalu kirim alamat berkasnya lewat XCom",

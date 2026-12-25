@@ -181,7 +181,7 @@ docker exec pg18 psql -U postgres -d tokokita -c "select count(*) from dbt_dev.f
     },
     {
       id: "pipe-04-09", kind: "sql",
-      prompt: "Seseorang memasang uji <code>not_null</code> di kolom <code>voucher_code</code> model <code>stg_app__orders</code>. Tulis SELECT yang dijalankan dbt untuk uji itu, dengan bentuk dari dokumentasi dbt: semua kolom dari <code>dbt_dev.stg_app__orders</code> yang <code>voucher_code</code>-nya NULL.",
+      prompt: "Seseorang memasang uji <code>not_null</code> di kolom <code>voucher_code</code> model <code>stg_app__orders</code>. Tulis SELECT yang dijalankan dbt untuk uji itu: semua kolom dari <code>dbt_dev.stg_app__orders</code> yang <code>voucher_code</code>-nya NULL.",
       setup: STG,
       start: "select *\nfrom dbt_dev.stg_app__orders",
       solution: "select *\nfrom dbt_dev.stg_app__orders\nwhere voucher_code is null",
@@ -190,7 +190,7 @@ docker exec pg18 psql -U postgres -d tokokita -c "select count(*) from dbt_dev.f
     },
     {
       id: "pipe-04-10", kind: "paste",
-      prompt: "Simpan <code>_staging.yml</code> dan <code>_marts.yml</code> (tanpa bagian orders_latest), lalu jalankan semua uji. Tempel keluarannya.",
+      prompt: "Simpan <code>_staging.yml</code> dan <code>_marts.yml</code> seperti di bagian ini, lalu jalankan semua uji. Tempel keluarannya.",
       command: "dbt test",
       expect: String.raw`PASS=8\s+WARN=0\s+ERROR=0`,
       sampleOutput: `10:25:40  Running with dbt=1.12.7
@@ -248,11 +248,11 @@ docker exec pg18 psql -U postgres -d tokokita -c "select count(*) from dbt_dev.f
     },
     {
       id: "pipe-04-13", kind: "number",
-      prompt: "Dengan keadaan yang sama seperti soal sebelumnya, <code>orders_latest</code> memakai <code>unique_key='order_id'</code> dan cara bawaan dbt-postgres <code>delete+insert</code>: baris lama yang <code>order_id</code>-nya ada di hasil SELECT incremental dihapus, lalu semua baris hasil SELECT dimasukkan. Berapa baris <code>dbt_dev.orders_latest</code> sesudah run kedua?",
+      prompt: "<code>orders_latest</code> sudah dibangun sekali, lalu 365 baris ekstrak susulan dimuat ke <code>raw.orders_landing</code>. Keadaan itu sudah disiapkan. Model ini memakai <code>unique_key='order_id'</code> dan cara bawaan dbt-postgres <code>delete+insert</code>: baris lama yang <code>order_id</code>-nya ada di hasil SELECT incremental dihapus, lalu semua baris hasil SELECT dimasukkan. Berapa baris lama yang <b>dihapus</b> pada run kedua?",
       setup: LANDING,
-      answerSql: "with baru as (\n  select order_id\n  from dbt_dev.stg_raw__orders_landing\n  where updated_at >= (select max(updated_at) from dbt_dev.orders_latest)\n)\nselect (select count(*) from dbt_dev.orders_latest where order_id not in (select order_id from baru))\n     + (select count(*) from baru)",
-      why: "Dari 12.007 baris lama, 76 dihapus (75 pesanan yang statusnya berubah di ekstrak susulan, ditambah pesanan 112006 pada watermark). Lalu 366 baris dimasukkan. 12.007 − 76 + 366 = 12.297, sama dengan jumlah order_id berbeda di tabel pendaratan.",
-      hint: "Hitung baris lama yang tidak tersentuh, lalu tambahkan semua baris hasil SELECT incremental.",
+      answerSql: "with baru as (\n  select order_id\n  from dbt_dev.stg_raw__orders_landing\n  where updated_at >= (select max(updated_at) from dbt_dev.orders_latest)\n)\nselect count(*) from dbt_dev.orders_latest where order_id in (select order_id from baru)",
+      why: "Yang dihapus 76 baris: 75 pesanan yang statusnya berubah di ekstrak susulan, ditambah pesanan 112006 yang updated_at-nya tepat sama dengan watermark, karena syaratnya >=. Sesudah itu 366 baris dimasukkan, sehingga isinya 12.007 − 76 + 366 = 12.297, sama dengan jumlah order_id berbeda di tabel pendaratan.",
+      hint: "Tulis dulu SELECT incremental-nya, lalu hitung baris orders_latest yang order_id-nya ada di hasil itu.",
     },
     {
       id: "pipe-04-14", kind: "paste",
@@ -309,7 +309,7 @@ docker exec pg18 psql -U postgres -d tokokita -c "select count(*) from dbt_dev.o
     },
     {
       id: "pipe-04-17", kind: "paste",
-      prompt: "Buat dokumentasi proyek, lalu tampilkan berkas JSON di folder <code>target</code>. Tempel keluaran perintah kedua.",
+      prompt: "Jalankan dua perintah di bawah. Yang pertama membuat dokumentasi proyek, yang kedua menampilkan nama berkas JSON di folder <code>target</code>. Tempel keluaran perintah kedua.",
       command: `dbt docs generate
 Get-ChildItem target -Filter *.json -Name`,
       expect: String.raw`(?=[\s\S]*^catalog\.json\s*$)(?=[\s\S]*^manifest\.json\s*$)`,

@@ -134,7 +134,7 @@ where jumlah > 500`,
     },
     {
       id: "cloud-06-12", kind: "paste",
-      prompt: "Buka BigQuery sandbox (langkahnya di bagian terakhir bab ini), klik <b>SQL query</b>, jalankan query di bawah dengan <b>Run</b>, lalu salin isi tab <b>Results</b> dan tempel di sini. Query ini tidak membaca tabel apa pun.",
+      prompt: "Buka BigQuery sandbox (langkahnya di bagian \"Bisa dicoba tanpa kartu kredit?\"), klik <b>SQL query</b>, jalankan query di bawah dengan <b>Run</b>, lalu salin isi tab <b>Results</b> dan tempel di sini. Query ini tidak membaca tabel apa pun.",
       command: `SELECT DATE_TRUNC(DATE '2025-10-31', MONTH) AS bulan,
        EXTRACT(DAY FROM DATE '2025-10-31') AS hari`,
       expect: String.raw`2025-10-01[\s\S]*\b31\b`,

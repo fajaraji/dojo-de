@@ -95,11 +95,11 @@ export default {
         { judul: "Dari satu antrean menjadi tiga", langkah: [
           { t: "<p>Sembilan event sesuai urutan kirim. Setiap event diberi kunci: nomor pelanggannya.</p>", tabel: URUT, kolom: ["Event", "Pelanggan", "Jenis", "Jam"] },
           { t: "<p>Topic <code>web-events</code> dibuat dengan 3 potongan bernomor 0, 1, dan 2. Potongan ini disebut <b>partition</b> (Kafka). Untuk setiap event, producer menghitung <i>hash</i> dari kuncinya (angka yang dihitung dari isi kunci, dengan fungsi bernama murmur2), lalu mengambil sisa baginya dengan 3. Kunci yang sama selalu menghasilkan nomor yang sama.</p>" },
-          { t: "<p>Pelanggan 491 jatuh di partition 0 dan pelanggan 363 di partition 2. Partition 1 kosong, karena tidak ada kunci di antara dua ini yang jatuh ke sana.</p>", tabel: TERBAGI, kolom: KOLOM_TERBAGI, sorot: [1, 2, 3, 4, 5] },
+          { t: "<p>Pelanggan 491 jatuh di partition 0 dan pelanggan 363 di partition 2. Partition 1 kosong: kedua pelanggan ini kebetulan tidak jatuh ke sana.</p>", tabel: TERBAGI, kolom: KOLOM_TERBAGI, sorot: [1, 2, 3, 4, 5] },
           { t: "<p>Di dalam setiap partition, event diberi nomor urut mulai dari 0. Nomor itu disebut <b>offset</b>. Perhatikan event 23222 dan 23223: keduanya offset 0, di partition yang berbeda.</p>", tabel: TERBAGI, kolom: KOLOM_TERBAGI, sorot: [1, 6] },
         ] },
-        `<p>Hitung sendiri dengan Python. Fungsi <code>kafka_partition(kunci, jumlah_partition)</code> sudah disediakan dan meniru rumus Kafka 4.4. Isinya tidak ditampilkan karena memakai operator bit yang tidak dibahas di kursus ini.</p>`,
-        { lang: "py", setup: KAFKA_PARTITION, code: `import csv
+        `<p>Hitung sendiri dengan Python. Fungsi <code>kafka_partition(kunci, jumlah_partition)</code> sudah disiapkan dan meniru rumus Kafka 4.4. Isinya tidak perlu kamu baca, karena memakai operator bit yang tidak dibahas di kursus ini.</p>`,
+        { lang: "py", siap: "fungsi <code>kafka_partition()</code>", setup: KAFKA_PARTITION, code: `import csv
 
 offset_berikut = {}
 with open("/data/raw/web_events.csv", encoding="utf-8", newline="") as f:
@@ -169,7 +169,7 @@ print("pelanggan 363 kalau partition jadi 4:", kafka_partition(363, 4))`, note: 
           { nama: "Olah dulu, tujuan menolak dobel", t: "<p>Urutannya sama dengan sebelumnya, tetapi tabel mengenali nomor <code>event_id</code> yang sudah pernah masuk (upsert atau constraint unik). Event dibaca dua kali, tercatat <b>satu kali</b>. Consumer yang aman diulang seperti ini disebut idempoten.</p>" },
         ] },
         `<p>Jaminan ketiga, <b>exactly-once</b> (tepat sekali), berarti setiap event diproses tepat satu kali walaupun ada program yang mati. Di dalam Kafka, itu dibangun dari <i>idempotent producer</i> (broker membuang kiriman dobel saat producer mengulang pengiriman, dan <code>enable.idempotence</code> bawaannya <code>true</code>) serta transaksi Kafka. Untuk tujuan di luar Kafka, misalnya tabel PostgreSQL, dokumentasi Kafka menyebut sistem tujuan harus ikut bekerja sama, misalnya menyimpan offset bersama hasil olahan.</p>
-<p>Bawaan Kafka adalah at-least-once, dan Fabric Eventstreams mencantumkan jaminan yang sama. Cara yang paling sering dipakai karena itu seperti pilihan ketiga: terima bahwa event bisa datang dua kali, lalu buat tujuannya kebal.</p>
+<p>Bawaan Kafka adalah at-least-once, dan Fabric Eventstreams mencantumkan jaminan yang sama. Jalan keluarnya seperti pilihan ketiga: terima bahwa event bisa datang dua kali, lalu buat tujuannya kebal.</p>
 <aside class="kerja"><p>Saat meninjau pipeline baru, tanyakan: "Kalau event ini datang dua kali, angkanya berubah tidak?" Kalau jawabannya ya, pipeline itu belum selesai.</p></aside>`,
       ],
       cek: {
@@ -185,7 +185,7 @@ print("pelanggan 363 kalau partition jadi 4:", kafka_partition(363, 4))`, note: 
     {
       title: "Satu klik datang terlambat",
       isi: [
-        `<p>Misalkan ponsel pelanggan 491 kehilangan sinyal, sehingga event 23226 (pencarian pukul 02.30.02) baru sampai pukul 02.36.40, sesudah event 23230. Masuk hitungan lima menit yang mana?</p>
+        `<p>Misalkan ponsel pelanggan 491 kehilangan sinyal, sehingga event 23226 (pencarian pukul 02:30:02) baru sampai pukul 02:36:40, sesudah event 23230. Masuk hitungan lima menit yang mana?</p>
 <p>Jawabannya tergantung jam mana yang kamu pakai:</p>
 <div class="tw"><table class="t"><tr><th>Jam</th><th>Artinya</th><th>Untuk event 23226</th></tr>
 <tr><td><b>Event time</b></td><td>Saat kejadian di sumbernya, di sini kolom <code>event_ts</code></td><td>02.30.02</td></tr>
@@ -234,8 +234,8 @@ print("menurut waktu tiba:", per_waktu_tiba)`, note: "<code>awal_window</code> m
         `<p>Gudang bertanya, "Sedang ramai tidak?" Aliran event tidak punya akhir, jadi hitungan "jumlah klik" harus dibatasi waktu. Potongan waktu itu disebut <b>window waktu</b> (jendela waktu). Sembilan event yang sama bisa dipotong empat cara, dan jawabannya berbeda. Klik satu per satu:</p>`,
         { judul: "Sembilan event, empat cara memotong", banding: [
           { nama: "Tumbling", tabel: `select to_char(date_bin('5 minutes', event_ts, timestamp '2025-10-30'), 'HH24.MI') as mulai, count(*) as klik, string_agg(event_id::text, ', ' order by event_id) as event ${SEMBILAN} group by 1 order by 1`, t: "<p><i>Tumbling</i>: ukuran tetap 5 menit, tidak tumpang-tindih, tanpa celah. Setiap event masuk tepat satu window, jadi jumlahnya 1 + 3 + 4 + 1 = 9.</p>" },
-          { nama: "Hopping", tabel: `select to_char(s, 'HH24.MI') as mulai, count(*) as klik from generate_series(timestamp '2025-10-30 02:15', timestamp '2025-10-30 02:35', interval '5 minutes') as s join raw.web_events as w on w.event_id between 23222 and 23230 and w.event_ts >= s and w.event_ts < s + interval '10 minutes' group by s order by s`, t: "<p><i>Hopping</i>: ukuran 10 menit, tetapi window baru dimulai setiap 5 menit (lompatannya disebut <i>advance interval</i>). Window saling tumpang-tindih, sehingga satu event dihitung dua kali dan totalnya 18. Window mulai 02.25 paling ramai: 7. Tumbling sebenarnya hopping yang lompatannya sama dengan ukurannya.</p>" },
-          { nama: "Sliding", tabel: `select event_id, to_char(event_ts, 'HH24.MI.SS') as jam, event_type ${SEMBILAN} and event_ts between '2025-10-30 02:25:29' and '2025-10-30 02:30:29' order by event_id`, t: "<p><i>Sliding</i>: dua event masuk window yang sama kalau selisih waktunya tidak lebih dari ukuran window. Batasnya mengikuti event, bukan jam bulat. Ini salah satu window 5 menit, mulai dari klik pukul 02.25.29: empat event, padahal tumbling memisahkannya di pukul 02.30.</p>" },
+          { nama: "Hopping", tabel: `select to_char(s, 'HH24.MI') as mulai, count(*) as klik from generate_series(timestamp '2025-10-30 02:15', timestamp '2025-10-30 02:35', interval '5 minutes') as s join raw.web_events as w on w.event_id between 23222 and 23230 and w.event_ts >= s and w.event_ts < s + interval '10 minutes' group by s order by s`, t: "<p><i>Hopping</i>: ukuran 10 menit, tetapi window baru dimulai setiap 5 menit (lompatannya disebut <i>advance interval</i>). Window saling tumpang-tindih, sehingga satu event dihitung dua kali dan totalnya 18. Window mulai 02:25 paling ramai: 7. Tumbling sebenarnya hopping yang lompatannya sama dengan ukurannya.</p>" },
+          { nama: "Sliding", tabel: `select event_id, to_char(event_ts, 'HH24.MI.SS') as jam, event_type ${SEMBILAN} and event_ts between '2025-10-30 02:25:29' and '2025-10-30 02:30:29' order by event_id`, t: "<p><i>Sliding</i>: dua event masuk window yang sama kalau selisih waktunya tidak lebih dari ukuran window. Batasnya mengikuti event, bukan jam bulat. Ini salah satu window 5 menit, mulai dari klik pukul 02:25:29: empat event, padahal tumbling memisahkannya di pukul 02:30.</p>" },
           { nama: "Session", tabel: `select customer_id, to_char(min(event_ts), 'HH24.MI.SS') as mulai, to_char(max(event_ts), 'HH24.MI.SS') as selesai, count(*) as klik from (select *, sum(baru) over (partition by customer_id order by event_ts) as sesi from (select *, case when event_ts - lag(event_ts) over (partition by customer_id order by event_ts) <= interval '3 minutes' then 0 else 1 end as baru ${SEMBILAN}) a) b group by customer_id, sesi order by min(event_ts)`, t: "<p><i>Session</i>: window per kunci yang ditutup oleh jeda tanpa aktivitas, seperti sesi kunjungan yang pernah kamu hitung dengan SQL. Di sini jeda lebih dari 3 menit memulai sesi baru. Hasilnya lima sesi dengan panjang berbeda.</p>" },
         ] },
         `<p>Untuk "barang diserbu", gudang biasanya butuh angka yang sering diperbarui atas rentang yang tidak terlalu pendek, jadi hopping atau sliding cocok. Untuk tabel "penjualan per 5 menit", tumbling. Versi Python untuk tumbling:</p>`,
@@ -253,7 +253,7 @@ with open("/data/raw/web_events.csv", encoding="utf-8", newline="") as f:
 
 for w in sorted(jumlah):
     print(w.strftime("%H:%M"), jumlah[w])`, note: "Sama dengan tabel tumbling di atas." },
-        `<p>Di Kafka Streams, window tumbling dan hopping diselaraskan ke awal hitungan waktu komputer (1 Januari 1970), dengan batas awal ikut dan batas akhir tidak. Untuk ukuran 5 menit, window selalu mulai di menit kelipatan 5. Window tanpa event tidak muncul di hasil, jadi kalau "nol klik" perlu terlihat, barisnya harus kamu tambahkan sendiri.</p>`,
+        `<p>Di Kafka Streams, batas window tidak tergantung kapan programmu dinyalakan. Window 5 menit selalu mulai di menit kelipatan 5, misalnya 10:00, 10:05, 10:10, karena hitungannya dimulai dari titik nol waktu komputer (1 Januari 1970). Event tepat pukul 10:05 masuk window 10:05, bukan window 10:00. Window tanpa event tidak muncul di hasil, jadi kalau "nol klik" perlu terlihat, barisnya harus kamu tambahkan sendiri.</p>`,
       ],
       cek: {
         q: "Peringatan gudang: \"lebih dari 6 klik dalam 10 menit\". Dua ledakan klik terjadi tepat di kedua sisi batas jam bulat. Kenapa tumbling 10 menit bisa melewatkannya?",
@@ -270,7 +270,7 @@ for w in sorted(jumlah):
       isi: [
         `<p>Bagian ini butuh Docker di laptopmu. Belum terpasang? Baca saja, perintah dan hasilnya dijelaskan, dan bab berikutnya tidak bergantung padanya.</p>
 <p>Quickstart resmi Kafka (versi 4.4.0 saat bab ini ditulis) memakai image <code>apache/kafka</code>. Satu container berisi satu <i>node</i>, yaitu broker sekaligus pengendali cluster, di port 9092. Alat baris perintahnya ada di folder <code>/opt/kafka/bin</code> di dalam container, jadi dijalankan lewat <code>docker exec</code>. Latihannya memakai empat event dari tiga pelanggan pertama di <code>raw.web_events</code> (event 1, 6, 7, dan 12), supaya keluarannya pendek. Tebak dulu partition mereka:</p>`,
-        { lang: "py", setup: KAFKA_PARTITION, code: `for pelanggan in [1243, 327, 800]:
+        { lang: "py", siap: "fungsi <code>kafka_partition()</code>", setup: KAFKA_PARTITION, code: `for pelanggan in [1243, 327, 800]:
     print(pelanggan, "partition", kafka_partition(pelanggan, 3))`, note: "Simpan angka ini untuk dicocokkan dengan keluaran Kafka yang sungguhan." },
         `<p>Nyalakan broker, buat topic dengan 3 partition, lalu periksa. <code>--bootstrap-server localhost:9092</code> menunjuk broker (di dalam container, <code>localhost</code> adalah container itu sendiri).</p>`,
         { lang: "shell", code: `docker run -d --name broker -p 9092:9092 apache/kafka:4.4.0
@@ -303,7 +303,7 @@ docker exec broker /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server l
       title: "Pesanan dibatalkan di database. Dan versi Fabric-nya?",
       isi: [
         `<p>Gudang senang, lalu meminta lebih: "Kalau pesanan dibatalkan atau dihapus, kami juga mau tahu." Perubahan itu terjadi di database, bukan di aplikasi klik. Load bertahap dengan watermark punya dua lubang di sini: baris yang <b>dihapus</b> tidak terlihat sama sekali, dan kalau status berubah tiga kali di antara dua jadwal, hanya yang terakhir terambil.</p>
-<p>Jalan keluarnya <b>CDC</b> (<i>Change Data Capture</i>, penangkapan perubahan data): setiap tambah, ubah, dan hapus di database sumber ditangkap lalu dikirim sebagai event. Polanya, ambil potret (<i>snapshot</i>) isi tabel saat ini, lalu catat setiap perubahan baris sesudahnya. Di dunia Kafka, alat penghubung ke sistem lain adalah <b>Kafka Connect</b>, yang bisa memasukkan seluruh isi database ke topic dan mengirim isi topic ke penyimpanan lain. Aliran perubahan dan tabel adalah dua sisi hal yang sama: putar ulang semua perubahan <code>app.orders</code> dari awal, dan kamu mendapat isi tabelnya saat ini.</p>
+<p>Jalan keluarnya <b>CDC</b> (<i>Change Data Capture</i>, penangkapan perubahan data): setiap tambah, ubah, dan hapus di database sumber ditangkap lalu dikirim sebagai event. Polanya, ambil potret (<i>snapshot</i>) isi tabel saat ini, lalu catat setiap perubahan baris sesudahnya. Di dunia Kafka, alat penghubung ke sistem lain adalah <b>Kafka Connect</b>, yang bisa memasukkan seluruh isi database ke topic dan mengirim isi topic ke penyimpanan lain. Aliran perubahan dan tabel adalah dua sisi hal yang sama: kalau semua perubahan <code>app.orders</code> diterapkan lagi satu per satu dari awal, hasilnya adalah isi tabel itu sekarang.</p>
 <h3>Kalau kantormu memakai Fabric</h3>
 <p>Di Microsoft Fabric, urusan streaming ada di <b>Real-Time Intelligence</b>:</p>
 <div class="tw"><table class="t"><tr><th>Bagian</th><th>Tugasnya</th></tr>
@@ -328,10 +328,10 @@ FROM
 GROUP BY
     event_type,
     TumblingWindow(minute, 5)`, note: "HoppingWindow(minute, 10, 5) akan membuat window 10 menit yang maju setiap 5 menit. System.Timestamp di sini diberi nama WindowEnd, waktu akhir window." },
-        `<p>Di panduan belajar DP-700, bagian <i>Ingest and transform streaming data</i> meminta kamu memilih mesin streaming, mengolah data dengan eventstream, Spark structured streaming, dan KQL, serta membuat <i>windowing functions</i>. Merancang pola load streaming dan memperbaiki error eventstream atau eventhouse juga diuji.</p>`,
+        `<p>Di panduan belajar DP-700, bagian <i>Ingest and transform streaming data</i> meminta kamu memilih mesin streaming, mengolah data dengan eventstream, Spark structured streaming (fitur Spark untuk mengolah data begitu datang), dan KQL, serta membuat <i>windowing functions</i>. Merancang pola load streaming dan memperbaiki error eventstream atau eventhouse juga diuji.</p>`,
       ],
       cek: {
-        q: "Sebuah pesanan dibuat pukul 10.00 lalu dihapus pukul 10.20. Pipeline berwatermark jalan tiap malam, CDC jalan terus. Apa bedanya di lakehouse?",
+        q: "Sebuah pesanan dibuat pukul 10:00 lalu dihapus pukul 10:20. Pipeline berwatermark jalan tiap malam, CDC jalan terus. Apa bedanya di lakehouse?",
         opsi: [
           { t: "Watermark melewatkan pesanan itu, CDC mencatatnya", benar: true, kenapa: "Saat jadwal malam tiba barisnya sudah tidak ada, sedangkan CDC menangkap kedua kejadian saat terjadi." },
           { t: "Keduanya sama, karena hasil akhirnya pesanan itu tidak ada", kenapa: "Isi tabel saat ini memang sama, tetapi riwayatnya hilang. Gudang yang sudah menyiapkan barang tidak pernah diberi tahu." },

@@ -87,7 +87,7 @@ export default {
       isi: [
         `<p>Permintaan berikutnya datang dari direktur: analis wilayah Sumatera dan analis wilayah Jawa memakai tabel pesanan yang sama, tetapi masing-masing hanya boleh melihat pesanan pelanggan di pulaunya. Membuat dua salinan tabel berarti dua pipeline dan dua angka yang bisa berbeda.</p>
 <p>Yang lebih rapi: satu tabel, dan database sendiri yang menyaring barisnya menurut siapa yang bertanya. Ini namanya <b>row-level security</b> (RLS). Aturannya disimpan di database, jadi berlaku dari aplikasi mana pun, termasuk Power BI.</p>
-<p>PostgreSQL punya fitur yang sama, jadi kamu bisa melihatnya di sini. Tabel latihan <code>latihan.pesanan_wilayah</code> berisi satu baris per pesanan beserta pulau tempat tinggal pelanggannya. Dua akun database (<b>role</b>) disiapkan, masing-masing dengan satu aturan (<b>policy</b>). Klik bergantian: query-nya sama persis, hanya orangnya yang berbeda.</p>`,
+<p>PostgreSQL punya fitur yang sama, jadi kamu bisa melihatnya di sini. Tabel <code>latihan.pesanan_wilayah</code> berisi satu baris per pesanan beserta pulau tempat tinggal pelanggannya. Dua akun database (<b>role</b>) disiapkan, masing-masing dengan satu aturan (<b>policy</b>). Klik nama kedua analis di bawah bergantian. Query-nya sama persis, hanya orangnya yang berbeda.</p>`,
         { judul: "Delapan pesanan yang sama, dilihat dua orang", banding: [
           { nama: "Analis Sumatera", setup: DUA_ANALIS, sql: `set role analis_sumatera;\n\n${DELAPAN}`, t: "<p>Dua baris: 104489 (Oki) dan 104493 (Tono), keduanya dari Medan. Enam pesanan lain tidak muncul, tanpa pesan apa pun.</p>" },
           { nama: "Analis Jawa", setup: DUA_ANALIS, sql: `set role analis_jawa;\n\n${DELAPAN}`, t: "<p>Empat baris: 104488, 104491, 104492, dan 104494. Pesanan dari Banjarmasin (104487) dan Denpasar (104490) tidak terlihat oleh keduanya.</p>" },
@@ -99,7 +99,7 @@ export default {
 
 alter table latihan.pesanan_wilayah enable row level security;</pre>
 <p>Baris <code>alter table</code> itu sakelarnya. Tanpa dinyalakan, policy tidak berlaku dan semua baris terlihat. Untuk seluruh tabel, analis Sumatera mendapat 1.624 dari 12.007 pesanan.</p>
-<p>Di Fabric Warehouse dan SQL analytics endpoint (pintu SQL milik lakehouse), bentuknya lain: kamu menulis fungsi yang mengembalikan satu baris kalau baris data boleh dilihat, lalu memasangnya dengan <code>CREATE SECURITY POLICY</code> sebagai <i>filter predicate</i> (syarat penyaring). Contoh T-SQL-nya ada di bagian SQL Server. Baris yang tersaring hilang diam-diam dari SELECT, UPDATE, dan DELETE, dan aturannya juga berlaku untuk pemilik database. Di PostgreSQL, akun serba bisa (<i>superuser</i>) selalu melewati RLS, itu sebabnya contoh di atas memakai <code>set role</code>.</p>`,
+<p>Di Fabric Warehouse dan SQL analytics endpoint (pintu SQL milik lakehouse), bentuknya lain: kamu menulis fungsi yang mengembalikan satu baris kalau baris data boleh dilihat, lalu memasangnya dengan <code>CREATE SECURITY POLICY</code> sebagai <i>filter predicate</i> (syarat penyaring). Contoh T-SQL-nya ada di tabel padanan di halaman Rangkuman. Baris yang tersaring hilang diam-diam dari SELECT, UPDATE, dan DELETE, dan aturannya juga berlaku untuk pemilik database. Di PostgreSQL, akun serba bisa (<i>superuser</i>) selalu melewati RLS, itu sebabnya contoh di atas memakai <code>set role</code>.</p>`,
       ],
       cek: {
         q: "Policy untuk analis Jawa sudah dibuat dan izin SELECT sudah diberikan, tetapi ia masih melihat pesanan dari semua pulau. Apa yang paling mungkin terlewat?",
@@ -126,7 +126,7 @@ alter table latihan.pesanan_wilayah enable row level security;</pre>
 <tr><td>Satu tabel, view, atau skema tertutup</td><td><i>Object-level security</i>: GRANT, DENY, REVOKE</td><td>Objeknya tidak bisa dibuka</td></tr>
 <tr><td>Folder atau tabel lakehouse tertentu</td><td>OneLake security</td><td>Hanya yang ada di role-nya yang terbuka</td></tr>
 <tr><td>Jangan sampai terlihat tidak sengaja</td><td>DDM</td><td>Nilainya tersamar</td></tr></table></div>
-<p>Dua rincian Fabric: <code>CREATE USER</code> tidak bisa dijalankan di Warehouse, karena pengguna dibuat otomatis saat kamu GRANT atau DENY. Di OneLake security kamu membuat role berisi tabel atau folder dengan izin Read atau ReadWrite. Izin folder berlaku ke isinya, sedangkan Admin, Member, dan Contributor tetap masuk lewat hak tulis mereka.</p>
+<p>Dua rincian Fabric: <code>CREATE USER</code> tidak bisa dijalankan di Warehouse, karena pengguna dibuat otomatis saat kamu GRANT atau DENY. Di OneLake security kamu membuat role berisi tabel atau folder dengan izin Read atau ReadWrite. Kalau perlu, role itu bisa dipersempit lagi sampai baris dan kolom tertentu. Izin folder berlaku ke isinya, sedangkan Admin, Member, dan Contributor tetap masuk lewat hak tulis mereka.</p>
 <aside class="jebak"><p><b>DDM bukan kunci.</b> Orang yang boleh query bisa menebak nilai asli dengan WHERE berulang, misalnya mencoba rentang gaji. Untuk benar-benar menutup, pakai CLS atau RLS.</p></aside>
 <h3>Label dan lencana</h3>
 <p>Tabel pelanggan itu juga perlu ditandai. <b>Sensitivity label</b>, misalnya Rahasia, berasal dari Microsoft Purview Information Protection dan dipasang dari judul item atau pengaturannya. Syaratnya lisensi Power BI Pro atau Premium Per User dan izin Edit pada item. Label yang tidak bisa dipilih berarti kamu belum diberi izin memakainya.</p>
@@ -159,7 +159,7 @@ alter table latihan.pesanan_wilayah enable row level security;</pre>
 <p>Saat menyiapkan workspace baru, buka <b>Workspace settings</b>. Study guide menyebut empat kelompok:</p>
 <div class="tw"><table class="t"><tr><th>Pengaturan</th><th>Yang diatur</th></tr>
 <tr><td>Spark</td><td><i>Pool</i> (kumpulan mesin Spark) bawaan. <i>Starter pool</i> sudah menyala sehingga sesi mulai sekitar 5–10 detik, <i>custom pool</i> bisa diatur ukurannya tetapi mulainya sekitar 3 menit. Juga <i>environment</i> bawaan (versi Spark dan pustaka), mode <i>high concurrency</i> (beberapa notebook berbagi satu sesi), dan batas waktu sesi, bawaannya 20 menit. Hanya Admin yang bisa mengubah</td></tr>
-<tr><td>Domain</td><td>Pengelompokan workspace menurut bagian bisnis, misalnya Keuangan. Fabric admin membuat domain, Admin workspace yang menjadi <i>domain contributor</i> memasukkan workspace-nya. Hak akses tidak berubah</td></tr>
+<tr><td>Domain</td><td>Pengelompokan workspace menurut bagian bisnis, misalnya Keuangan. Fabric admin membuat domain. Admin workspace yang diberi peran <i>domain contributor</i> boleh memasukkan workspace-nya ke domain itu. Hak akses tidak berubah</td></tr>
 <tr><td>OneLake</td><td>Misalnya <i>cache</i> (salinan sementara) untuk shortcut ke Amazon S3, Google Cloud Storage, dan sejenisnya, disimpan 1–28 hari</td></tr>
 <tr><td>Data workflow</td><td>Untuk Apache Airflow (alat pengatur jadwal pekerjaan). Starter pool mati sendiri setelah 20 menit menganggur dan disarankan untuk pengembangan, custom pool selalu menyala untuk produksi</td></tr></table></div>`,
       ],
@@ -215,10 +215,10 @@ alter table latihan.pesanan_wilayah enable row level security;</pre>
 <pre>@concat('raw/orders/', formatDateTime(utcNow(), 'yyyy-MM-dd'), '.csv')</pre>
 <p>Notebook menerima parameter lewat sel yang ditandai <i>Toggle parameter cell</i>, dan pipeline mengisinya lewat <b>Base parameters</b> di aktivitas Notebook.</p>
 <h3>Kalau datanya tidak pernah berhenti</h3>
-<p>Klik pengunjung aplikasi TokoKita datang satu per satu sepanjang hari. Untuk itu ada <b>Eventstream</b>: menerima peristiwa (misalnya dari Azure Event Hubs atau Apache Kafka), menyaring atau menjumlahnya per jendela waktu tanpa kode, lalu mengirimnya ke eventhouse, lakehouse, atau Activator. Eventhouse ditanya dengan <b>KQL</b>, bahasa yang hanya membaca dan merangkai langkah dengan tanda pipa, seperti pipa di PowerShell. <code>summarize</code> mirip GROUP BY, <code>bin()</code> membulatkan waktu ke bawah:</p>
+<p>Berikutnya data yang tidak pernah berhenti: setiap kali pengunjung mengeklik sesuatu di aplikasi TokoKita, satu catatan baru masuk. Untuk itu ada <b>Eventstream</b>: menerima peristiwa (misalnya dari Azure Event Hubs atau Apache Kafka), menyaring atau menjumlahnya per jendela waktu tanpa kode, lalu mengirimnya ke eventhouse, lakehouse, atau Activator. Eventhouse ditanya dengan <b>KQL</b>, bahasa yang hanya membaca dan merangkai langkah dengan tanda pipa, seperti pipa di PowerShell. <code>summarize</code> mirip GROUP BY, <code>bin()</code> membulatkan waktu ke bawah:</p>
 <pre>web_events
 | summarize aktivitas = count() by event_type, jam = bin(event_ts, 1h)</pre>
-<p>Query itu hanya untuk dibaca, tidak bisa dijalankan di sini.</p>`,
+<p>Artinya: hitung aktivitas per jenis untuk setiap jam. Bagian berikutnya membedahnya langkah demi langkah.</p>`,
       ],
       cek: {
         q: "Setiap malam: salin pesanan, lalu jalankan notebook transformasi, dan kirim kabar kalau gagal. Alat apa yang menjadi pengatur urutannya?",
@@ -231,18 +231,64 @@ alter table latihan.pesanan_wilayah enable row level security;</pre>
       latihan: ["cloud-05-04", "cloud-05-05"],
     },
     {
+      title: "Belum pernah menulis KQL. Bisakah kamu membacanya?",
+      isi: [
+        `<p>Potongan KQL bisa muncul di soal ujian, dan kamu membutuhkannya untuk menanyai eventhouse. Coba baca yang ini dari atas ke bawah:</p>
+<pre>web_events
+| where event_type == "view"
+| where event_ts >= datetime(2025-10-30)
+| summarize dibuka = count() by page
+| top 3 by dibuka desc</pre>
+<p>Baris pertama adalah nama tabelnya. Setiap tanda <code>|</code> menyerahkan hasilnya ke langkah berikut, jadi urutan menulisnya sama dengan urutan mengerjakannya. Ikuti satu per satu dengan data TokoKita:</p>`,
+        { judul: "Satu tanda pipa, satu langkah", langkah: [
+          { t: "<pre>web_events</pre><p>Mulai dari seluruh isi tabel: 23.559 aktivitas. Ini empat baris pertama dari 30 Oktober.</p>", tabel: "select customer_id, to_char(event_ts, 'DD/MM HH24:MI') as waktu, event_type, page from raw.web_events where event_ts >= timestamp '2025-10-30' order by event_ts, event_id limit 4", kolom: ["Pelanggan", "Waktu", "Jenis", "Halaman"] },
+          { t: "<pre>| where event_type == \"view\"\n| where event_ts >= datetime(2025-10-30)</pre><p>Dua saringan. Tersisa 231 baris. Semuanya dari 30 Oktober, karena data aktivitas TokoKita berhenti di hari itu. Empat yang pertama:</p>", tabel: "select customer_id, to_char(event_ts, 'DD/MM HH24:MI') as waktu, event_type, page from raw.web_events where event_type = 'view' and event_ts >= timestamp '2025-10-30' order by event_ts, event_id limit 4", kolom: ["Pelanggan", "Waktu", "Jenis", "Halaman"] },
+          { t: "<pre>| summarize dibuka = count() by page</pre><p>Sama dengan GROUP BY. 231 baris menjadi 79, satu untuk setiap halaman. Empat di antaranya:</p>", tabel: "select page, count(*) as dibuka from raw.web_events where event_type = 'view' and event_ts >= timestamp '2025-10-30' group by page order by page limit 4", kolom: ["Halaman", "Dibuka"] },
+          { t: "<pre>| top 3 by dibuka desc</pre><p>Urutkan dari yang terbesar, lalu ambil tiga.</p>", tabel: "select page, count(*) as dibuka from raw.web_events where event_type = 'view' and event_ts >= timestamp '2025-10-30' group by page order by dibuka desc limit 3", kolom: ["Halaman", "Dibuka"] },
+        ] },
+        `<p>Pertanyaan yang sama dalam SQL, dan yang ini bisa dijalankan:</p>`,
+        { sql: `select page, count(*) as dibuka
+from raw.web_events
+where event_type = 'view'
+  and event_ts >= timestamp '2025-10-30'
+group by page
+order by dibuka desc
+limit 3;`, note: "Hasilnya sama dengan langkah terakhir. Halaman <code>/</code> adalah halaman depan. Di SQL kamu menulis SELECT dulu, padahal dikerjakan belakangan. KQL menulisnya sesuai urutan kerja." },
+        `<h3>Kalau di SQL begini, di KQL begitu</h3>
+<div class="tw"><table class="t"><tr><th>Yang kamu inginkan</th><th>SQL Server</th><th>KQL</th></tr>
+<tr><td>Memilih kolom</td><td><code>SELECT page, event_ts</code></td><td><code>project page, event_ts</code></td></tr>
+<tr><td>Menambah kolom hitungan</td><td><code>qty * harga AS total</code></td><td><code>extend total = qty * harga</code></td></tr>
+<tr><td>Menyaring</td><td><code>WHERE event_type = 'view'</code></td><td><code>where event_type == "view"</code></td></tr>
+<tr><td>Sehari terakhir</td><td><code>event_ts &gt; DATEADD(day, -1, GETDATE())</code></td><td><code>event_ts &gt; ago(1d)</code></td></tr>
+<tr><td>Menghitung per halaman</td><td><code>COUNT(*) ... GROUP BY page</code></td><td><code>summarize count() by page</code></td></tr>
+<tr><td>Menyaring hasil hitungan</td><td><code>HAVING COUNT(*) &gt; 10</code></td><td><code>where dibuka &gt; 10</code>, sesudah <code>summarize</code></td></tr>
+<tr><td>Membulatkan waktu ke jam</td><td><code>DATETRUNC(hour, event_ts)</code></td><td><code>bin(event_ts, 1h)</code></td></tr>
+<tr><td>Nilai yang berbeda</td><td><code>COUNT(DISTINCT customer_id)</code></td><td><code>count_distinct(customer_id)</code></td></tr></table></div>
+<aside class="jebak"><p>KQL membedakan huruf besar dan kecil untuk semuanya, termasuk nama tabel dan kolom. <code>sort by dibuka</code> tanpa arah berarti dari besar ke kecil, kebalikan ORDER BY. <code>take 10</code> mengambil sepuluh baris mana saja, jadi untuk yang terbesar pakai <code>top</code>. Dan <code>dcount()</code> hanya memberi perkiraan; bentuk yang menghitung satu per satu adalah <code>count_distinct()</code>.</p></aside>`,
+      ],
+      cek: {
+        q: "Kamu hanya ingin halaman yang dibuka lebih dari 10 kali. Apa yang ditambahkan ke query KQL tadi?",
+        opsi: [
+          { t: "<code>| where dibuka &gt; 10</code> tepat sesudah baris <code>summarize</code>", benar: true, kenapa: "Sesudah <code>summarize</code>, kolom <code>dibuka</code> sudah ada, jadi bisa disaring seperti kolom biasa." },
+          { t: "<code>| where dibuka &gt; 10</code> tepat sebelum baris <code>summarize</code>", kenapa: "Di titik itu kolom <code>dibuka</code> belum ada. Setiap langkah hanya melihat hasil langkah sebelumnya." },
+          { t: "<code>| having dibuka &gt; 10</code> di baris terakhir", kenapa: "Itu kebiasaan SQL. Di KQL, hasil hitungan disaring dengan <code>where</code> yang ditulis sesudah <code>summarize</code>." },
+        ],
+      },
+      latihan: ["cloud-05-18", "cloud-05-19", "cloud-05-20"],
+    },
+    {
       title: "Kamis pagi: pipeline gagal, lalu laporan melambat",
       isi: [
-        `<p>Kamis pagi ada email: pipeline terjadwal gagal. Email semacam ini kamu nyalakan sendiri di menu Schedule. Jangan langsung menjalankan ulang. Cari dulu di mana putusnya.</p>`,
+        `<p>Kamis pagi ada email: pipeline terjadwal gagal. Email pemberitahuan gagal ini baru dikirim kalau kamu menyalakannya di menu Schedule milik pipeline itu. Jangan langsung menjalankan ulang. Cari dulu di mana putusnya.</p>`,
         { judul: "Menelusuri satu kegagalan", langkah: [
-          { t: "<p>Buka <b>Monitor hub</b>, satu tempat berisi riwayat <i>job run</i> (setiap kali sebuah item dijalankan), peringatan, dan pemakaian kapasitas. Yang tampil hanya item yang boleh kamu buka. Saat dokumentasinya dibaca, versi barunya masih berlabel preview.</p>" },
+          { t: "<p>Buka <b>Monitor hub</b>, satu tempat berisi riwayat <i>job run</i> (setiap kali sebuah item dijalankan), peringatan, dan pemakaian kapasitas. Yang tampil hanya item yang boleh kamu buka. Waktu bab ini ditulis, versi baru Monitor hub masih berlabel preview (belum rilis resmi).</p>" },
           { t: "<p>Buka run yang gagal lewat tab <b>Output</b> di pipeline atau <b>View run history</b>. Setiap aktivitas punya status, pesan error, serta masukan dan keluarannya.</p>" },
           { t: "<p>Cari aktivitas <b>pertama</b> yang gagal. Yang sesudahnya sering hanya ikut gagal atau tidak jalan.</p>" },
           { t: "<p>Baca pesan aslinya. Misalnya Msg 230, <code>The SELECT permission was denied on the column</code>: akun yang menjalankan langkah itu tidak diberi izin kolom yang dibacanya. Dugaan pertama yang layak dicek: ada yang baru memasang CLS.</p>" },
         ] },
         `<p>Perbaikannya lalu jelas: beri akun itu izin kolom yang memang dibutuhkan, atau hapus kolom itu dari query kalau tidak dibutuhkan. Mengangkat akun itu menjadi Admin memang membuat errornya hilang, tetapi sekaligus membuka hal lain yang tidak perlu.</p>
 <aside class="kerja"><p>Di laporan insiden, tulis tiga hal: aktivitas yang gagal, pesan errornya apa adanya, dan apa yang kamu ubah. Orang berikutnya yang kena error sama akan mencarinya dengan teks pesan itu.</p></aside>`,
-        `<h3>Pukul 08.00: semuanya melambat</h3>
+        `<h3>Pukul 08:00: semuanya melambat</h3>
 <p>Belum sempat minum kopi, tim penjualan menulis:</p>
 <blockquote class="tiket" lang="en"><b>Sales team, email</b><p>Every morning around eight, reports are slow and some requests are rejected across the whole capacity. Where can we see what is using it up?</p></blockquote>
 <p>Kata penentunya <i>whole capacity</i> dan <i>rejected</i>. Ini bukan satu query yang lambat. Tenaga komputasi yang dipakai bersama sedang kehabisan jatah.</p>
@@ -256,7 +302,7 @@ alter table latihan.pesanan_wilayah enable row level security;</pre>
 <tr><td>Tabel lakehouse</td><td>Menu Maintenance di Lakehouse explorer: memadatkan berkas kecil, V-Order (susunan berkas yang mempercepat pembacaan), dan VACUUM (menghapus berkas lama, batas bawaannya 7 hari)</td></tr>
 <tr><td>Warehouse</td><td>Jangan banyak INSERT, UPDATE, atau DELETE kecil. Muat per kelompok besar dengan COPY INTO atau CTAS (CREATE TABLE AS SELECT). Pakai <code>varchar(n)</code>, bukan <code>char(n)</code>, kecuali panjangnya memang tetap. Hindari <code>SELECT *</code>. Statistik dan pemadatan data berjalan otomatis</td></tr>
 <tr><td>Pipeline</td><td>Di copy activity: pengaturan <i>Degree of copy parallelism</i> (jumlah salinan paralel) dan <i>Intelligent throughput optimization</i></td></tr>
-<tr><td>Spark</td><td>Starter pool supaya sesi cepat mulai, <i>high concurrency</i> supaya beberapa notebook (bawaannya sampai lima) berbagi satu sesi, dan <i>native execution engine</i> yang dinyalakan di environment (tab Acceleration)</td></tr></table></div>`,
+<tr><td>Spark</td><td>Starter pool supaya sesi cepat mulai, <i>high concurrency</i> supaya beberapa notebook (bawaannya sampai lima) berbagi satu sesi, dan <i>native execution engine</i> (mesin yang mempercepat query Spark tanpa mengubah kodenya), dinyalakan di environment, di tab Acceleration</td></tr></table></div>`,
       ],
       cek: {
         q: "Hanya satu laporan yang lambat, dan hanya sejak query-nya diubah. Kapasitas terlihat longgar. Ke mana kamu melihat lebih dulu?",
@@ -274,7 +320,7 @@ alter table latihan.pesanan_wilayah enable row level security;</pre>
         `<p>Data engineer senior melihat seminggumu dan bertanya, "Kenapa tidak sekalian ambil ujiannya?" Yang dimaksud <b>DP-700</b>, ujian Microsoft untuk sertifikasi <i>Fabric Data Engineer Associate</i>. Isinya ditentukan <b>study guide</b> (panduan belajar resmi) di learn.microsoft.com. Tiga domain (kelompok keterampilan) bobotnya sama, dan minggu ini kamu sudah menyentuh ketiganya:</p>
 <div class="tw"><table class="t"><tr><th>Domain</th><th>Bobot</th><th>Kejadian minggu ini</th></tr>
 <tr><td>Implement and manage an analytics solution</td><td>30–35%</td><td>Akses, pengaturan workspace, jalur dev ke prod, orkestrasi (mengatur urutan dan jadwal)</td></tr>
-<tr><td>Ingest and transform data</td><td>30–35%</td><td>Penuh atau bertahap, pilihan alat. Termasuk data <i>batch</i> (sekumpulan sekaligus) dan yang datang terus-menerus, dengan eventstream, Spark structured streaming, KQL, dan <i>windowing function</i> (perhitungan per jendela waktu)</td></tr>
+<tr><td>Ingest and transform data</td><td>30–35%</td><td>Penuh atau bertahap, pilihan alat. Termasuk data <i>batch</i> (sekumpulan sekaligus) dan yang datang terus-menerus, dengan eventstream, Spark structured streaming (fitur Spark untuk mengolah data begitu datang), KQL, dan <i>windowing function</i> (perhitungan per jendela waktu)</td></tr>
 <tr><td>Monitor and optimize an analytics solution</td><td>30–35%</td><td>Pipeline gagal dan laporan lambat</td></tr></table></div>
 <p>Nilai lulus minimal 700, waktunya 100 menit, dan kandidat diharapkan mahir SQL, PySpark, serta KQL. Kebanyakan soal tentang fitur yang sudah <i>general availability</i> (rilis resmi), tetapi fitur preview yang sering dipakai bisa muncul. Angka di sini dibaca dari study guide pada 27 November 2026 (pembaruan halamannya 5 November 2026). Buka lagi halamannya sebelum ujian, karena Microsoft bisa mengubahnya.</p>
 <h3>Cara belajar dari sumber resmi</h3>

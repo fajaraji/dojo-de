@@ -1,4 +1,4 @@
-// Bab 8 SQL: CTE (WITH), CTE berantai, WITH RECURSIVE untuk hirarki, dan generate_series untuk deret angka dan tanggal.
+// Bab 8 SQL: CTE (WITH), CTE berantai, WITH RECURSIVE untuk hierarki, dan generate_series untuk deret angka dan tanggal.
 import { drills } from "./soal/sql-08.js";
 
 export default {
@@ -11,19 +11,19 @@ export default {
   goals: [
     "Memberi nama pada satu langkah query dengan <code>WITH</code> (CTE), lalu memakainya seperti tabel.",
     "Memecah query panjang menjadi beberapa CTE berantai yang dibaca dari atas ke bawah, dan membandingkannya dengan subquery.",
-    "Menelusuri hirarki (kategori bertingkat, atasan dan bawahan) dengan <code>WITH RECURSIVE</code>, lengkap dengan kolom kedalaman.",
+    "Menelusuri hierarki (kategori bertingkat, atasan dan bawahan) dengan <code>WITH RECURSIVE</code>, lengkap dengan kolom kedalaman.",
     "Mengenali rekursi tanpa ujung dan memberinya batas.",
     "Membuat deret angka dan tanggal dengan <code>generate_series</code>, lalu menampilkan tanggal tanpa data sebagai 0.",
   ],
   terms: [
     { term: "CTE", def: "<i>Common Table Expression</i> (ungkapan tabel bersama): hasil sebuah query yang diberi nama di bagian <code>WITH</code>, lalu dipakai seperti tabel oleh query yang sama. Nama itu hanya berlaku sampai query tersebut selesai." },
     { term: "cte berantai", def: "Beberapa CTE di dalam satu <code>WITH</code>, dipisah koma, ketika CTE yang ditulis belakangan memakai CTE yang ditulis sebelumnya." },
-    { term: "hirarki", def: "Susunan bertingkat antara induk dan anak, misalnya kategori dan subkategori, atau atasan dan bawahan. Di tabel biasanya disimpan sebagai kolom yang merujuk ke tabel itu sendiri, seperti <code>parent_id</code> atau <code>manager_id</code>." },
-    { term: "akar dan daun", def: "Di sebuah hirarki, akar adalah baris paling atas yang tidak punya induk; daun adalah baris paling bawah yang tidak punya anak." },
+    { term: "hierarki", def: "Susunan bertingkat antara induk dan anak, misalnya kategori dan subkategori, atau atasan dan bawahan. Di tabel biasanya disimpan sebagai kolom yang merujuk ke tabel itu sendiri, seperti <code>parent_id</code> atau <code>manager_id</code>." },
+    { term: "akar dan daun", def: "Di sebuah hierarki, akar adalah baris paling atas yang tidak punya induk; daun adalah baris paling bawah yang tidak punya anak." },
     { term: "rekursif", def: "Merujuk ke dirinya sendiri. Query rekursif memakai hasilnya sendiri untuk menghasilkan baris berikutnya, berulang sampai tidak ada baris baru." },
     { term: "anchor", def: "Bagian awal <code>WITH RECURSIVE</code>, sebelum <code>UNION ALL</code>. Dijalankan sekali dan menghasilkan baris pertama. Kata Inggris <i>anchor</i> berarti jangkar." },
     { term: "bagian rekursif", def: "Bagian <code>WITH RECURSIVE</code> sesudah <code>UNION ALL</code> yang merujuk ke nama CTE itu sendiri. Dijalankan berulang; setiap putaran hanya memakai baris yang baru dihasilkan putaran sebelumnya." },
-    { term: "kedalaman", def: "Tingkat sebuah baris di hirarki, dihitung dari titik awal rekursi, misalnya 1 untuk akar, 2 untuk anaknya, dan seterusnya." },
+    { term: "kedalaman", def: "Tingkat sebuah baris di hierarki, dihitung dari titik awal rekursi, misalnya 1 untuk akar, 2 untuk anaknya, dan seterusnya." },
     { term: "deret", def: "Urutan nilai dengan jarak tetap, misalnya 1, 2, 3, atau tanggal 1 di setiap bulan. Di PostgreSQL dibuat dengan <code>generate_series</code>." },
   ],
   introduces: ["WITH", "WITH RECURSIVE", "GENERATE_SERIES()"],
@@ -61,7 +61,7 @@ export default {
 <ol class="alur"><li>pesanan <small>yang dilaporkan</small></li><li>barang <small>per pesanan</small></li><li>bayar <small>per pesanan</small></li><li>gabung <small>lalu ringkas</small></li></ol>`,
         { sql: "with pesanan as (\n  select order_id, channel, shipping_fee\n  from app.orders\n  where order_id between 104487 and 104494\n),\nbarang as (\n  select order_id, sum(qty * unit_price - discount) as total_barang\n  from app.order_items\n  group by order_id\n),\nbayar as (\n  select order_id, sum(amount) as total_bayar\n  from app.payments\n  group by order_id\n),\nper_pesanan as (\n  select p.channel, p.shipping_fee, b.total_barang, y.total_bayar\n  from pesanan as p\n  join barang as b on b.order_id = p.order_id\n  left join bayar as y on y.order_id = p.order_id\n)\nselect channel, count(*) as pesanan,\n       sum(total_barang) as nilai_barang,\n       sum(shipping_fee) as ongkir,\n       sum(coalesce(total_bayar, 0)) as tercatat_dibayar\nfrom per_pesanan\ngroup by channel\norder by channel;",
           note: "Tiga baris yang sama persis dengan query warisan. Langkah per_pesanan memakai tiga CTE di atasnya." },
-        `<p>Perhatikan <code>barang</code> dan <code>bayar</code>. Keduanya sudah satu baris per pesanan sebelum digabung, jadi tidak ada angka yang berlipat. Pesanan 100132 dari bab 6, misalnya, tetap 323.600 untuk barang dan 338.600 untuk pembayaran. LEFT JOIN menjaga pesanan tanpa pembayaran, dan COALESCE mengubah NULL menjadi 0.</p>
+        `<p>Perhatikan <code>barang</code> dan <code>bayar</code>. Keduanya sudah satu baris per pesanan sebelum digabung, jadi tidak ada angka yang berlipat. Pesanan 100132, misalnya, punya 3 barang dan 2 pembayaran, dan angkanya tetap 323.600 untuk barang dan 338.600 untuk pembayaran. LEFT JOIN menjaga pesanan tanpa pembayaran, dan COALESCE mengubah NULL menjadi 0.</p>
 <p>Langkah yang sama bisa dipakai untuk memeriksa seluruh data: apakah total bayar sama dengan nilai barang ditambah ongkir? Hasilnya cocok untuk semua 11.488 pesanan yang punya pembayaran. 519 pesanan lain belum punya pembayaran sama sekali.</p>
 <aside class="kerja"><p>Saat menulis ulang query orang lain, simpan hasil versi lama, lalu cocokkan baris demi baris. Query yang lebih rapi tetapi angkanya beda belum selesai.</p></aside>`,
       ],
@@ -78,14 +78,14 @@ export default {
     {
       title: "Bukankah subquery juga bisa?",
       isi: [
-        `<p>Rekanmu melihat versi barumu dan bertanya apa bedanya dengan tabel turunan dari bab 7. Hasilnya memang bisa sama. Bedanya di cara membaca:</p>
+        `<p>Rekanmu melihat versi barumu dan bertanya apa bedanya dengan tabel turunan dari <a href="#sql-07">bab 9</a>. Hasilnya memang bisa sama. Bedanya di cara membaca:</p>
 <ul><li><b>Urutan.</b> Subquery dibaca dari dalam ke luar, CTE dari atas ke bawah.</li>
 <li><b>Nama.</b> CTE punya nama yang menjelaskan isinya. Alias subquery sering cuma satu huruf.</li>
 <li><b>Dipakai ulang.</b> Satu CTE boleh dipakai berkali-kali. Subquery harus disalin setiap kali.</li></ul>
 <p>Butir terakhir paling terasa saat keuangan bertanya lagi: dari semua pelanggan, berapa yang pesanannya di atas rata-rata?</p>`,
         { sql: "with per_pelanggan as (\n  select customer_id, count(*) as jumlah_pesanan\n  from app.orders\n  group by customer_id\n)\nselect count(*) as di_atas_rata,\n       (select round(avg(jumlah_pesanan), 2)\n        from per_pelanggan) as rata_rata\nfrom per_pelanggan\nwhere jumlah_pesanan > (select avg(jumlah_pesanan) from per_pelanggan);",
           note: "Dari 1.410 pelanggan yang pernah memesan, 502 berada di atas rata-rata 8,52 pesanan. per_pelanggan ditulis sekali dan dipakai tiga kali." },
-        `<p>Soal kecepatan: menurut dokumentasi PostgreSQL, CTE bukan rekursif yang dipakai sekali biasanya dilebur ke query utama, sehingga dikerjakan seperti subquery. CTE yang dipakai lebih dari sekali dihitung terpisah satu kali. Jadi pilih CTE terutama karena lebih mudah dibaca.</p>
+        `<p>Soal kecepatan: menurut dokumentasi PostgreSQL, CTE bukan rekursif yang dipakai sekali biasanya digabung ke query utama, sehingga dikerjakan seperti subquery. CTE yang dipakai lebih dari sekali dihitung terpisah satu kali. Jadi pilih CTE terutama karena lebih mudah dibaca.</p>
 <h3>Mengintip satu langkah</h3>
 <p>Kalau angka akhirnya aneh, ganti sementara query utama dengan <code>select *</code> dari satu langkah. Langkah lain tidak perlu disentuh:</p>`,
         { sql: "with barang as (\n  select order_id, sum(qty * unit_price - discount) as total_barang\n  from app.order_items\n  group by order_id\n)\n-- query utama sementara: mengintip isi langkah barang\nselect * from barang\norder by order_id\nlimit 5;",
@@ -104,8 +104,8 @@ export default {
       title: "Earphone itu masuk kelompok apa?",
       isi: [
         `<p>Laporan yang sudah rapi membuat keuangan minta lebih: nilai barang per <b>kategori utama</b>, misalnya Elektronik. Masalahnya, produk tidak dicatat langsung di Elektronik. Earphone induknya Audio, dan Audio induknya Elektronik. Tabel <code>app.categories</code> menyimpannya di kolom <code>parent_id</code>, yang menunjuk ke baris lain di tabel yang sama.</p>
-<p>Susunan induk dan anak begini disebut <b>hirarki</b>. Yang paling atas (<code>parent_id</code> NULL) disebut <b>akar</b>, yang paling bawah tanpa anak disebut <b>daun</b>. Pasangan istilah itu, akar dan daun, dipakai di hirarki apa pun.</p>
-<p>Self join dari bab 6 hanya naik satu tingkat, padahal kedalaman cabang tidak sama dan bisa bertambah. Jalan keluarnya CTE yang boleh memakai hasilnya sendiri: <b>rekursif</b>, artinya merujuk ke dirinya sendiri. Lihat dulu jalannya untuk keluarga Elektronik:</p>`,
+<p>Susunan induk dan anak begini disebut <b>hierarki</b>. Yang paling atas (<code>parent_id</code> NULL) disebut <b>akar</b>, yang paling bawah tanpa anak disebut <b>daun</b>. Pasangan istilah itu, akar dan daun, dipakai di hierarki apa pun.</p>
+<p>Self join dari <a href="#sql-06">bab 6</a> hanya naik satu tingkat, padahal kedalaman cabang tidak sama dan bisa bertambah. Jalan keluarnya CTE yang boleh memakai hasilnya sendiri: <b>rekursif</b>, artinya merujuk ke dirinya sendiri. Lihat dulu jalannya untuk keluarga Elektronik:</p>`,
         { judul: "Menuruni Elektronik putaran demi putaran", langkah: [
           { t: "<p><b>Anchor</b> (jangkar), yaitu query awal yang dijalankan sekali. Di sini: ambil Elektronik.</p>", tabel: "select category_id, category_name, parent_id from app.categories where category_id = 1", kolom: ["Nomor", "Kategori", "Induk"] },
           { t: "<p>Putaran 1: cari yang induknya baris dari langkah sebelumnya (1). Dapat Audio dan Aksesoris HP.</p>", tabel: "select category_id, category_name, parent_id from app.categories where parent_id = 1 order by category_id", kolom: ["Nomor", "Kategori", "Induk"] },
@@ -152,7 +152,7 @@ export default {
     {
       title: "Siapa atasan agen yang membantu pesanan itu?",
       isi: [
-        `<p>Pesanan 104494 dibantu agen nomor 22. Keuangan ingin tahu rantai atasannya sampai direktur. Tabel <code>app.staff</code> juga hirarki: <code>manager_id</code> menunjuk ke atasan langsung, di tabel yang sama. Susunannya 1 direktur, 3 manajer, 6 supervisor, dan 15 agen.</p>
+        `<p>Pesanan 104494 dibantu agen nomor 22. Keuangan ingin tahu rantai atasannya sampai direktur. Tabel <code>app.staff</code> juga hierarki: <code>manager_id</code> menunjuk ke atasan langsung, di tabel yang sama. Susunannya 1 direktur, 3 manajer, 6 supervisor, dan 15 agen.</p>
 <p>Kali ini arahnya <b>naik</b>. Yang dicari karyawan yang nomornya sama dengan <code>manager_id</code> baris sebelumnya:</p>`,
         { sql: "with recursive rantai as (\n  select staff_id, full_name, role, manager_id, 0 as naik\n  from app.staff\n  where staff_id = 22\n  union all\n  select s.staff_id, s.full_name, s.role, s.manager_id, r.naik + 1\n  from app.staff as s\n  join rantai as r on s.staff_id = r.manager_id\n)\nselect naik, full_name, role\nfrom rantai\norder by naik;",
           note: "Empat baris: Rina Kusuma, Intan Sembiring, Galih Siregar, lalu Hadi Halim. Berhenti di direktur, karena manager_id-nya NULL dan tidak ada karyawan yang cocok dengan NULL." },
@@ -188,7 +188,7 @@ select n from angka;</pre>
         { sql: "with recursive atasan (staff_id, manager_id) as (\n  select 1, 3\n  union all select 2, 1\n  union all select 3, 2\n),\nputaran as (\n  select 1 as staff_id, 0 as kedalaman\n  union all\n  select a.manager_id, p.kedalaman + 1\n  from atasan as a\n  join putaran as p on a.staff_id = p.staff_id\n  where p.kedalaman < 6\n)\nselect staff_id, kedalaman\nfrom putaran;",
           note: "1, 3, 2, 1, 3, 2, 1. Berhenti hanya karena batas kedalaman. CTE atasan sendiri tidak rekursif; kata RECURSIVE cukup ditulis sekali setelah WITH." },
         `<p>Itulah cara aman yang berlaku di semua database: bawa kolom kedalaman, lalu batasi di WHERE bagian rekursif, dengan angka yang jelas di atas tingkat yang wajar (karyawan TokoKita hanya empat tingkat). Kalau hasilnya menyentuh batas, curigai datanya.</p>
-<p>Mengganti <code>UNION ALL</code> dengan <code>UNION</code> membuang baris yang sama persis, sehingga bisa menghentikan putaran. Tetapi begitu ada kolom kedalaman atau jalur, setiap baris berbeda dan UNION tidak menolong. PostgreSQL juga punya klausa <code>CYCLE</code> untuk mendeteksi putaran.</p>`,
+<p>Mengganti <code>UNION ALL</code> dengan <code>UNION</code> membuang baris yang sama persis, sehingga bisa menghentikan putaran. Tetapi begitu ada kolom kedalaman atau jalur, setiap baris berbeda dan UNION tidak menolong. PostgreSQL juga punya kata kunci <code>CYCLE</code> untuk mendeteksi putaran.</p>`,
       ],
       cek: {
         q: "Query atasanmu memakai <code>union</code> (tanpa ALL) dan kolom <code>kedalaman</code>. Datanya ternyata berputar. Apa yang terjadi?",
@@ -206,7 +206,7 @@ select n from angka;</pre>
         `<p>Permintaan terakhir: jumlah pesanan yang ditangani agen (<code>handled_by</code> terisi) untuk setiap tanggal Oktober 2025. Ada 65 pesanan seperti itu. Dengan GROUP BY saja, hasilnya hanya 26 baris, padahal Oktober punya 31 hari. GROUP BY tidak bisa membuat kelompok untuk tanggal yang tidak punya baris, dan grafik dari hasil itu akan melompati lima hari.</p>
 <p>Kamu butuh daftar tanggal yang tidak bergantung pada data. <code>generate_series(awal, akhir, langkah)</code> menghasilkan satu baris untuk setiap nilai dari awal sampai akhir. Urutan seperti itu disebut <b>deret</b>, dan karena berupa baris, ia ditulis di FROM:</p>`,
         { sql: "select n\nfrom generate_series(0, 100, 25) as n;", note: "0, 25, 50, 75, 100. Untuk angka, langkah boleh tidak ditulis (bawaannya 1). Langkah 0 ditolak, dan awal yang lebih besar dari akhir dengan langkah positif menghasilkan nol baris." },
-        `<p>Untuk tanggal, langkahnya wajib interval. Daftar fungsi di dokumentasi PostgreSQL tidak memuat versi untuk tipe date: awal dan akhir diubah ke timestamptz (bab 4), jadi tambahkan <code>::date</code>. Contoh satu tahun:</p>`,
+        `<p>Untuk tanggal, langkahnya wajib interval. Daftar fungsi di dokumentasi PostgreSQL tidak memuat versi untuk tipe date: awal dan akhir diubah ke timestamptz (<a href="#sql-04">bab 4</a>), jadi tambahkan <code>::date</code>. Contoh satu tahun:</p>`,
         { sql: "select bulan::date as bulan\nfrom generate_series(date '2025-01-01', date '2025-12-01',\n                     interval '1 month') as bulan;", note: "12 baris. November dan Desember ada walaupun data TokoKita berhenti 31 Oktober 2025." },
         `<p>Sekarang gabungkan: deret tanggal sebagai kerangka di kiri, ringkasan pesanan di kanan, lalu NULL diubah menjadi 0.</p>`,
         { sql: "with tanggal as (\n  select d::date as tgl\n  from generate_series(date '2025-10-01', date '2025-10-31',\n                       interval '1 day') as d\n),\nditangani as (\n  select order_ts::date as tgl, count(*) as jumlah\n  from app.orders\n  where handled_by is not null\n    and order_ts >= '2025-10-01' and order_ts < '2025-11-01'\n  group by order_ts::date\n)\nselect t.tgl, coalesce(d.jumlah, 0) as jumlah_pesanan\nfrom tanggal as t\nleft join ditangani as d on d.tgl = t.tgl\norder by t.tgl;",

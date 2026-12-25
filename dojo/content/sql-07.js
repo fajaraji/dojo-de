@@ -55,7 +55,7 @@ export default {
       isi: [
         `<blockquote class="tiket" lang="en"><b>Marketing team, chat</b><p>Of the eight customers from that Saturday, who ordered again in October 2025? List each person once.</p></blockquote>
 <p><i>Ordered again in October</i> berarti punya pesanan bertanggal Oktober 2025. <i>Once</i> berarti satu baris per orang, walaupun ia memesan berkali-kali.</p>
-<p>Di bab 2 kamu memakai <code>IN</code> dengan daftar yang diketik sendiri. Daftar itu juga bisa datang dari subquery. Boleh banyak baris, asal satu kolom. Di bawah ini nomor delapan pelanggan diketik, sedangkan daftar pemesan Oktober diambil dari query:</p>`,
+<p>Di <a href="#sql-02">bab 2</a> kamu memakai <code>IN</code> dengan daftar yang diketik sendiri. Daftar itu juga bisa datang dari subquery. Boleh banyak baris, asal satu kolom. Di bawah ini nomor delapan pelanggan diketik, sedangkan daftar pemesan Oktober diambil dari query:</p>`,
         { sql: "select c.customer_id, c.full_name\nfrom app.customers as c\nwhere c.customer_id in (1305, 1422, 1039, 784, 1375, 129, 778, 974)\n  and c.customer_id in (\n    select o.customer_id\n    from app.orders as o\n    where o.order_ts >= '2025-10-01' and o.order_ts < '2025-11-01'\n  );", note: "Hanya Eko Harahap." },
         `<p>Kenapa bukan JOIN? Coba bandingkan:</p>`,
         { judul: "Orang yang sama, dua cara", banding: [
@@ -104,8 +104,8 @@ export default {
 <p><code>EXISTS (subquery)</code> bernilai benar kalau subquery menghasilkan minimal satu baris (<i>exists</i> berarti ada). <code>NOT EXISTS</code> kebalikannya. Isi kolom yang dipilih tidak diperiksa, jadi kebiasaannya menulis <code>select 1</code>.</p>`,
         { sql: "select c.full_name\nfrom app.customers as c\nwhere c.customer_id in (1305, 1422, 1039, 784, 1375, 129, 778, 974)\n  and not exists (\n    select 1\n    from app.orders as o\n    where o.customer_id = c.customer_id\n      and o.order_ts >= '2025-10-01' and o.order_ts < '2025-11-01'\n  )\norder by c.full_name;", note: "Tujuh nama: semuanya kecuali Eko." },
         `<p>Bacanya seperti kalimat: ambil pelanggan yang <b>tidak ada</b> pesanannya di bulan Oktober. Syarat <code>o.customer_id = c.customer_id</code> yang menghubungkan, jadi ini juga subquery berkorelasi. Tanpa baris itu, pertanyaannya berubah menjadi "adakah pesanan Oktober, milik siapa pun?".</p>
-<p>Ini cara kedua menulis pencarian "yang tidak punya pasangan", yang di bab 6 kamu tulis dengan LEFT JOIN. Contohnya, produk yang tidak terjual bulan Oktober:</p>`,
-        { sql: "select p.product_id, p.product_name, p.is_active\nfrom app.products as p\nwhere not exists (\n  select 1\n  from app.order_items as oi\n  join app.orders as o on o.order_id = oi.order_id\n  where oi.product_id = p.product_id\n    and o.order_ts >= '2025-10-01' and o.order_ts < '2025-11-01'\n)\norder by p.product_id;", note: "13 produk: 4 masih dijual dan 9 sudah tidak (is_active false). Semua 150 produk pernah terjual, hanya saja 13 ini tidak di Oktober." },
+<p>Ini cara kedua menulis pencarian "yang tidak punya pasangan", yang di <a href="#sql-06">bab 6</a> kamu tulis dengan LEFT JOIN. Contohnya, kategori yang tidak punya satu produk pun:</p>`,
+        { sql: "select k.category_id, k.category_name\nfrom app.categories as k\nwhere not exists (\n  select 1\n  from app.products as p\n  where p.category_id = k.category_id\n)\norder by k.category_id;", note: "Sembilan kategori, semuanya kategori induk. Produk dicatat di kategori yang lebih rinci. Earphone, misalnya, ada di bawah Audio." },
         `<p>EXISTS tanpa NOT bekerja sama. Pelanggan yang pernah memesan lewat aplikasi iOS di Oktober 2025 ada 122 orang, dan seperti IN, masing-masing muncul sekali.</p>`,
       ],
       cek: {
@@ -126,7 +126,7 @@ export default {
         { judul: "Apa yang dihitung untuk HEMAT10", langkah: [
           { t: "<p>Jalankan subquery-nya sendirian. Isinya delapan nilai, dan tujuh di antaranya NULL.</p>", tabel: "select order_id, voucher_code from app.orders where order_id between 104487 and 104494 order by order_id", kolom: ["Nomor", "Voucher"], sorot: [4] },
           { t: "<p><code>x not in (a, b)</code> artinya <code>x &lt;&gt; a and x &lt;&gt; b</code>. Jadi untuk HEMAT10: <code>'HEMAT10' &lt;&gt; 'GRATISONGKIR'</code> (benar) dan <code>'HEMAT10' &lt;&gt; NULL</code>, tujuh kali.</p>" },
-          { t: "<p>Membandingkan dengan NULL hasilnya <b>tidak diketahui</b> (logika tiga nilai dari bab 2). Benar <code>and</code> tidak diketahui = tidak diketahui. WHERE hanya menyimpan yang benar, jadi HEMAT10 terbuang. RAMADAN25 juga.</p>" },
+          { t: "<p>Membandingkan dengan NULL hasilnya <b>tidak diketahui</b> (logika tiga nilai dari <a href=\"#sql-02\">bab 2</a>). Benar <code>and</code> tidak diketahui = tidak diketahui. WHERE hanya menyimpan yang benar, jadi HEMAT10 terbuang. RAMADAN25 juga.</p>" },
           { t: "<p>GRATISONGKIR sendiri ada di daftar, jadi hasilnya salah. Tiga kode, tiga-tiganya tidak lolos.</p>" },
         ] },
         `<p>Dua cara membetulkannya: buang NULL di dalam subquery, atau pakai <code>NOT EXISTS</code>, yang hanya bertanya apakah ada baris pasangan.</p>`,
@@ -134,7 +134,7 @@ export default {
           { nama: "Buang NULL", sql: "select distinct voucher_code\nfrom app.orders\nwhere voucher_code is not null\n  and voucher_code not in (\n    select voucher_code from app.orders\n    where order_id between 104487 and 104494\n      and voucher_code is not null\n  )\norder by voucher_code;", t: "<p>Daftarnya tinggal satu nilai, GRATISONGKIR. Hasilnya dua kode.</p>" },
           { nama: "NOT EXISTS", sql: "select distinct o.voucher_code\nfrom app.orders as o\nwhere o.voucher_code is not null\n  and not exists (\n    select 1 from app.orders as s\n    where s.order_id between 104487 and 104494\n      and s.voucher_code = o.voucher_code\n  )\norder by o.voucher_code;", t: "<p>Baris ber-NULL tidak pernah cocok dengan kode mana pun, jadi tidak berpengaruh. Hasilnya dua kode.</p>" },
         ] },
-        `<p>Jebakan ini sering ditanyakan di wawancara. Contoh klasiknya: karyawan yang tidak pernah menangani pesanan. Kolom <code>handled_by</code> kosong di 10.589 pesanan, sehingga <code>staff_id not in (select handled_by …)</code> juga kosong, padahal orangnya ada 10. IN tanpa NOT aman di WHERE: yang cocok tetap benar.</p>`,
+        `<p>Jebakan ini cocok dijadikan soal wawancara, karena query-nya jalan tanpa error. Contohnya: karyawan yang tidak pernah menangani pesanan. Kolom <code>handled_by</code> kosong di 10.589 pesanan, sehingga <code>staff_id not in (select handled_by …)</code> juga kosong, padahal orangnya ada 10. IN tanpa NOT aman di WHERE: yang cocok tetap benar.</p>`,
       ],
       cek: {
         q: "Kolom <code>customer_id</code> di <code>app.orders</code> tidak pernah NULL. Apakah <code>customer_id not in (select o.customer_id from app.orders as o)</code> terkena jebakan ini?",
@@ -157,7 +157,7 @@ export default {
         `<p><code>= ANY</code> sama dengan IN, dan <code>&lt;&gt; ALL</code> sama dengan NOT IN, termasuk jebakan NULL-nya.</p>
 <p>Contoh di seluruh katalog: harga produk kategori 7 (Casing &amp; Pelindung) berkisar 24.900 sampai 110.900. Ada 67 produk yang lebih mahal dari semuanya dan 145 yang lebih mahal dari setidaknya satu. Lima produk sisanya berharga 24.900 atau kurang.</p>
 <h3>Kalau daftarnya kosong</h3>
-<p>Kategori 1 (Elektronik) tidak punya produk langsung; produknya tercatat di kategori yang lebih rinci. Jadi "lebih mahal dari semua produk kategori 1" tidak punya pembanding:</p>`,
+<p>Kategori 1 (Elektronik) termasuk kategori induk tadi: tidak ada produk yang langsung tercatat di sana. Jadi "lebih mahal dari semua produk kategori 1" tidak punya pembanding:</p>`,
         { sql: "select count(*) filter (where list_price > all\n         (select list_price from app.products where category_id = 1)) as semua,\n       count(*) filter (where list_price > any\n         (select list_price from app.products where category_id = 1)) as salah_satu\nfrom app.products;", note: "150 dan 0. ALL atas nol baris bernilai benar (tidak ada yang mengalahkan), ANY atas nol baris bernilai salah." },
         `<p>Sebelum memakai ALL, pastikan subquery-nya berisi baris.</p>`,
       ],
@@ -182,7 +182,7 @@ export default {
         `<p>Tabel turunan bisa di-JOIN, misalnya ke <code>app.customers</code> untuk rata-rata per segmen (tingkat keanggotaan): Gold 8,91, Silver 8,59, Reguler 8,41.</p>
 <h3>Menyamakan grain sebelum menggabung</h3>
 <p>Pesanan 104491 punya 2 barang senilai 140.700 dan 2 pembayaran senilai 149.700. Kalau ketiga tabel di-JOIN sekaligus, lahir 4 baris: barang terhitung 281.400 dan bayar 299.400. Ringkas dulu masing-masing menjadi satu baris per pesanan, baru gabungkan:</p>`,
-        { sql: "select o.order_id, b.total_barang,\n       coalesce(p.total_bayar, 0) as total_bayar\nfrom app.orders as o\njoin (\n  select order_id, sum(qty * unit_price - discount) as total_barang\n  from app.order_items\n  group by order_id\n) as b on b.order_id = o.order_id\nleft join (\n  select order_id, sum(amount) as total_bayar\n  from app.payments\n  group by order_id\n) as p on p.order_id = o.order_id\nwhere o.order_id in (104491, 100132)\norder by o.order_id;", note: "104491: 140.700 dan 149.700. Pesanan 100132 dari bab 6 juga benar: 323.600 dan 338.600, tanpa membagi apa pun." },
+        { sql: "select o.order_id, b.total_barang,\n       coalesce(p.total_bayar, 0) as total_bayar\nfrom app.orders as o\njoin (\n  select order_id, sum(qty * unit_price - discount) as total_barang\n  from app.order_items\n  group by order_id\n) as b on b.order_id = o.order_id\nleft join (\n  select order_id, sum(amount) as total_bayar\n  from app.payments\n  group by order_id\n) as p on p.order_id = o.order_id\nwhere o.order_id in (104491, 100132)\norder by o.order_id;", note: "104491: 140.700 dan 149.700. Pesanan 100132, yang punya 3 barang dan 2 pembayaran, juga benar: 323.600 dan 338.600, tanpa membagi apa pun." },
         `<p>LEFT JOIN dan COALESCE dipakai karena 519 pesanan tidak punya pembayaran.</p>`,
       ],
       cek: {
@@ -198,7 +198,7 @@ export default {
     {
       title: "Dua daftar penerima, mau diapakan?",
       isi: [
-        `<p>Akhirnya ada dua daftar dari delapan pesanan Sabtu itu. Daftar A, pemesan lewat web: Putri Wibowo, Hendra Halim, Tono Tanjung, Wulan Hakim. Daftar B, pemilik pesanan yang batal atau diretur: Putri Wibowo, Budi Ramadhan, Wulan Hakim.</p>
+        `<p>Akhirnya ada dua daftar dari delapan pesanan Sabtu itu. Daftar A, pemesan lewat web: Putri Wibowo, Hendra Halim, Tono Tanjung, Wulan Hakim. Daftar B, pemilik pesanan yang batal atau dikembalikan (status <code>cancelled</code> atau <code>returned</code>): Putri Wibowo, Budi Ramadhan, Wulan Hakim.</p>
 <p>JOIN menempelkan kolom ke samping. <b>Operasi himpunan</b> bekerja ke bawah: hasil query kedua ditumpuk di bawah hasil pertama, atau dibandingkan dengannya. <i>Himpunan</i> di sini berarti kumpulan baris.</p>`,
         { judul: "Empat cara atas dua daftar yang sama", banding: [
           { nama: "UNION", sql: "select c.full_name from app.orders as o\njoin app.customers as c on c.customer_id = o.customer_id\nwhere o.order_id between 104487 and 104494 and o.channel = 'web'\nunion\nselect c.full_name from app.orders as o\njoin app.customers as c on c.customer_id = o.customer_id\nwhere o.order_id between 104487 and 104494\n  and o.status in ('cancelled', 'returned')\norder by full_name;", t: "<p>Semua nama dari A dan B, yang kembar ditulis sekali: 5 baris.</p>" },
@@ -208,7 +208,7 @@ export default {
         ] },
         `<p>Aturannya: jumlah kolom kedua query sama, tipe datanya cocok di posisi yang sama. Nama kolom hasil ikut query pertama, dan ORDER BY ditulis sekali di akhir. Kalau dilanggar, pesannya <code>each UNION query must have the same number of columns</code> atau <code>UNION types integer and text cannot be matched</code>. Tanpa tanda kurung, INTERSECT dikerjakan lebih dulu, lalu UNION dan EXCEPT dari kiri ke kanan.</p>
 <p>Di seluruh data: 1.097 pelanggan memesan di 2024 dan 1.352 di 2025. UNION memberi 1.410 (1.500 pelanggan terdaftar dikurangi 90 yang belum pernah memesan), UNION ALL 2.449, INTERSECT 1.039, dan EXCEPT (2024 kecuali 2025) 58. Dibalik, 313.</p>
-<p>Operasi himpunan menganggap dua NULL sama, jadi <code>staff_id</code> dari karyawan EXCEPT <code>handled_by</code> tetap menemukan 10 orang. Di pekerjaan ETL (memindahkan dan merapikan data antarsistem), cara ini dipakai untuk membandingkan kiriman data. <code>raw.orders_batch2</code> adalah kiriman susulan berisi 365 pesanan:</p>`,
+<p>Operasi himpunan menganggap dua NULL sama, jadi NULL tidak mengosongkan hasilnya seperti pada NOT IN. Nomor semua karyawan EXCEPT nomor di <code>handled_by</code> tetap menemukan 10 karyawan yang tidak pernah menangani pesanan. Di pekerjaan ETL (memindahkan dan merapikan data antarsistem), cara ini dipakai untuk membandingkan kiriman data. <code>raw.orders_batch2</code> adalah kiriman susulan berisi 365 pesanan:</p>`,
         { sql: "select 'belum ada di app.orders' as kelompok, count(*) as jumlah\nfrom (select order_id from raw.orders_batch2\n      except\n      select order_id from app.orders) as baru\nunion all\nselect 'sudah ada di app.orders', count(*)\nfrom (select order_id from raw.orders_batch2\n      intersect\n      select order_id from app.orders) as lama;", note: "290 baru dan 75 yang sudah ada, pas 365." },
       ],
       cek: {

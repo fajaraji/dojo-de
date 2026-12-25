@@ -103,7 +103,7 @@ export function createPyEngine({ base, timeoutMs = 15000, setupTimeoutMs = 60000
         return { ok: false, error: { message: prep.error.message } };
       }
       const r = await call({ type: "run", code, setup }, limitMs,
-        `Kode dihentikan karena berjalan lebih dari ${Math.round(limitMs / 1000)} detik. Mesin dinyalakan ulang. Periksa perulangan yang tidak pernah berhenti, misalnya while yang syaratnya selalu benar.`, setup ? Math.max(limitMs, setupTimeoutMs) : limitMs);
+        `Sudah berjalan lebih dari ${Math.round(limitMs / 1000)} detik, jadi mesinnya dinyalakan ulang. Periksa perulangan yang tidak pernah berhenti, misalnya while yang syaratnya selalu benar.`, setup ? Math.max(limitMs, setupTimeoutMs) : limitMs);
       if (r.timedOut || r.stopped) {
         onStatus("Kode dihentikan, mesin Python sedang dinyalakan ulang…");
         try { await restart(); } catch { /* status sudah diisi oleh start() */ }

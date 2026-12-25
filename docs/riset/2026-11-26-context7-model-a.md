@@ -15,7 +15,7 @@ Status: **cocok**, **salah** (diperbaiki), **tidak ditemukan** (dicoba 2-4 query
 
 Ringkasan: 125 klaim dicek (model-01: 30, model-02: 31, model-03: 39, model-04: 25). 13 salah atau tidak tepat dan diperbaiki. 11 tidak ditemukan: 8 kalimat diubah supaya tidak lagi menyatakan hal yang tidak bisa dipastikan, 3 dipertahankan (2 definisi istilah yang wajib ada di kerangka bab, 1 dibuktikan dengan query di bab). Sisanya (101) cocok; 10 di antaranya diperjelas atau diberi tambahan keterangan dari dokumentasi (termasuk 1 baris tsql baru tentang SSIS). Keempat bab lulus `node tools/check-content.mjs --lesson <id>`.
 
-Angka data TokoKita tidak dihitung ulang (sesuai `VERIFY-CONTEXT7.md`), kecuali yang dipakai sebagai bukti perilaku (nomor identity 301, constraint `app.order_items`).
+Angka data TokoKita tidak dihitung ulang (sesuai `VERIFIKASI.md`), kecuali yang dipakai sebagai bukti perilaku (nomor identity 301, constraint `app.order_items`).
 
 ## model-01: Dari aplikasi ke gudang data
 

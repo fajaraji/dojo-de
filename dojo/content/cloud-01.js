@@ -75,7 +75,7 @@ export default {
     {
       title: "Di kota mana datanya disimpan?",
       isi: [
-        `<p>Kamu membuat akun Azure dan mulai menyiapkan tempat penyimpanan. Sebelum apa pun jadi, ada kolom wajib bernama <b>Region</b>, berisi daftar nama wilayah.</p>
+        `<p>Kamu membuat akun Azure dan mulai menyiapkan tempat penyimpanan. Sebelum apa pun jadi, ada isian wajib bernama <b>Region</b>, berisi daftar nama wilayah.</p>
 <p>Cloud tetap berupa komputer sungguhan di gedung sungguhan. Kumpulan pusat data di satu wilayah, yang dihubungkan jaringan cepat, disebut <b>region</b>. Menurut dokumentasi Azure, ada lebih dari 70 region, dan setiap region masuk ke satu <i>geography</i> (kawasan seperti Amerika Serikat atau Eropa). Hampir setiap yang kamu sewa dibuat di region tertentu: penyimpanan, mesin virtual, kapasitas Fabric.</p>
 <p>Empat pertanyaan untuk memilihnya:</p>
 <div class="tw"><table class="t"><tr><th>Pertanyaan</th><th>Kenapa penting</th></tr>
@@ -83,7 +83,7 @@ export default {
 <tr><td>Bolehkah datanya keluar wilayah?</td><td>Ada aturan yang mewajibkan data tetap di wilayah tertentu (<i>data residency</i>). Pilih region di geography itu.</td></tr>
 <tr><td>Layanannya ada di sana, dan berapa harganya?</td><td>Tidak semua layanan ada di setiap region, dan harga kapasitas Fabric berbeda per region.</td></tr>
 <tr><td>Di mana mesin yang akan membacanya?</td><td>Data yang berpindah antarregion ditagih.</td></tr></table></div>
-<p>Pertanyaan terakhir paling sering terlewat. Kalau berkas pesanan disimpan di satu region lalu mesin pengolahnya disewa di region lain, setiap malam berkas itu menyeberang, dan setiap penyeberangan masuk tagihan.</p>
+<p>Pertanyaan terakhir gampang terlewat. Kalau berkas pesanan disimpan di satu region lalu mesin pengolahnya disewa di region lain, setiap malam berkas itu menyeberang, dan setiap penyeberangan masuk tagihan.</p>
 <aside class="tips"><p>Tentukan region sebelum mengunggah berkas. Di AWS, region sebuah bucket S3 (wadah berkas) dipilih saat dibuat dan tidak bisa diganti.</p></aside>`,
       ],
       cek: {
@@ -148,7 +148,7 @@ print("ganti nama folder raw/ menjadi mentah/ =", len(baru), "kali salin + hapus
 <tr><td><b>Cluster</b>, misalnya lewat Azure Batch</td><td>Banyak mesin yang membagi satu pekerjaan besar. Batch gratis, mesin dan penyimpanannya yang dibayar</td><td>Pekerjaan yang terlalu besar untuk satu mesin</td></tr></table></div>
 <p>Di Fabric kamu tidak memilih mesin satu per satu. Semua pekerjaan memakai satu kapasitas bersama.</p>
 <h3>"Sudah kumatikan, kok"</h3>
-<p>Rekanmu menyewa VM untuk skrip malam, dan setiap selesai ia menekan Shut down di dalam Windows-nya. VM ditagih per jam menurut ukuran dan sistem operasinya (per menit untuk jam yang tidak penuh). Apakah jamnya berhenti?</p>
+<p>Rekanmu menyewa VM untuk skrip malam, dan setiap selesai ia menekan Shut down di dalam Windows-nya. VM ditagih per jam menurut ukuran dan sistem operasinya. Kalau jamnya tidak penuh, yang ditagih hanya menit yang terpakai. Apakah tagihannya berhenti?</p>
 <div class="tw"><table class="t"><tr><th>Status VM</th><th>Cara sampai ke situ</th><th>Komputasi ditagih?</th></tr>
 <tr><td>Running</td><td>VM menyala</td><td>Ya</td></tr>
 <tr><td>Stopped</td><td>Shut down dari dalam Windows</td><td><b>Ya</b>, perangkat kerasnya masih dipesan untukmu</td></tr>
@@ -199,7 +199,7 @@ print("ganti nama folder raw/ menjadi mentah/ =", len(baru), "kali salin + hapus
 <tr><td><b>Managed identity</b>: service principal yang dikelola Azure</td><td>Azure mengurus kredensialnya. Kamu bahkan tidak bisa melihatnya, dan tidak ada biaya tambahan</td><td>Programnya berjalan di sumber daya Azure, misalnya VM atau Azure Functions</td></tr></table></div>
 <p>Masih ada satu masalah. Skripmu juga mengambil daftar harga dari database pemasok di luar Azure, yang hanya mengenal kata sandi. Di bab Git kamu menjauhkan berkas <code>.env</code> dari repo, dan di bab Python kamu membaca konfigurasi lewat <code>os.environ</code>. Di cloud, rahasia seperti itu disimpan di <b>Azure Key Vault</b>: brankas untuk kata sandi, token, kunci API, dan sertifikat. Izin membukanya diatur dengan Entra ID dan RBAC, dan setiap pembukaan bisa dicatat.</p>
 <ol class="alur"><li>Skrip bangun <small>jam 2 pagi</small></li><li>Managed identity <small>tanpa kata sandi</small></li><li>Key Vault <small>ambil kata sandi pemasok</small></li><li>Database pemasok <small>ambil harga</small></li></ol>
-<p>Jadi urutan memilihnya: kalau tujuan mendukung Entra ID, pakai managed identity, dan tidak ada rahasia sama sekali. Kalau tetap butuh kata sandi, taruh di Key Vault dan biarkan managed identity yang membacanya.</p>`,
+<p>Jadi urutan memilihnya: kalau layanan yang dituju menerima login Entra ID, pakai managed identity, dan tidak ada rahasia sama sekali. Kalau tetap butuh kata sandi, taruh di Key Vault dan biarkan managed identity yang membacanya.</p>`,
       ],
       cek: {
         q: "Azure Functions milikmu hanya perlu membaca berkas di penyimpanan Azure. Apa yang kamu siapkan?",
@@ -226,7 +226,7 @@ print("ganti nama folder raw/ menjadi mentah/ =", len(baru), "kali salin + hapus
 <p>Menurut halaman harga Azure, data yang masuk gratis, yang keluar ditagih per GB, dan yang berpindah antarregion juga ditagih.</p>
 <h3>Kalau yang disewa kapasitas Fabric</h3>
 <p><b>Kapasitas Fabric</b> dijual dalam ukuran (SKU) F2 sampai F8192. Angkanya adalah jumlah <b>capacity unit</b> (CU), satuan daya komputasi: F2 punya 2 CU, F64 punya 64 CU. Ditagih per detik, minimal satu menit, tanpa kontrak. Penyimpanannya ditagih terpisah per GB.</p>
-<p>Kapasitas bisa dijeda (<i>pause</i>). Selama dijeda tagihan kapasitas berhenti, isi workspace-nya tidak bisa dipakai, dan penyimpanan tetap ditagih. Fabric meratakan pemakaian CU ke waktu sesudahnya (<i>smoothing</i>), jadi saat dijeda, sisa yang belum tertagih langsung masuk tagihan.</p>
+<p>Kapasitas bisa dijeda (<i>pause</i>). Selama dijeda tagihan kapasitas berhenti, isi workspace-nya tidak bisa dipakai, dan penyimpanan tetap ditagih. Satu hal yang sering mengejutkan: Fabric membagi pemakaian CU yang besar ke jam-jam sesudahnya (<i>smoothing</i>, perataan). Begitu kapasitas dijeda, bagian yang belum sempat dibagi dijumlah dan ditagih sekaligus.</p>
 <aside class="jebak"><p>Azure Cost Management bisa memasang <b>anggaran</b> (<i>budget</i>) yang mengirim email saat pengeluaran melewati batas. Anggaran tidak mematikan apa pun, dan data biayanya baru muncul sekitar 8–24 jam kemudian.</p></aside>`,
       ],
       cek: {
@@ -255,7 +255,7 @@ for nama in ["app/orders", "app/order_items", "raw/web_events"]:
     pq_ = os.path.getsize(tujuan)
     print(f"{nama}: {len(df)} baris | CSV {csv} byte | Parquet {pq_} byte | {round(pq_ / csv * 100)}%")`,
           note: "Angka persen di ujung baris adalah ukuran Parquet dibanding CSV-nya: 39% untuk pesanan, 29% untuk isi pesanan, 35% untuk aktivitas web. Berkas lebih kecil berarti lebih sedikit GB yang disimpan dan dibaca." },
-        `<p>Yang ketiga: <b>partisi data</b>, yaitu membagi berkas sebuah tabel ke folder menurut nilai kolom, misalnya <code>bulan=2024-09/</code>. Pertanyaan tentang September cukup membuka satu folder. Bentuk <code>kolom=nilai</code> ini disebut gaya Hive. Dokumentasi Amazon Athena dan BigQuery (layanan query data di AWS dan Google) menyebut partisi mengurangi data yang dibaca, sehingga lebih cepat dan lebih murah.</p>
+        `<p>Yang ketiga: <b>partisi data</b>, yaitu membagi berkas sebuah tabel ke folder menurut nilai kolom, misalnya <code>bulan=2024-09/</code>. Pertanyaan tentang September cukup membuka satu folder. Bentuk <code>kolom=nilai</code> ini disebut gaya Hive, dari Apache Hive, sistem gudang data yang menamai foldernya seperti itu. Dokumentasi Amazon Athena dan BigQuery (layanan query data di AWS dan Google) menyebut partisi mengurangi data yang dibaca, sehingga lebih cepat dan lebih murah.</p>
 <p>Di kode berikut, <code>pq.write_to_dataset(..., partition_cols=[...])</code> dari pyarrow menulis folder per bulan. Lalu <code>pq.read_table</code> dengan <code>filters</code> membaca satu bulan. <code>.rglob("*.parquet")</code> mencari berkas di semua subfolder.</p>`,
         { lang: "py", code: `from pathlib import Path
 import pandas as pd

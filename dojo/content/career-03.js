@@ -18,7 +18,7 @@ export default {
   minutes: 120,
   goals: [
     "Mengenali jenis tahap wawancara data engineer dan menyiapkan diri untuk setiap jenisnya.",
-    "Menyelesaikan soal SQL tingkat wawancara di data TokoKita: peringkat per kelompok, retensi, deduplikasi, jeda antarpesanan, total berjalan, dan corong aktivitas.",
+    "Menyelesaikan soal SQL tingkat wawancara di data TokoKita: peringkat per kelompok, retensi, deduplikasi, jeda antarpesanan, total berjalan, dan corong aktivitas (berapa orang yang sampai di setiap tahap, dari melihat sampai membeli).",
     "Menyelesaikan soal Python tingkat wawancara: membaca log, deduplikasi dengan dict, dan rata-rata per pesanan dengan pandas.",
     "Menjawab soal desain star schema dan desain pipeline dengan urutan yang rapi dan rubrik yang lengkap.",
     "Menyusun jawaban pertanyaan perilaku dengan metode STAR dari pengalaman kursus ini, dalam bahasa Inggris.",
@@ -50,10 +50,10 @@ export default {
 <p>Kalau tahap berikutnya belum jelas, tanyakan ke perekrut. Untuk latihan, pasang batas waktu, misalnya 20 menit per soal SQL, dan ucapkan langkahmu keras-keras. Sesudah soal selesai, baca penjelasan jawabannya dan ulangi yang gagal beberapa hari kemudian.</p>`,
       ],
       cek: {
-        q: "Wawancara video mulai pukul 14.00. Kapan dan bagaimana kamu bersiap, menurut saran National Careers Service?",
+        q: "Wawancara video mulai pukul 14:00. Kapan dan bagaimana kamu bersiap, menurut saran National Careers Service?",
         opsi: [
-          { t: "Masuk pukul 13.59 lewat ponsel, supaya tidak menunggu lama", kenapa: "Halaman itu menyarankan komputer atau laptop, dan masuk jauh lebih awal." },
-          { t: "Coba alat lebih dulu, lalu masuk paling lambat pukul 13.30", benar: true, kenapa: "Ada waktu untuk membetulkan mikrofon atau koneksi sebelum pewawancara hadir." },
+          { t: "Masuk pukul 13:59 lewat ponsel, supaya tidak menunggu lama", kenapa: "Halaman itu menyarankan komputer atau laptop, dan masuk jauh lebih awal." },
+          { t: "Coba alat lebih dulu, lalu masuk paling lambat pukul 13:30", benar: true, kenapa: "Ada waktu untuk membetulkan mikrofon atau koneksi sebelum pewawancara hadir." },
           { t: "Pasang perangkat lunaknya saat pewawancara sudah menunggu", kenapa: "Masalah pemasangan akan memakan waktu wawancaramu." },
         ],
       },
@@ -116,7 +116,7 @@ from bernomor
 where peringkat_rapat <= 3
 order by shipping_fee, order_id` },
         `<p>Terakhir periksa: <i>I'll sanity-check the row count.</i> (saya cek jumlah barisnya). <i>Sanity check</i> berarti pemeriksaan cepat apakah hasilnya masuk akal. Enam baris, sama dengan hitungan di tabel: satu gratis, tiga 9.000, dua 12.000.</p>
-<details class="lanjut"><summary>Pola SQL yang sering muncul dan bab asalnya</summary><div class="tw"><table class="t"><tr><th>Pola</th><th>Perintah utama</th><th>Bab asal</th></tr>
+<details class="lanjut"><summary>Pola SQL yang perlu dilatih dan bab asalnya</summary><div class="tw"><table class="t"><tr><th>Pola</th><th>Perintah utama</th><th>Bab asal</th></tr>
 <tr><td>N teratas per kelompok</td><td>ROW_NUMBER, RANK, DENSE_RANK</td><td>Window function 1</td></tr>
 <tr><td>Kohort dan retensi</td><td>ROW_NUMBER atau MIN, LEAD, FILTER</td><td>Analisis waktu</td></tr>
 <tr><td>Deduplikasi (membuang baris kembar)</td><td>ROW_NUMBER lalu ambil nomor 1</td><td>Window function 1, Mengubah data dengan aman</td></tr>
@@ -241,7 +241,7 @@ print("pesanan:", len(per_pesanan), "rata-rata per pesanan:", round(per_pesanan.
 <tr><td>T</td><td lang="en">My job was to explain the gap.</td><td>Tugas saya menjelaskan selisihnya. Jelas dan pendek.</td></tr>
 <tr><td>A</td><td lang="en">I checked what each number meant. Then I measured each cause with SQL.</td><td>Saya cek arti tiap angka, lalu ukur tiap penyebab dengan SQL. Tindakannya bisa diperiksa.</td></tr>
 <tr><td>R</td><td lang="en">Nothing was left unexplained. I learned to confirm definitions before comparing.</td><td>Tidak ada sisa. Saya belajar memastikan definisi dulu. Ada hasil dan pelajaran.</td></tr></table></div>
-<p>Angkanya: nilai barang pesanan Rp 5.782.717.000, laporan keuangan 22 bulan Rp 5.569.431.300. Penyebabnya empat: ongkos kirim, pesanan batal, pesanan belum dibayar, dan bulan pencatatan yang berbeda (menggeser angka antarbulan, tidak mengubah total). Sisanya Rp 0 di 22 dari 22 bulan. Ganti cerita ini dengan pekerjaanmu kalau sudah punya.</p>
+<p>Angkanya: nilai barang pesanan Rp 5.782.717.000, laporan keuangan 22 bulan Rp 5.569.431.300. Selisih totalnya punya tiga penyebab: ongkos kirim, pesanan batal, dan pesanan belum dibayar. Penyebab keempat, bulan pencatatan yang berbeda, hanya menggeser angka dari satu bulan ke bulan lain. Sisanya Rp 0 di 22 dari 22 bulan. Ganti cerita ini dengan pekerjaanmu kalau sudah punya.</p>
 <p>Halaman STAR itu juga menyarankan contoh yang singkat dan langsung ke inti, dari pekerjaan, rumah, atau kegiatan sukarela; diucapkan seperti bercakap supaya tidak terdengar hafalan; dan siap untuk pertanyaan lanjutan.</p>`,
       ],
       cek: {
@@ -267,7 +267,7 @@ print("pesanan:", len(per_pesanan), "rata-rata per pesanan:", round(per_pesanan.
 <p>Pilih dua atau tiga yang jawabannya benar-benar ingin kamu ketahui. Lalu tutup: <i>Thank you for your time. I enjoyed the SQL exercise.</i> (terima kasih atas waktunya, saya senang dengan latihan SQL-nya). Sebutkan hanya hal yang memang terjadi.</p>`,
       ],
       cek: {
-        q: "Lowongannya jarak jauh, dan kamu hanya bisa bekerja sampai pukul 22.00 WIB. Pertanyaan mana yang paling perlu kamu ajukan?",
+        q: "Lowongannya jarak jauh, dan kamu hanya bisa bekerja sampai pukul 22:00 WIB. Pertanyaan mana yang paling perlu kamu ajukan?",
         opsi: [
           { t: "Apakah kantor perusahaan punya ruang rapat besar?", kenapa: "Untuk kerja jarak jauh, jawabannya tidak mengubah apa pun bagimu." },
           { t: "Jam berapa tim harus daring bersama?", benar: true, kenapa: "Jawabannya menentukan apakah jadwalmu cocok, termasuk sesudah jam Inggris berubah." },

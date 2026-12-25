@@ -53,7 +53,7 @@ export default {
 <tr><td><i>body</i> (isi)</td><td>hanya pada metode seperti POST</td></tr></table></div>
 <p>Respons berisi <b>kode status</b> (angka tiga digit, 200 artinya berhasil), header, dan body berisi datanya. Server tidak mengingat permintaanmu sebelumnya, jadi setiap permintaan harus membawa semua yang dibutuhkan.</p>
 <p>Python di Dojo berjalan di browser dan tidak bisa mengakses internet. Karena itu ada <b>API tiruan</b> yang dipakai lewat fungsi <code>ambil(url)</code>: kalau berhasil ia mengembalikan body sebagai teks JSON. Minta lima pesanan hari ini:</p>`,
-        { lang: "py", setup: API_TIRUAN, code: `import json
+        { lang: "py", siap: "API tiruan, dipanggil lewat <code>ambil(url)</code>", setup: API_TIRUAN, code: `import json
 
 teks = ambil("https://api.tokokita.example/v1/orders?date=2025-10-31&limit=5")
 data = json.loads(teks)
@@ -139,7 +139,7 @@ permintaan = urllib.request.Request(
 )
 print(permintaan.get_method(), permintaan.full_url)
 print(permintaan.header_items())`, note: "Nama header tampil sebagai <code>User-agent</code>. Tidak masalah, karena nama header tidak membedakan huruf besar dan kecil. GitHub menolak permintaan tanpa <code>User-Agent</code> (nama program pemanggil)." },
-        `<p>Yang mengirim adalah <code>urlopen(permintaan, timeout=30)</code>. <i>Timeout</i> adalah batas menunggu dalam detik. <code>.read()</code> mengembalikan <b>bytes</b> (deretan byte), yang bisa langsung diberikan ke <code>json.loads</code>, asalkan isinya UTF-8, UTF-16, atau UTF-32. Untuk mendapat teksnya, pakai <code>.decode("utf-8")</code>, kebalikan <code>.encode()</code>. Jadi <code>ambil</code> yang kamu pakai sejak tadi meniru <code>urlopen(...).read().decode("utf-8")</code>, lengkap dengan error aslinya. Simpan berkas ini:</p>`,
+        `<p>Yang mengirim adalah <code>urlopen(permintaan, timeout=30)</code>. <i>Timeout</i> adalah batas menunggu dalam detik. <code>.read()</code> mengembalikan <b>bytes</b> (deretan byte), yang bisa langsung diberikan ke <code>json.loads</code> kalau isinya JSON. Untuk mendapat teksnya, pakai <code>.decode("utf-8")</code>, kebalikan <code>.encode()</code>. Jadi <code>ambil</code> yang kamu pakai sejak tadi meniru <code>urlopen(...).read().decode("utf-8")</code>, lengkap dengan error aslinya. Simpan berkas ini:</p>`,
         { lang: "file", filename: "cek_repo.py", code: `import json
 import urllib.error
 import urllib.request
@@ -160,7 +160,7 @@ except urllib.error.HTTPError as err:
 except urllib.error.URLError as err:
     print("jaringan bermasalah:", err.reason)
 else:
-    print(data["full_name"], data["default_branch"], data["stargazers_count"])`, note: "Kode 4xx atau 5xx membuat <code>urlopen</code> melempar <code>HTTPError</code>, sedangkan server yang tidak bisa dihubungi melempar <code>URLError</code>. Tulis <code>HTTPError</code> lebih dulu, karena ia turunan <code>URLError</code>." },
+    print(data["full_name"], data["default_branch"], data["stargazers_count"])`, note: "Kode 4xx atau 5xx membuat <code>urlopen</code> melempar <code>HTTPError</code>, sedangkan server yang tidak bisa dihubungi melempar <code>URLError</code>. Tulis <code>HTTPError</code> lebih dulu. Ia termasuk jenis <code>URLError</code>, jadi kalau <code>URLError</code> ditulis duluan, bagian <code>HTTPError</code> tidak pernah kebagian." },
         { lang: "shell", code: `py cek_repo.py`, keluaran: `status: 200
 sisa kuota: 46
 python/cpython main 78473`, note: "Angka kuota dan jumlah bintang di laptopmu pasti berbeda." },
@@ -196,7 +196,7 @@ print("header sisa:", r.headers["x-ratelimit-remaining"])`, note: "Jalankan deng
       isi: [
         `<p>Kembali ke tiket. Kamu tadi menerima lima pesanan, padahal di layar tim operasional hari ini ada 17 pesanan. Tidak ada error sama sekali. API memang jarang mengirim semuanya sekaligus: hasilnya dibagi menjadi halaman, dan kamu meminta halaman demi halaman. Cara ini disebut <b>paginasi</b>.</p>
 <p>Respons pesanan tadi membawa satu kunci lagi, <code>next_cursor</code>. Itu penanda "tadi sampai di sini", seperti pembatas buku. Penanda ini disebut <b>cursor</b>. Kirim balik di permintaan berikutnya, dan berhenti kalau isinya kosong (di JSON tertulis <code>null</code>, di Python menjadi None). Kamu tidak perlu memahami isinya.</p>`,
-        { lang: "py", setup: API_TIRUAN, code: `import json
+        { lang: "py", siap: "API tiruan, dipanggil lewat <code>ambil(url)</code>", setup: API_TIRUAN, code: `import json
 
 pesanan = []
 cursor = None
@@ -214,7 +214,7 @@ print("pesanan:", len(pesanan), pesanan[0]["order_id"], pesanan[-1]["order_id"])
         `<p><code>range(20)</code> adalah pagar jaga-jaga. Kalau API salah dan terus mengirim halaman, loop tetap berhenti. Akibatnya, kalau datanya memang lebih dari 20 halaman, naikkan pagarnya, dan periksa apakah cursor terakhir benar-benar None.</p>
 <h3>Cursor bukan satu-satunya cara</h3>
 <p>Endpoint produk memakai nomor halaman: <code>page=1</code>, <code>page=2</code>, dengan ukuran <code>per_page</code> (paling banyak 100 di sini, lebih dari itu dibalas 400). Responsnya menyebut <code>total_pages</code>, jadi kamu tahu kapan selesai:</p>`,
-        { lang: "py", setup: API_TIRUAN, code: `import json
+        { lang: "py", siap: "API tiruan, dipanggil lewat <code>ambil(url)</code>", setup: API_TIRUAN, code: `import json
 
 semua = []
 halaman = 1
@@ -257,7 +257,7 @@ hasil = hasil + pesanan[3:6]
 print(hasil)
 print("kembar:", len(hasil) - len(set(hasil)))`, note: "<code>insert(0, nilai)</code> menaruh nilai di depan list. 112005 muncul dua kali, dan dua permintaan yang tadinya cukup sekarang meninggalkan 112002." },
         `<p>Kebalikannya juga terjadi: kalau sebuah baris di depan dihapus, semua maju satu dan satu baris terlewat. Nomor halaman sama rentannya, karena sama-sama menghitung posisi. Cursor di API tiruan menyimpan <code>order_id</code> terakhir yang sudah dikirim, bukan posisi, sehingga baris baru di depan tidak menggesernya. Kalau API hanya menyediakan offset, minta urutan yang tetap (misalnya menurut id) dan periksa id kembar sesudah semua terambil.</p>
-<p>Ada API yang menyiapkan alamat halaman berikutnya untukmu. GitHub menaruhnya di header <code>Link</code> dengan tanda <code>rel="next"</code>, dan requests membacanya menjadi dict <code>r.links</code>:</p>
+<p>Ada API yang menyiapkan alamat halaman berikutnya untukmu. GitHub menaruhnya di header <code>Link</code>: alamat yang bertanda <code>rel="next"</code> adalah halaman berikutnya, dan <code>rel="last"</code> halaman terakhir. requests membacanya menjadi dict <code>r.links</code>:</p>
 <pre>Link: &lt;https://api.github.com/repositories/81598961/tags?per_page=10&amp;page=2&gt;; rel="next",
       &lt;https://api.github.com/repositories/81598961/tags?per_page=10&amp;page=69&gt;; rel="last"</pre>
 <p>Kalau header itu tidak ada, semua hasil muat di satu halaman atau endpoint-nya tidak berhalaman. Di GitHub, <code>per_page</code> untuk sebagian besar endpoint paling banyak 100.</p>`,
@@ -310,7 +310,7 @@ sisa kuota: 42`, note: "Nama tag di laptopmu bisa berbeda, karena repo terus men
 <p>Kelompoknya: 1xx informasi, 2xx berhasil, 3xx pengalihan ke alamat lain, 4xx salah di pihakmu, 5xx salah di pihak server. Jadi yang diulang hanya 429, 5xx, dan jaringan putus atau timeout.</p>
 <p>Jedanya dibuat bertambah, 1 lalu 2 lalu 4 detik, supaya server yang kewalahan sempat pulih. Ini disebut <b><i>backoff</i></b> (lengkapnya backoff eksponensial, karena jedanya dikali dua). Aturan lainnya: kalau respons membawa header <code>Retry-After</code>, pakai angkanya; batasi jumlah percobaan; dan sesudah percobaan terakhir gagal, lempar error-nya supaya pipeline berhenti dengan jelas.</p>
 <p>API tiruan di bawah diatur gagal tiga kali: 503, jaringan putus, lalu 429 dengan <code>Retry-After: 5</code>. Fungsi menunggu diberikan lewat argumen <code>tidur</code>. Di laptop nilainya <code>time.sleep</code>, di sini diganti pencatat jeda supaya kamu tidak benar-benar menunggu.</p>`,
-        { lang: "py", setup: API_TIRUAN + `\nGANGGUAN.extend([503, "putus", (429, 5)])`, code: `import json
+        { lang: "py", siap: "API tiruan yang gagal tiga kali dulu: 503, jaringan putus, lalu 429", setup: API_TIRUAN + `\nGANGGUAN.extend([503, "putus", (429, 5)])`, code: `import json
 import time
 import urllib.error
 
@@ -365,7 +365,7 @@ except urllib.error.HTTPError as err:
 <li>Dengan <i>personal access token</i> (kode akses pribadi), 5.000 per jam.</li>
 <li>Header <code>x-ratelimit-limit</code> (batas), <code>x-ratelimit-remaining</code> (sisa), <code>x-ratelimit-used</code> (terpakai), dan <code>x-ratelimit-reset</code> (kapan kuota pulih) memberi tahu posisimu.</li></ul>
 <p>Waktu pulih ditulis sebagai jumlah detik sejak 1 Januari 1970 UTC (waktu standar dunia, 7 jam di belakang WIB). Ubah menjadi tanggal dengan <code>dt.datetime.fromtimestamp</code>. Argumen <code>dt.UTC</code> membuat hasilnya UTC; tanpanya, yang keluar waktu lokal laptopmu.</p>`,
-        { lang: "py", setup: RATE_LIMIT_GITHUB, code: `import datetime as dt
+        { lang: "py", siap: "variabel <code>respons</code>, jawaban <code>/rate_limit</code> dari GitHub", setup: RATE_LIMIT_GITHUB, code: `import datetime as dt
 import json
 
 core = json.loads(respons)["resources"]["core"]
@@ -395,7 +395,7 @@ print("pulih pada", dt.datetime.fromtimestamp(core["reset"], dt.UTC))`, note: "<
         `<p>Script-mu sudah mengambil 17 pesanan. Data engineer senior bertanya dua hal: "Kalau minggu depan hitunganmu ternyata salah, dari mana kamu mengulang? Dan kuncinya kamu taruh di mana?"</p>
 <h3>Simpan aslinya dulu</h3>
 <p>Tulis body setiap respons <b>persis seperti yang dikirim</b> ke berkas, sebelum diubah. Tempat ini sering disebut lapisan <i>raw</i> atau <i>landing</i> (tempat data mendarat). Kalau aturan pengolahanmu salah, cukup olah ulang berkasnya tanpa memakai kuota lagi. Data di sumber bisa berubah, dan berkas mentah menjadi bukti apa yang dikirim waktu itu.</p>`,
-        { lang: "py", setup: API_TIRUAN, code: `import json
+        { lang: "py", siap: "API tiruan, dipanggil lewat <code>ambil(url)</code>", setup: API_TIRUAN, code: `import json
 from pathlib import Path
 
 folder = Path("/kerja/raw/orders/2025-10-31")
@@ -419,10 +419,10 @@ for p in sorted(folder.glob("page_*.json")):
             jumlah[o["status"]] = jumlah.get(o["status"], 0) + 1
 print([p.name for p in sorted(folder.glob("*.json"))])
 print(jumlah)`, note: "Empat berkas, lalu hitungan status dibaca dari berkas, bukan dari API: 3 cancelled, 11 processing, 3 shipped, total 17. Nama berkas memakai tanggal dan nomor halaman, jadi menjalankan ulang tanggal yang sama menimpa, bukan menambah." },
-        `<p>Di Microsoft Fabric, berkas mentah seperti ini masuk folder <b>Files</b> di lakehouse, sedangkan tabel Delta ada di <b>Tables</b>. Konektor REST pada aktivitas Copy di pipeline Fabric mendukung paginasi dan bisa menyalin respons JSON apa adanya. Ini berguna untuk DP-700.</p>
+        `<p>Di Microsoft Fabric, berkas mentah seperti ini masuk folder <b>Files</b> di lakehouse, sedangkan tabel Delta ada di <b>Tables</b>. Pipeline Fabric punya kegiatan bernama <i>Copy</i> yang menyalin data dari satu sumber ke tujuan. Kalau sumbernya API, pakai <i>konektor REST</i>: ia mengerti paginasi dan bisa menyalin respons JSON apa adanya. Ini berguna untuk DP-700.</p>
 <h3>Kuncinya jangan di kode</h3>
-<p>Banyak API meminta bukti siapa pemanggilnya, berupa <b>API key</b> atau token, biasanya di header <code>Authorization: Bearer &lt;token&gt;</code>. Perlakukan seperti password. Baca dari variabel lingkungan dengan <code>os.environ["NAMA"]</code>, yang berhenti dengan KeyError kalau belum diatur, dan jangan mencetak isinya.</p>`,
-        { lang: "py", setup: API_TIRUAN + `\nKUNCI_API = "tk-uji-5c1d"\nimport os\nos.environ["TOKOKITA_API_KEY"] = "tk-uji-5c1d"`, code: `import json
+<p>Banyak API meminta bukti siapa pemanggilnya, berupa <b>API key</b> atau token, biasanya di header <code>Authorization: Bearer &lt;token&gt;</code>. Perlakukan seperti password. Baca dari variabel lingkungan dengan <code>os.environ["NAMA"]</code>, yang berhenti dengan KeyError kalau belum diatur, dan jangan mencetak isinya. Fungsi <code>ambil</code> di halaman ini menerima header lewat parameter kedua, <code>headers</code>:</p>`,
+        { lang: "py", siap: "API tiruan yang meminta kunci, dan variabel lingkungan <code>TOKOKITA_API_KEY</code>", setup: API_TIRUAN + `\nKUNCI_API = "tk-uji-5c1d"\nimport os\nos.environ["TOKOKITA_API_KEY"] = "tk-uji-5c1d"`, code: `import json
 import os
 import urllib.error
 
@@ -435,7 +435,7 @@ except urllib.error.HTTPError as err:
     print("tanpa kunci:", err.code, err.reason)
 
 teks = ambil(url, headers={"Authorization": "Bearer " + kunci})
-print("dengan kunci:", len(json.loads(teks)["data"]), "pesanan")`, note: "Di contoh ini API tiruan mewajibkan kunci, dan variabelnya sudah diatur di belakang layar. Tanpa header, balasannya 401. Kuncinya sendiri tidak pernah tercetak." },
+print("dengan kunci:", len(json.loads(teks)["data"]), "pesanan")`, note: "Di contoh ini API tiruan mewajibkan kunci, dan variabelnya sudah disiapkan. Tanpa header, balasannya 401. Kuncinya sendiri tidak pernah tercetak." },
         { lang: "shell", code: `$env:GITHUB_TOKEN = "tempel-token-latihanmu-di-sini"
 py cek_kuota_token.py`, note: "Variabel hanya berlaku di jendela PowerShell itu. <code>cek_kuota_token.py</code> adalah salinan <code>cek_kuota.py</code> ditambah <code>import os</code> dan <code>\"Authorization\": \"Bearer \" + os.environ[\"GITHUB_TOKEN\"]</code> di dict headers. Kalau tokennya benar, batasnya menjadi 5000. Di bash: <code>export GITHUB_TOKEN=...</code>." },
         `<aside class="kerja"><p>Jangan pernah commit token, termasuk ke repo privat. Di GitHub, pilih token <i>fine-grained</i> (haknya bisa diatur rinci) dengan hak sesedikit mungkin dan masa berlaku pendek. Kalau bocor: buat yang baru, ganti di semua tempat pemakainya, lalu hapus yang lama.</p></aside>`,

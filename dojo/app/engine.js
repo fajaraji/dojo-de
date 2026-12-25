@@ -89,7 +89,7 @@ export function createEngine({ base, dbUrl, timeoutMs = 15000, setupTimeoutMs = 
     const job = chain.then(async () => {
       try { await ready(); } catch (e) { return { ok: false, error: { message: "Mesin SQL belum siap: " + e.message } }; }
       const r = await call({ type: "run", sql, setup, isolate }, limitMs,
-        `Query dihentikan karena berjalan lebih dari ${Math.round(limitMs / 1000)} detik. Mesin dinyalakan ulang. Periksa apakah query-mu punya batas, misalnya rekursi yang tidak pernah berhenti atau JOIN tanpa syarat.`, setup ? Math.max(limitMs, setupTimeoutMs) : limitMs);
+        `Sudah berjalan lebih dari ${Math.round(limitMs / 1000)} detik, jadi mesinnya dinyalakan ulang. Periksa apakah query-mu punya batas, misalnya rekursi yang tidak pernah berhenti atau JOIN tanpa syarat.`, setup ? Math.max(limitMs, setupTimeoutMs) : limitMs);
       if (r.timedOut || r.stopped) {
         onStatus("Query dihentikan, mesin sedang dinyalakan ulang…");
         try { await restart(); } catch { /* status sudah diisi oleh start() */ }

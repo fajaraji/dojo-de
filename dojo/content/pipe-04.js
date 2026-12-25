@@ -149,7 +149,7 @@ All checks passed!` },
     {
       title: "Tabel mentahnya dibaca dari mana?",
       isi: [
-        `<p>Berkas pertama dari 20 berkas itu pasti membaca tabel aplikasi, di sini <code>app.orders</code> dan <code>app.order_items</code>. dbt tidak memuat tabel itu. Proses lain yang memuatnya, dan dbt perlu diberi tahu bahwa keduanya ada. Tabel semacam ini disebut <b>source dbt</b>, didaftarkan di berkas YAML di bawah kunci <code>sources:</code>:</p>`,
+        `<p>Berkas pertama dari 20 berkas itu pasti membaca tabel aplikasi, di sini <code>app.orders</code> dan <code>app.order_items</code>. dbt tidak memuat tabel itu. Proses lain yang memuatnya, dan dbt perlu diberi tahu bahwa keduanya ada. Tabel semacam ini disebut <b>source dbt</b>, didaftarkan di berkas YAML (format teks yang sama dengan <code>compose.yaml</code>) di bawah kunci <code>sources</code>:</p>`,
         { lang: "file", filename: "models/staging/_sources.yml", code: `sources:
   - name: app
     description: Tabel aplikasi TokoKita yang dimuat ke skema app.
@@ -256,8 +256,8 @@ left join order_totals on order_totals.order_id = orders.order_id`,
         `<pre>source app.orders      → stg_app__orders ─────────────────────────────┐
 source app.order_items → stg_app__order_items → int_order_items_summed_to_orders → fct_orders</pre>
 <p>Gambar ketergantungan ini adalah DAG, sama seperti yang kamu kenal dari bab Airflow. <code>ref</code> juga punya tugas kedua: ia diganti dengan nama objek di skema target yang sedang dipakai. Dengan target <code>dev</code>, <code>ref('stg_app__orders')</code> menjadi objek di skema <code>dbt_dev</code>. Dengan target produksi, di skema produksi.</p>
-<p>Mau melihat hasil penggantiannya? <code>dbt compile</code> menulisnya ke folder <code>target/compiled</code> tanpa mengubah database. SQL <code>fct_orders</code> kira-kira seperti ini:</p>`,
-        { setup: STG, sql: "with __dbt__cte__int_order_items_summed_to_orders as (\n    select order_id, count(*) as line_count, sum(qty) as item_qty, sum(net_amount) as net_amount\n    from dbt_dev.stg_app__order_items\n    group by order_id\n), orders as (\n    select * from dbt_dev.stg_app__orders\n), order_totals as (\n    select * from __dbt__cte__int_order_items_summed_to_orders\n)\nselect orders.order_id, orders.order_date, orders.channel, orders.status,\n       order_totals.line_count, order_totals.item_qty, order_totals.net_amount, orders.shipping_fee\nfrom orders\nleft join order_totals on order_totals.order_id = orders.order_id\nwhere orders.order_id between 104487 and 104494\norder by orders.order_id;",
+<p>Mau melihat hasil penggantiannya? <code>dbt compile</code> menulisnya ke folder <code>target/compiled</code> tanpa mengubah database. Untuk <code>fct_orders</code> isinya seperti ini. Di sini ditambah satu <code>where</code>, supaya yang tampil hanya delapan pesanan kita:</p>`,
+        { setup: STG, sql: "with __dbt__cte__int_order_items_summed_to_orders as (\n    select order_id, count(*) as line_count, sum(qty) as item_qty, sum(net_amount) as net_amount\n    from dbt_dev.stg_app__order_items\n    group by order_id\n), orders as (\n    select * from dbt_dev.stg_app__orders\n), order_totals as (\n    select * from __dbt__cte__int_order_items_summed_to_orders\n)\nselect orders.order_id, orders.customer_id, orders.order_date, orders.channel, orders.status,\n       order_totals.line_count, order_totals.item_qty, order_totals.net_amount, orders.shipping_fee\nfrom orders\nleft join order_totals on order_totals.order_id = orders.order_id\nwhere orders.order_id between 104487 and 104494\norder by orders.order_id;",
           note: "Delapan pesanan kita muncul dengan totalnya; 104490 bernilai 1.234.500 dari 3 baris. Model intermediate tidak jadi objek di database: kodenya disisipkan sebagai CTE berawalan __dbt__cte__." },
       ],
       cek: {
@@ -276,7 +276,7 @@ source app.order_items → stg_app__order_items → int_order_items_summed_to_or
         `<p>Urutan sudah beres. Tinggal satu keputusan per model: setelah dijalankan, hasilnya disimpan sebagai apa? Laporan keuangan membuka <code>fct_orders</code> berkali-kali sehari, sedangkan model intermediate tidak pernah dibuka siapa pun. Cara menyimpan hasil ini disebut <b>materialisasi</b>. Kalau tidak diatur, model menjadi view.</p>
 <div class="tw"><table class="t"><tr><th>Materialisasi</th><th>Yang dibuat dbt</th><th>Kapan cocok, menurut dokumentasi dbt</th></tr>
 <tr><td><code>view</code></td><td><code>create view as</code> di setiap run</td><td>titik awal; perubahan ringan seperti mengganti nama atau tipe kolom</td></tr>
-<tr><td><code>table</code></td><td><code>create table as</code> di setiap run</td><td>dibaca alat laporan (BI), atau transformasi lambat yang dipakai banyak model</td></tr>
+<tr><td><code>table</code></td><td><code>create table as</code> di setiap run</td><td>dibaca alat laporan seperti Power BI, atau transformasi lambat yang dipakai banyak model</td></tr>
 <tr><td><code>ephemeral</code></td><td>tidak ada; disisipkan sebagai CTE</td><td>logika ringan yang dipakai satu atau dua model dan tidak perlu di-query</td></tr>
 <tr><td><code>incremental</code></td><td>tabel yang hanya ditambah baris baru atau berubah</td><td>data berbentuk kejadian, kalau run sudah terlalu lama</td></tr></table></div>
 <p>Ada juga <code>materialized_view</code>, untuk materialized view dari bab view dan index. Model yang berupa <code>ephemeral</code> disebut <b>model ephemeral</b>. Pengaturannya sudah kamu tulis per folder di <code>dbt_project.yml</code>. Satu model bisa menimpanya dengan <code>{{ config(materialized='table') }}</code> di baris pertama.</p>
@@ -307,7 +307,7 @@ Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=3` },
       title: "Tabelnya jadi. Isinya benar?",
       isi: [
         `<p><code>ERROR=0</code> hanya berarti database mau menjalankan SQL-mu. Kalau ada pesanan dobel atau status salah ketik, <code>dbt run</code> tetap hijau. Di bab uji kualitas data kamu menulis query yang mencari baris pelanggar. dbt memakai pola yang sama: satu uji adalah SELECT yang mengambil baris gagal, dan lulus kalau hasilnya nol baris.</p>
-<p>Uji bawaannya ada empat, dipasang di kolom lewat kunci <code>data_tests:</code>:</p>
+<p>Uji bawaannya ada empat, dipasang di kolom lewat kunci <code>data_tests</code>:</p>
 <ul><li><code>unique</code>: tidak ada nilai dobel.</li>
 <li><code>not_null</code>: tidak ada NULL.</li>
 <li><code>accepted_values</code>: hanya nilai di daftar <code>values</code>.</li>
@@ -343,7 +343,7 @@ Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=3` },
               arguments:
                 to: ref('stg_app__orders')
                 field: order_id`,
-          note: "Enam uji. Daftar nilai diambil dari kamus data: lima status, tiga channel. Mulai dbt 1.10.5, nilai tambahan ditulis di bawah arguments:. Kunci lama tests: masih diterima. description dipakai untuk dokumentasi." },
+          note: "Enam uji. Daftar nilai diambil dari kamus data: lima status, tiga channel. Sejak dbt 1.10.5, isian uji seperti values dan to ditulis di bawah arguments. Nama kunci yang lama, tests, masih diterima. description dipakai untuk dokumentasi." },
         { lang: "file", filename: "models/marts/_marts.yml", code: `models:
   - name: fct_orders
     description: Satu baris per pesanan dengan total isi pesanan. Dibaca laporan penjualan.
@@ -468,7 +468,7 @@ docker exec pg18 psql -U postgres -d tokokita -c "select count(*) from dbt_dev.o
         { lang: "shell", code: String.raw`dbt docs generate
 dbt docs serve`,
           note: "Jalankan generate dulu, karena serve membaca berkas yang dibuatnya. Ctrl+C menghentikan server." },
-        `<p>Proyek dbt hanyalah berkas teks, jadi disimpan di Git: perubahan lewat branch dan pull request, dan rekan membaca diff SQL-nya. <code>profiles.yml</code> dan <code>.venv</code> tidak ikut.</p>
+        `<p>Proyek dbt hanyalah berkas teks, jadi disimpan di Git: perubahan lewat branch dan pull request, dan rekan membaca perubahan SQL-nya (diff). <code>profiles.yml</code> dan <code>.venv</code> tidak ikut.</p>
 <aside class="kerja"><p>Untuk DP-700: Microsoft Fabric punya panduan memakai dbt dengan Fabric Warehouse lewat adapter <code>dbt-fabric</code>, dipasang dengan pip. Pindah database berarti pasang adapter baru, ganti <code>type</code> di <code>profiles.yml</code>, lalu bangun ulang. SQL khusus satu dialek, seperti <code>::date</code>, tetap perlu ditulis ulang.</p></aside>`,
       ],
       cek: {

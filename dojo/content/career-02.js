@@ -258,7 +258,7 @@ git log --oneline -5`, note: "Jalankan di folder repo. Baris pertama menampilkan
 <ul><li>Profil Learn harus publik. Mode <b>Private</b> menyembunyikan nama dan pencapaian, jadi tautanmu tidak bisa dibuka orang lain.</li>
 <li>Kredensial yang sah bertanda <b>Online Verifiable</b>.</li>
 <li>Ujian yang lulus bukan kredensial. Ia tampil di <i>transcript</i> (daftar semua kredensial dan ujianmu), yang bisa dibagikan lewat <b>Share link</b> atau disimpan sebagai PDF.</li>
-<li>Sertifikasi tingkat associate diperbarui tiap tahun, gratis, dengan lulus asesmen daring selama jendela kelayakan enam bulan sebelum habis. Kalau lulus, masa berlakunya bertambah satu tahun.</li></ul>
+<li>Sertifikasi tingkat associate diperbarui tiap tahun, gratis, dengan lulus asesmen daring, yang dibuka enam bulan sebelum masa berlakunya habis. Kalau lulus, masa berlakunya bertambah satu tahun.</li></ul>
 <p>Saran penulis: tempel tautannya di CV dan Featured, lalu buka di jendela penyamaran untuk memastikan orang lain bisa melihatnya. Angka dan kalimat di LinkedIn harus sama dengan CV.</p>`,
       ],
       cek: {

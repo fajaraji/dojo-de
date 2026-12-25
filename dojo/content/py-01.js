@@ -100,7 +100,7 @@ print(nilai_barang + 18000)`, note: "Tanpa potongan, tagihannya 772500, lebih ma
       title: "Berapa rata-rata harga per barang?",
       isi: [
         `<p>Tono membeli lima barang: dua earphone dan tiga matras. Layanan pelanggan ingin tahu rata-rata harganya, dan bagian gudang ingin tahu berapa kantong yang dibutuhkan kalau satu kantong memuat dua barang.</p>
-<p>Selain <code>+</code>, <code>-</code>, dan <code>*</code>, Python punya tanda hitung lain:</p>
+<p>Selain <code>+</code>, <code>-</code>, dan <code>*</code>, Python punya tanda hitung lain. Tanda seperti ini disebut <b>operator</b>:</p>
 <div class="tw"><table class="t"><tr><th>Tanda</th><th>Arti</th><th>Contoh</th><th>Hasil</th></tr>
 <tr><td><code>/</code></td><td>bagi, hasilnya selalu angka desimal</td><td><code>7 / 2</code></td><td><code>3.5</code></td></tr>
 <tr><td><code>//</code></td><td>bagi lalu dibulatkan ke bawah</td><td><code>7 // 2</code></td><td><code>3</code></td></tr>
@@ -203,7 +203,7 @@ print(round(0.1 + 0.2, 2) == 0.3)`, note: "<code>2.675</code> tersimpan sedikit 
 <p>Percobaan pertama, menempelkan teks dan angka:</p>`,
         { lang: "py", code: `total = 745100
 print("Total: " + total)`, galat: "TypeError" },
-        `<p>Python tidak mengubah angka menjadi teks diam-diam. <code>str()</code> mengubahnya atas permintaanmu. Cara yang lebih rapi adalah <b>f-string</b>: teks diawali huruf <code>f</code>, dan isi kurung kurawal <code>{}</code> dihitung lalu dimasukkan ke teks. Sesudah titik dua di dalam kurawal, kamu bisa mengatur tampilan angka: <code>{total:,}</code> memberi pemisah ribuan, <code>{total:,.2f}</code> menambah dua angka desimal, dan <code>{persen:.1f}</code> menyisakan satu desimal.</p>`,
+        `<p>Pesan asli Python diawali kata <code>Traceback</code>, jejak letak error-nya. Baca baris terakhirnya dulu: di situ jenis error dan penyebabnya. Yang ini <code>TypeError</code>, karena Python tidak mengubah angka menjadi teks diam-diam. <code>str()</code> mengubahnya atas permintaanmu. Cara yang lebih rapi adalah <b>f-string</b>: teks diawali huruf <code>f</code>, dan isi kurung kurawal <code>{}</code> dihitung lalu dimasukkan ke teks. Sesudah titik dua di dalam kurawal, kamu bisa mengatur tampilan angka: <code>{total:,}</code> memberi pemisah ribuan, <code>{total:,.2f}</code> menambah dua angka desimal, dan <code>{persen:.1f}</code> menyisakan satu desimal.</p>`,
         { lang: "py", code: `total = 745100
 persen_potongan = 27400 / 754500 * 100
 
@@ -251,11 +251,11 @@ print(dari_tono)`, note: "Metode dijalankan dari kiri ke kanan. Teks aslinya tid
 print(" pt sumber elektronik".strip().upper())
 print("TK-10931".lower())
 print("2025-09-16".split("-"))`, note: "Hasil <code>.split()</code> tampil di dalam kurung siku: beberapa teks yang berurutan." },
-        `<h3>Teman-teman int()</h3>
+        `<h3>Mengubah ke tipe lain</h3>
 <p><code>float()</code> mengubah ke angka desimal, <code>str()</code> ke teks, dan <code>bool()</code> ke True atau False. <code>int()</code> dari float <b>membuang</b> angka di belakang titik, tidak membulatkan. Teks <code>"12.5"</code> atau teks kosong <code>""</code> ditolak <code>int()</code> dengan <code>ValueError</code>, dan <code>float("Rp 63.900")</code> juga. Teks kosong itu nyata: <code>price_text</code> di baris kedua tabel pemasok.</p>`,
         { lang: "py", code: `print(int(" 42 "), int(63.9), float("63.9"), str(15000) + "!")
 print(bool(0), bool(""), bool("0"), bool(None))`, note: "Baris pertama: 42 63 63.9 15000!. Baris kedua: False False True False. Teks <code>\"0\"</code> dianggap benar karena tidak kosong." },
-        `<aside class="tips"><p>Di laptop, error tampil sebagai beberapa baris yang diawali <code>Traceback</code>. Baca baris terakhirnya dulu: di situ jenis error dan penyebabnya.</p></aside>`,
+
       ],
       cek: {
         q: "Harga dari pemasok berisi <code>\"370.900\"</code>, artinya 370.900 rupiah. Kamu menjalankan <code>float(\"370.900\")</code>. Apa yang terjadi?",

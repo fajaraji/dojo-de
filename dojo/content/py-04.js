@@ -190,7 +190,7 @@ with open("/kerja/harga_bersih.csv", encoding="utf-8", newline="") as f:
     for nomor, baris in enumerate(f):
         if nomor < 4:
             print(baris.strip())`, note: "61 baris ditulis, satu tanpa harga (baris 2), dan None ditulis sebagai sel kosong. Tidak ada tanda N/A di berkas hari ini; pemeriksaannya disiapkan untuk kiriman berikutnya." },
-        `<p>Berkas ini juga berisi baris dobel. Menghitungnya ada di soal.</p>`,
+        `<p>Berkas ini juga berisi kode produk yang dikirim dua kali. Di soal, kamu menghitung berapa kode yang benar-benar berbeda.</p>`,
       ],
       cek: {
         q: "Untuk harga kosong, rekanmu mengusulkan menulis <code>0</code> supaya kolomnya selalu angka. Apa risikonya?",
@@ -219,7 +219,7 @@ with open("/data/app/orders.csv", encoding="utf-8", newline="") as f:
             ongkir[s] = ongkir.get(s, 0) + int(b["shipping_fee"])
 
 for s in sorted(jumlah):
-    print(s, jumlah[s], ongkir[s])`, note: "Completed 5, returned 2, cancelled 1. Ongkirnya 54000, 21000, dan 9000, jumlahnya 84000." },
+    print(s, jumlah[s], ongkir[s])`, note: "<code>completed</code> 5, <code>returned</code> 2, <code>cancelled</code> 1. Ongkirnya 54000, 21000, dan 9000, jumlahnya 84000." },
         `<p><code>.get(s, 0) + 1</code> adalah cara menghitung per kelompok yang sudah kamu kenal, dan <code>int()</code> wajib karena ongkir terbaca sebagai teks. Angka kecilnya cocok, jadi buang syarat nomornya dan hitung seluruh berkas:</p>`,
         { lang: "py", code: `import csv
 
@@ -358,7 +358,7 @@ print("password diatur?", "TOKOKITA_DB_PASSWORD" in os.environ)
 os.environ["TOKOKITA_DB_HOST"] = "db-uji"
 print("host:", os.environ.get("TOKOKITA_DB_HOST", "localhost"))
 print("direktori kerja:", os.getcwd())`, note: "<code>.get()</code> memberi nilai bawaan kalau variabel tidak ada. Mengubah <code>os.environ</code> hanya berlaku untuk program ini dan program yang dijalankannya, bukan jendela PowerShell-mu." },
-        `<p>Untuk nilai yang wajib ada, pakai kurung siku, supaya program berhenti dengan <code>KeyError</code> yang jelas. Simpan sebagai berkas di laptopmu:</p>`,
+        `<p>Untuk nilai yang wajib ada, pakai kurung siku, supaya program berhenti dengan <code>KeyError</code> yang jelas. Simpan sebagai <code>muat_harga.py</code> di laptopmu:</p>`,
         { lang: "file", filename: "muat_harga.py", code: `import os
 
 host = os.environ.get("TOKOKITA_DB_HOST", "localhost")

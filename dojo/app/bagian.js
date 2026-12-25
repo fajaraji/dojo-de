@@ -46,6 +46,22 @@ export function openingLabel(code) {
   return names.length ? `with ${names.join(", ")} as ( … )` : `${code.split("\n")[0]} …`;
 }
 
+const BUATAN = /create\s+(?:or\s+replace\s+)?(?:(?:temp|unlogged|materialized)\s+)?(table|view|role)\s+(?:if\s+not\s+exists\s+)?([\w.]+)/gi;
+/** Tabel, view, dan role yang dibuat sepotong SQL, siap ditampilkan. */
+const createdNames = (sql) => [...new Set([...String(sql || "").matchAll(BUATAN)].map(m => `${/role/i.test(m[1]) ? "role " : ""}<code>${m[2]}</code>`))];
+
+/**
+ * Yang dijalankan halaman sebelum sebuah contoh (`setup`), supaya pembaca tahu dari mana tabelnya. Sebutannya diambil dari `siap`,
+ * atau dari nama yang dibuat. `code` kosong kalau terlalu panjang untuk dibaca, atau kalau isinya jawaban soal di bab yang sama.
+ */
+export function preparedOf(block, lesson) {
+  if (!block.setup || block.tabel) return null;
+  const names = createdNames(block.setup), code = block.setup.trim();
+  const answers = lesson.drills.some(d => createdNames(d.solution).some(n => names.includes(n)));
+  const schemas = [...new Set(names.map(n => /<code>(\w+)\./.exec(n)).filter(Boolean).map(m => `<code>${m[1]}</code>`))];
+  return { label: block.siap || (names.length > 6 ? `semua isi skema ${schemas.join(", ")} dari langkah sebelumnya` : names.join(", ")), code: answers || code.split("\n").length > 45 ? "" : code };
+}
+
 /** Mencari satu blok lewat kuncinya. */
 export const itemByKey = (lesson, key) => { for (const it of itemsOf(lesson)) if (it.key === key) return it; return null; };
 

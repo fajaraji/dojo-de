@@ -156,7 +156,7 @@ print(f"CSV {csv} byte, Parquet {pq_} byte, {round(pq_ / csv * 100)}%")`,
     },
     {
       id: "cloud-01-12", kind: "py",
-      prompt: "Kode awal menulis pesanan dengan partisi per bulan, tetapi membaca semua folder. Perbaiki supaya pembacaan hanya mengambil folder <code>bulan=2025-10</code> dengan argumen <code>filters</code>. Keluarannya satu baris: jumlah folder partisi dan jumlah baris yang dibaca, dipisah spasi.",
+      prompt: "Kode awal menulis pesanan dengan partisi per bulan, tetapi membaca semua folder. Perbaiki supaya pembacaan hanya mengambil folder <code>bulan=2025-10</code> dengan argumen <code>filters</code>. Keluarannya satu baris: jumlah semua folder partisi yang tertulis dan jumlah baris yang dibaca, dipisah spasi.",
       start: `from pathlib import Path
 import pandas as pd
 import pyarrow as pa

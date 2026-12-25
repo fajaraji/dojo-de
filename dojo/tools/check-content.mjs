@@ -146,7 +146,7 @@ for (let i = 0; i < lessons.length; i++) {
   const [min, max] = isV3(L) ? [700, 3600] : [700, 2000];
   if (words < min || words > max) report(L.id, `teks penjelasan ${words} kata (harus ${min}–${max})`);
   for (const re of BANNED) if (re.test(text)) report(L.id, `memakai kata terlarang ${re.source.replace(/\\b/g, "").replace("\\u2014", "tanda pisah panjang")}`);
-  if (isV3(L)) for (const msg of checkV3(L, allowed)) report(L.id, msg);
+  if (isV3(L)) for (const msg of checkV3(L, LESSON_ORDER)) report(L.id, msg);
 
   // contoh harus jalan dan menghasilkan tabel (SQL) atau keluaran (Python); contoh shell hanya ditampilkan.
   // Hasilnya dicocokkan dengan rekaman yang tampil di halaman.

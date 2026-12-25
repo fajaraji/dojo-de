@@ -87,3 +87,28 @@ Ditolak:
 
 - Menunggu persetujuan pemilik kursus setelah percontohan. Pemilik sudah meminta pekerjaan berjalan sampai selesai tanpa berhenti di tengah.
 - Larangan membuka bagian dengan definisi diturunkan menjadi peringatan saja. Tetap dijadikan syarat, karena itu sumber utama kekakuan di v2 dan mudah dipenuhi.
+
+## Cek kesiapan kerja (V11, 25 Des 2026)
+
+Kurikulum dibandingkan dengan daftar keterampilan resmi DP-700 (berlaku 19 Oktober 2026) dan pekerjaan harian data engineer.
+
+| Celah | Keputusan |
+|---|---|
+| Menangani pipeline yang gagal dari pesan masuk sampai kabar balasan | Ditambah: adv-04 bagian 9 dan 10, tiga soal (isi ulang tanpa baris dobel, pemeriksaan volume, kabar dalam bahasa Inggris) |
+| KQL hanya disebut sekilas | Ditambah: cloud-05 bagian 7, tiga soal. KQL dibaca langkah demi langkah dan dipasangkan dengan SQL yang bisa dijalankan |
+| Memeriksa kode rekan (code review) | Ditambah: tools-02 bagian 9, dua soal dengan bug sungguhan (ongkir terhitung ganda, hari terakhir bulan hilang) |
+| Pembaca mencoba membuka internet dari Python di browser | Pesan errornya dijelaskan dengan bahasa sehari-hari |
+| Khusus Eventhouse dan Eventstream (native table lawan shortcut, query acceleration, membaca error ingest, optimasi) | Tidak ditambah. Sudah dibahas di materi persiapan DP-700 yang terpisah, dan terlalu khusus untuk kursus ini |
+| DAX, alat baru di luar daftar, dan soal tambahan dalam jumlah besar | Tidak ditambah. Bab yang ada sudah menutup pekerjaan harian; latihan yang lebih banyak tidak menambah keterampilan baru |
+
+## Status tiket (25 Des 2026)
+
+| Tiket | Status | Bukti |
+|---|---|---|
+| V01 sampai V05 | lulus | Dirilis di commit `ad1d589` |
+| V06 sampai V10 | lulus | 51 bab ditulis ulang (`ad1d589`, `c5cef17`); pembaca model kecil yang hanya melihat teks menjawab 403 dari 405 cek pemahaman dengan benar, dan temuannya diperbaiki |
+| V11 | lulus | Tabel keputusan di atas |
+| V12 | lulus | Di browser: 485 contoh dan 804 soal dijalankan, 500 halaman diperiksa pada lebar 375 px, jam ujian, batas 15 detik, tombol Hentikan (SQL dan Python), dan 60 tautan antarbab |
+| V13 | dicatat sesudah rilis | `#uji` di situs live dan bab contoh |
+
+Yang tidak bisa diuji di sini: perintah yang butuh Docker, Kafka, Airflow, Spark, Terraform, dbt, MongoDB, Redis, Fabric, atau GitHub Actions sungguhan. Bagian itu dicocokkan dengan dokumentasi resmi saja. Berkas `dojo/data/tokokita-sqlserver.sql` juga belum pernah dijalankan di SQL Server.

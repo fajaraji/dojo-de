@@ -25,7 +25,7 @@ export const drills = [
       solution: "select row_no, replace(replace(replace(replace(case when price_text like '%,00' then left(price_text, length(price_text) - 3) else price_text end, 'Rp', ''), ' ', ''), '.', ''), ',', '')::numeric as harga from raw.supplier_price_upload where price_text <> ''",
       why: "Buang ',00' di akhir dulu (bagian desimal), baru buang 'Rp', spasi, titik, dan koma. Teks yang tersisa hanya angka, sehingga aman diubah ke numeric.",
       hint: "Mulai dari CASE untuk ',00', lalu bungkus dengan REPLACE satu per satu." },
-    { id: "sql-04-09", kind: "fix", prompt: "Query ini seharusnya menampilkan kontak setiap pelanggan nomor 1 sampai 50 dalam bentuk \"nama - telepon\", dan \"nama - tanpa telepon\" kalau teleponnya kosong. Ternyata pelanggan tanpa telepon hasilnya kosong. Perbaiki.",
+    { id: "sql-04-09", kind: "fix", prompt: "Query ini seharusnya menampilkan kontak setiap pelanggan nomor 1 sampai 50 dalam bentuk \"nama - telepon\", dan \"nama - tanpa telepon\" kalau teleponnya kosong. Ternyata untuk pelanggan tanpa telepon hasilnya NULL. Perbaiki.",
       start: "select customer_id,\n       full_name || ' - ' || phone as kontak\nfrom app.customers\nwhere customer_id <= 50;",
       solution: "select customer_id, full_name || ' - ' || coalesce(phone, 'tanpa telepon') as kontak from app.customers where customer_id <= 50",
       why: "Kalau phone NULL, seluruh hasil || menjadi NULL. Bungkus phone dengan COALESCE supaya NULL diganti teks 'tanpa telepon'.", hint: "Ganti phone yang kosong sebelum digabung." },

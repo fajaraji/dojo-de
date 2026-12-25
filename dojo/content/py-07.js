@@ -192,8 +192,8 @@ print("sys.argv di Dojo:", sys.argv)
 print("tanpa argumen:", main([]))
 print("berkas salah:", main(["/data/raw/harga_malam_ini.csv"]))
 sys.exit(main(["/data/raw/supplier_price_upload.csv"]))`, note: "Tanpa argumen kodenya 2, berkas yang salah 1, dan berkas yang benar 0, sehingga Dojo melaporkan kode keluar 0. <code>sys.argv</code> di Dojo hanya berisi <code>['']</code>." },
-        `<p>0 sampai 127 adalah rentang yang dimengerti sebagian besar sistem. <code>sys.exit()</code> atau <code>sys.exit(None)</code> sama dengan 0. <code>sys.exit("pesan")</code> menulis pesan ke <code>stderr</code> dan keluar dengan 1, jadi <code>main</code> yang mengembalikan teks berakhir dengan kode 1. Program di Unix (keluarga sistem yang mencakup Linux) biasanya memakai 2 untuk salah tulis argumen dan 1 untuk error lain. Di balik layar, <code>sys.exit</code> memunculkan exception <code>SystemExit</code>, jadi blok <code>finally</code> tetap dijalankan.</p>
-<p>Di laptop, versi kecilnya seperti ini:</p>`,
+        `<p>0 sampai 127 adalah rentang yang dimengerti sebagian besar sistem. <code>sys.exit()</code> atau <code>sys.exit(None)</code> sama dengan 0. <code>sys.exit("pesan")</code> menulis pesan ke <code>stderr</code> dan keluar dengan 1, jadi kalau <code>main</code> mengembalikan teks, programnya berakhir dengan kode 1. Program di Unix (keluarga sistem yang mencakup Linux) biasanya memakai 2 untuk salah tulis argumen dan 1 untuk error lain. Di balik layar, <code>sys.exit</code> memunculkan exception <code>SystemExit</code>, jadi blok <code>finally</code> tetap dijalankan.</p>
+<p>Di laptop, versi kecilnya seperti ini. Simpan sebagai <code>hitung_baris.py</code>:</p>`,
         { lang: "file", filename: "hitung_baris.py", code: `"""Menghitung baris sebuah berkas teks. Pemakaian: py hitung_baris.py NAMA_BERKAS"""
 import logging
 import sys
@@ -327,7 +327,7 @@ print(m.group(3) + "-" + m.group(2) + "-" + m.group(1))
 harga = "Rp141.900,00"
 print(re.findall(r"[0-9]+", harga))
 print(re.sub(r"[^0-9]", "", harga))`, note: "Baris terakhir menunjukkan jebakan: membuang semua yang bukan angka memberi 14190000, seratus kali harga sebenarnya, karena dua nol sen ikut terbawa. Tidak ada pesan error." },
-        `<p>Ada juga <code>\\d</code> untuk angka, tetapi ia juga cocok dengan angka dari aksara lain (misalnya angka Arab), sehingga bab ini memakai <code>[0-9]</code>.</p>`,
+        `<p>Ada juga <code>\\d</code> untuk angka, tetapi ia juga cocok dengan angka dari aksara lain, misalnya angka dalam tulisan Arab, sehingga bab ini memakai <code>[0-9]</code>.</p>`,
       ],
       cek: {
         q: "Kamu memvalidasi SKU dengan <code>re.search(r\"TK-?[0-9]{5}\", teks)</code>. Pemasok mengirim <code>TK-105530</code>, enam angka. Apa hasilnya?",

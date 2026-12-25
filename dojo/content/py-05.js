@@ -156,7 +156,7 @@ print(teratas[["order_id", "product_id", "qty", "line_total"]].to_string(index=F
 print(len(sabtu), sabtu["line_total"].sum())`, note: "Baris teratas milik 104493: 520400. Hari itu ada 14 baris isi pesanan senilai 3061200, sama dengan hitungan SQL." },
         `<p><code>items["line_total"] = …</code> membuat kolom baru, dan ruas kanannya dihitung untuk semua baris sekaligus. Cara ini disebut <b>operasi vektor</b>. Kamu tidak perlu <code>for</code>. Menurut dokumentasi pandas, mengulang baris satu per satu umumnya lambat.</p>
 <p><code>sort_values("line_total", ascending=False)</code> mengurutkan dari besar ke kecil, seperti ORDER BY … DESC. Tanpa <code>ascending=False</code>, urutannya kecil ke besar. <code>head(3)</code> mengambil tiga teratas, seperti LIMIT 3. Beberapa kolom ditulis sebagai list, misalnya <code>sort_values(["brand", "list_price"])</code>.</p>
-<aside class="jebak"><p>Nilai yang sama besar tidak punya urutan pasti. Produk 8 dan 20 sama-sama berharga 505900, dan urutan bawaan <code>sort_values</code> tidak <i>stabil</i>, artinya urutan asal baris yang seri tidak dijaga (hanya <code>kind="mergesort"</code> dan <code>kind="stable"</code> yang menjaganya). Tambahkan kolom kedua sebagai penentu.</p></aside>
+<aside class="jebak"><p>Nilai yang sama besar tidak punya urutan pasti. Di daftar produk, produk 8 dan 20 sama-sama berharga 505900, dan urutan bawaan <code>sort_values</code> tidak <i>stabil</i>, artinya urutan asal baris yang seri tidak dijaga (hanya <code>kind="mergesort"</code> dan <code>kind="stable"</code> yang menjaganya). Tambahkan kolom kedua sebagai penentu.</p></aside>
 <p>Untuk seluruh tabel, <code>items["line_total"].sum()</code> memberi 5782717000.</p>`,
       ],
       cek: {
@@ -242,7 +242,7 @@ for kode, n in isi.value_counts().items():
     {
       title: "Totalnya cocok, tetapi salah",
       isi: [
-        `<p>Tim keuangan hanya mau ongkir dari pesanan yang pembayarannya berhasil (<code>status</code> <code>success</code> di <code>app.payments</code>). Kamu menggabungkan dua tabel dengan <code>merge</code>, padanan JOIN, lalu menjumlah. Hasilnya 84000, persis total ongkir delapan pesanan. Padahal 104492 batal dan uangnya dikembalikan.</p>`,
+        `<p>Tim keuangan hanya mau ongkir dari pesanan yang pembayarannya berhasil (<code>status</code> <code>success</code> di <code>app.payments</code>). Kamu menggabungkan dua tabel dengan <code>merge</code>, padanan JOIN, lalu menjumlah. Hasilnya 84000, persis total ongkir delapan pesanan. Padahal pembayaran 104492 berstatus <code>refunded</code>: pesanannya batal dan uangnya dikembalikan.</p>`,
         { lang: "py", code: `${SABTU}
 payments = pd.read_csv("/data/app/payments.csv")
 sukses = payments[payments["status"] == "success"]
@@ -284,7 +284,7 @@ print(len(dibayar), dibayar["shipping_fee"].sum())`, note: "Tujuh pesanan, ongki
       title: "Laporan untuk tim keuangan",
       isi: [
         `<blockquote class="tiket" lang="en"><b>Finance team, chat</b><p>Please send the shipping fee per channel for Saturday, 21 Sept. Count each order once and only if it has a successful payment. Also list the orders without one.</p></blockquote>
-<p>Tiga kata menentukan. <i>Once</i>: jangan sampai berlipat. <i>Successful</i>: pembayaran yang dikembalikan tidak dihitung. <i>Without</i>: pesanan yang tidak punya pasangan, padanan NOT EXISTS.</p>
+<p>Tiga kata menentukan. <i>Once</i>: jangan sampai berlipat. <i>Successful</i>: hanya status <code>success</code>, jadi uang yang dikembalikan (<code>refunded</code>) tidak dihitung. <i>Without</i>: pesanan yang tidak punya pasangan, padanan NOT EXISTS.</p>
 <p>Untuk yang terakhir, gabungkan dengan <code>how="left"</code> dan <code>indicator=True</code>. pandas menambah kolom <code>_merge</code> berisi asal setiap baris: <code>both</code> (ada di kedua tabel), <code>left_only</code> (hanya di kiri), atau <code>right_only</code> (hanya di kanan). Mengambil <code>left_only</code> disebut <b>anti-join</b>. Kunci di kanan dibuat unik dulu supaya tidak berlipat.</p>`,
         { lang: "py", code: `${SABTU}
 payments = pd.read_csv("/data/app/payments.csv")
@@ -298,7 +298,7 @@ laporan = lunas.groupby("channel").agg(ongkir=("shipping_fee", "sum")).reset_ind
 print(laporan.to_string(index=False))
 print(cek.loc[cek["_merge"] == "left_only", "order_id"].tolist())`, note: "android 27000, ios 0, web 48000: jumlahnya 75000. Pesanan tanpa pembayaran berhasil hanya 104492." },
         `<p>Sejak pandas 3.0 ada juga <code>how="left_anti"</code> yang langsung memberi baris kiri tanpa pasangan. <code>indicator</code> berguna karena kolom <code>_merge</code> menunjukkan asal setiap baris.</p>
-<p>Sebelum mengirim, cocokkan 75000 dengan SQL: <code>sum(shipping_fee)</code> untuk delapan pesanan dengan syarat <code>exists</code> pembayaran <code>success</code>. Kamus padanannya:</p>
+<p>Sebelum mengirim, cocokkan 75000 dengan SQL: dari delapan pesanan itu, ambil yang punya pembayaran <code>success</code> (syarat <code>exists</code>), lalu jumlahkan <code>shipping_fee</code>-nya. Kamus padanannya:</p>
 <div class="tw"><table class="t"><tr><th>SQL</th><th>pandas</th></tr>
 <tr><td><code>SELECT a, b</code></td><td><code>df[["a", "b"]]</code></td></tr>
 <tr><td><code>WHERE … AND …</code></td><td><code>df[(…) &amp; (…)]</code></td></tr>

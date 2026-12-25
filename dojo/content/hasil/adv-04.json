@@ -20,5 +20,7 @@
 "6-1": {"k":["kolom","keterangan"],"a":[0,0],"n":7,"r":[["customer_id",null],["full_name",null],["email",null],["phone","Kelas: data pribadi. NULL kalau tidak diisi."],["city_id",null],["segment","Kelas: internal."],["signup_date",null]]},
 "6-3": {"k":["pengaturan","nilai"],"a":[0,0],"n":3,"r":[["log_connections",""],["log_disconnections","off"],["log_statement","none"]]},
 "7-1": {"k":["run_id","pipeline","tanggal","selesai","status","rows_loaded"],"a":[1,0,0,0,0,1],"n":7,"r":[["1","muat_orders","29/10","23:09","success","18"],["2","muat_web_events","29/10","23:24","success","430"],["3","muat_orders","30/10","23:08","success","18"],["4","muat_web_events","30/10","23:22","success","365"],["5","muat_orders","31/10","23:03","failed",null],["6","muat_web_events","31/10","23:12","success","0"],["7","muat_orders","31/10","23:58","success","17"]]},
-"7-3": {"k":["pipeline","status","finished_at","rows_loaded","kondisi"],"a":[0,0,0,1,0],"n":2,"r":[["muat_orders","success","2025-10-31 23:58:00","17","terlambat dari SLA"],["muat_web_events","success","2025-10-31 23:12:00","0","sukses tapi kosong"]]}
+"7-3": {"k":["pipeline","status","finished_at","rows_loaded","kondisi"],"a":[0,0,0,1,0],"n":2,"r":[["muat_orders","success","2025-10-31 23:58:00","17","terlambat dari SLA"],["muat_web_events","success","2025-10-31 23:12:00","0","sukses tapi kosong"]]},
+"8-1": {"k":["tanggal","aktivitas_web","pesanan"],"a":[0,1,1],"n":4,"r":[["2025-10-28","483","19"],["2025-10-29","430","18"],["2025-10-30","365","18"],["2025-10-31","0","17"]]},
+"9-1": {"k":["aktivitas_31_oktober","nomor_berbeda"],"a":[1,1],"n":1,"r":[["365","365"]]}
 }

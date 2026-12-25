@@ -133,7 +133,7 @@ export const drills = [
     },
     {
       id: "cloud-02-13", kind: "sql",
-      prompt: "Laporan ini nanti dijalankan di SQL analytics endpoint, jadi tulis tanpa fitur khusus PostgreSQL. Dari <code>app.orders</code>, tampilkan <code>channel</code>, jumlah pesanan berstatus <code>completed</code>, dan jumlah <code>shipping_fee</code>-nya per channel.",
+      prompt: "Laporan ini nanti dijalankan di SQL analytics endpoint, jadi tulis tanpa fitur khusus PostgreSQL. Dari <code>app.orders</code>, tampilkan <code>channel</code>, jumlah pesanan berstatus <code>completed</code>, dan jumlah <code>shipping_fee</code> dari pesanan <code>completed</code> itu, per channel.",
       start: "select channel\nfrom app.orders\n",
       solution: "select channel, count(*) as jumlah_selesai, sum(shipping_fee) as ongkir_selesai\nfrom app.orders\nwhere status = 'completed'\ngroup by channel",
       why: "WHERE, GROUP BY, COUNT, dan SUM ditulis sama di PostgreSQL dan T-SQL. Hasilnya android 4.904 pesanan, ios 2.137, web 3.838. Di lakehouse, tabelnya tinggal dirujuk sebagai dbo.orders.",

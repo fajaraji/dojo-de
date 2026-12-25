@@ -33,10 +33,10 @@ export default {
     { term: "NaN", def: "Penanda nilai kosong yang dipakai pandas untuk kolom angka dan kolom <code>str</code>. Singkatan dari <i>not a number</i>." },
     { term: "NaT", def: "Penanda nilai kosong untuk kolom tanggal di pandas. Singkatan dari <i>not a time</i>." },
     { term: "Int64", def: "Tipe bilangan bulat pandas yang boleh berisi nilai kosong (ditampilkan <code>&lt;NA&gt;</code>), sehingga kolom bilangan bulat tidak berubah menjadi pecahan." },
-    { term: "parquet", def: "Format berkas biner yang menyimpan data per kolom, lengkap dengan tipe setiap kolom dan metadata di akhir berkas." },
+    { term: "parquet", def: "Format berkas yang menyimpan data per kolom, lengkap dengan tipe setiap kolom. Isinya bukan teks (disebut berkas biner), jadi tidak bisa dibaca dengan Notepad." },
     { term: "format kolumnar", def: "Cara menyimpan tabel kolom demi kolom, bukan baris demi baris, sehingga pembaca bisa mengambil kolom yang dibutuhkan saja." },
     { term: "row group", def: "Potongan baris di dalam berkas Parquet. Setiap row group berisi satu column chunk untuk setiap kolom." },
-    { term: "lakehouse", def: "Penyimpanan berkas dalam jumlah besar (data lake) yang tabelnya bisa di-query seperti gudang data. Dibahas di Bagian 6." },
+    { term: "lakehouse", def: "Penyimpanan berkas dalam jumlah besar (data lake) yang tabelnya bisa di-query seperti gudang data. Dibahas nanti di bab tentang Parquet dan Delta Lake." },
   ],
   introduces: ["py:import pyarrow"],
   sections: [
@@ -108,7 +108,7 @@ print(harga)`, note: "Enam harga menjadi angka, dan baris 2 yang memang kosong t
         { lang: "py", code: `${CONTOH}
 contoh["price_text"].astype("float64")`, galat: "ValueError" },
         `<h3>Rupiah tidak perlu desimal</h3>
-<p>Hasilnya <code>float64</code> karena NaN adalah nilai pecahan, sehingga kolom bulat yang punya sel kosong ikut menjadi pecahan. Tipe <b>Int64</b> (huruf I besar) adalah bilangan bulat yang boleh kosong. Kosongnya tampil sebagai <code>&lt;NA&gt;</code>.</p>`,
+<p>Hasilnya <code>float64</code>, karena penanda kosong NaN disimpan sebagai bilangan pecahan. Satu sel kosong saja membuat seluruh kolom bulat ikut menjadi pecahan. Tipe <b>Int64</b> (huruf I besar) adalah bilangan bulat yang boleh kosong. Kosongnya tampil sebagai <code>&lt;NA&gt;</code>.</p>`,
         { lang: "py", code: `${BERSIH}
 bersih["harga"] = bersih["harga"].astype("Int64")
 print(bersih["harga"].head(3))
@@ -220,7 +220,7 @@ print("gagal:", gagal.sum(), "| lolos:", (~gagal).sum())`, note: "1 harga kosong
     {
       title: "Simpan ke CSV, lalu tipenya hilang lagi",
       isi: [
-        `<p>Hasil bersih mau disimpan. Kalau kamu menulis CSV, semua kerja tadi bisa menguap. Coba tulis, baca lagi, lalu lihat tipenya.</p>`,
+        `<p>Hasil bersih mau disimpan. Kalau kamu menulis CSV, sebagian kerja tadi hilang lagi. Coba tulis, baca lagi, lalu lihat tipenya.</p>`,
         { lang: "py", code: `${BERSIH}
 bersih["harga"] = bersih["harga"].astype("Int64")
 bersih.to_csv("/kerja/harga.csv", index=False)
@@ -229,7 +229,7 @@ bersih.to_parquet("/kerja/harga.parquet", engine="pyarrow", index=False)
 dari_csv = pd.read_csv("/kerja/harga.csv")
 dari_pq = pd.read_parquet("/kerja/harga.parquet")
 print(pd.DataFrame({"dari CSV": dari_csv.dtypes, "dari Parquet": dari_pq.dtypes}))`, note: "Dari CSV, <code>harga</code> kembali <code>float64</code> dan tanggal kembali teks. Dari Parquet, <code>Int64</code> dan <code>datetime64[us]</code> utuh." },
-        `<p>CSV adalah teks yang ditulis baris demi baris dan tidak menyimpan tipe. <b>Parquet</b> adalah format berkas biner sumber terbuka dari proyek Apache yang menyimpan data per kolom (<b>format kolumnar</b>), beserta tipe tiap kolom. <code>df.to_parquet(path, engine="pyarrow", index=False)</code> menulis, <code>pd.read_parquet(path)</code> membaca. <code>index=False</code> mencegah label baris ikut tertulis.</p>
+        `<p>CSV adalah teks yang ditulis baris demi baris dan tidak menyimpan tipe. <b>Parquet</b> adalah format berkas sumber terbuka dari proyek Apache. Isinya bukan teks (disebut berkas biner), dan datanya disimpan per kolom (<b>format kolumnar</b>), beserta tipe tiap kolom. <code>df.to_parquet(path, engine="pyarrow", index=False)</code> menulis, <code>pd.read_parquet(path)</code> membaca. <code>index=False</code> mencegah label baris ikut tertulis.</p>
 <h3>Bagaimana dengan ukurannya?</h3>
 <p>Berkas 61 baris terlalu kecil untuk dibandingkan. Pakai seluruh <code>app.orders</code>:</p>`,
         { lang: "py", code: `import os
@@ -276,7 +276,7 @@ print(skema.field("sku").type, "|", skema.field("berlaku_mulai").type)`, note: "
         `<p><code>read_metadata</code> memberi <code>num_rows</code>, <code>num_columns</code>, dan <code>num_row_groups</code>. <code>.row_group(i).column(j).statistics</code> memberi statistik satu column chunk, dengan <code>i</code> dan <code>j</code> mulai dari 0. <code>.schema_arrow</code> adalah daftar kolom beserta tipe Arrow-nya, dan <code>.field("nama").type</code> mengambil tipe satu kolom: <code>large_string</code> untuk teks, <code>timestamp[us]</code> untuk tanggal-jam.</p>`,
         `<p>Menurut dokumentasi pyarrow, pembacaan dengan saringan bisa melewati seluruh row group berdasarkan statistik min dan max, karena row group itu pasti tidak berisi data yang dicari.</p>
 <h3>Kenapa ini penting untuk lakehouse</h3>
-<p>Delta Lake menyimpan isi tabel sebagai berkas Parquet, ditambah catatan transaksi di folder <code>_delta_log</code> yang mencatat setiap perubahan. Di Microsoft Fabric, mesin-mesin analitik menyimpan data di OneLake (tempat penyimpanan Fabric) dalam format Delta Parquet, dan Delta adalah format tabel bawaan lakehouse. Panduan belajar ujian DP-700 memuat keterampilan mengoptimalkan tabel lakehouse. Delta Lake dan Fabric dibahas rinci di Bagian 6.</p>`,
+<p>Delta Lake menyimpan isi tabel sebagai berkas Parquet, ditambah catatan transaksi di folder <code>_delta_log</code> yang mencatat setiap perubahan. Di Microsoft Fabric, mesin-mesin analitik menyimpan data di OneLake (tempat penyimpanan Fabric) dalam format Delta Parquet, dan Delta adalah format tabel bawaan lakehouse. Panduan belajar ujian DP-700 memuat keterampilan mengoptimalkan tabel lakehouse. Delta Lake dan Fabric dibahas rinci di bab-bab cloud.</p>`,
       ],
       cek: {
         q: "Kamu hanya butuh kolom <code>status</code> dari berkas Parquet berisi puluhan kolom. Apa yang paling hemat?",

@@ -11,6 +11,7 @@ const tidur = (ms) => new Promise(r => setTimeout(r, ms));
 const sampai = async (f, ms = 90000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await tidur(60); } return false; };
 const sel = (box) => [...box.querySelectorAll("tbody tr, table tr")].map(tr => [...tr.querySelectorAll("td")].map(td => td.textContent)).filter(r => r.length);
 const pre = (box) => [...box.querySelectorAll("pre")].map(p => p.textContent.trim()).join("\n");
+const rapi = (teks) => teks.replace(/[ \t]+$/gm, ""); // spasi di ujung baris tidak terlihat pembaca
 
 async function buka(id, n) {
   if (location.hash === `#${id}/${n}`) { location.hash = "mulai"; await sampai(() => document.querySelector("main h1"), 5000); document.getElementById("main").innerHTML = ""; }
@@ -59,7 +60,7 @@ async function halaman(id, n, snaps, lebar, L) {
     else if (sengaja && snaps[key].galat.code && !baru.fb.includes(snaps[key].galat.code)) catat(`contoh ${key} gagal dengan kode lain: ${baru.fb.slice(0, 120)}`);
     else if (snaps[key] && snaps[key].ubah) continue; // hasilnya memang berubah setiap dijalankan (waktu eksekusi, contoh acak ANALYZE)
     else if (!gagal && lama.sel.length && JSON.stringify(lama.sel) !== JSON.stringify(baru.sel.slice(0, lama.sel.length))) catat(`contoh ${key} berbeda dari rekaman: ${JSON.stringify(lama.sel[0])} vs ${JSON.stringify(baru.sel[0])}`);
-    else if (!gagal && lama.pre && lama.pre !== baru.pre) catat(`contoh ${key} mencetak hal lain: ${lama.pre.slice(0, 80)} vs ${baru.pre.slice(0, 80)}`);
+    else if (!gagal && lama.pre && rapi(lama.pre) !== rapi(baru.pre)) catat(`contoh ${key} mencetak hal lain: ${lama.pre.slice(0, 80)} vs ${baru.pre.slice(0, 80)}`);
   }
   return masalah;
 }

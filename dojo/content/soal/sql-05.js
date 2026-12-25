@@ -19,7 +19,7 @@ export const drills = [
     { id: "sql-05-06", kind: "sql", prompt: "Untuk setiap status pesanan, tampilkan <code>status</code>, jumlah pesanan, dan total ongkos kirim (<code>shipping_fee</code>).",
       solution: "select status, count(*) as jumlah_pesanan, sum(shipping_fee) as total_ongkir from app.orders group by status",
       why: "Dua fungsi agregasi dihitung untuk setiap kelompok status yang sama.", hint: "Satu GROUP BY bisa dipakai beberapa fungsi agregasi sekaligus." },
-    { id: "sql-05-07", kind: "sql", prompt: "Untuk pesanan nomor 100001 sampai 100020, tampilkan <code>order_id</code>, jumlah baris isi pesanan, total barang (jumlah <code>qty</code>), dan nilai bersih pesanan (jumlah dari <code>qty * unit_price - discount</code>). Ambil dari <code>app.order_items</code>.",
+    { id: "sql-05-07", kind: "sql", prompt: "Untuk pesanan nomor 100001 sampai 100020, tampilkan <code>order_id</code>, berapa baris barang di pesanan itu, total barang (jumlah <code>qty</code>), dan nilai bersih pesanan (jumlah dari <code>qty * unit_price - discount</code>). Ambil dari <code>app.order_items</code>.",
       solution: "select order_id, count(*) as jumlah_baris, sum(qty) as total_barang, sum(qty * unit_price - discount) as nilai_bersih from app.order_items where order_id between 100001 and 100020 group by order_id",
       why: "Grain app.order_items adalah 1 produk per pesanan. GROUP BY order_id mengubahnya menjadi 1 baris per pesanan. SUM boleh menerima ekspresi.", hint: "where order_id between … and … lalu group by order_id." },
     { id: "sql-05-08", kind: "sql", level: "menengah", prompt: "Untuk setiap bulan di tahun 2025, tampilkan bulan (bertipe date, tanggal 1 di bulan itu), jumlah pesanan, dan jumlah pelanggan berbeda yang memesan.",

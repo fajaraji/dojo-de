@@ -14,7 +14,7 @@ export const drills = [
     { id: "sql-02-04", kind: "sql", prompt: "Tampilkan <code>order_id</code> dan <code>order_ts</code> untuk pesanan dari aplikasi iOS (<code>channel</code> = 'ios') yang dibatalkan (<code>status</code> = 'cancelled').",
       solution: "select order_id, order_ts from app.orders where channel = 'ios' and status = 'cancelled'",
       why: "Kedua syarat harus benar sekaligus, jadi digabung dengan AND.", hint: "Dua syarat, digabung dengan AND." },
-    { id: "sql-02-05", kind: "sql", prompt: "Tampilkan <code>full_name</code> dan <code>segment</code> untuk pelanggan bersegmen Gold atau Silver yang tinggal di kota nomor 1 (Jakarta).",
+    { id: "sql-02-05", kind: "sql", prompt: "Tampilkan <code>full_name</code> dan <code>segment</code> untuk pelanggan bersegmen Gold atau Silver yang tinggal di Jakarta (<code>city_id</code> 1).",
       solution: "select full_name, segment from app.customers where segment in ('Gold', 'Silver') and city_id = 1",
       why: "IN menggantikan dua syarat OR untuk kolom yang sama, sehingga tidak perlu repot dengan tanda kurung. Syarat kota digabung dengan AND.",
       hint: "segment in (…) and city_id = 1" },

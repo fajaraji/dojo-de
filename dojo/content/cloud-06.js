@@ -43,7 +43,7 @@ export default {
 <tr><td>Mengatur siapa boleh melihat</td><td>Peran workspace, Entra ID</td><td>?</td><td>?</td></tr></table></div>
 <p>Isian tiap kotak disebut <b>padanan layanan</b>: layanan di cloud lain yang memenuhi kebutuhan yang sama. Sebagian besar adalah <b>layanan terkelola</b>, artinya penyedia mengurus mesin, pemasangan, dan pembaruannya.</p>
 <p>Microsoft dan Google menerbitkan halaman perbandingan resmi, dan bab ini disusun dari sana (dicek 27 November 2026). Microsoft mengingatkan bahwa pasangan di halaman itu tidak selalu punya fitur yang sama persis. Jadi peta ini titik awal.</p>
-<p>Satu hal berbeda sejak pintu masuk, yaitu tempat semua barang sewaan berkumpul. AWS memakai <b>akun AWS</b>. Azure memakai <b>subscription</b>, yang menurut Microsoft mirip akun AWS. Google Cloud memakai <b>project</b>, yang bisa dikelompokkan dalam folder dan organisasi.</p>`,
+<p>Yang pertama berbeda adalah wadah terluarnya, tempat semua layanan yang kamu sewa dikumpulkan dan ditagih. AWS memakai <b>akun AWS</b>. Azure memakai <b>subscription</b>, yang menurut Microsoft mirip akun AWS. Google Cloud memakai <b>project</b>, yang bisa dikelompokkan dalam folder dan organisasi.</p>`,
       ],
       cek: {
         q: "Pewawancara bertanya apakah kamu pernah memakai layanan AWS untuk pipeline harian. Kamu hanya pernah memakai Fabric. Jawaban mana yang paling berguna?",
@@ -182,7 +182,7 @@ ORDER BY bulan;</pre>
       isi: [
         `<p>Tim pemasaran melihat laporan harian dan minta lebih: aktivitas pengunjung web terlihat beberapa detik setelah terjadi. Selama ini <code>raw.web_events</code>, berisi 23.559 aktivitas dari 1 September sampai 30 Oktober 2025, diterima sekaligus.</p>
 <p>Data yang datang terus-menerus, satu peristiwa demi satu peristiwa, disebut <i>streaming</i> atau aliran peristiwa. Jadwal malam tidak cukup. Kamu butuh dua peran: yang <b>menerima</b> peristiwa, dan yang <b>mengolahnya</b>. Saran Microsoft: saat membandingkan layanan, pisahkan keduanya.</p>
-<p><b>Apache Kafka</b> adalah platform open source untuk sistem data waktu nyata, dan namanya sering muncul di lowongan.</p>
+<p><b>Apache Kafka</b> adalah platform open source untuk sistem data waktu nyata.</p>
 <div class="tw"><table class="t"><tr><th>Layanan</th><th>Perannya</th></tr>
 <tr><td><b>Amazon Kinesis Data Streams</b></td><td>Menerima dan mengolah aliran catatan. Catatan biasanya bisa dibaca kurang dari satu detik setelah ditulis</td></tr>
 <tr><td><b>Amazon MSK</b> (<i>Managed Streaming for Apache Kafka</i>)</td><td>Menjalankan Apache Kafka open source</td></tr>
@@ -210,7 +210,7 @@ ORDER BY bulan;</pre>
 <div class="tw"><table class="t"><tr><th>Cloud</th><th>Cara memberi izin</th></tr>
 <tr><td>Azure dan Fabric</td><td>Akun di <b>Microsoft Entra ID</b>. <b>Azure RBAC</b> memberi peran (kumpulan izin) kepada siapa, di cakupan mana, dan izin dari beberapa peran dijumlahkan. Fabric punya peran workspace: Admin, Member, Contributor, Viewer. Viewer bisa membaca lewat T-SQL, tetapi tidak lewat Spark</td></tr>
 <tr><td>AWS</td><td><b>IAM</b> (<i>Identity and Access Management</i>). Izin ditulis sebagai <i>policy</i> berbentuk JSON. Akun baru punya <i>root user</i> berakses penuh, yang sangat tidak disarankan untuk kerja harian</td></tr>
-<tr><td>Google Cloud</td><td><b>IAM</b> memberi <i>role</i> kepada <i>principal</i> (orang atau sistem) lewat <i>allow policy</i> yang menempel di sumber daya: organisasi, folder, atau project</td></tr></table></div>
+<tr><td>Google Cloud</td><td><b>IAM</b> memberi <i>role</i> kepada <i>principal</i> (orang atau sistem) lewat <i>allow policy</i>, yaitu daftar siapa mendapat role apa. Daftar itu menempel di sumber daya: organisasi, folder, atau project</td></tr></table></div>
 <p>Di ketiganya: izin sekecil yang dibutuhkan, lewat grup.</p>
 <h3>Aturan tentang datanya</h3>
 <p><b>Katalog data</b> adalah daftar data beserta keterangannya: tabel, kolom, pemilik, asal. <b>Tata kelola data</b> adalah aturan dan alat untuk mengatur siapa boleh melihat apa, menandai data sensitif, dan mencatat akses.</p>

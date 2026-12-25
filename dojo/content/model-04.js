@@ -89,7 +89,7 @@ export default {
         `<p>Kunci yang kosong diarahkan ke unknown member dengan <code>coalesce(p.product_sk, -1)</code>. Laporan menampilkannya sebagai "Produk tidak diketahui".</p>
 <p>Keadaan tadi punya nama: <b>late arriving dimension</b>, yaitu baris fakta sudah datang tetapi anggota dimensinya belum dimuat. Baris -1 hanya tempat menunggu: setelah dimensinya diperbarui, kuncinya diganti dengan yang benar. Dokumentasi Microsoft Fabric menyebut cara lain kalau nomornya pasti benar: langsung buat baris dimensi yang baru berisi natural key itu (<i>inferred member</i>, anggota yang diduga), lalu lengkapi belakangan.</p>
 <p>Di soal nanti skenarionya lebih besar: dimensi produk seolah terakhir dimuat 31 Mei 2025, sehingga 5 produk yang dijual mulai Juni belum ada, dan 216 baris fakta mendapat -1.</p>
-<details class="lanjut"><summary>Dimensi yang dipakai contoh bab ini</summary><p>Ketiga dimensi dari bab membangun dimensi dibuat ulang otomatis sebelum setiap contoh, dengan tambahan: <code>dw.dim_date</code> mendapat baris <code>date_key</code> -1 'Belum terjadi' (bertanggal 9999-12-31, karena <code>full_date</code> wajib diisi), dan <code>dw.dim_customer</code> mendapat baris <code>customer_sk</code> -1. Kolom <code>customer_sk</code> memakai <code>generated always</code>, jadi nilai -1 perlu <code>overriding system value</code>.</p></details>
+<details class="lanjut"><summary>Dimensi yang dipakai contoh bab ini</summary><p>Ketiga dimensi dari bab membangun dimensi dibuat ulang otomatis sebelum setiap contoh, dengan tambahan: <code>dw.dim_date</code> mendapat baris <code>date_key</code> -1 'Belum terjadi' (bertanggal 9999-12-31, karena <code>full_date</code> wajib diisi), dan <code>dw.dim_customer</code> mendapat baris <code>customer_sk</code> -1 (<code>dw.dim_product</code> sudah punya). Kolom <code>customer_sk</code> memakai <code>generated always</code>, jadi nilai -1 dimasukkan dengan <code>overriding system value</code>, seperti di <a href="#model-03">bab 15</a>.</p></details>
 <p><code>date_key</code> bisa saja dihitung dengan <code>to_char(o.order_ts, 'YYYYMMDD')::integer</code>. JOIN ke dimensi tanggal lebih aman: tanggal di luar 2024–2025 mendapat -1, bukan kunci tanpa pasangan.</p>`,
       ],
       cek: {
@@ -134,7 +134,7 @@ export default {
 <p>Sekarang jangan langsung percaya. Bandingkan hasilnya dengan sumber:</p>`,
         { setup: WITH_ORDER_LINE, sql: "select 'fakta' as asal, count(*) as baris,\n       sum(net_amount) as nilai_bersih\nfrom dw.fact_order_line\nwhere order_id between 104487 and 104494\nunion all\nselect 'sumber', count(*), sum(qty * unit_price - discount)\nfrom app.order_items\nwhere order_id between 104487 and 104494;", note: "Keduanya 14 baris dan 3.061.200." },
         `<p>Pemeriksaan ini disebut <b>rekonsiliasi</b>. Yang diperiksa ada empat: jumlah baris, total setiap measure, tidak ada kunci NULL (dan jumlah baris -1 diketahui), serta grain yang unik. Baris lebih banyak dari sumber berarti ada JOIN yang melipatgandakan. Lebih sedikit berarti ada JOIN yang membuang.</p>
-<p>Setelah delapan pesanan cocok, jalankan tanpa <code>where</code>: 28.495 baris, 41.206 barang, nilai bersih Rp 5.782.717.000, sama di kedua sisi, dan tidak ada kunci -1 karena dimensinya lengkap.</p>`,
+<p>Setelah delapan pesanan cocok, jalankan tanpa <code>where</code>: 28.495 baris, jumlah <code>qty</code> 41.206, nilai bersih Rp 5.782.717.000, sama di kedua sisi, dan tidak ada kunci -1 karena dimensinya lengkap.</p>`,
       ],
       cek: {
         q: "Total nilai bersih di fakta sama dengan sumber, tetapi jumlah barisnya 3 lebih banyak. Apa yang paling perlu dicurigai?",
@@ -153,7 +153,7 @@ export default {
         { sql: "select order_id, method, amount, status\nfrom app.payments\nwhere order_id between 104487 and 104494\norder by order_id, payment_id;", note: "Sembilan baris untuk delapan pesanan. Delapan transaksi success senilai 2.988.300, dan satu refunded 156.900 (pesanan 104492 yang dibatalkan)." },
         `<p>Di seluruh data, 11.261 pesanan punya satu pembayaran, 227 punya dua, dan 519 tidak punya sama sekali. Alasan 519 itu tidak diketahui dari data.</p>
 <p>Karena itu pembayaran menjadi tabel fakta sendiri, <code>dw.fact_payment</code>, dengan <code>payment_id</code> sebagai kunci utama. Pelanggannya diambil lewat <code>app.orders</code>, tetapi versinya dicari pada <code>paid_ts</code>, karena itulah tanggal kejadian di proses ini. Delapan pesanan kita dibayar di hari yang sama. Di seluruh data, 2.228 pembayaran terjadi di tanggal lain, paling jauh 10 hari, dan untuk 6 di antaranya versi pelanggannya jadi berbeda.</p>
-<p>Kolom <code>method</code> dan <code>status</code> disimpan sebagai teks supaya soalnya pendek. Di gudang data besar, keduanya cocok digabung menjadi junk dimension. Status refunded berarti uang dikembalikan karena pesanan dibatalkan (menurut kamus data): 234 baris, sedangkan success 11.481.</p>`,
+<p>Kolom <code>method</code> dan <code>status</code> disimpan langsung sebagai teks supaya contohnya sederhana. Di gudang data besar, keduanya cocok digabung menjadi junk dimension. Status refunded berarti uang dikembalikan karena pesanan dibatalkan (menurut kamus data): 234 baris, sedangkan success 11.481.</p>`,
       ],
       cek: {
         q: "Rekanmu menggabungkan <code>app.order_items</code> dan <code>app.payments</code> lewat <code>order_id</code> menjadi satu tabel fakta. Apa yang terjadi pada pesanan 104491, yang berisi 2 baris barang dan 2 pembayaran?",
@@ -188,9 +188,9 @@ export default {
     {
       title: "Paketnya baru sampai, barisnya bagaimana?",
       isi: [
-        `<p>Delapan pesanan kita sudah selesai semua, jadi pakai dua pesanan akhir Oktober 2025. Pada 1 November, pesanan 111920 diterima dan 111983 diserahkan ke kurir.</p>
+        `<p>Perjalanan delapan pesanan kita sudah berakhir semua, satu di antaranya karena batal. Jadi sekarang pakai dua pesanan akhir Oktober 2025. Pada 1 November, pesanan 111920 diterima dan 111983 diserahkan ke kurir.</p>
 <p>Baris transaction fact table ditulis sekali, dan hanya diubah untuk memperbaiki kesalahan. Baris accumulating snapshot justru <b>diperbarui</b> saat tonggak berikutnya terjadi: kunci -1 diganti tanggal sungguhan, dan durasinya terisi.</p>
-<p>Perintah yang cocok adalah MERGE. Sumbernya query yang sama dengan muatan pertama, yang menghitung ulang semua pesanan dari tabel aplikasi:</p>`,
+<p>Perintah yang cocok adalah MERGE. Sumbernya query yang menghitung ulang semua pesanan dari tabel aplikasi, sama dengan yang kamu tulis untuk mengisi tabel ini pertama kali di soal bagian sebelumnya:</p>`,
         { setup: `${WITH_FULFILLMENT}\n${NEW_MILESTONES}`, sql: `${MERGE_FULFILLMENT}\n\nselect order_id, shipped_date_key, delivered_date_key,\n       days_to_ship, days_in_transit, days_to_deliver\nfrom dw.fact_fulfillment\nwhere order_id in (111920, 111983)\norder by order_id;`, note: "111920 sekarang punya tanggal terima 20251101 dan 4 hari di jalan. 111983 punya tanggal kirim, tetapi tanggal terimanya masih -1." },
         `<p>Cara membacanya: kalau nomor pesanannya sudah ada (<code>when matched</code>), barisnya diperbarui. Kalau belum (<code>when not matched</code>), barisnya ditambahkan. Karena isinya selalu dihitung dari sumber, MERGE ini idempoten: dijalankan dua kali, hasilnya sama.</p>
 <p>Kelemahannya, ia menulis ulang 12.007 baris walaupun hanya dua yang berubah. Untuk tabel besar, tambahkan syarat di <code>when matched</code> supaya hanya baris yang tonggaknya berubah yang ditulis.</p>`,

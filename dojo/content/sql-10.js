@@ -126,7 +126,7 @@ select tanggal, batal, rata_7_hari
 from dengan_rata
 where tanggal >= date '2025-10-01'
 order by tanggal;`,
-          note: "31 baris, satu per tanggal Oktober. Di 16 Oktober hasilnya 0,29: dua pesanan batal (10 dan 16 Oktober) dalam 7 hari. Baris September dibuang di query paling luar. Kalau WHERE itu ditaruh bersama AVG … OVER, barisnya hilang sebelum sempat dihitung." },
+          note: "31 baris, satu per tanggal Oktober. Di 16 Oktober hasilnya 0,29: dua pesanan batal (10 dan 16 Oktober) dalam 7 hari. Baris September dibuang di query paling luar. Kalau syarat itu ditulis di query yang sama dengan AVG … OVER, baris September sudah hilang sebelum rata-ratanya dihitung." },
       ],
       cek: {
         q: "Rata-rata bergerak 7 baris dipakai pada data penjualan toko yang tutup setiap Minggu, dan hari Minggu tidak punya baris. Apa yang sebenarnya dihitung?",
@@ -141,7 +141,7 @@ order by tanggal;`,
     {
       title: "Diminta angka hari terakhir, yang keluar hari itu sendiri",
       isi: [
-        `<p>Di baris 3 Oktober, kolom "hari terakhir" berisi 14. Padahal hari terakhir periode ini 10 Oktober dengan 39 pesanan. Kolom itu dibuat karena direktur minta, di samping tiap tanggal, pesanan hari pertama dan hari terakhir sebagai pembanding.</p>
+        `<p>Untuk 1 sampai 10 Oktober, direktur minta dua kolom pembanding di samping tiap tanggal: jumlah pesanan di hari pertama dan di hari terakhir periode itu. Hari terakhirnya, 10 Oktober, punya 39 pesanan. Tetapi di baris 3 Oktober, kolom "hari terakhir" berisi 14.</p>
 <p><code>FIRST_VALUE(x)</code> mengambil x dari baris pertama bingkai, dan <code>LAST_VALUE(x)</code> dari baris terakhir bingkai. Kamu berharap 39 di semua baris, dan menulisnya begini:</p>`,
         { sql: HARIAN + "select tanggal, pesanan,\n       first_value(pesanan) over (order by tanggal) as hari_pertama,\n       last_value(pesanan) over (order by tanggal) as hari_terakhir\nfrom harian\norder by tanggal;",
           tebak: "Apa isi kolom hari_terakhir di baris 3 Oktober?",
@@ -342,7 +342,7 @@ from bernomor
 group by customer_id, sesi_ke
 order by sesi_ke;`,
           note: "Tiga sesi dengan 10, 12, dan 4 aktivitas, tanpa satu pun pembelian (<code>purchase</code>)." },
-        `<p>Di seluruh data TokoKita, jeda antar-aktivitas pelanggan paling lama 6 menit atau paling sedikit 1 jam 2 menit 43 detik, jadi batas 30 menit membelahnya dengan jelas: 2.921 sesi. Semuanya dimulai di halaman <code>/</code>, dan halaman itu tidak pernah muncul di tengah sesi. Data aktivitas di kantor biasanya jauh lebih besar, jadi saring pelanggan atau tanggal sejak langkah pertama.</p>`,
+        `<p>Di seluruh data TokoKita, jeda di dalam satu sesi paling lama 6 menit, dan jeda antarsesi paling pendek 1 jam 2 menit 43 detik. Jadi batas 30 menit membelahnya dengan jelas: 2.921 sesi. Semuanya dimulai di halaman <code>/</code>, dan halaman itu tidak pernah muncul di tengah sesi. Data aktivitas di kantor biasanya jauh lebih besar, jadi saring pelanggan atau tanggal sejak langkah pertama.</p>`,
       ],
       cek: {
         q: "Kamu menghapus <code>jeda is null or</code> dari syarat tanda sesi baru. Apa yang terjadi pada aktivitas pertama setiap pelanggan?",
@@ -360,10 +360,10 @@ order by sesi_ke;`,
     { pg: "range between unbounded preceding and current row", tsql: "range between unbounded preceding and current row", note: "Sama, dan frame bawaannya juga sama: kalau ada ORDER BY tanpa ROWS/RANGE, SQL Server memakai RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW." },
     { pg: "range between interval '6 days' preceding and current row", tsql: "tidak ada", note: "Di SQL Server, RANGE hanya menerima UNBOUNDED PRECEDING, UNBOUNDED FOLLOWING, dan CURRENT ROW; jarak angka (n PRECEDING/FOLLOWING) hanya boleh dengan ROWS. Pakai kalender + ROWS." },
     { pg: "groups between 1 preceding and current row", tsql: "tidak ada", note: "PostgreSQL punya mode ketiga, GROUPS (jarak dihitung dalam kelompok baris setara). Sintaks OVER di SQL Server hanya mengenal ROWS dan RANGE." },
-    { pg: "row_number() over (order by t rows …)", tsql: "ditolak", note: "PostgreSQL menerima frame di fungsi peringkat tetapi mengabaikannya. SQL Server tidak menerima ROWS/RANGE di fungsi peringkat (ROW_NUMBER, RANK, DENSE_RANK, NTILE)." },
+    { pg: "row_number() over (order by t rows …)", tsql: "ditolak", note: "SQL Server menolak ROWS dan RANGE di fungsi peringkat (ROW_NUMBER, RANK, DENSE_RANK, NTILE). PostgreSQL menerimanya, tetapi mengabaikannya." },
     { pg: "first_value(x) over (…), last_value(x) over (…)", tsql: "first_value(x) over (…), last_value(x) over (…)", note: "Sama, termasuk jebakan LAST_VALUE dengan frame bawaan. Di SQL Server, ORDER BY di dalam OVER wajib ditulis. Mulai SQL Server 2022 ada pilihan IGNORE NULLS untuk melewati nilai NULL." },
     { pg: "ntile(4) over (order by total desc)", tsql: "ntile(4) over (order by total desc)", note: "Sama: kelompok yang lebih besar diletakkan lebih dulu; dokumentasi SQL Server menuliskan aturan ini. Di SQL Server, ORDER BY wajib. Di PostgreSQL hasilnya bertipe integer." },
-    { pg: "generate_series(date '2025-09-25', date '2025-10-31', interval '1 day')", tsql: "select dateadd(day, value, cast('2025-09-25' as date)) from generate_series(0, 36)", note: "GENERATE_SERIES ada sejak SQL Server 2022 (pengaturan <i>compatibility level</i> database minimal 160) dan hanya menerima angka, bukan tanggal. Buat deret angka, lalu tambahkan ke tanggal awal dengan DATEADD." },
+    { pg: "generate_series(date '2025-09-25', date '2025-10-31', interval '1 day')", tsql: "select dateadd(day, value, cast('2025-09-25' as date)) from generate_series(0, 36)", note: "GENERATE_SERIES ada sejak SQL Server 2022, dan <i>compatibility level</i> (tingkat versi yang diikuti sebuah database) harus 160 ke atas, yaitu tingkat SQL Server 2022. Fungsinya hanya menerima angka, bukan tanggal. Buat deret angka, lalu tambahkan ke tanggal awal dengan DATEADD." },
     { pg: "tanggal - (row_number() over (…))::int", tsql: "dateadd(day, -row_number() over (…), tanggal)", note: "SQL Server tidak bisa mengurangi date dengan tanda minus; DATEADD menerima ROW_NUMBER langsung sebagai jumlah hari." },
     { pg: "event_ts - lag(event_ts) over (…) > interval '30 minutes'", tsql: "datediff(second, lag(event_ts) over (…), event_ts) > 1800", note: "DATEDIFF menghitung berapa batas satuan yang dilewati, bukan lama sebenarnya. datediff(minute, …) dari 10:00:59 ke 10:01:00 menghasilkan 1. Pakai satuan detik supaya tepat." },
   ],

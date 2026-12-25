@@ -5,7 +5,7 @@
 //            node dojo/tools/teks.mjs sql-05 --jawaban   (huruf jawaban benar setiap "Cek", untuk mencocokkan hasil uji pembaca)
 import fs from "node:fs";
 import { LESSON_ORDER, loadLesson } from "../content/index.js";
-import { blocksOf, openingLabel, pagesOf, repeatedOpenings, shuffled } from "../app/bagian.js";
+import { blocksOf, openingLabel, pagesOf, preparedOf, repeatedOpenings, shuffled } from "../app/bagian.js";
 import { readable } from "../app/tabel.js";
 
 const polos = (h) => String(h ?? "")
@@ -27,27 +27,29 @@ const hasil = (snap) => {
 };
 
 // pembuka yang sama dengan contoh sebelumnya dilipat, seperti di halaman
-let lipat = new Map();
+let lipat = new Map(), bab = null, siap = new Set();
 const kodeDari = (b) => {
-  const kode = b.sql || b.code || "", n = lipat.get(b), baris = kode.split("\n");
-  return n ? `[dilipat, sama seperti contoh sebelumnya: ${openingLabel(baris.slice(0, n).join("\n"))}]\n${baris.slice(n).join("\n")}` : kode;
+  const kode = b.sql || b.code || "", n = lipat.get(b), baris = kode.split("\n"), p = preparedOf(b, bab);
+  const awal = !p || siap.has(b.setup) ? "" : `[Sudah disiapkan: ${polos(p.label)}${p.code ? `. Kodenya bisa dibuka:\n${p.code}\n` : ""}]\n`;
+  if (p) siap.add(b.setup);
+  return awal + (n ? `[dilipat, sama seperti contoh sebelumnya: ${openingLabel(baris.slice(0, n).join("\n"))}]\n${baris.slice(n).join("\n")}` : kode);
 };
 
 function blok(b, key, snaps) {
   if (typeof b === "string") return polos(b);
   const s = snaps[key];
-  if (b.tabel) return `[Tabel: ${b.judul || ""}]\n${tabel(s, b.kolom, { titik: true })}`;
+  if (b.tabel) return `[Tabel${b.judul ? `: ${b.judul}` : ""}]\n${tabel(s, b.kolom, { titik: true })}`;
   if (b.langkah) return `[Peragaan: ${b.judul || ""}]\n` + b.langkah.map((l, i) => { const s = snaps[`${key}-${i}`]; return [`Langkah ${i + 1}.`, l.tabel ? "" : kodeDari(l), l.keluaran || (l.tabel ? tabel(s, l.kolom, { titik: true }) : hasil(s)), polos(l.t)].filter(Boolean).join("\n"); }).join("\n");
   if (b.banding) return `[Bandingkan: ${b.judul || ""}]\n` + b.banding.map((l, i) => { const s = snaps[`${key}-${i}`]; return [`(${l.nama})`, kodeDari(l), l.keluaran || (l.tabel ? tabel(s, l.kolom, { titik: true }) : hasil(s)), polos(l.t)].filter(Boolean).join("\n"); }).join("\n\n");
   const kode = kodeDari(b);
-  return `${b.tebak ? `TEBAK DULU: ${polos(b.tebak)}\n` : ""}KODE:\n${kode}\n${b.keluaran ? "KELUARAN:\n" + b.keluaran : hasil(s)}${b.note ? "\n" + polos(b.note) : ""}`;
+  return `${b.tebak ? `TEBAK DULU: ${polos(b.tebak)}\n` : ""}KODE${b.filename ? ` (berkas ${b.filename})` : ""}:\n${kode}\n${b.keluaran ? "KELUARAN:\n" + b.keluaran : hasil(s)}${b.note ? "\n" + polos(b.note) : ""}`;
 }
 
 const ada = (x) => process.argv.includes(x);
 for (const id of process.argv.slice(2).filter(x => !x.startsWith("--"))) {
   if (ada("--istilah")) {
     console.log(`Istilah yang sudah dikenalkan sebelum ${id}:`);
-    for (const x of LESSON_ORDER.slice(0, LESSON_ORDER.indexOf(id))) console.log(`- ${x}: ${(await loadLesson(x)).terms.map(t => polos(t.term)).join(", ")}`);
+    for (const x of LESSON_ORDER.slice(0, LESSON_ORDER.indexOf(id))) { const terms = (await loadLesson(x)).terms; if (terms.length) console.log(`- ${x}: ${terms.map(t => polos(t.term)).join(", ")}`); }
     continue;
   }
   if (ada("--jawaban")) {
@@ -56,19 +58,21 @@ for (const id of process.argv.slice(2).filter(x => !x.startsWith("--"))) {
     continue;
   }
   const L = await loadLesson(id), kunci = ada("--kunci");
-  lipat = repeatedOpenings(L);
+  lipat = repeatedOpenings(L); bab = L;
   const snaps = JSON.parse(fs.readFileSync(new URL(`../content/hasil/${id}.json`, import.meta.url), "utf8"));
   const out = [`# ${polos(L.title)}`, polos(L.lead), "Setelah bab ini kamu bisa:\n" + L.goals.map(g => "- " + polos(g)).join("\n")];
-  pagesOf(L).forEach((p, n) => {
+  pagesOf(L).filter(p => p.type !== "rangkuman").forEach((p, n) => {
+    siap = new Set();
     out.push(`\n## Bagian ${n + 1}: ${polos(p.title)}`);
     const i = L.sections.findIndex(s => s.title === p.title), sec = L.sections[i];
     if (sec) {
       blocksOf(sec).forEach((b, k) => out.push(blok(b, `${i}-${k}`, snaps)));
       if (sec.cek) out.push(`CEK: ${polos(sec.cek.q)}\n` + shuffled(sec.cek.opsi.length, `${id}-cek-${i}`).map((x, k) => { const o = sec.cek.opsi[x]; return `${"ABCDE"[k]}. ${polos(o.t)}${kunci ? `  [${o.benar ? "BENAR" : "salah"}] ${polos(o.kenapa)}` : ""}`; }).join("\n"));
     }
-    for (const d of p.drills) out.push(`LATIHAN ${d.id} (${d.kind}): ${polos(d.prompt)}${d.options ? "\n" + shuffled(d.options.length, d.id).map((x, k) => `${"ABCDE"[k]}. ${polos(d.options[x])}`).join("\n") : ""}${d.start ? "\nKODE AWAL:\n" + d.start : ""}`);
+    for (const d of p.drills) out.push(`LATIHAN ${d.id} (${d.kind}): ${polos(d.prompt)}${d.options ? "\n" + shuffled(d.options.length, d.id).map((x, k) => `${"ABCDE"[k]}. ${polos(d.options[x])}`).join("\n") : ""}${d.start ? "\nKODE AWAL (sengaja belum benar):\n" + d.start : ""}${d.command ? "\nPERINTAH DI BAWAH SOAL:\n" + d.command : ""}`);
   });
-  out.push("\n## Istilah\n" + L.terms.map(t => `- ${polos(t.term)}: ${polos(t.def)}`).join("\n"), "## Rangkuman\n" + L.summary.map(x => "- " + polos(x)).join("\n"));
+  if (L.terms.length) out.push("\n## Istilah\n" + L.terms.map(t => `- ${polos(t.term)}: ${polos(t.def)}`).join("\n"));
+  out.push("## Rangkuman\n" + L.summary.map(x => "- " + polos(x)).join("\n"));
   if (L.tsql && L.tsql.length) out.push("## Padanan T-SQL\n" + L.tsql.map(t => `- ${polos(t.pg)} → ${polos(t.tsql)}: ${polos(t.note)}`).join("\n"));
   console.log(out.join("\n\n"));
 }

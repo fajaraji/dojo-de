@@ -275,7 +275,7 @@ print(langkah2.count())`, note: "Contoh untuk dibaca. Sampai baris <code>explain
 per_pulau = (orders
              .join(sf.broadcast(pelanggan_kota), "customer_id", "inner")
              .groupBy("island")
-             .agg(sf.count("order_id").alias("jumlah")))`, note: "Contoh untuk dibaca. Argumen kedua <code>join</code> adalah nama kolom kunci di kedua tabel, argumen ketiga jenisnya (bawaan <code>inner</code>; ada juga <code>left</code>, <code>right</code>, <code>full</code>, <code>semi</code>, dan <code>anti</code>, yaitu baris kiri tanpa pasangan)." },
+             .agg(sf.count("order_id").alias("jumlah")))`, note: "Contoh untuk dibaca. Argumen kedua <code>join</code> adalah nama kolom kunci di kedua tabel, argumen ketiga jenisnya (bawaan <code>inner</code>; ada juga <code>left</code>, <code>right</code>, <code>full</code>, <code>semi</code> untuk baris kiri yang punya pasangan, dan <code>anti</code> untuk baris kiri yang tidak punya)." },
         { sql: "select ci.island, count(*) as jumlah\nfrom app.orders o\njoin app.customers c on c.customer_id = o.customer_id\njoin app.cities ci on ci.city_id = c.city_id\nwhere o.order_id between 100001 and 100008\ngroup by ci.island\norder by jumlah desc, ci.island;",
           note: "Padanan SQL yang bisa dijalankan. Jawa 4 pesanan, Bali 2, Sumatera 2." },
         `<p>Spark memilih broadcast sendiri kalau sebuah tabel di bawah <code>spark.sql.autoBroadcastJoinThreshold</code>, bawaannya 10 MB. <code>sf.broadcast(...)</code> adalah cara memberi tahu bahwa tabel ini kecil. Permintaan itu tidak selalu dituruti, karena tidak semua jenis join mendukungnya. <code>groupBy</code> sesudahnya tetap butuh shuffle.</p>
@@ -350,8 +350,8 @@ FROM orders_selesai
 GROUP BY channel
 ORDER BY channel`, note: "Contoh untuk dibaca. <code>%%sql</code> mengubah bahasa sel menjadi Spark SQL." },
         `<h3>Di laptopmu (opsional, butuh Docker)</h3>
-<p>Kalau Docker tidak terpasang, cukup baca. Ada dua jalan. <code>py -m pip install pyspark</code> butuh Python 3.11 atau lebih baru serta Java 17 atau lebih baru dengan variabel lingkungan <code>JAVA_HOME</code>. Jalan yang lebih mudah adalah image resmi <code>spark</code>: tag <code>4.3.0-python3</code> sudah berisi Spark, Java 21, dan Python. Programnya dijalankan dengan <code>spark-submit</code> dari folder <code>/opt/spark/bin</code>, dengan <code>--master local[*]</code> untuk mode lokal di dalam container.</p>
-<p>Skrip di bawah memakai sepuluh pesanan: delapan pesanan kita ditambah 100009 dan 100010, dengan kolom ongkir.</p>`,
+<p>Kalau Docker tidak terpasang, cukup baca. Ada dua jalan. <code>py -m pip install pyspark</code> butuh Python 3.11 atau lebih baru serta Java 17 atau lebih baru dengan variabel lingkungan <code>JAVA_HOME</code>. Jalan yang lebih mudah adalah image resmi <code>spark</code>: tag <code>4.3.0-python3</code> sudah berisi Spark, Java 21, dan Python. Programnya dijalankan dengan <code>spark-submit</code>, perintah bawaan Spark untuk menjalankan sebuah berkas program, dari folder <code>/opt/spark/bin</code>, dengan <code>--master local[*]</code> untuk mode lokal di dalam container.</p>
+<p>Skrip <code>spark_tokokita.py</code> di bawah memakai sepuluh pesanan: delapan pesanan kita ditambah 100009 dan 100010, dengan kolom ongkir.</p>`,
         { lang: "file", filename: "spark_tokokita.py", code: SKRIP, note: "Simpan di folder baru <code>latihan-spark</code>. Ini isi berkas, bukan perintah PowerShell." },
         { lang: "file", filename: "Dockerfile", code: DOCKERFILE, note: "Simpan di folder yang sama, tanpa ekstensi." },
         { lang: "shell", code: "cd latihan-spark\ndocker build -t spark-tokokita:1.0 .\ndocker run --rm spark-tokokita:1.0", note: "Pertama kali, Docker mengunduh image-nya. Di antara baris log, cari tabel pesanan completed: android 2 / 27000, ios 4 / 33000, web 3 / 45000." },
@@ -375,7 +375,7 @@ ORDER BY channel`, note: "Contoh untuk dibaca. <code>%%sql</code> mengubah bahas
     "Transformasi (select, filter, withColumn, groupBy, join) hanya dicatat; aksi (show, count, collect, write) memicu perhitungan. Itulah lazy evaluation.",
     "Jangan collect() atau toPandas() data besar; driver bisa kehabisan memori. Pakai show(n), take(n), atau tulis hasilnya.",
     "createOrReplaceTempView + spark.sql menjalankan SQL atas DataFrame; view hilang saat sesi berakhir.",
-    "Di Fabric, notebook sudah punya variabel spark; df.write.mode(\"overwrite\").format(\"delta\").saveAsTable(...) membuat tabel Delta di lakehouse.",
+    "Di notebook Fabric, variabel <code>spark</code> sudah tersedia, dan <code>saveAsTable(...)</code> dengan format delta membuat tabel Delta di lakehouse.",
   ],
   drills,
 };

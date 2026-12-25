@@ -33,7 +33,7 @@ export default {
           judul: "Isi dua nota", kolom: ["Pesanan", "Barang", "Jumlah", "Harga satuan", "Potongan"], sorot: [3] },
         `<p>Di <code>app.order_items</code>, isi pesanan disimpan sebagai jumlah (<code>qty</code>), harga satuan (<code>unit_price</code>), dan potongan (<code>discount</code>). Nilai kotor dan bersih tidak ada kolomnya. Kamu menulis rumusnya di SELECT. Rumus yang dihitung untuk setiap baris seperti ini disebut <b>ekspresi</b>.</p>`,
         { sql: "select order_id, line_no, qty, unit_price, discount,\n       qty * unit_price as nilai_kotor,\n       qty * unit_price - discount as nilai_bersih\nfrom app.order_items\nwhere order_id in (104488, 104493)\norder by order_id, line_no;",
-          note: "Baris earphone: 2 kali 273.900 = 547.800, dikurangi potongan 27.400 menjadi 520.400. Tanpa AS, PostgreSQL memberi judul ?column? untuk kolom hitungan, jadi beri alias." },
+          note: "Baris earphone: 2 kali 273.900 = 547.800, dikurangi potongan 27.400 menjadi 520.400. Tanpa AS, judul kolom hitungan hanya tertulis ?column?, karena PostgreSQL tidak tahu harus menamainya apa. Jadi beri alias." },
         `<p>Operatornya <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code> (bagi), dan <code>%</code> (sisa bagi). Kali, bagi, dan sisa bagi dikerjakan sebelum tambah dan kurang, seperti di pelajaran matematika. Kalau ragu, atau supaya pembaca tidak menebak, pakai tanda kurung.</p>
 <p>Sekarang cocokkan dengan uang yang masuk. Jumlahkan nilai bersih tiap nota, lalu tambahkan ongkirnya: 9.000 untuk 104488 dan 18.000 untuk 104493.</p>
 <details class="lanjut"><summary>Cocokkan hitunganmu</summary><p>104488: 194.700 + 119.800 = 314.500, ditambah ongkir 9.000 = 323.500. 104493: 520.400 + 206.700 = 727.100, ditambah ongkir 18.000 = 745.100. Di catatan pembayaran, kedua angka itu memang yang dibayar.</p></details>`,
@@ -63,7 +63,7 @@ export default {
 <tr><td><code>text</code></td><td>teks</td><td><code>status</code></td></tr>
 <tr><td><code>date</code>, <code>timestamp</code></td><td>tanggal, dan tanggal dengan jam</td><td><code>signup_date</code>, <code>order_ts</code></td></tr>
 <tr><td><code>boolean</code></td><td>benar atau salah</td><td><code>is_active</code></td></tr></table></div>
-<p>Untuk uang selalu pakai <code>numeric</code>. Tipe perkiraan seperti <code>real</code> dan <code>double precision</code> bisa menyisakan selisih kecil di digit belakang. Tipe setiap kolom ada di <a href="#kamus">Kamus data</a>.</p>
+<p>Untuk uang selalu pakai <code>numeric</code>. Tipe <code>real</code> dan <code>double precision</code> hanya menyimpan nilai yang mendekati, jadi hasil hitungannya bisa meleset sedikit di digit belakang. Tipe setiap kolom ada di <a href="#kamus">Kamus data</a>.</p>
 <p>Obatnya: ubah salah satu angka jadi desimal. Tulis <code>2.0</code>, atau lakukan <b>konversi tipe</b>, yaitu mengubah nilai dari satu tipe ke tipe lain. Penulisannya <code>CAST(nilai AS tipe)</code> (bentuk standar, ada juga di SQL Server) atau <code>nilai::tipe</code> (singkatan khas PostgreSQL).</p>`,
         { sql: "select order_id, line_no, qty,\n       qty / 2 as kotak_salah,\n       qty::numeric / 2 as kotak\nfrom app.order_items\nwhere order_id in (104488, 104493)\norder by order_id, line_no;",
           note: "Bandingkan dua kolom terakhir pada baris berjumlah 3: yang pertama 1, yang kedua 1,5." },
@@ -72,7 +72,7 @@ export default {
           note: "order_ts::date membuang jam. cast(… as integer) mengubah ongkir dari numeric menjadi bilangan bulat. Kalau angkanya punya desimal, bulatkan dulu dengan ROUND (bagian berikutnya), supaya cara pembulatannya jelas dan sama di PostgreSQL dan SQL Server." },
       ],
       cek: {
-        q: "Laporan menghitung <code>qty / 12</code> untuk mengubah jumlah barang jadi lusin, lalu semua hasilnya 0 padahal qty antara 1 dan 3. Perbaikan mana yang tepat?",
+        q: "Laporan menghitung <code>qty / 12</code> untuk mengubah jumlah barang jadi lusin (satu lusin berisi 12), lalu semua hasilnya 0 padahal qty antara 1 dan 3. Perbaikan mana yang tepat?",
         opsi: [
           { t: "Tulis <code>qty / 12.0</code>", benar: true, kenapa: "Salah satu angka jadi desimal, sehingga hasil bagi menyimpan angka di belakang koma." },
           { t: "Bungkus hasilnya dengan <code>cast(qty / 12 as numeric)</code>", kenapa: "Pembagian bulat sudah terjadi di dalam kurung. Mengubah tipe sesudahnya hanya mengubah 0 menjadi 0,00." },
@@ -115,7 +115,7 @@ export default {
           { nama: "Biasa diperiksa dulu", sql: "select order_id, shipping_fee,\n       case when shipping_fee <= 10000 then 'biasa'\n            when shipping_fee = 0 then 'gratis'\n            else 'mahal' end as label_ongkir\nfrom app.orders\nwhere order_id between 104490 and 104492\norder by order_id;",
             t: "<p>Angka 0 juga kurang dari 10.000, jadi 104490 berhenti di 'biasa'. Label 'gratis' tidak akan pernah muncul, dan tidak ada error.</p>" },
         ] },
-        `<p>Tanpa ELSE, nilai yang tidak cocok dengan syarat mana pun menjadi NULL tanpa peringatan. Tulis ELSE, walaupun isinya hanya 'lainnya'. Semua hasil THEN dan ELSE juga harus bisa dijadikan satu tipe: teks di satu cabang dan angka di cabang lain membuat query gagal.</p>`,
+        `<p>Tanpa ELSE, nilai yang tidak cocok dengan syarat mana pun menjadi NULL tanpa peringatan. Tulis ELSE, walaupun isinya hanya 'lainnya'. Isi THEN dan ELSE juga harus sejenis: kalau satu berisi kata dan yang lain angka, query-nya gagal.</p>`,
       ],
       cek: {
         q: "Produk seharga 24.900 harus berlabel 'murah' (di bawah 50.000). Kamu menulis <code>when list_price &lt; 200000 then 'sedang'</code> sebelum <code>when list_price &lt; 50000 then 'murah'</code>. Apa labelnya?",
@@ -159,7 +159,7 @@ export default {
 <p><code>NULLIF(a, b)</code> menghasilkan NULL kalau a sama dengan b, dan a kalau tidak sama. Ini kebalikan arah COALESCE. Bungkus pembaginya: ongkir 0 menjadi NULL, lalu hasil bagi dengan NULL juga NULL, dan query jalan terus.</p>`,
         { sql: "select order_id, shipping_fee,\n       round(100000 / nullif(shipping_fee, 0), 2) as kali_ongkir\nfrom app.orders\nwhere order_id between 104487 and 104494\norder by order_id;",
           note: "Pesanan 104490 kosong di kolom terakhir, tujuh yang lain terisi. Ongkir 9.000 milik Putri bisa ditanggung 11,11 kali." },
-        `<p>NULL di situ memberi tahu pembaca "tidak bisa dihitung". Jangan buru-buru menggantinya dengan 0, karena 0 kali berarti anggaran tidak cukup sama sekali, padahal ongkirnya memang gratis.</p>`,
+        `<p>NULL di situ memberi tahu pembaca "tidak bisa dihitung". Jangan buru-buru menggantinya dengan 0. Pembaca akan mengira anggarannya tidak cukup untuk satu kali kirim pun, padahal ongkirnya memang gratis.</p>`,
       ],
       cek: {
         q: "Kamu menghitung <code>diskon / nilai_kotor</code> untuk semua baris, dan ada baris yang nilai kotornya 0. Mana yang paling aman?",

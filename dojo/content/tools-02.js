@@ -8,9 +8,9 @@ export default {
   id: "tools-02",
   part: "tools",
   title: "Git dan GitHub",
-  topik: "git commit, diff, branch, merge, konflik, .gitignore, push, pull request, revert",
+  topik: "git commit, diff, branch, merge, konflik, .gitignore, push, pull request, review, revert",
   lead: "Query laporanmu tersebar di berkas bernama final, final_v2, dan final_v3_fix2, dan tidak ada yang tahu mana yang dipakai. Di bab ini kamu memindahkannya ke Git, mengubahnya dengan aman bersama rekan, lalu mengirimnya ke GitHub.",
-  minutes: 75,
+  minutes: 90,
   goals: [
     "Menjelaskan gunanya version control dan perbedaan working tree, staging area, dan commit.",
     "Membuat repo, mencatat perubahan dengan <code>git add</code> dan <code>git commit</code>, lalu membaca riwayat dengan <code>git log --oneline</code> dan <code>git diff</code>.",
@@ -18,6 +18,7 @@ export default {
     "Membuat branch, berpindah dengan <code>git switch</code>, menggabungkan dengan <code>git merge</code>, dan menyelesaikan konflik merge.",
     "Menjaga data, kata sandi, dan berkas <code>.env</code> keluar dari repo dengan <code>.gitignore</code>.",
     "Bekerja dengan GitHub: <code>clone</code>, <code>push</code>, <code>pull</code>, <code>fetch</code>, pull request, dan review.",
+    "Memeriksa pull request rekan: menguji query di data kecil, lalu menulis komentar berisi alasan, bukti, dan usul perbaikan.",
   ],
   terms: [
     { term: "git", def: "Program version control yang mencatat riwayat perubahan berkas di sebuah folder proyek. Setiap salinan repo menyimpan riwayat lengkapnya sendiri." },
@@ -67,7 +68,7 @@ git config --global --list`, note: "Ganti nama dan email dengan milikmu, sebaikn
         `<p>Kamu memilih isi <code>query_final_v3_fix2.sql</code> sebagai versi yang benar, dan memberinya nama biasa: <code>laporan.sql</code>. Isinya satu baris yang menghitung pesanan.</p>
 <p>Git memisahkan pekerjaanmu menjadi tiga tempat, ditambah GitHub di ujungnya:</p>
 <ol class="alur"><li>Working tree <small>berkas yang kamu ubah</small></li><li>Staging area <small>yang dipilih untuk disimpan</small></li><li>Commit <small>potret yang tersimpan</small></li><li>GitHub <small>salinan untuk tim</small></li></ol>
-<p><b>Working tree</b> adalah berkas di folder, apa adanya. <b>Staging area</b> (di dokumentasi Git juga disebut <i>index</i>) adalah daftar perubahan yang kamu pilih. <b>Commit</b> adalah potret isi proyek saat itu, lengkap dengan pembuat, waktu, dan pesan.</p>`,
+<p><b>Working tree</b> adalah berkas di folder, apa adanya. <b>Staging area</b> (di dokumentasi Git juga disebut <i>index</i>) adalah salinan berkas yang kamu pilih, diambil saat kamu menjalankan <code>git add</code>. <b>Commit</b> adalah potret isi proyek saat itu, lengkap dengan pembuat, waktu, dan pesan.</p>`,
         { lang: "shell", code: `cd $HOME
 mkdir latihan-git
 cd latihan-git` },
@@ -123,7 +124,7 @@ index 6d255ed..9ee1fa4 100644
 -select count(*) from app.orders;
 +select count(*) from app.orders where status = 'completed';`,
           note: "Lewati empat baris pertama dan baris <code>@@</code>. Yang penting: baris berawalan <code>-</code> adalah isi lama, baris berawalan <code>+</code> isi baru." },
-        `<p><code>git diff</code> tanpa tambahan hanya menunjukkan perubahan yang <b>belum</b> masuk staging area. Yang sudah dipilih dilihat dengan <code>git diff --staged</code> (sama dengan <code>--cached</code>). Biasakan membacanya sebelum commit, supaya baris uji coba yang lupa dihapus tidak ikut.</p>
+        `<p><code>git diff</code> tanpa tambahan hanya menunjukkan perubahan yang <b>belum</b> masuk staging area. Yang sudah dipilih dilihat dengan <code>git diff --staged</code>. Biasakan membacanya sebelum commit, supaya baris uji coba yang lupa dihapus tidak ikut.</p>
 <p>Perubahan tadi belum mau kamu simpan. Buang dengan <code>git restore</code>:</p>`,
         { lang: "shell", code: `git restore laporan.sql
 git status`,
@@ -136,7 +137,7 @@ nothing to commit, working tree clean`,
 <li>Bentuk perintah, seolah menyuruh kode berubah: "Add order count query", bukan "Added ...". Panduan proyek Git sendiri meminta bentuk ini.</li>
 <li>Tanpa titik di akhir.</li>
 <li>Kalau perlu, tambah paragraf berisi <b>alasan</b>. Isi perubahannya sudah terlihat di diff.</li></ul>
-<p>Tulis dalam bahasa Inggris, karena tim remote, misalnya di UK, membaca riwayat yang sama. <code>fix bug</code> atau <code>wip</code> tidak memberi tahu apa pun.</p>`,
+<p>Tulis dalam bahasa Inggris, karena tim remote, misalnya di UK, membaca riwayat yang sama. <code>fix bug</code> atau <code>wip</code> (<i>work in progress</i>, belum selesai) tidak memberi tahu apa pun.</p>`,
         { lang: "shell", code: `git commit -m "Exclude cancelled orders from daily revenue" -m "Finance reports net revenue, so cancelled orders must not be counted."`, note: "Cukup dibaca. <code>-m</code> pertama jadi judul, <code>-m</code> kedua jadi paragraf alasan." },
       ],
       cek: {
@@ -186,7 +187,7 @@ Fast-forward
 2af16e9 Count only completed orders
 0767b25 Add order count query
 Deleted branch filter-status (was 2af16e9).`,
-          note: "<i>Fast-forward</i> (maju lurus): main tidak punya commit baru sejak cabang dibuat, jadi Git cukup memajukan penunjuk main. Kalau dua-duanya punya commit baru, Git membuat <b>merge commit</b>, satu commit dengan dua induk. <code>git branch -d</code> menghapus branch yang sudah digabung; kalau belum, ia menolak dengan pesan <code>not fully merged</code>." },
+          note: "<i>Fast-forward</i> (maju lurus): main tidak punya commit baru sejak cabang dibuat, jadi Git cukup memajukan penunjuk main. Kalau dua-duanya punya commit baru, Git membuat <b>merge commit</b>, yaitu satu commit yang menyambung ujung kedua branch. <code>git branch -d</code> menghapus branch yang sudah digabung; kalau belum, ia menolak dengan pesan <code>not fully merged</code>." },
         `<details class="lanjut"><summary>Ada juga git rebase</summary><p><code>git rebase</code> membuat ulang commit-mu di atas ujung branch lain, sehingga riwayatnya lurus tanpa merge commit. Karena dibuat ulang, hash-nya berubah. Dokumentasi Git memperingatkan agar riwayat yang sudah dibagikan tidak di-rebase. Bab ini memakai merge saja.</p></details>`,
       ],
       cek: {
@@ -321,8 +322,8 @@ git push -u origin main`, note: "Ganti NAMA-AKUN. <code>origin</code> adalah jul
         { lang: "shell", code: `cd $HOME
 git clone https://github.com/NAMA-AKUN/latihan-git.git latihan-git-salinan` },
         `<h3>Rekanmu sudah mengirim duluan</h3>
-<p>Kalau remote punya commit yang belum kamu punya, <code>git push</code> ditolak dengan <code>! [rejected] main -&gt; main (fetch first)</code>. Ambil dulu:</p>
-<ul><li><code>git fetch</code> mengambil commit baru <b>tanpa</b> mengubah branch-mu. Hasilnya disimpan di <code>origin/main</code>.</li>
+<p>Kalau remote punya commit yang belum kamu punya, <code>git push</code> ditolak dengan <code>! [rejected] main -&gt; main (fetch first)</code>. Jangan memaksa dengan <code>git push --force</code>: perintah itu mengganti isi branch di GitHub dengan isi laptopmu, sehingga commit rekanmu terbuang dari sana. Ambil dulu commit-nya:</p>
+<ul><li><code>git fetch</code> mengambil commit baru <b>tanpa</b> mengubah branch-mu. Hasilnya disimpan di <code>origin/main</code>, catatan di laptopmu tentang isi main di GitHub.</li>
 <li><code>git pull</code> menjalankan fetch, lalu menggabungkan ke branch-mu.</li></ul>`,
         { lang: "shell", code: `git fetch
 git status`,
@@ -332,7 +333,7 @@ Your branch is behind 'origin/main' by 1 commit, and can be fast-forwarded.
 
 nothing to commit, working tree clean`,
           note: "Ini <code>git status</code> sesudah rekan mengirim satu commit (<code>git fetch</code> mencetak alamat remote, tidak ditampilkan di sini). <i>Behind by 1 commit</i> berarti kamu tertinggal satu. <code>git pull</code> akan memajukannya, lalu push bisa dilakukan." },
-        `<p>Kalau lokal dan remote sama-sama punya commit baru, cara <code>git pull</code> menggabungkan bergantung pada pengaturan <code>pull.rebase</code> dan <code>pull.ff</code>. Yang paling aman: jangan commit langsung di <code>main</code>, sehingga <code>git pull</code> di main selalu fast-forward.</p>`,
+        `<p>Kalau laptopmu dan GitHub sama-sama punya commit baru, <code>git pull</code> berhenti tanpa menggabungkan apa pun dan memintamu memilih caranya. <code>git pull --no-rebase</code> membuat merge commit seperti di atas. Supaya tidak sampai ke sana, jangan commit langsung di <code>main</code>. Bekerjalah di branch, sehingga <code>git pull</code> di main selalu tinggal maju lurus.</p>`,
       ],
       cek: {
         q: "<code>git push</code> ditolak dengan <code>(fetch first)</code>. Rekan menyarankan <code>git push --force</code>. Kenapa jangan?",
@@ -380,6 +381,49 @@ aa8b04a Break the report query
       },
       latihan: ["tools-02-14"],
     },
+    {
+      title: "Rekanmu mengubah dua baris saja. Amankah digabung?",
+      isi: [
+        `<p>Sekarang giliranmu yang memeriksa. Tim keuangan ingin ongkir ikut tampil di laporan bulanan, dan Rani membuka PR ini:</p>
+<blockquote class="tiket" lang="en"><b>Rani, pull request</b><p>Add shipping fee to the monthly report. Finance needs it to close October.</p></blockquote>`,
+        { lang: "file", filename: "laporan_bulanan.sql", code: ` select to_char(o.order_ts, 'YYYY-MM') as bulan,
+-       sum(i.qty * i.unit_price - i.discount) as nilai_barang
++       sum(i.qty * i.unit_price - i.discount) as nilai_barang,
++       sum(o.shipping_fee) as ongkir
+ from app.orders as o
+ join app.order_items as i on i.order_id = o.order_id
+ where o.order_ts >= timestamp '2025-08-01'
+ group by to_char(o.order_ts, 'YYYY-MM')
+ order by bulan;`, note: "Ini tampilan diff, bukan berkas untuk disalin. Yang bertambah hanya kolom <code>ongkir</code>." },
+        `<p>Query-nya jalan tanpa error, tetapi itu belum membuktikan angkanya benar. Cara memeriksa yang murah: coba di beberapa pesanan yang jumlahnya bisa dihitung sendiri. Pakai delapan pesanan yang sudah kamu kenal, nomor 104487 sampai 104494:</p>`,
+        { sql: `select sum(o.shipping_fee) as ongkir_versi_pr,
+       (select sum(shipping_fee) from app.orders
+        where order_id between 104487 and 104494) as ongkir_sebenarnya
+from app.orders as o
+join app.order_items as i on i.order_id = o.order_id
+where o.order_id between 104487 and 104494;`, note: "Selisih Rp 48.000. Ongkir dicatat sekali per pesanan, tetapi sesudah join ia terulang di setiap baris barang. Itu baris berlipat dari <a href=\"#sql-06\">bab 6</a>. Untuk Oktober, laporannya akan menulis ongkir Rp 17.057.000, padahal yang benar Rp 7.622.000." },
+        `<h3>Lalu, apa yang kamu tulis ke Rani?</h3>`,
+        { judul: "Dua komentar untuk masalah yang sama", banding: [
+          { nama: "Komentar pendek", t: "<blockquote class=\"tiket\" lang=\"en\"><b>Kamu, review</b><p>This is wrong, please fix.</p></blockquote><p>Rani tidak tahu apa yang salah, di mana, dan bagaimana kamu tahu. Ia harus bertanya dulu.</p>" },
+          { nama: "Komentar yang membantu", t: "<blockquote class=\"tiket\" lang=\"en\"><b>Kamu, review</b><p>Thanks, this is easy to read! One thing before we merge: <code>shipping_fee</code> is stored once per order, but the join repeats it for every item, so the total is too high. For orders 104487 to 104494 I get 132,000 instead of 84,000. Could you sum the items per order first, and then join?</p></blockquote><p>Ada alasannya, buktinya, dan usul perbaikannya. Rani bisa langsung bekerja, dan yang dibahas adalah kodenya.</p>" },
+        ] },
+        `<p>Karena angkanya masuk ke laporan keuangan, keputusannya <b>Request changes</b>. Untuk hal kecil yang tidak harus dibetulkan, misalnya nama kolom yang kurang enak dibaca, awali komentarmu dengan <code>Nit:</code>. Panduan tinjauan kode Google memakai label itu supaya penulis tahu mana yang wajib dan mana yang hanya saran.</p>
+<h3>Yang ditanyakan ke setiap query</h3>
+<ul><li>Sesudah JOIN, satu baris mewakili apa? Adakah angka yang terulang?</li>
+<li>Baris mana yang bisa hilang tanpa terlihat: status, NULL, atau hari terakhir bulan itu?</li>
+<li>Untuk perintah yang mengubah data: amankah kalau dijalankan dua kali?</li>
+<li>Apakah judul PR dan nama kolomnya menjelaskan isinya?</li></ul>`,
+      ],
+      cek: {
+        q: "Tim keuangan sedang menunggu dan Rani minta PR-nya cepat digabung. Kamu sudah melihat ongkirnya terhitung ganda. Apa yang kamu lakukan?",
+        opsi: [
+          { t: "Approve dulu supaya keuangan tidak menunggu, dibetulkan minggu depan", kenapa: "Keuangan akan menutup Oktober dengan ongkir lebih dari dua kali lipat yang sebenarnya. Membetulkan laporan yang sudah dipakai jauh lebih repot." },
+          { t: "Request changes, dengan bukti delapan pesanan dan usul perbaikannya", benar: true, kenapa: "Rani tahu persis apa yang harus diubah, jadi perbaikannya cepat, dan angka yang keliru tidak sampai ke keuangan." },
+          { t: "Betulkan sendiri di branch Rani tanpa memberi tahu", kenapa: "Angkanya memang jadi benar, tetapi Rani tidak tahu apa yang berubah dan akan mengulang kesalahan yang sama." },
+        ],
+      },
+      latihan: ["tools-02-16", "tools-02-17"],
+    },
   ],
   tsql: [],
   summary: [
@@ -391,6 +435,7 @@ aa8b04a Break the report query
     "Konflik merge diselesaikan dengan menulis isi akhir, menghapus penanda, lalu git add dan git commit.",
     "Data, rahasia, dan .env masuk .gitignore. Rahasia yang terlanjur di-push harus dicabut atau diganti.",
     "Kerja tim: feature branch, git push -u, pull request, review, merge, lalu git pull di main.",
+    "Memeriksa PR: coba query-nya di beberapa baris yang bisa dihitung sendiri, lalu tulis alasan, bukti, dan usul. Hal kecil yang tidak wajib diawali Nit:.",
     "Commit yang sudah di-push dibatalkan dengan git revert, bukan dengan mengubah riwayat.",
   ],
   drills,

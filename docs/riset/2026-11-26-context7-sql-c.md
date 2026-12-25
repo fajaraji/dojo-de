@@ -4,7 +4,7 @@ Tanggal: 26 November 2026. Berkas yang dicek: `dojo/content/sql-11.js` (analisis
 
 ## Cara memeriksa
 
-- **Klaim** berarti setiap pernyataan tentang perilaku PostgreSQL atau SQL Server yang bisa benar atau salah: di teks bagian, catatan contoh, tabel "Di SQL Server" (field `tsql`), daftar istilah (`terms`), `goals`, `summary`, dan soal (`prompt`, `hint`, `why`, `model`). Angka dari data TokoKita tidak dicek ulang, sesuai `VERIFY-CONTEXT7.md`.
+- **Klaim** berarti setiap pernyataan tentang perilaku PostgreSQL atau SQL Server yang bisa benar atau salah: di teks bagian, catatan contoh, tabel "Di SQL Server" (field `tsql`), daftar istilah (`terms`), `goals`, `summary`, dan soal (`prompt`, `hint`, `why`, `model`). Angka dari data TokoKita tidak dicek ulang, sesuai `VERIFIKASI.md`.
 - **Rujukan**: semua rujukan berasal dari Context7 (`query-docs`). Ada dua pustaka:
   - PostgreSQL 18: library ID `/websites/postgresql/18`. URL sumber berawalan `https://www.postgresql.org/docs/18/`.
   - SQL Server / T-SQL: library ID `/microsoftdocs/sql-docs`. URL sumber berawalan `https://github.com/microsoftdocs/sql-docs/blob/live/docs/`. Ini repositori sumber halaman learn.microsoft.com.

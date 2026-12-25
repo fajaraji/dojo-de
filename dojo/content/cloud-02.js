@@ -78,7 +78,7 @@ export default {
 <p>Besarnya daya ditulis dengan huruf F dan angka. F2 berisi 2 <i>capacity unit</i> (CU), F64 berisi 64 CU, dan yang terbesar F8192. Kapasitas dibeli lewat Azure, ditagih per detik, dan berada di satu region. Satu perusahaan boleh punya beberapa.</p>
 <p>Ruangan yang tidak tersambung ke listrik tetap bisa dimasuki, tetapi mesinnya tidak menyala. Begitu juga workspace. Lakehouse, warehouse, dan notebook hanya bisa dibuat di workspace yang tersambung ke kapasitas Fabric. Siapa boleh melakukan apa di dalamnya diatur dengan empat peran: Admin, Member, Contributor, dan Viewer.</p>
 <h3>Lisensi itu kartu masuk, bukan listrik</h3>
-<p>Dua hal ini paling sering tertukar, di kantor maupun di soal ujian. Lisensi diberikan ke orang. Kapasitas dipasang ke workspace.</p>
+<p>Dua hal ini gampang tertukar. Lisensi diberikan ke orang. Kapasitas dipasang ke workspace.</p>
 <div class="tw"><table class="t"><tr><th></th><th>Diberikan ke</th><th>Memberi tenaga untuk lakehouse?</th></tr>
 <tr><td>Lisensi Fabric (Free)</td><td>Orang, otomatis saat pertama masuk</td><td>Tidak. Tetapi cukup untuk membuat lakehouse kalau workspace-nya sudah punya kapasitas</td></tr>
 <tr><td>Power BI Pro, Premium Per User (PPU)</td><td>Orang</td><td>Tidak</td></tr>
@@ -107,7 +107,7 @@ export default {
             tabel: "select order_id, channel, status, shipping_fee from app.orders where order_id between 100001 and 100008 order by order_id" },
           { t: "<p>Kamu membuka sisi SQL lakehouse itu, dan daftar tabelnya kosong. Fabric tidak mencari tabel di folder Files, karena folder ini boleh berisi apa saja: CSV, JSON, foto, bahkan Parquet biasa.</p>" },
           { t: "<p>Kamu memilih menu <b>Load to tables</b>. Fabric membaca CSV itu dan menuliskannya sebagai tabel Delta di folder <b>Tables</b>.</p>" },
-          { t: "<p>Tabelnya muncul dan sudah bisa ditanya dengan SQL.</p>",
+          { t: "<p>Tabelnya muncul dan sudah bisa ditanya dengan SQL. Contoh di atas memakai <code>app.orders</code> di database halaman ini, yang isinya sama dengan CSV tadi.</p>",
             sql: "select channel, count(*) as pesanan\nfrom app.orders\nwhere order_id between 100001 and 100008\ngroup by channel\norder by channel;" },
         ] },
         `<p>Tempat yang bisa menampung berkas mentah dan tabel sekaligus seperti ini disebut <b>lakehouse</b>. Dua foldernya punya aturan yang berbeda:</p>
@@ -169,7 +169,7 @@ COMMIT TRAN;</pre>
 <h3>Yang mengejutkan kalau kamu datang dari PostgreSQL</h3>
 <ul><li><b>Primary key tidak menolak data dobel.</b> PRIMARY KEY, UNIQUE, dan FOREIGN KEY hanya boleh ditulis dengan <code>NOT ENFORCED</code>: tercatat, tetapi tidak diperiksa. Uji data dobel dari bab kualitas data tetap kamu butuhkan.</li>
 <li><b>Dua proses di tabel yang sama bisa bentrok, walau barisnya berbeda.</b> Kuncinya dipasang per tabel. Yang commit belakangan dibatalkan dan harus diulang.</li>
-<li><b>Transaksi melihat data seperti saat ia dimulai.</b> Ini disebut <i>snapshot isolation</i>, dan tidak bisa diganti. Savepoint dan transaksi terdistribusi tidak didukung.</li></ul>`,
+<li><b>Transaksi melihat data seperti saat ia dimulai.</b> Ini disebut <i>snapshot isolation</i>, dan tidak bisa diganti. <i>Savepoint</i> (titik simpan di tengah transaksi) dan transaksi yang mencakup beberapa server tidak didukung.</li></ul>`,
       ],
       cek: {
         q: "Tabel di Warehouse punya <code>PRIMARY KEY … NOT ENFORCED</code> di kolom <code>order_id</code>. Tanpa sengaja, berkas pesanan hari ini dimuat dua kali. Apa yang terjadi?",
@@ -242,7 +242,7 @@ COMMIT TRAN;</pre>
           { nama: "DirectQuery", t: "<p>Tidak ada salinan. Setiap visual mengirim query ke database sumber, jadi angkanya mengikuti sumbernya. Menurut dokumentasi, cara ini biasanya lebih lambat daripada dua yang lain.</p>" },
           { nama: "Direct Lake", t: "<p>Tabel Delta dimuat langsung dari OneLake ke memori, lalu diolah mesin yang sama dengan Import (VertiPaq). Refresh-nya hanya memperbarui catatan tentang versi tabel terbaru, tanpa menyalin isinya. Langkah itu disebut <i>framing</i> dan bisa selesai dalam beberapa detik.</p>" },
         ] },
-        `<p><b>Direct Lake</b> butuh kapasitas Fabric. Dokumentasi menyebutnya pilihan ideal untuk lapisan gold, tabel akhir yang siap dibaca laporan. Ada dua jenis, dan bedanya sering ditanyakan:</p>
+        `<p><b>Direct Lake</b> butuh kapasitas Fabric. Dokumentasi menyebutnya pilihan ideal untuk lapisan gold, tabel akhir yang siap dibaca laporan. Ada dua jenis, dan namanya mirip sekali:</p>
 <div class="tw"><table class="t"><tr><th></th><th>Direct Lake on OneLake</th><th>Direct Lake on SQL</th></tr>
 <tr><td>Membaca dari</td><td>Tabel Delta di satu atau beberapa item</td><td>SQL analytics endpoint satu item</td></tr>
 <tr><td>Beralih ke DirectQuery?</td><td>Tidak pernah</td><td>Ya, kalau tabelnya tidak bisa dibaca langsung, misalnya karena sumbernya view</td></tr></table></div>
@@ -273,7 +273,7 @@ COMMIT TRAN;</pre>
     { pg: "create table t (id int primary key, …)", tsql: "CREATE TABLE dbo.t (id int NOT NULL, …);\nALTER TABLE dbo.t ADD CONSTRAINT pk_t PRIMARY KEY NONCLUSTERED (id) NOT ENFORCED;", note: "PostgreSQL menolak nilai dobel di primary key. Fabric Warehouse hanya menerima PRIMARY KEY dan UNIQUE dengan NONCLUSTERED dan NOT ENFORCED, FOREIGN KEY dengan NOT ENFORCED, dan semuanya ditambahkan lewat ALTER TABLE, tidak di dalam CREATE TABLE. Nilai dobel tidak ditolak." },
     { pg: "create table gold.t as select …", tsql: "CREATE TABLE dbo.t AS SELECT …", note: "Fabric Warehouse mendukung CREATE TABLE AS SELECT (CTAS): tabel baru diisi hasil SELECT, dengan kolom dan tipe mengikuti hasil SELECT itu." },
     { pg: "text, timestamp", tsql: "varchar, datetime2", note: "Tabel di Fabric Warehouse tidak mendukung nvarchar, nchar, datetime, money, dan tinyint. Dokumentasi menyarankan varchar, char, datetime2, decimal, dan smallint sebagai gantinya. Presisi datetime2 dibatasi 6 digit pecahan detik." },
-    { pg: "with recursive …", tsql: "(tidak didukung)", note: "Daftar batasan T-SQL Fabric Warehouse memuat recursive queries, juga trigger dan sinonim. Hirarki seperti atasan karyawan (bab CTE rekursif) harus dikerjakan dengan cara lain." },
+    { pg: "with recursive …", tsql: "(tidak didukung)", note: "Daftar batasan T-SQL Fabric Warehouse memuat recursive queries, juga trigger dan sinonim. Hierarki seperti atasan karyawan (bab CTE rekursif) harus dikerjakan dengan cara lain." },
     { pg: "where status = 'completed'", tsql: "WHERE status = 'completed'", note: "Collation bawaan warehouse dan kolom teks SQL analytics endpoint lakehouse adalah Latin1_General_100_BIN2_UTF8, yang membedakan huruf besar dan kecil, sama seperti perbandingan = di PostgreSQL." },
   ],
   summary: [

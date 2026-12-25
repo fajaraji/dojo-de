@@ -43,8 +43,8 @@ Blok yang bisa dipakai di `isi`:
 |---|---|
 | `"<p>…</p>"` | Teks HTML. Blok pertama selalu teks. |
 | `{ tabel: "select …", judul, kolom: ["Nomor", …], sorot: [4], tambah: { judul: "Kenapa?", isi: ["…", …] }, batang: "nama_kolom", catatan }` | Tabel kecil (2–14 baris) dari database. Query-nya tidak tampil, jadi boleh memakai perintah apa pun. `sorot` = nomor baris mulai 1. `tambah` = kolom penjelasan, satu isi per baris. `batang` = kolom angka yang diberi batang pembanding. |
-| `{ sql, note, tebak, setup }` | Contoh SQL. Hasilnya langsung tampil. `tebak` = pertanyaan sebelum hasil dibuka. |
-| `{ lang: "py", code, note, tebak, setup }` | Contoh Python. Harus mencetak dengan `print()`. |
+| `{ sql, note, tebak, setup }` | Contoh SQL. Hasilnya langsung tampil. `tebak` = pertanyaan sebelum hasil dibuka. `setup` = perintah yang dijalankan sebelum kodenya. Halaman menampilkannya sebagai baris "Sudah disiapkan: nama tabel", dan kodenya bisa dibuka kecuali kalau itu jawaban soal di bab yang sama. |
+| `{ lang: "py", code, note, tebak, setup, siap }` | Contoh Python. Harus mencetak dengan `print()`. Kalau memakai `setup`, isi `siap` dengan sebutannya, misalnya `"fungsi <code>ambil(url)</code>"`. |
 | `{ sql, galat: "42803" }` atau `{ lang: "py", code, galat: "KeyError" }` | Contoh yang sengaja gagal. Pesan error dan penjelasannya tampil otomatis. |
 | `{ judul, langkah: [{ t: "<p>…</p>", tabel }, …] }` | Peragaan langkah demi langkah, 2–8 langkah. Setiap langkah boleh punya `tabel`, `sql`, atau `lang`/`code`. |
 | `{ judul, banding: [{ nama: "Di WHERE", sql, t: "<p>…</p>" }, …] }` | Pembanding 2–5 pilihan yang bisa diklik, untuk data yang sama. |
@@ -64,6 +64,7 @@ Yang perlu diketahui tentang tampilannya:
 
 - Keluaran contoh digambar tepat di bawah kode, dan `note` sesudahnya. Jadi `note` menyebut hasil "di atas", bukan "di bawah".
 - Kalau beberapa contoh di satu bab dimulai dengan kode yang sama (misalnya `create table` yang diulang), pembukanya dilipat otomatis mulai contoh kedua. Tulis saja kodenya utuh.
+- Nomor bab di teks selalu berupa tautan, misalnya `<a href="#sql-05">bab 5</a>`, dan nomornya sama dengan urutan bab di menu. Pemeriksa menolak nomor yang tidak bertautan atau tidak cocok.
 - Urutan pilihan di `cek` dan soal `choice` diacak saat tampil. Jangan menulis "pilihan pertama" atau "jawaban di atas".
 
 ## Soal

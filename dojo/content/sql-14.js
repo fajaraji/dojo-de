@@ -12,7 +12,7 @@ export default {
   goals: [
     "Mengerjakan 20 soal SQL campuran dalam batas waktu, seperti tes teknis di wawancara kerja.",
     "Menjawab soal dengan urutan yang rapi: memastikan definisi dan grain, menulis bertahap dengan CTE, lalu mengecek hasil.",
-    "Mengenali pola yang paling sering ditanyakan dan memilih alat yang tepat untuk setiap pola.",
+    "Mengenali pola soal wawancara dan memilih alat yang tepat untuk setiap pola.",
     "Menghindari kesalahan umum yang membuat angka salah tanpa pesan error.",
   ],
   terms: [],
@@ -21,10 +21,10 @@ export default {
     {
       title: "Undangan tes SQL sudah masuk. Lima menit pertama diisi apa?",
       isi: [
-        `<p>Perekrut mengirim tautan: tes SQL 90 menit untuk posisi data engineer atau data analyst (insinyur data atau analis data). Soalnya pertanyaan bisnis yang harus kamu ubah sendiri menjadi query. Bab ini latihannya. Ada 20 soal yang memakai bahan bab 1 sampai 13, tanpa perintah baru.</p>
+        `<p>Perekrut mengirim tautan: tes SQL 90 menit untuk posisi data engineer atau data analyst (insinyur data atau analis data). Soalnya pertanyaan bisnis yang harus kamu ubah sendiri menjadi query. Bab ini latihannya. Ada 20 soal dari bahan bab-bab SQL sebelumnya, tanpa perintah baru.</p>
 <h3>Aturan mainnya</h3>
 <ul><li><b>Waktu 90 menit.</b> Buka halaman <i>Mulai ujian</i> lalu tekan tombol Mulai. Penghitung waktu tetap berjalan walaupun halaman ditutup, karena waktu mulainya disimpan di browser ini. Tombol "Ulang dari awal" mengembalikan jam ke 90 menit.</li>
-<li><b>Petunjuk dan solusi terkunci.</b> Keduanya baru aktif setelah dua kali cek. Soal uraian, yang dijawab dengan kalimat, tidak punya tombol cek, jadi petunjuknya terbuka.</li>
+<li><b>Petunjuk dan solusi terkunci.</b> Keduanya baru bisa dibuka setelah kamu menekan tombol Cek dua kali di soal itu. Soal uraian, yang dijawab dengan kalimat, tidak punya tombol cek, jadi petunjuknya terbuka.</li>
 <li><b>Tanpa membuka bab lain.</b> Kamus data boleh dibuka, karena di wawancara biasanya kamu juga diberi daftar tabel dan kolom.</li>
 <li><b>Ikuti definisi di soal.</b> Perhatikan apakah pesanan <code>cancelled</code> (dibatalkan) ikut dihitung, tanggal mana yang dipakai, dan bagaimana nilai seri diputuskan. Kalau soal tidak menyebut urutan baris, urutanmu tidak dinilai. Nama kolom juga tidak dinilai, kecuali disebut.</li>
 <li><b>"Hari ini" = 31 Oktober 2025</b>, tanggal terakhir data TokoKita.</li></ul>
@@ -82,20 +82,20 @@ export default {
         { sql: "with berurut as (\n  select channel, order_id, shipping_fee,\n         row_number() over (partition by channel order by shipping_fee desc, order_id) as urutan\n  from app.orders\n  where order_id between 104487 and 104494\n)\nselect channel, order_id, shipping_fee\nfrom berurut\nwhere urutan = 1\norder by channel;", note: "Satu baris per channel. order_id menjadi penentu kalau ongkirnya seri." },
         `<p>Tabel pengingat. Setiap pola sudah dibahas di bab yang disebut.</p>
 <div class="tw"><table class="t"><tr><th>Pola</th><th>Dipakai kalau pertanyaannya …</th><th>Alat utama</th></tr>
-<tr><td>Filter dan NULL (bab 2–3)</td><td>"selain X", "yang tidak punya …"</td><td><code>IS NULL</code>, <code>COALESCE</code></td></tr>
-<tr><td>Agregasi dan HAVING (bab 5)</td><td>"kelompok yang jumlahnya minimal …"</td><td><code>GROUP BY</code>, <code>HAVING</code>, <code>FILTER</code></td></tr>
-<tr><td>Anti-join (bab 6–7)</td><td>"yang belum pernah …"</td><td><code>NOT EXISTS</code> atau <code>LEFT JOIN … IS NULL</code></td></tr>
-<tr><td>Ringkas dulu, baru JOIN (bab 6–8)</td><td>dua tabel "banyak" untuk satu kunci, misalnya barang dan pembayaran</td><td>CTE per tabel, lalu JOIN</td></tr>
-<tr><td>"Setiap" atau "semua" (bab 7)</td><td>"pesanan yang semua barisnya …"</td><td><code>NOT EXISTS</code> baris yang melanggar</td></tr>
-<tr><td>Top-N per kelompok (bab 9)</td><td>"3 teratas di setiap …"</td><td><code>ROW_NUMBER</code> / <code>RANK</code>, saring di query luar</td></tr>
-<tr><td>Nilai tertinggi ke-N (bab 9)</td><td>"tertinggi kedua"</td><td><code>DENSE_RANK</code></td></tr>
-<tr><td>Baris terbaru per kunci (bab 9)</td><td>"versi terakhir", "harga yang berlaku pada tanggal …"</td><td><code>ROW_NUMBER … ORDER BY … DESC</code> = 1</td></tr>
-<tr><td>Total berjalan dan jeda (bab 9–10)</td><td>"kumulatif", "sejak pesanan sebelumnya"</td><td><code>SUM … OVER</code>, <code>LAG</code></td></tr>
-<tr><td>Gaps &amp; islands, sesi (bab 10)</td><td>"berturut-turut", "kunjungan"</td><td>tanggal − <code>ROW_NUMBER</code>; tanda sesi baru + total berjalan</td></tr>
-<tr><td>Analisis waktu (bab 11)</td><td>"dibanding bulan lalu", "berapa yang kembali"</td><td>kalender, <code>LAG</code>, kohort</td></tr>
-<tr><td>Deduplikasi (bab 9, 12)</td><td>"ambil satu versi per kunci"</td><td><code>ROW_NUMBER</code> = 1</td></tr>
-<tr><td>Operasi himpunan (bab 7)</td><td>"yang ada di A tapi tidak di B"</td><td><code>EXCEPT</code>, <code>UNION ALL</code></td></tr>
-<tr><td>Muat ulang yang aman (bab 12)</td><td>"jalankan ulang tanpa baris dobel"</td><td><code>ON CONFLICT</code>, <code>MERGE</code></td></tr></table></div>
+<tr><td>Filter dan NULL (<a href="#sql-02">bab 2</a>, <a href="#sql-03">bab 3</a>)</td><td>"selain X", "yang tidak punya …"</td><td><code>IS NULL</code>, <code>COALESCE</code></td></tr>
+<tr><td>Agregasi dan HAVING (<a href="#sql-05">bab 5</a>)</td><td>"kelompok yang jumlahnya minimal …"</td><td><code>GROUP BY</code>, <code>HAVING</code>, <code>FILTER</code></td></tr>
+<tr><td>Anti-join (<a href="#sql-06">bab 6</a>, <a href="#sql-07">bab 9</a>)</td><td>"yang belum pernah …"</td><td><code>NOT EXISTS</code> atau <code>LEFT JOIN … IS NULL</code></td></tr>
+<tr><td>Ringkas dulu, baru JOIN (<a href="#sql-06">bab 6</a>, <a href="#sql-07">bab 9</a>, <a href="#sql-08">bab 10</a>)</td><td>dua tabel "banyak" untuk satu kunci, misalnya barang dan pembayaran</td><td>CTE per tabel, lalu JOIN</td></tr>
+<tr><td>"Setiap" atau "semua" (<a href="#sql-07">bab 9</a>)</td><td>"pesanan yang semua barisnya …"</td><td><code>NOT EXISTS</code> baris yang melanggar</td></tr>
+<tr><td>Top-N per kelompok (<a href="#sql-09">bab 11</a>)</td><td>"3 teratas di setiap …"</td><td><code>ROW_NUMBER</code> / <code>RANK</code>, saring di query luar</td></tr>
+<tr><td>Nilai tertinggi ke-N (<a href="#sql-09">bab 11</a>)</td><td>"tertinggi kedua"</td><td><code>DENSE_RANK</code></td></tr>
+<tr><td>Baris terbaru per kunci (<a href="#sql-09">bab 11</a>)</td><td>"versi terakhir", "harga yang berlaku pada tanggal …"</td><td><code>ROW_NUMBER … ORDER BY … DESC</code> = 1</td></tr>
+<tr><td>Total berjalan dan jeda (<a href="#sql-09">bab 11</a>, <a href="#sql-10">bab 12</a>)</td><td>"kumulatif", "sejak pesanan sebelumnya"</td><td><code>SUM … OVER</code>, <code>LAG</code></td></tr>
+<tr><td>Gaps &amp; islands, sesi (<a href="#sql-10">bab 12</a>)</td><td>"berturut-turut", "kunjungan"</td><td>tanggal − <code>ROW_NUMBER</code>; tanda sesi baru + total berjalan</td></tr>
+<tr><td>Analisis waktu (<a href="#sql-11">bab 13</a>)</td><td>"dibanding bulan lalu", "berapa yang kembali"</td><td>kalender, <code>LAG</code>, kohort</td></tr>
+<tr><td>Deduplikasi (<a href="#sql-09">bab 11</a>, <a href="#sql-12">bab 14</a>)</td><td>"ambil satu versi per kunci"</td><td><code>ROW_NUMBER</code> = 1</td></tr>
+<tr><td>Operasi himpunan (<a href="#sql-07">bab 9</a>)</td><td>"yang ada di A tapi tidak di B"</td><td><code>EXCEPT</code>, <code>UNION ALL</code></td></tr>
+<tr><td>Muat ulang yang aman (<a href="#sql-12">bab 14</a>)</td><td>"jalankan ulang tanpa baris dobel"</td><td><code>ON CONFLICT</code>, <code>MERGE</code></td></tr></table></div>
 <p><b>Deduplikasi</b> berarti membuang baris dobel sehingga setiap kunci hanya punya satu baris.</p>`,
       ],
     },
@@ -107,7 +107,7 @@ export default {
           { nama: "Sampai <= tanggal", sql: "select count(*) as jumlah\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and order_ts <= '2024-09-21';", t: "<p>0. <code>'2024-09-21'</code> berarti jam 00:00 di awal hari itu, sedangkan semua pesanan dibuat sesudahnya.</p>" },
           { nama: "Sebelum hari berikutnya", sql: "select count(*) as jumlah\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and order_ts < '2024-09-22';", t: "<p>8. Rentang setengah terbuka: batas bawah ikut, batas atas tidak.</p>" },
         ] },
-        `<p>Kesalahan yang paling berbahaya adalah yang seperti ini, karena angkanya terlihat meyakinkan. Daftar di bawah pernah muncul di bab sebelumnya, dan sebagian sengaja dipasang di soal ujian:</p>
+        `<p>Kesalahan yang paling berbahaya adalah yang seperti ini, karena angkanya terlihat meyakinkan. Daftar di bawah pernah muncul di bab-bab sebelumnya, dan sebagian sengaja dipasang di soal ujian:</p>
 <ol><li><b><code>kolom &lt;&gt; 'X'</code> membuang NULL.</b> Pesanan tanpa voucher tidak lolos <code>voucher_code &lt;&gt; 'GRATISONGKIR'</code>, karena perbandingan dengan NULL hasilnya tidak diketahui.</li>
 <li><b><code>NOT IN</code> dengan subquery berisi NULL</b> menghasilkan kosong. Pakai <code>NOT EXISTS</code>.</li>
 <li><b>Syarat tabel kanan LEFT JOIN ditulis di WHERE.</b> Baris tanpa pasangan terbuang, sehingga hasilnya sama seperti JOIN biasa.</li>
@@ -137,13 +137,13 @@ export default {
     { pg: "ilike '%kabel%'", tsql: "like '%kabel%'", note: "Dokumentasi LIKE di SQL Server menyebut perbandingan LIKE dipengaruhi collation, yaitu aturan perbandingan teks milik kolom atau database. Collation itulah yang menentukan huruf besar dan kecil dianggap sama atau tidak." },
     { pg: "a except b, a intersect b", tsql: "a except b, a intersect b", note: "Sama: hasilnya baris berbeda (tanpa dobel), dan dua NULL dianggap sama saat membandingkan baris." },
     { pg: "generate_series(1, 10)", tsql: "select value from generate_series(1, 10)", note: "Ada sejak SQL Server 2022, butuh tingkat kompatibilitas (compatibility level) database minimal 160, hanya menerima angka, dan kolom hasilnya bernama value." },
-    { pg: "insert … on conflict (k) do update set …", tsql: "merge … when matched then update … when not matched then insert …;", note: "Untuk upsert, SQL Server memakai MERGE (bab 12). MERGE wajib diakhiri titik koma; tanpa itu muncul error 10713." },
+    { pg: "insert … on conflict (k) do update set …", tsql: "merge … when matched then update … when not matched then insert …;", note: "Untuk upsert, SQL Server memakai MERGE (<a href=\"#sql-12\">bab 14</a>). MERGE wajib diakhiri titik koma; tanpa itu muncul error 10713." },
   ],
   summary: [
     "Sebelum menulis query, pastikan definisi angka dan grain hasil yang diminta. Bertanya balik di wawancara itu nilai tambah.",
     "Tulis bertahap dengan CTE, satu langkah satu nama, dan jalankan setiap langkah.",
     "Cek jumlah baris, NULL, duplikat, dan kasus tepi sebelum menyebut hasilnya benar.",
-    "Pola yang paling sering keluar: anti-join, ringkas dulu baru JOIN, top-N per kelompok, nilai tertinggi ke-N, baris terbaru per kunci, total berjalan, LAG, gaps &amp; islands, MoM, kohort, dan deduplikasi.",
+    "Pola yang dilatih di bab ini: anti-join, ringkas dulu baru JOIN, top-N per kelompok, nilai tertinggi ke-N, baris terbaru per kunci, total berjalan, LAG, gaps &amp; islands, MoM, kohort, dan deduplikasi.",
     "Kesalahan paling berbahaya adalah yang tidak memunculkan error: <code>&lt;&gt;</code> dengan NULL, syarat di WHERE pada LEFT JOIN, baris berlipat, dan menyaring sebelum window function.",
   ],
   drills,

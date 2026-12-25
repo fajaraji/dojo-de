@@ -71,7 +71,7 @@ print(kota[2:5])`,
       options: ["[12000, 15000, 18000]", "[18000, 12000, 15000]", "None", "Error, karena list tidak punya metode sort"], answer: 2,
       why: "<code>.sort()</code> mengurutkan list <code>ongkir</code> itu sendiri dan mengembalikan None. Isi <code>ongkir</code> menjadi urut, tetapi <code>urut</code> berisi None. Pakai <code>urut = sorted(ongkir)</code> untuk mendapat list urut yang baru.",
       hint: "Apa yang dikembalikan metode yang mengubah list di tempat?" },
-    { id: "py-02-07", kind: "py", prompt: "Kode ini berhenti dengan <code>KeyError</code>. Perbaiki sehingga mencetak jumlah pesanan per kanal, satu baris per kanal dengan format <code>kanal jumlah</code> (misalnya <code>web 3</code>), urut menurut kemunculan pertama kanal di list.",
+    { id: "py-02-07", kind: "py", prompt: "Kode ini berhenti dengan <code>KeyError</code>. Perbaiki sehingga mencetak jumlah pesanan per channel, satu baris per channel: nama channel, spasi, lalu jumlahnya (misalnya <code>web 3</code>). Urutannya menurut kemunculan pertama channel di list.",
       start: `kanal = ["web", "web", "android", "ios", "android", "android", "web", "ios"]
 hitung = {}
 for k in kanal:

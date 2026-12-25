@@ -138,7 +138,7 @@ Get-ChildItem $HOME\\tools\\terraform`, note: "Sesuaikan nama zip dengan yang ka
         { lang: "file", filename: "main.tf", code: MAIN_LOCAL, note: "Ini isi berkas, bukan perintah. Provider <code>local</code> 2.9.1 adalah yang terbaru di registry saat bab ini ditulis." },
         `<p>Baca dari blok <code>resource</code>. Itu satu <b>resource Terraform</b>, yaitu satu objek yang dikelola: berkas <code>halo.txt</code>. Label pertama jenisnya (<code>local_file</code>), label kedua nama pilihanmu (<code>halo</code>), sehingga alamatnya <code>local_file.halo</code>. Nama itu hanya dipakai Terraform untuk mencatat. <code>filename</code> wajib ada, isinya diberikan lewat tepat satu dari <code>content</code>, <code>content_base64</code>, atau <code>source</code>, dan folder induk yang belum ada ikut dibuat. Panduan gaya resmi menyarankan nama berupa kata benda dengan garis bawah, misalnya <code>web_api</code>.</p>
 <p>Blok di atasnya menyiapkan bahan:</p>
-<ul><li><code>required_providers</code>: provider yang dibutuhkan. <code>source</code> berbentuk <code>namespace/jenis</code>, dan tanpa alamat registry yang dipakai <code>registry.terraform.io</code>. <code>~&gt; 2.9</code> berarti 2.9 atau lebih baru tetapi tetap 2.x.</li>
+<ul><li><code>required_providers</code>: provider yang dibutuhkan. <code>source</code> berisi pembuat dan nama provider, misalnya <code>hashicorp/local</code>. Terraform mencarinya di <code>registry.terraform.io</code>, kecuali kamu menulis alamat lain di depannya. <code>~&gt; 2.9</code> berarti 2.9 atau lebih baru tetapi tetap 2.x.</li>
 <li><code>provider "local" {}</code>: pengaturan provider. Dokumentasinya tidak mencantumkan pengaturan apa pun, jadi kosong.</li>
 <li><code>variable</code>: masukan dari luar, dipanggil <code>var.nama_toko</code>. <code>default</code> adalah nilai bawaannya.</li>
 <li><code>locals</code>: nama untuk nilai yang dipakai berulang, dipanggil <code>local.folder_keluaran</code> (tanpa s), hanya di modul (folder) tempat ditulis.</li>
@@ -286,7 +286,7 @@ rahasia.tfvars`, note: "Berkas rencana adalah hasil <code>plan -out</code>. <cod
     {
       title: "Sekarang servernya. Bisakah dibangun ulang dari satu berkas?",
       isi: [
-        `<p>Kembali ke empat pengaturan di awal bab. Provider <code>kreuzwerker/docker</code> mengelola image dan container Docker, jadi server latihan bisa dibuat di laptop tanpa akun cloud. Docker Desktop dari bab Docker harus sedang berjalan. Di Windows, provider ini otomatis menyambung lewat <code>npipe:////./pipe/docker_engine</code>, sehingga blok <code>provider</code> boleh kosong.</p>`,
+        `<p>Kembali ke empat pengaturan di awal bab. Provider <code>kreuzwerker/docker</code> mengelola image dan container Docker, jadi server latihan bisa dibuat di laptop tanpa akun cloud. Docker Desktop dari bab Docker harus sedang berjalan. Di Windows, provider ini otomatis menyambung ke Docker lewat alamat lokal <code>npipe:////./pipe/docker_engine</code>, sehingga blok <code>provider</code> boleh kosong.</p>`,
         { lang: "file", filename: "main.tf", code: MAIN_DOCKER, note: "Simpan di folder baru <code>latihan-terraform-pg</code>. Versi provider terbaru saat bab ini ditulis 4.7.0. Kata sandi tidak tertulis di berkas ini." },
         `<p>Cocokkan dengan tabel tadi: nama <code>tf-pg</code>, image <code>postgres:18.7</code>, port 5433, dan kata sandi dari luar. <code>keep_locally = true</code> berarti image tidak dihapus saat <code>destroy</code>. <code>env</code> berisi teks berbentuk <code>KUNCI=NILAI</code>. Blok <code>ports</code> sama dengan <code>-p 5433:5432</code>: <code>internal</code> di dalam container, <code>external</code> di laptop. Port 5433 dipakai supaya tidak bentrok dengan <code>latihan-pg</code> dari bab Docker.</p>
 <p>Perhatikan <code>image = docker_image.postgres.image_id</code>. Container meminta nomor image dari resource lain, sehingga Terraform tahu image harus dibuat lebih dulu.</p>`,
@@ -310,7 +310,7 @@ docker exec tf-pg psql -U postgres -c "select version()"`, note: "<code>TF_VAR_p
     {
       title: "Tim minta data lake juga, untuk uji dan produksi",
       isi: [
-        `<p>Data lead puas, lalu meminta hal yang sama untuk penyimpanan di cloud. Di pekerjaan, yang dipakai provider cloud. Contoh ini membuat <i>resource group</i> (wadah resource di Azure) dan akun penyimpanan dengan <b>hierarchical namespace</b> (bab cloud), sehingga akun itu menjadi Azure Data Lake Storage. Hanya untuk dibaca: menjalankannya butuh langganan Azure dan bisa menimbulkan biaya.</p>`,
+        `<p>Data lead puas, lalu meminta hal yang sama untuk penyimpanan di cloud. Di pekerjaan, provider yang dipakai biasanya milik cloud. Contoh ini memakai <code>azurerm</code>, provider untuk Azure, dan membuat <i>resource group</i> (wadah resource di Azure) dan akun penyimpanan dengan <b>hierarchical namespace</b> (bab cloud), sehingga akun itu menjadi Azure Data Lake Storage. Hanya untuk dibaca: menjalankannya butuh langganan Azure dan bisa menimbulkan biaya.</p>`,
         { lang: "file", filename: "main.tf", code: `terraform {
   required_providers {
     azurerm = {
@@ -344,7 +344,7 @@ resource "azurerm_storage_account" "lake" {
 }`, note: "Hanya dibaca. Nama <code>tokokitalake</code> contoh saja dan mungkin sudah dipakai orang lain. <code>tags</code> adalah label bebas berbentuk kunci dan nilai." },
         `<p>Polanya sama dengan server tadi: akun penyimpanan merujuk nama dan lokasi resource group. Yang perlu diingat:</p>
 <ul><li><code>name</code> hanya huruf kecil dan angka, dan unik di seluruh Azure.</li>
-<li><code>account_tier</code> <code>Standard</code> atau <code>Premium</code>. <code>account_replication_type</code> salah satu dari <code>LRS</code>, <code>GRS</code>, <code>RAGRS</code>, <code>ZRS</code>, <code>GZRS</code>, <code>RAGZRS</code>.</li>
+<li><code>account_tier</code> <code>Standard</code> atau <code>Premium</code>. <code>account_replication_type</code> salah satu dari <code>LRS</code>, <code>GRS</code>, <code>RAGRS</code>, <code>ZRS</code>, <code>GZRS</code>, <code>RAGZRS</code>. Isinya menentukan di mana salinan datamu disimpan: <code>LRS</code> di satu lokasi, <code>ZRS</code> di beberapa zona dalam satu wilayah, <code>GRS</code> juga di wilayah kedua.</li>
 <li><code>is_hns_enabled = true</code> menyalakan hierarchical namespace. Mengubahnya sesudah akun dibuat memaksa akun dibuat ulang.</li>
 <li><code>provider "azurerm"</code> wajib berisi <code>features {}</code>. ID langganan diambil dari variabel lingkungan <code>ARM_SUBSCRIPTION_ID</code> atau dari Azure CLI (program <code>az</code>).</li></ul>
 <p>Microsoft Fabric juga punya provider di registry, <code>microsoft/fabric</code>, dengan kode sumber di GitHub milik Microsoft. Salah satu resource-nya <code>fabric_lakehouse</code>, dengan argumen <code>display_name</code> dan <code>workspace_id</code>.</p>
@@ -407,7 +407,7 @@ for rc in plan["resource_changes"]:
     print(rc["address"], rc["change"]["actions"])
 dibuat = [rc["address"] for rc in plan["resource_changes"] if "create" in rc["change"]["actions"]]
 print("akan dibuat:", len(dibuat))`, note: "Dua resource dihitung \"akan dibuat\": container yang baru, dan berkas yang diganti. Image tidak berubah." },
-        `<p>Di laptop ada satu jebakan. Di Windows PowerShell 5.1, operator <code>&gt;</code> menulis berkas sebagai UTF-16LE, yang tidak terbaca sebagai UTF-8. Pakai <code>Out-File -Encoding utf8</code>, yang menulis UTF-8 dengan BOM, lalu buka di Python dengan <code>encoding="utf-8-sig"</code> (bab Berkas). Pembacaan itu tetap jalan untuk UTF-8 tanpa BOM.</p>`,
+        `<p>Di laptop ada satu jebakan. Di Windows PowerShell 5.1, operator <code>&gt;</code> menulis berkas dengan format teks UTF-16, yang gagal dibaca sebagai UTF-8. Pakai <code>Out-File -Encoding utf8</code>, yang menulis UTF-8 dengan BOM, lalu buka di Python dengan <code>encoding="utf-8-sig"</code> (bab Berkas). Pembacaan itu tetap jalan untuk UTF-8 tanpa BOM.</p>`,
         { lang: "file", filename: "hitung_plan.py", code: `import json
 
 with open("plan.json", encoding="utf-8-sig") as f:
