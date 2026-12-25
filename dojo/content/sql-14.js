@@ -5,6 +5,8 @@ export default {
   id: "sql-14",
   part: "sql",
   title: "Ujian SQL gaya wawancara",
+  topik: "Latihan tes teknis: membaca soal, menulis bertahap, dan mengecek hasil",
+  lead: "Kamu mendapat undangan tes SQL dari perusahaan yang kamu lamar. Di bab ini kamu berlatih cara menghadapinya lewat satu soal contoh, lalu mengerjakan 20 soal dengan waktu 90 menit.",
   minutes: 120,
   exam: { minutes: 90 },
   goals: [
@@ -17,41 +19,68 @@ export default {
   introduces: [],
   sections: [
     {
-      title: "Cara memakai ujian ini",
-      html: `<p>Bab ini tidak mengajarkan perintah baru. Isinya 20 soal campuran yang memakai semua yang sudah kamu pelajari di bab 1 sampai 13. Bentuk soalnya meniru tes teknis di wawancara kerja untuk posisi data engineer atau data analyst (insinyur data atau analis data): pertanyaan bisnis yang harus kamu ubah sendiri menjadi query.</p>
-<p>Aturan mainnya:</p>
-<ul><li><b>Waktu 90 menit.</b> Tekan tombol Mulai di bagian Latihan. Penghitung waktu tetap berjalan walaupun halaman ditutup, karena waktu mulainya disimpan di browser ini. Tombol "Ulang dari awal" mengembalikan jam ke 90 menit.</li>
-<li><b>Petunjuk dan solusi terkunci.</b> Di bab ini tombol Petunjuk juga baru aktif setelah dua kali cek, sama seperti tombol Lihat solusi. Di wawancara sungguhan tidak ada petunjuk, jadi coba dulu sendiri.</li>
+      title: "Undangan tes SQL sudah masuk. Lima menit pertama diisi apa?",
+      isi: [
+        `<p>Perekrut mengirim tautan: tes SQL 90 menit untuk posisi data engineer atau data analyst (insinyur data atau analis data). Soalnya pertanyaan bisnis yang harus kamu ubah sendiri menjadi query. Bab ini latihannya. Ada 20 soal yang memakai bahan bab 1 sampai 13, tanpa perintah baru.</p>
+<h3>Aturan mainnya</h3>
+<ul><li><b>Waktu 90 menit.</b> Buka halaman <i>Mulai ujian</i> lalu tekan tombol Mulai. Penghitung waktu tetap berjalan walaupun halaman ditutup, karena waktu mulainya disimpan di browser ini. Tombol "Ulang dari awal" mengembalikan jam ke 90 menit.</li>
+<li><b>Petunjuk dan solusi terkunci.</b> Keduanya baru aktif setelah dua kali cek. Soal uraian, yang dijawab dengan kalimat, tidak punya tombol cek, jadi petunjuknya terbuka.</li>
 <li><b>Tanpa membuka bab lain.</b> Kamus data boleh dibuka, karena di wawancara biasanya kamu juga diberi daftar tabel dan kolom.</li>
-<li><b>Baca definisinya.</b> Setiap soal menyebut apakah pesanan berstatus <code>cancelled</code> (dibatalkan) ikut dihitung, tanggal mana yang dipakai, dan bagaimana nilai seri diputuskan. Kalau soal tidak menyebut urutan baris, urutan hasilmu tidak dinilai. Nama kolom juga tidak dinilai, kecuali disebut.</li>
+<li><b>Ikuti definisi di soal.</b> Perhatikan apakah pesanan <code>cancelled</code> (dibatalkan) ikut dihitung, tanggal mana yang dipakai, dan bagaimana nilai seri diputuskan. Kalau soal tidak menyebut urutan baris, urutanmu tidak dinilai. Nama kolom juga tidak dinilai, kecuali disebut.</li>
 <li><b>"Hari ini" = 31 Oktober 2025</b>, tanggal terakhir data TokoKita.</li></ul>
-<p>Kalau waktunya habis sebelum semua soal selesai, catat soal mana yang belum. Itu daftar pola yang perlu kamu ulang.</p>`,
-    },
-    {
-      title: "Langkah menjawab soal SQL di wawancara",
-      html: `<p>Pewawancara jarang hanya menilai apakah angkanya benar. Mereka juga melihat cara kamu berpikir. Biasakan empat langkah ini, termasuk saat mengerjakan ujian di bab ini.</p>
-<ol><li><b>Bertanya balik soal definisi.</b> Kata seperti "penjualan", "pelanggan aktif", atau "bulan ini" punya banyak arti. Tanyakan: pesanan yang dibatalkan ikut atau tidak? Tanggal pesanan dibuat atau tanggal dibayar? Ongkos kirim ikut atau tidak? Kalau nilainya seri, mana yang dipilih? Di wawancara, pertanyaan seperti ini dinilai positif, bukan tanda kamu tidak tahu.</li>
-<li><b>Sebutkan grain hasil yang diminta.</b> Grain adalah arti satu baris. "Satu baris per pelanggan per bulan" langsung memberi tahu isi GROUP BY dan cara mengecek hasilnya. Lalu sebutkan grain setiap tabel sumber. Kalau keduanya berbeda, kamu tahu di mana harus meringkas, dan di mana bahaya baris berlipat muncul.</li>
-<li><b>Tulis bertahap dengan CTE.</b> Satu CTE untuk satu langkah, dengan nama yang menjelaskan isinya: <code>per_pesanan</code>, <code>bulan_aktif</code>, <code>berurut</code>. Jalankan setiap langkah sebelum menulis langkah berikutnya. Query yang tersusun rapi juga lebih mudah dijelaskan dengan suara keras, yang sering diminta pewawancara.</li>
-<li><b>Cek hasilnya sebelum bilang "selesai".</b> Caranya ada di bagian berikutnya.</li></ol>
-<p>Contoh di bawah adalah cek grain paling dasar: bandingkan jumlah baris dengan jumlah nilai kunci yang berbeda. Tabel <code>app.order_items</code> berisi 28.495 baris untuk 12.007 pesanan, jadi grain-nya bukan pesanan. Menjumlahkan kolom dari <code>app.orders</code> setelah JOIN ke tabel ini akan berlipat.</p>`,
-      examples: [
-        { sql: "select count(*) as jumlah_baris,\n       count(distinct order_id) as jumlah_pesanan\nfrom app.order_items;", note: "Kalau dua angka ini sama, satu baris = satu pesanan. Di sini tidak sama: satu pesanan punya 1 sampai 5 baris barang." },
-        { sql: "select order_id, count(*) as jumlah_versi\nfrom (\n  select order_id from app.orders\n  union all\n  select order_id from raw.orders_batch2\n) as gabung\ngroup by order_id\nhaving count(*) > 1\norder by order_id;", note: "Cek duplikat grain sebelum menggabung dua sumber. Ada 75 pesanan yang muncul di kedua sumber, masing-masing dua versi. Sebelum dipakai, gabungan ini harus dibuat menjadi satu baris per pesanan. Soal nomor 13 memintamu melakukannya." },
+<h3>Lima menit pertama</h3>
+<p>Rata-rata kamu punya 4,5 menit per soal, tetapi soalnya tidak sama berat. Saran urutannya:</p>
+<ol class="alur"><li>Baca sekilas <small>semua judul pertanyaan</small></li><li>Tandai <small>yang polanya kamu kenal</small></li><li>Kerjakan <small>yang sudah ditandai</small></li><li>Kembali <small>ke yang sulit</small></li></ol>
+<p>Kalau satu soal sudah makan 10 menit dan belum ada jalan, tinggalkan dan pindah. Kalau waktu habis sebelum semua selesai, catat soal yang belum. Itu daftar pola yang perlu kamu ulang.</p>`,
       ],
     },
     {
-      title: "Mengecek hasil sebelum menjawab",
-      html: `<p>Query yang berjalan tanpa error belum tentu benar. Sebelum menjawab, cek empat hal ini:</p>
-<ul><li><b>Jumlah baris.</b> Apakah masuk akal dibanding grain yang diminta? "Satu baris per channel" harus berisi 3 baris. "Satu baris per pelanggan" tidak boleh melebihi jumlah pelanggan. Hitung <code>count(*)</code> dan <code>count(distinct kunci)</code> hasilmu; kalau berbeda, ada baris dobel.</li>
-<li><b>NULL.</b> Kolom mana yang bisa kosong? Syarat <code>&lt;&gt;</code>, <code>NOT IN</code>, dan hitungan dengan NULL bisa membuang baris tanpa pesan apa pun. Cari NULL di hasil dengan <code>count(*) - count(kolom)</code>.</li>
-<li><b>Duplikat.</b> Setelah JOIN, apakah jumlah total berubah dibanding sebelum JOIN? Bandingkan total dari tabel asal dengan total di hasil akhir.</li>
-<li><b>Kasus tepi</b>, yaitu kasus di batas aturan yang mudah terlewat: pelanggan yang belum pernah memesan, bulan tanpa transaksi, pembagi bernilai 0, nilai yang seri di posisi ke-N, pesanan pertama yang tidak punya pesanan sebelumnya (LAG bernilai NULL), dan bulan yang belum terjadi di data.</li></ul>
-<p>Di wawancara, sebutkan pengecekan ini walaupun tidak sempat menjalankannya. Kalimat seperti "saya akan cek apakah jumlah barisnya sama dengan jumlah pelanggan" menunjukkan kebiasaan kerja yang dicari.</p>`,
+      title: "Satu soal contoh, dikerjakan bersama",
+      isi: [
+        `<p>Sebelum jam dinyalakan, coba satu soal pemanasan. Bunyinya seperti di tes sungguhan:</p>
+<blockquote class="tiket" lang="en"><b>Interviewer, live coding</b><p>For each channel, show the number of orders, the total item value, and the total shipping fees for orders 104487 to 104494. Leave out cancelled orders.</p></blockquote>
+<p>Jangan langsung mengetik. Cari dulu kata yang menentukan:</p>
+<ul><li><i>For each channel</i>: satu baris per channel. Arti satu baris disebut <b>grain</b>, dan ini langsung memberi tahu isi GROUP BY.</li>
+<li><i>Total item value</i>: jumlah × harga satuan − potongan, dari baris barang.</li>
+<li><i>Shipping fees</i>: ongkos kirim, tersimpan satu kali per pesanan.</li>
+<li><i>Leave out cancelled</i>: buang yang batal. Bagaimana dengan yang diretur? Soal tidak menyebutnya, jadi tanyakan. Anggap jawabannya "ikut dihitung".</li></ul>
+<p>Di wawancara, pertanyaan balik seperti itu dinilai baik. Lalu sebutkan grain sumbernya: <code>app.orders</code> satu baris per pesanan, <code>app.order_items</code> satu baris per barang. Keduanya berbeda, jadi barang harus diringkas dulu. Sekarang tulis bertahap dengan CTE:</p>`,
+        { judul: "Tiga langkah menuju jawaban", langkah: [
+          { t: "<p>Ambil pesanannya dulu. Tujuh baris: 104492 batal.</p>", sql: "select order_id, channel, shipping_fee\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and status <> 'cancelled'\norder by order_id;" },
+          { t: "<p>Ringkas barang menjadi satu baris per pesanan.</p>", sql: "select order_id, sum(qty * unit_price - discount) as nilai_barang\nfrom app.order_items\nwhere order_id between 104487 and 104494\ngroup by order_id\norder by order_id;" },
+          { t: "<p>Gabungkan kedua langkah sebagai CTE, lalu kelompokkan per channel. Android 2 pesanan, ios 1, web 4.</p>", sql: "with pesanan as (\n  select order_id, channel, shipping_fee\n  from app.orders\n  where order_id between 104487 and 104494\n    and status <> 'cancelled'\n),\nbarang as (\n  select order_id, sum(qty * unit_price - discount) as nilai_barang\n  from app.order_items\n  group by order_id\n)\nselect p.channel,\n       count(*) as jumlah_pesanan,\n       sum(b.nilai_barang) as nilai_barang,\n       sum(p.shipping_fee) as ongkir\nfrom pesanan as p\njoin barang as b on b.order_id = p.order_id\ngroup by p.channel\norder by p.channel;" },
+        ] },
+        `<p>Satu CTE untuk satu langkah, dengan nama yang menjelaskan isinya (<code>per_pesanan</code>, <code>bulan_aktif</code>, <code>berurut</code>), dan setiap langkah dijalankan sebelum menulis berikutnya. Query seperti ini juga mudah diceritakan dengan suara keras, yang sering diminta pewawancara.</p>`,
+      ],
     },
     {
-      title: "Pola yang paling sering keluar",
-      html: `<p>Tabel ini pengingat, bukan materi baru. Setiap pola sudah dibahas di bab yang disebut.</p>
+      title: "Query-nya jalan. Apakah angkanya benar?",
+      isi: [
+        `<p>Rekanmu menulis soal yang sama lebih pendek: JOIN langsung, tanpa CTE. Tidak ada error. Bandingkan hasilnya dengan punyamu:</p>`,
+        { judul: "Dua query untuk soal yang sama", banding: [
+          { nama: "Ringkas dulu", sql: "with barang as (\n  select order_id, sum(qty * unit_price - discount) as nilai_barang\n  from app.order_items\n  group by order_id\n)\nselect o.channel, count(*) as jumlah_pesanan,\n       sum(b.nilai_barang) as nilai_barang,\n       sum(o.shipping_fee) as ongkir\nfrom app.orders as o\njoin barang as b on b.order_id = o.order_id\nwhere o.order_id between 104487 and 104494\n  and o.status <> 'cancelled'\ngroup by o.channel\norder by o.channel;", t: "<p>Web: 4 pesanan, ongkir 48.000.</p>" },
+          { nama: "JOIN langsung", sql: "select o.channel, count(*) as jumlah_pesanan,\n       sum(i.qty * i.unit_price - i.discount) as nilai_barang,\n       sum(o.shipping_fee) as ongkir\nfrom app.orders as o\njoin app.order_items as i on i.order_id = o.order_id\nwhere o.order_id between 104487 and 104494\n  and o.status <> 'cancelled'\ngroup by o.channel\norder by o.channel;", t: "<p>Web terbaca 8 pesanan, ongkir 96.000. Nilai barangnya tetap benar, sehingga kesalahannya gampang lolos.</p>" },
+        ] },
+        `<p>Sebelum bilang "selesai", cek empat hal:</p>
+<ul><li><b>Jumlah baris.</b> "Satu baris per channel" paling banyak 3 baris. "Satu baris per pelanggan" tidak boleh melebihi jumlah pelanggan. Bandingkan <code>count(*)</code> dengan <code>count(distinct kunci)</code>.</li>
+<li><b>NULL.</b> Syarat <code>&lt;&gt;</code>, <code>NOT IN</code>, dan hitungan dengan NULL bisa membuang baris diam-diam. <code>count(*) - count(kolom)</code> memperlihatkan berapa yang kosong.</li>
+<li><b>Duplikat.</b> Bandingkan total dari tabel asal dengan total di hasil akhir, seperti ongkir tadi.</li>
+<li><b>Kasus tepi</b>, yaitu kasus di batas aturan: pelanggan yang belum pernah memesan, bulan tanpa transaksi, pembagi 0, seri di posisi ke-N, pesanan pertama yang tidak punya pesanan sebelumnya (LAG bernilai NULL), dan bulan yang belum terjadi di data.</li></ul>
+<p>Cek paling dasar adalah cek grain. Tabel <code>app.order_items</code> berisi 28.495 baris untuk 12.007 pesanan, jadi grain-nya bukan pesanan:</p>`,
+        { sql: "select count(*) as jumlah_baris,\n       count(distinct order_id) as jumlah_pesanan\nfrom app.order_items;", note: "Kalau dua angka ini sama, satu baris berarti satu pesanan. Di sini tidak: satu pesanan punya 1 sampai 5 baris barang." },
+        `<p>Cek yang sama berlaku sebelum menumpuk dua sumber:</p>`,
+        { sql: "select order_id, count(*) as jumlah_versi\nfrom (\n  select order_id from app.orders\n  union all\n  select order_id from raw.orders_batch2\n) as gabung\ngroup by order_id\nhaving count(*) > 1\norder by order_id;", note: "Ada 75 pesanan yang muncul di kedua sumber, masing-masing dua versi. Sebelum dipakai, gabungan ini harus dibuat satu baris per pesanan. Soal nomor 13 memintamu melakukannya." },
+        `<p>Kalau tidak sempat menjalankannya, ucapkan saja: "saya akan cek apakah jumlah barisnya sama dengan jumlah pelanggan". Itu menunjukkan kebiasaan kerja yang dicari.</p>`,
+      ],
+    },
+    {
+      title: "Soalnya berbunyi begini, pakai pola apa?",
+      isi: [
+        `<p>Di tes, kamu jarang diberi tahu harus memakai apa. Kata-kata di soal yang memberi petunjuk. Contoh: "pesanan mana yang <i>belum pernah</i> dikirim?" Frasa "belum pernah" menunjuk ke anti-join, mencari baris yang tidak punya pasangan:</p>`,
+        { sql: "select o.order_id, o.status\nfrom app.orders as o\nwhere o.order_id between 104487 and 104494\n  and not exists (\n    select 1 from app.shipments as s\n    where s.order_id = o.order_id\n  );", note: "Hanya 104492, yang batal." },
+        `<p>"Pesanan dengan ongkir terbesar <i>di setiap</i> channel" menunjuk ke nomor urut per kelompok. Hitung dulu di CTE, lalu saring di query luar, karena window function tidak boleh ditulis di WHERE:</p>`,
+        { sql: "with berurut as (\n  select channel, order_id, shipping_fee,\n         row_number() over (partition by channel order by shipping_fee desc, order_id) as urutan\n  from app.orders\n  where order_id between 104487 and 104494\n)\nselect channel, order_id, shipping_fee\nfrom berurut\nwhere urutan = 1\norder by channel;", note: "Satu baris per channel. order_id menjadi penentu kalau ongkirnya seri." },
+        `<p>Tabel pengingat. Setiap pola sudah dibahas di bab yang disebut.</p>
 <div class="tw"><table class="t"><tr><th>Pola</th><th>Dipakai kalau pertanyaannya …</th><th>Alat utama</th></tr>
 <tr><td>Filter dan NULL (bab 2–3)</td><td>"selain X", "yang tidak punya …"</td><td><code>IS NULL</code>, <code>COALESCE</code></td></tr>
 <tr><td>Agregasi dan HAVING (bab 5)</td><td>"kelompok yang jumlahnya minimal …"</td><td><code>GROUP BY</code>, <code>HAVING</code>, <code>FILTER</code></td></tr>
@@ -67,21 +96,29 @@ export default {
 <tr><td>Deduplikasi (bab 9, 12)</td><td>"ambil satu versi per kunci"</td><td><code>ROW_NUMBER</code> = 1</td></tr>
 <tr><td>Operasi himpunan (bab 7)</td><td>"yang ada di A tapi tidak di B"</td><td><code>EXCEPT</code>, <code>UNION ALL</code></td></tr>
 <tr><td>Muat ulang yang aman (bab 12)</td><td>"jalankan ulang tanpa baris dobel"</td><td><code>ON CONFLICT</code>, <code>MERGE</code></td></tr></table></div>
-<p>Deduplikasi berarti membuang baris dobel sehingga setiap kunci hanya punya satu baris. Hampir semua pola window function di atas punya bentuk yang sama: hitung dulu di CTE, lalu saring di query luar, karena window function tidak boleh ditulis di WHERE.</p>`,
+<p><b>Deduplikasi</b> berarti membuang baris dobel sehingga setiap kunci hanya punya satu baris.</p>`,
+      ],
     },
     {
-      title: "Kesalahan umum",
-      html: `<p>Kesalahan berikut tidak memunculkan error, sehingga angkanya terlihat meyakinkan. Semuanya pernah muncul di bab sebelumnya, dan sebagian sengaja dipasang di soal ujian ini.</p>
-<ol><li><b><code>kolom &lt;&gt; 'X'</code> membuang NULL.</b> Pesanan tanpa voucher tidak lolos syarat <code>voucher_code &lt;&gt; 'GRATISONGKIR'</code>, karena perbandingan dengan NULL hasilnya tidak diketahui.</li>
-<li><b><code>NOT IN</code> dengan subquery yang berisi NULL</b> menghasilkan kosong. Pakai <code>NOT EXISTS</code>.</li>
-<li><b>Syarat untuk tabel kanan LEFT JOIN ditulis di WHERE.</b> Baris tanpa pasangan ikut terbuang, sehingga LEFT JOIN berubah menjadi JOIN biasa.</li>
-<li><b><code>count(*)</code> setelah LEFT JOIN</b> menghitung baris tanpa pasangan sebagai 1. Hitung kolom dari tabel kanan, misalnya <code>count(o.order_id)</code>.</li>
-<li><b>Baris berlipat.</b> Menjumlahkan dua tabel "banyak" setelah digabung langsung melipatgandakan total.</li>
-<li><b>Menyaring sebelum window function.</b> WHERE dikerjakan sebelum LAG dan ROW_NUMBER. Kalau kamu menyaring "hanya Oktober" lebih dulu, pesanan September tidak terlihat oleh LAG. Saring setelah window function dihitung, di query luar.</li>
-<li><b>Salah memilih fungsi peringkat.</b> <code>RANK</code> bisa melompati angka 2 kalau dua baris seri di posisi 1; untuk "nilai tertinggi kedua" pakai <code>DENSE_RANK</code>. <code>ROW_NUMBER</code> tanpa kolom penentu seri memilih baris seri tanpa aturan.</li>
+      title: "Delapan pesanan hilang, dan tidak ada error",
+      isi: [
+        `<p>Kamu diminta menghitung pesanan sampai 21 September 2024. Syarat <code>order_ts &lt;= '2024-09-21'</code> terlihat benar:</p>`,
+        { judul: "Batas tanggal", banding: [
+          { nama: "Sampai <= tanggal", sql: "select count(*) as jumlah\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and order_ts <= '2024-09-21';", t: "<p>0. <code>'2024-09-21'</code> berarti jam 00:00 di awal hari itu, sedangkan semua pesanan dibuat sesudahnya.</p>" },
+          { nama: "Sebelum hari berikutnya", sql: "select count(*) as jumlah\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and order_ts < '2024-09-22';", t: "<p>8. Rentang setengah terbuka: batas bawah ikut, batas atas tidak.</p>" },
+        ] },
+        `<p>Kesalahan yang paling berbahaya adalah yang seperti ini, karena angkanya terlihat meyakinkan. Daftar di bawah pernah muncul di bab sebelumnya, dan sebagian sengaja dipasang di soal ujian:</p>
+<ol><li><b><code>kolom &lt;&gt; 'X'</code> membuang NULL.</b> Pesanan tanpa voucher tidak lolos <code>voucher_code &lt;&gt; 'GRATISONGKIR'</code>, karena perbandingan dengan NULL hasilnya tidak diketahui.</li>
+<li><b><code>NOT IN</code> dengan subquery berisi NULL</b> menghasilkan kosong. Pakai <code>NOT EXISTS</code>.</li>
+<li><b>Syarat tabel kanan LEFT JOIN ditulis di WHERE.</b> Baris tanpa pasangan terbuang, sehingga hasilnya sama seperti JOIN biasa.</li>
+<li><b><code>count(*)</code> setelah LEFT JOIN</b> menghitung baris tanpa pasangan sebagai 1. Hitung kolom tabel kanan, misalnya <code>count(o.order_id)</code>.</li>
+<li><b>Baris berlipat.</b> Dua tabel "banyak" digabung langsung lalu dijumlahkan, totalnya berlipat.</li>
+<li><b>Menyaring sebelum window function.</b> WHERE dikerjakan sebelum LAG dan ROW_NUMBER. Kalau Oktober disaring lebih dulu, LAG tidak melihat pesanan September. Saring di query luar.</li>
+<li><b>Salah fungsi peringkat.</b> <code>RANK</code> melompati angka 2 kalau dua baris seri di posisi 1, jadi "tertinggi kedua" memakai <code>DENSE_RANK</code>. <code>ROW_NUMBER</code> tanpa penentu seri memilih tanpa aturan.</li>
 <li><b>Pembagian bilangan bulat</b> membuang angka di belakang koma. Kalikan dengan <code>100.0</code> lebih dulu.</li>
-<li><b>Rentang tanggal tertutup.</b> <code>order_ts &lt;= '2025-10-31'</code> membuang pesanan tanggal 31 Oktober setelah jam 00:00. Pakai rentang setengah terbuka: <code>&lt; '2025-11-01'</code>.</li>
-<li><b>Alias SELECT di HAVING atau WHERE</b> ditolak, karena alias baru dibuat setelah keduanya dikerjakan.</li></ol>`,
+<li><b>Rentang tanggal tertutup.</b> <code>order_ts &lt;= '2025-10-31'</code> membuang pesanan 31 Oktober sesudah jam 00:00. Pakai <code>&lt; '2025-11-01'</code>.</li>
+<li><b>Alias SELECT di HAVING atau WHERE</b> ditolak, karena alias baru dibuat sesudah keduanya dikerjakan. Yang ini memunculkan error.</li></ol>`,
+      ],
     },
   ],
   tsql: [

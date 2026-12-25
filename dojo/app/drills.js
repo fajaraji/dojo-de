@@ -25,6 +25,11 @@ export function normalizeStdout(s) {
   return String(s || "").replace(/\r/g, "").split("\n").map(l => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, "");
 }
 
+// Solusi rujukan pasti selesai, jadi batasnya longgar. Batas untuk jawaban pembaca mengikuti lama solusi rujukan
+// di komputer yang sama, supaya jawaban yang benar tidak dihentikan di laptop yang lambat.
+const REF = { limitMs: 60000 };
+const limitFor = (ms) => ({ limitMs: Math.min(60000, Math.max(15000, Math.round((ms || 0) * 6))) });
+
 const firstDiff = (a, b) => {
   const x = a.split("\n"), y = b.split("\n");
   for (let i = 0; i < Math.max(x.length, y.length); i++) if (x[i] !== y[i]) return { line: i + 1, got: x[i], want: y[i] };
@@ -34,9 +39,12 @@ const firstDiff = (a, b) => {
 async function checkPy(runPy, drill, answer) {
   if (!runPy) return { ok: false, reason: "Mesin Python belum tersedia." };
   const tail = drill.check ? `\n${drill.check}` : "";
-  const exp = await runPy(drill.solution + tail, { setup: drill.setup || "" });
+  const setup = drill.setup || "";
+  const exp = await runPy(drill.solution + tail, { setup, ...REF });
+  if (exp.stopped) return exp;
   if (!exp.ok) return { ok: false, reason: "Solusi rujukan gagal dijalankan: " + exp.error.message };
-  const usr = await runPy(answer + tail, { setup: drill.setup || "" });
+  const usr = await runPy(answer + tail, { setup, ...limitFor(exp.ms) });
+  if (usr.stopped) return usr;
   if (!usr.ok) return { ok: false, error: usr.error, timedOut: !!usr.timedOut, stdout: usr.stdout };
   const got = normalizeStdout(usr.stdout), want = normalizeStdout(exp.stdout);
   if (got === want) return { ok: true };
@@ -58,7 +66,7 @@ function checkPaste(drill, answer) {
 
 /**
  * Memeriksa satu jawaban.
- * Hasil: { ok: true } | { ok: false, reason?: string, error?: {message, code}, expected?: any }
+ * Hasil: { ok: true } | { ok: false, reason?: string, error?: {message, code}, stopped?: true, expected?: any }
  */
 export async function checkDrill(run, drill, answer, { runPy } = {}) {
   if (drill.kind === "py") return checkPy(runPy, drill, answer);
@@ -67,11 +75,13 @@ export async function checkDrill(run, drill, answer, { runPy } = {}) {
     let expected;
     if (drill.answerPy) {
       // kunci jawaban dihitung dengan Python: angka yang dicetak kode answerPy
-      const r = runPy ? await runPy(drill.answerPy, { setup: drill.setup || "" }) : { ok: false, error: { message: "mesin Python belum tersedia" } };
+      const r = runPy ? await runPy(drill.answerPy, { setup: drill.setup || "", ...REF }) : { ok: false, error: { message: "mesin Python belum tersedia" } };
+      if (r.stopped) return r;
       if (!r.ok) return { ok: false, reason: "Kunci jawaban tidak bisa dihitung: " + r.error.message };
       expected = Number(normalizeStdout(r.stdout));
     } else {
-      const r = await run(drill.answerSql, { setup: drill.setup || "" });
+      const r = await run(drill.answerSql, { setup: drill.setup || "", ...REF });
+      if (r.stopped) return r;
       if (!r.ok) return { ok: false, reason: "Kunci jawaban tidak bisa dihitung: " + r.error.message };
       expected = Number(lastTable(r).rows[0][0]);
     }
@@ -82,9 +92,12 @@ export async function checkDrill(run, drill, answer, { runPy } = {}) {
   }
   const build = drill.kind === "build";
   const tail = build ? `\n;\n${drill.verify}` : "";
-  const exp = await run(drill.solution + tail, { setup: drill.setup || "" });
+  const setup = drill.setup || "";
+  const exp = await run(drill.solution + tail, { setup, ...REF });
+  if (exp.stopped) return exp;
   if (!exp.ok) return { ok: false, reason: "Solusi rujukan gagal dijalankan: " + exp.error.message };
-  const usr = await run(answer + tail, { setup: drill.setup || "" });
+  const usr = await run(answer + tail, { setup, ...limitFor(exp.ms) });
+  if (usr.stopped) return usr;
   if (!usr.ok) return { ok: false, error: usr.error, timedOut: !!usr.timedOut };
   if (drill.checkNames) {
     const want = lastTable(exp).columns.map(c => c.name.toLowerCase());

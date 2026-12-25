@@ -10,6 +10,12 @@ const DEFINITION = /^\s*<p>\s*(<(b|strong|code|i|em)>)?[^<.?!]{1,60}(<\/\2>)?\s*
 const STIFF = [/\bmari (kita )?/i, /\b(pada|di) (bagian|bab) ini,? (kita|kamu) akan\b/i, /\bbukan sekadar\b/i, /\bperlu (dicatat|diingat) bahwa\b/i, /\bpenting untuk (diingat|dicatat|dipahami)\b/i,
   /\bseperti (yang )?(telah|sudah) (kita |kami )?(bahas|dibahas|jelaskan|dijelaskan)\b/i, /\bkrusial\b/i, /\bsangat penting\b/i, /\bdengan demikian\b/i, /\boleh karena itu\b/i, /\btidak hanya\b[^.]{0,80}\b(tetapi|tapi) juga\b/i];
 
+/** true kalau pilihan yang benar jelas paling panjang, sehingga bisa ditebak tanpa membaca materinya. */
+export function longestIsRight(options, right) {
+  const n = options.map(o => plain(o).length);
+  return n[right] > 1.15 * Math.max(...n.filter((_, i) => i !== right));
+}
+
 /** Fitur yang terlihat di satu bagian: dari contoh kode, dan dari potongan kode di dalam teks. */
 function shownIn(section) {
   const out = new Set();
@@ -63,6 +69,12 @@ export function checkV3(L) {
     const words2 = [plain(htmlOf(s)), ...examplesOf(s).map(e => plain(e.note)), plain(s.cek && s.cek.q)].join(" \n ");
     for (const re of STIFF) { const m = re.exec(words2); if (m) out.push(`${at}: kalimat kaku "${m[0]}"`); }
   });
+  const ceks = L.sections.map(s => s.cek).filter(c => c && c.opsi), choices = L.drills.filter(d => d.kind === "choice");
+  const tebak = [["cek pemahaman", ceks.map(c => [c.opsi.map(o => o.t), c.opsi.findIndex(o => o.benar)])], ["soal pilihan ganda", choices.map(d => [d.options, d.answer])]];
+  for (const [nama, daftar] of tebak) {
+    const n = daftar.filter(([opsi, benar]) => longestIsRight(opsi, benar)).length;
+    if (daftar.length >= 3 && n > daftar.length / 2) out.push(`jawaban benar jelas paling panjang di ${n} dari ${daftar.length} ${nama}, jadi bisa ditebak dari panjangnya. Pendekkan yang benar atau lengkapi yang salah, sampai paling banyak separuhnya`);
+  }
   for (const f of own) if (!seen.has(f)) out.push(`${f} ada di introduces tetapi tidak diajarkan di bagian mana pun`);
   const text = all.join(" ").toLowerCase();
   for (const t of L.terms || []) if (!text.includes(t.term.toLowerCase())) out.push(`istilah "${t.term}" ada di daftar istilah tetapi tidak muncul di penjelasan`);

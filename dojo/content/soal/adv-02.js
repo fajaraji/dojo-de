@@ -27,7 +27,7 @@ export const drills = [
     {
       id: "adv-02-01", kind: "choice",
       prompt: "Aplikasi TokoKita ingin menyimpan keranjang belanja sementara. Keranjang selalu diambil lewat nomor pelanggan dan harus hilang sendiri kalau tidak disentuh selama 30 menit. Jenis database mana yang paling sesuai?",
-      options: ["Database graf", "Key-value store seperti Redis, dengan batas waktu kedaluwarsa", "Wide-column seperti Cassandra", "Tabel fakta di gudang data"],
+      options: ["Database graf seperti Neo4j", "Key-value store seperti Redis", "Wide-column seperti Cassandra", "Tabel fakta di gudang data"],
       answer: 1,
       why: "Aksesnya selalu lewat satu kunci (nomor pelanggan) dan datanya sementara. Redis membaca per kunci dengan cepat, dan <code>SET ... EX 1800</code> membuat kunci kedaluwarsa sendiri setelah 30 menit.",
       hint: "Perhatikan cara datanya diambil dan berapa lama data itu perlu hidup.",
@@ -36,9 +36,9 @@ export const drills = [
       id: "adv-02-02", kind: "choice",
       prompt: "Kamu merancang koleksi <code>pesanan</code> di MongoDB untuk TokoKita. Setiap pesanan punya 1 sampai 5 barang yang selalu ditampilkan bersama pesanannya, dan satu pelanggan bisa punya puluhan pesanan. Desain mana yang sesuai pedoman MongoDB?",
       options: [
-        "Sisipkan data pelanggan lengkap di setiap pesanan, dan simpan barang di koleksi terpisah",
-        "Sisipkan barang di dalam dokumen pesanan, dan simpan pelanggan sebagai referensi (customer_id)",
-        "Sisipkan semua pesanan di dalam satu dokumen pelanggan",
+        "Salin data pelanggan ke tiap pesanan, barang di koleksi terpisah",
+        "Barang disisipkan di pesanan, pelanggan cukup customer_id-nya",
+        "Semua pesanan disisipkan di dalam satu dokumen pelanggan",
         "Simpan setiap kolom tabel relasional sebagai koleksi sendiri",
       ],
       answer: 1,
@@ -50,12 +50,12 @@ export const drills = [
       prompt: "Akun Azure Cosmos DB memakai tingkat konsistensi bawaannya. Pelanggan menulis ulasan, lalu memuat ulang halaman di sesi yang sama. Apa yang dijamin?",
       options: [
         "Tidak ada jaminan; ulasannya mungkin belum terlihat",
-        "Pelanggan itu pasti melihat ulasannya sendiri, karena tingkat bawaannya Session (membaca tulisan sendiri di dalam satu sesi)",
-        "Semua pengguna di semua wilayah langsung melihat ulasan itu, karena bawaannya Strong",
+        "Pelanggan itu pasti melihat ulasannya sendiri",
+        "Semua pengguna di semua wilayah langsung melihat ulasan itu",
         "Ulasan baru terlihat setelah K versi atau T detik",
       ],
       answer: 1,
-      why: "Tingkat bawaan akun Cosmos DB adalah Session: di dalam satu sesi klien, pembacaan selalu menghormati tulisan sesi itu sendiri. Pengguna lain di sesi berbeda bisa melihatnya sedikit lebih lambat.",
+      why: "Tingkat bawaan akun Cosmos DB adalah Session: di dalam satu sesi klien, pembacaan selalu menghormati tulisan sesi itu sendiri. Pengguna lain di sesi berbeda bisa melihatnya sedikit lebih lambat. Langsung terlihat oleh semua orang adalah janji tingkat Strong, yang bukan bawaan.",
       hint: "Tingkat bawaan Cosmos DB adalah tingkat ketiga dari lima.",
     },
     {
@@ -129,7 +129,7 @@ where o.order_id = 100003`,
 from app.orders o
 where o.order_id = 100003`,
       why: "Subquery skalar mengumpulkan barang dengan <code>jsonb_agg(... order by i.line_no)</code> menjadi satu larik, lalu larik itu menjadi nilai kunci <code>items</code>. Urutan kunci yang kamu tulis tidak berpengaruh, karena jsonb selalu menyusun ulang kuncinya. Pesanan ini punya 3 barang: produk 61, 67, dan 85.",
-      hint: "Lihat contoh pesanan 100002 di bagian \"Menyusun pesanan TokoKita sebagai dokumen\", lalu kurangi kuncinya.",
+      hint: "Lihat contoh dokumen pesanan 104490 di bagian tentang tiga barangnya, lalu sesuaikan kuncinya.",
     },
     {
       id: "adv-02-09", kind: "number",

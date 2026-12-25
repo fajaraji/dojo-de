@@ -1,9 +1,11 @@
 // Mencetak satu bab sebagai teks biasa, persis yang dilihat pembaca di layar (tanpa kunci jawaban).
 // Dipakai untuk menguji materi: berikan teksnya kepada orang atau model yang belum mengenal topiknya, lalu minta menjawab setiap "Cek".
 // Pemakaian: node dojo/tools/teks.mjs sql-05 [--kunci]
+//            node dojo/tools/teks.mjs sql-05 --istilah   (nama istilah yang sudah dikenalkan bab-bab sebelumnya)
+//            node dojo/tools/teks.mjs sql-05 --jawaban   (huruf jawaban benar setiap "Cek", untuk mencocokkan hasil uji pembaca)
 import fs from "node:fs";
-import { loadLesson } from "../content/index.js";
-import { blocksOf, pagesOf, shuffled } from "../app/bagian.js";
+import { LESSON_ORDER, loadLesson } from "../content/index.js";
+import { blocksOf, openingLabel, pagesOf, repeatedOpenings, shuffled } from "../app/bagian.js";
 import { readable } from "../app/tabel.js";
 
 const polos = (h) => String(h ?? "")
@@ -24,18 +26,37 @@ const hasil = (snap) => {
   return "HASIL:\n" + (snap.k ? tabel(snap) : snap.stdout ?? snap.out ?? JSON.stringify(snap));
 };
 
+// pembuka yang sama dengan contoh sebelumnya dilipat, seperti di halaman
+let lipat = new Map();
+const kodeDari = (b) => {
+  const kode = b.sql || b.code || "", n = lipat.get(b), baris = kode.split("\n");
+  return n ? `[dilipat, sama seperti contoh sebelumnya: ${openingLabel(baris.slice(0, n).join("\n"))}]\n${baris.slice(n).join("\n")}` : kode;
+};
+
 function blok(b, key, snaps) {
   if (typeof b === "string") return polos(b);
   const s = snaps[key];
-  if (b.tabel) return `[Tabel: ${b.judul || ""}]\n${tabel(s, b.kolom)}`;
-  if (b.langkah) return `[Peragaan: ${b.judul || ""}]\n` + b.langkah.map((l, i) => `Langkah ${i + 1}. ${polos(l.t)}${l.tabel ? "\n" + tabel(snaps[`${key}-${i}`], l.kolom) : ""}`).join("\n");
-  if (b.banding) return `[Bandingkan: ${b.judul || ""}]\n` + b.banding.map((l, i) => { const s = snaps[`${key}-${i}`]; return [`(${l.nama})`, l.sql || l.code, l.keluaran || (l.tabel ? tabel(s, l.kolom) : hasil(s)), polos(l.t)].filter(Boolean).join("\n"); }).join("\n\n");
-  const kode = b.sql || b.code || "";
+  if (b.tabel) return `[Tabel: ${b.judul || ""}]\n${tabel(s, b.kolom, { titik: true })}`;
+  if (b.langkah) return `[Peragaan: ${b.judul || ""}]\n` + b.langkah.map((l, i) => { const s = snaps[`${key}-${i}`]; return [`Langkah ${i + 1}.`, l.tabel ? "" : kodeDari(l), l.keluaran || (l.tabel ? tabel(s, l.kolom, { titik: true }) : hasil(s)), polos(l.t)].filter(Boolean).join("\n"); }).join("\n");
+  if (b.banding) return `[Bandingkan: ${b.judul || ""}]\n` + b.banding.map((l, i) => { const s = snaps[`${key}-${i}`]; return [`(${l.nama})`, kodeDari(l), l.keluaran || (l.tabel ? tabel(s, l.kolom, { titik: true }) : hasil(s)), polos(l.t)].filter(Boolean).join("\n"); }).join("\n\n");
+  const kode = kodeDari(b);
   return `${b.tebak ? `TEBAK DULU: ${polos(b.tebak)}\n` : ""}KODE:\n${kode}\n${b.keluaran ? "KELUARAN:\n" + b.keluaran : hasil(s)}${b.note ? "\n" + polos(b.note) : ""}`;
 }
 
+const ada = (x) => process.argv.includes(x);
 for (const id of process.argv.slice(2).filter(x => !x.startsWith("--"))) {
-  const L = await loadLesson(id), kunci = process.argv.includes("--kunci");
+  if (ada("--istilah")) {
+    console.log(`Istilah yang sudah dikenalkan sebelum ${id}:`);
+    for (const x of LESSON_ORDER.slice(0, LESSON_ORDER.indexOf(id))) console.log(`- ${x}: ${(await loadLesson(x)).terms.map(t => polos(t.term)).join(", ")}`);
+    continue;
+  }
+  if (ada("--jawaban")) {
+    const L = await loadLesson(id);
+    console.log(id + ": " + L.sections.map((x, i) => x.cek ? `${i + 1}${"ABCDE"[shuffled(x.cek.opsi.length, `${id}-cek-${i}`).findIndex(k => x.cek.opsi[k].benar)]}` : "").filter(Boolean).join(" "));
+    continue;
+  }
+  const L = await loadLesson(id), kunci = ada("--kunci");
+  lipat = repeatedOpenings(L);
   const snaps = JSON.parse(fs.readFileSync(new URL(`../content/hasil/${id}.json`, import.meta.url), "utf8"));
   const out = [`# ${polos(L.title)}`, polos(L.lead), "Setelah bab ini kamu bisa:\n" + L.goals.map(g => "- " + polos(g)).join("\n")];
   pagesOf(L).forEach((p, n) => {

@@ -22,6 +22,30 @@ export function* itemsOf(lesson) {
 /** Contoh kode saja (SQL, Python, shell, isi berkas), termasuk yang ada di dalam peragaan dan pembanding. */
 export const examplesOf = (section) => blocksOf(section).flatMap(b => typeof b === "object" ? panelsOf(b) || [b] : []).filter(b => b.sql || b.lang);
 
+/**
+ * Baris pembuka yang sama persis dengan contoh sebelumnya di bab yang sama, misalnya CTE yang dipakai berulang: Map blok → jumlah baris.
+ * Halaman melipatnya supaya bagian yang baru langsung terlihat. Potongannya selalu berakhir di penutup kurung atau titik koma.
+ */
+export function repeatedOpenings(lesson) {
+  const seen = new Set(), fold = new Map();
+  for (const { block } of itemsOf(lesson)) {
+    if (block.tabel || (block.lang && block.lang !== "py")) continue;
+    const lines = String(block.sql || block.code || "").split("\n"), ends = [];
+    lines.forEach((x, i) => { if (i >= 5 && i < lines.length - 1 && (/^\)[,;]?$/.test(x) || /;$/.test(x))) ends.push(i + 1); });
+    const text = (n) => lines.slice(0, n).join("\n").replace(/[,;]$/, "");
+    const n = ends.filter(k => seen.has(text(k))).pop();
+    if (n) fold.set(block, n);
+    ends.forEach(k => seen.add(text(k)));
+  }
+  return fold;
+}
+
+/** Ringkasan satu baris untuk pembuka yang dilipat: nama-nama CTE-nya, atau baris pertamanya. */
+export function openingLabel(code) {
+  const names = [...code.matchAll(/^(?:with (?:recursive )?|\)?, ?)?(\w+)(?: \([^)]*\))? as (?:(?:not )?materialized )?\($/gim)].map(m => m[1]);
+  return names.length ? `with ${names.join(", ")} as ( … )` : `${code.split("\n")[0]} …`;
+}
+
 /** Mencari satu blok lewat kuncinya. */
 export const itemByKey = (lesson, key) => { for (const it of itemsOf(lesson)) if (it.key === key) return it; return null; };
 

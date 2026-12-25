@@ -5,9 +5,9 @@ export const drills = [
       prompt: "Semua unit test untuk fungsi pembersih data lulus. Besok pagi pemasok mengirim berkas berisi 200 baris dengan kode produk yang tidak dikenal. Apa yang menangkap masalah ini?",
       options: [
         "Unit test yang sudah ada, karena unit test menjalankan kode",
-        "Uji data yang memeriksa kode produk terhadap <code>app.products</code> setiap kali pipeline jalan",
+        "Uji data yang mencocokkan kode dengan <code>app.products</code> setiap pipeline jalan",
         "Tidak ada; kalau kode benar, data pasti benar",
-        "Pesan commit yang baik",
+        "Riwayat Git, karena setiap perubahan kode tercatat di sana",
       ],
       answer: 1,
       why: "Unit test memakai data buatan yang sudah ditulis sebelumnya, jadi tidak pernah melihat berkas besok. Pemeriksaan referensi pada data sungguhan setiap kali pipeline jalan yang menangkap kode produk asing.",
@@ -183,7 +183,7 @@ order by nama_tabel`,
     },
     {
       id: "pipe-05-10", kind: "paste",
-      prompt: "Buat repo kosong bernama <code>latihan-ci</code> di GitHub (tanpa README), seperti di bab Git. Di laptop, buat folder <code>latihan-ci</code> berisi empat berkas dari bagian \"Workflow pertama\" (<code>cek_kualitas.py</code>, <code>test_cek_kualitas.py</code>, <code>requirements.txt</code>, <code>.github\\workflows\\uji.yml</code>). Jalankan perintah di bawah (ganti NAMA-AKUN), lalu tempel keluaran perintah terakhir.",
+      prompt: "Buat repo kosong bernama <code>latihan-ci</code> di GitHub (tanpa README), seperti di bab Git. Di laptop, buat folder <code>latihan-ci</code> berisi empat berkas dari bagian \"Bagaimana kalau orang lupa menjalankan tesnya?\" (<code>cek_kualitas.py</code>, <code>test_cek_kualitas.py</code>, <code>requirements.txt</code>, <code>.github\\workflows\\uji.yml</code>). Jalankan perintah di bawah (ganti NAMA-AKUN), lalu tempel keluaran perintah terakhir.",
       command: `cd $HOME\\latihan-ci
 git init -b main
 git remote add origin https://github.com/NAMA-AKUN/latihan-ci.git
@@ -235,7 +235,7 @@ FAILED test_cek_kualitas.py::test_unik_menghitung_baris_kembar - AssertionErr...
       prompt: "Pewawancara bertanya: \"Kamu ingin <code>dbt build</code> berjalan di GitHub Actions setiap ada pull request. Apa yang dibutuhkan job itu yang tidak dibutuhkan job pytest biasa?\"",
       options: [
         "Tidak ada; dbt test bisa jalan tanpa database",
-        "Database yang bisa dihubungi, misalnya service container PostgreSQL di runner Linux, plus kata sandi dari secret GitHub, bukan ditulis di berkas",
+        "Database yang bisa dihubungi, dengan kata sandi dari secret GitHub",
         "Runner Windows, karena dbt hanya jalan di Windows",
         "Salinan data produksi lengkap yang di-commit ke repo",
       ],

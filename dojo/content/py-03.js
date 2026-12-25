@@ -1,13 +1,28 @@
-// Bab 3 Bagian 4 (Python): fungsi, modul standar, dan penanganan error, dengan data mentah raw.supplier_price_upload.
-
-// 61 baris raw.supplier_price_upload sebagai list tuple (row_no, sku_text, price_text, effective_date_text, supplier),
-// disalin apa adanya dari /data/raw/supplier_price_upload.csv. Dipakai sebagai setup soal (tidak terlihat pengguna).
+// Bab 3 Python: fungsi, modul standar, dan penanganan error.
+// Perilaku Python dan pip dipertahankan dari versi sebelumnya bab ini; contoh Python-nya dijalankan lewat --rekam.
+// Kasus: daftar harga kiriman pemasok (raw.supplier_price_upload, 61 baris). Potongan kecilnya baris 1, 2, 3, 8, 11, 12.
 import { drills } from "./soal/py-03.js";
+
+const BERSIHKAN_HARGA = `def bersihkan_harga(teks):
+    """Mengubah teks harga pemasok menjadi rupiah (int)."""
+    t = teks.strip()
+    if t == "":
+        raise ValueError("harga kosong")
+    if t.endswith(",00"):
+        t = t[:-3]
+    t = t.replace("Rp", "").replace(" ", "").replace(".", "").replace(",", "")
+    try:
+        return int(t)
+    except ValueError:
+        raise ValueError(f"harga tidak bisa dibaca: {teks}")
+`;
 
 export default {
   id: "py-03",
   part: "python",
   title: "Fungsi, modul, dan penanganan error",
+  topik: "def, return, lambda, map, filter, import, datetime, math, random, try, except, raise",
+  lead: "Pemasok mengirim daftar harga baru, dan setiap orang menulis harga dengan gayanya sendiri. Di bab ini kamu membungkus aturan pembersihannya dalam fungsi, membaca pesan error saat program berhenti, lalu memproses seluruh berkas tanpa tersandung di baris rusak pertama.",
   minutes: 90,
   goals: [
     "Membuat fungsi dengan <code>def</code>, parameter, nilai bawaan, argumen bernama, dan <code>return</code>, termasuk mengembalikan beberapa nilai sekaligus.",
@@ -29,69 +44,77 @@ export default {
   introduces: ["py:def","py:return","py:lambda","py:import math","py:import datetime","py:import random","py:try","py:except","py:finally","py:raise","py:assert","py:isinstance()","py:map()","py:filter()","py:any()","py:all()"],
   sections: [
     {
-      title: "Fungsi: def dan return",
-      html: `<p>Langkah yang sama sering perlu dijalankan berkali-kali, misalnya merapikan teks harga di setiap baris data. <b>Fungsi</b> memberi nama pada sekumpulan langkah, supaya langkah itu cukup ditulis sekali lalu dipanggil berkali-kali.</p>
-<p>Fungsi dibuat dengan kata <code>def</code>, diikuti nama fungsi, tanda kurung berisi <b>parameter</b>, lalu titik dua. Isi fungsi ditulis menjorok ke dalam. Parameter adalah nama yang menampung nilai masukan. Nilai yang kamu kirim saat memanggil fungsi disebut <i>argumen</i>.</p>
-<p><code>return</code> menghentikan fungsi dan mengirim hasilnya kembali ke tempat fungsi dipanggil. Hasil itu bisa disimpan ke variabel, dicetak, atau dikirim ke fungsi lain.</p>
-<p>Membuat fungsi belum menjalankan isinya. Isinya baru berjalan saat fungsi dipanggil dengan nama dan tanda kurung, misalnya <code>harga_setelah_diskon(63900, 5000)</code>.</p>`,
-      examples: [{ lang: "py", code: `def harga_setelah_diskon(harga, diskon):
-    hasil = harga - diskon
-    return hasil
+      title: "Lima salinan, satu yang salah",
+      isi: [
+        `<p>Tim pembelian menerima daftar harga baru dari pemasok, 61 baris, dan minta harganya dijadikan angka. Lihat dulu lima barisnya:</p>`,
+        { tabel: "select row_no, sku_text, price_text from raw.supplier_price_upload where row_no in (1, 3, 8, 11, 12) order by row_no",
+          judul: "Lima baris kiriman pemasok", kolom: ["Baris", "Kode produk", "Harga"], sorot: [4] },
+        `<p>Kamu menulis pembersihan untuk baris pertama, lalu menyalinnya empat kali. Coba cari salinan yang berbeda sebelum melihat hasilnya:</p>`,
+        { lang: "py", code: `h1 = int("Rp 63.900".replace(",00", "").replace("Rp", "").replace(" ", "").replace(".", "").replace(",", ""))
+h3 = int("229.900".replace(",00", "").replace("Rp", "").replace(" ", "").replace(".", "").replace(",", ""))
+h8 = int("34,900".replace(",00", "").replace("Rp", "").replace(" ", "").replace(".", "").replace(",", ""))
+h11 = int("Rp141.900,00".replace("Rp", "").replace(" ", "").replace(".", "").replace(",", ""))
+h12 = int("55.900".replace(",00", "").replace("Rp", "").replace(" ", "").replace(".", "").replace(",", ""))
+print(h1, h3, h8, h11, h12)`, note: "Angka keempat 14190000, seratus kali lipat dari 141900. Salinan untuk baris 11 lupa membuang <code>,00</code>, dan Python tidak protes karena hasilnya tetap bilangan." },
+        `<p>Obatnya adalah menulis aturan itu <b>satu kali</b>, memberinya nama, lalu memanggil nama itu. Blok kode bernama seperti ini disebut <b>fungsi</b>, atau lengkapnya fungsi Python.</p>`,
+        { lang: "py", code: `def bersihkan_harga(teks):
+    """Mengubah teks harga pemasok menjadi rupiah."""
+    t = teks.replace(",00", "").replace("Rp", "").replace(" ", "")
+    return int(t.replace(".", "").replace(",", ""))
 
-print(harga_setelah_diskon(63900, 5000))
-print(harga_setelah_diskon(229900, 0))
+print(bersihkan_harga("Rp 63.900"))
+print(bersihkan_harga("34,900"))
+print(bersihkan_harga("Rp141.900,00"))`, note: "Hasilnya 63900, 34900, dan 141900. Kalau aturannya salah, kamu cukup memperbaiki satu tempat." },
+        `<p><code>def</code> diikuti nama fungsi, kurung berisi <b>parameter</b>, lalu titik dua. Isinya menjorok. <code>teks</code> adalah parameter, yaitu nama yang menampung nilai masukan. Nilai yang kamu kirim, misalnya <code>"34,900"</code>, disebut <i>argumen</i>. <code>return</code> menghentikan fungsi dan mengirim hasilnya ke tempat fungsi dipanggil. Menulis <code>def</code> belum menjalankan isinya. Isinya baru berjalan saat dipanggil dengan nama dan tanda kurung.</p>
+<p>Teks bertanda kutip tiga di baris pertama isi fungsi disebut <b>docstring</b>: penjelasan singkat tugas fungsi. Python menyimpannya di <code>bersihkan_harga.__doc__</code>, dan sebagian alat memakainya untuk membuat dokumentasi otomatis.</p>
+<h3>Satu fungsi, satu tugas</h3>
+<p>Kode produk juga berantakan, jadi ia mendapat fungsi sendiri. <code>.strip()</code> membuang spasi di ujung, <code>.upper()</code> menjadikan huruf besar, dan <code>[2:]</code> mengambil teks mulai karakter ketiga.</p>`,
+        { lang: "py", code: `def bersihkan_sku(teks):
+    rapi = teks.strip().upper().replace("-", "")
+    return "TK-" + rapi[2:]
 
-total = harga_setelah_diskon(63900, 5000) + harga_setelah_diskon(13900, 1000)
-print(total)`, note: "Fungsi yang sama dipanggil tiga kali dengan argumen berbeda. Hasil return dipakai seperti nilai biasa: dicetak, atau dijumlahkan." }],
+print(bersihkan_sku(" tk-10931") == "TK-10931")
+print(bersihkan_sku("TK10812 ") == "TK-10812")`, note: "Dua <code>True</code>: hasilnya sama dengan yang kamu harapkan." },
+        `<p>Kedua fungsi ini <b>fungsi murni</b>: hasilnya hanya bergantung pada argumen, dan tidak mengubah apa pun di luar dirinya. Karena itu ia bisa dicoba dengan beberapa contoh nilai, tanpa menjalankan program lain.</p>`,
+      ],
+      cek: {
+        q: "Format harga pemasok berubah, dan aturan pembersihan harus ditambah satu langkah. Di programmu ada satu fungsi <code>bersihkan_harga</code> yang dipanggil di lima tempat. Berapa tempat yang kamu ubah?",
+        opsi: [
+          { t: "Lima, di setiap panggilan", kenapa: "Panggilan hanya mengirim argumen. Aturannya tidak tertulis di sana." },
+          { t: "Satu, di isi fungsi", benar: true, kenapa: "Kelima panggilan menjalankan isi yang sama, jadi semuanya ikut berubah." },
+          { t: "Enam, fungsi dan semua panggilannya", kenapa: "Selama nama dan parameternya tetap, panggilan tidak perlu disentuh." },
+        ],
+      },
+      latihan: ["py-03-03"],
     },
     {
-      title: "Nilai bawaan dan argumen bernama",
-      html: `<p>Parameter boleh diberi <b>nilai bawaan</b> dengan tanda <code>=</code>, misalnya <code>qty=1</code>. Kalau argumennya tidak dikirim, nilai bawaan yang dipakai. Parameter tanpa nilai bawaan wajib diisi, dan harus ditulis sebelum parameter yang punya nilai bawaan.</p>
-<p>Saat memanggil, argumen bisa dikirim menurut urutan (argumen posisi) atau dengan nama, misalnya <code>ongkir=15000</code> (argumen bernama). Argumen bernama boleh ditulis dalam urutan apa pun, tetapi harus ditulis sesudah semua argumen posisi. Argumen bernama membuat panggilan lebih mudah dibaca: <code>total_bayar(63900, ongkir=15000)</code> lebih jelas daripada <code>total_bayar(63900, 1, 15000)</code>.</p>
-<p>Kesalahan umum: memakai list atau dict sebagai nilai bawaan, misalnya <code>daftar=[]</code>. Nilai bawaan dibuat <b>sekali saja</b>, saat <code>def</code> dijalankan, lalu dipakai bersama oleh semua panggilan. Kalau fungsi menambah isi list itu, isi dari panggilan sebelumnya ikut terbawa. Cara yang benar: pakai <code>daftar=None</code>, lalu di dalam fungsi tulis <code>if daftar is None: daftar = []</code>.</p>`,
-      examples: [{ lang: "py", code: `def total_bayar(harga, qty=1, ongkir=0):
+      title: "Kenapa hasilnya None?",
+      isi: [
+        `<p>Rekanmu membuat fungsi yang menambahkan ongkir 9.000 ke sebuah harga, lalu ingin memakai hasilnya untuk hitungan berikutnya. Yang ia dapat justru <code>None</code>:</p>`,
+        { lang: "py", code: `def harga_web(harga):
+    print(harga + 9000)
+
+hasil = harga_web(63900)
+print(hasil)`, tebak: "Baris apa saja yang tercetak?", note: "72900 dicetak oleh fungsi. <code>None</code> dicetak oleh baris terakhir. Fungsi tanpa <code>return</code> tetap mengembalikan sesuatu, yaitu None, sehingga hasilnya tidak bisa dijumlahkan." },
+        `<p>Di <i>pipeline</i>, yaitu rangkaian langkah otomatis yang mengambil, merapikan, lalu menyimpan data, biasakan fungsi mengembalikan hasil dengan <code>return</code>. Pemanggilnya yang memutuskan mau dicetak atau disimpan.</p>
+<p>Satu <code>return</code> boleh membawa beberapa nilai dipisah koma. Python membungkusnya menjadi satu tuple, yang bisa langsung dibongkar:</p>`,
+        { lang: "py", code: `def rentang_harga(daftar):
+    return min(daftar), max(daftar)
+
+termurah, termahal = rentang_harga([63900, 229900, 34900, 141900, 55900])
+print(termurah, termahal)`, note: "Jumlah nama di kiri harus sama dengan jumlah nilai yang dikembalikan." },
+        `<h3>Parameter yang boleh tidak diisi</h3>
+<p>Parameter bisa diberi <b>nilai bawaan</b> dengan <code>=</code>. Parameter seperti itu ditulis sesudah parameter yang wajib.</p>`,
+        { lang: "py", code: `def total_bayar(harga, qty=1, ongkir=0):
     return harga * qty + ongkir
 
 print(total_bayar(63900))
 print(total_bayar(63900, 2))
-print(total_bayar(63900, ongkir=15000))
-print(total_bayar(ongkir=15000, harga=63900, qty=3))`, note: "Panggilan pertama memakai qty=1 dan ongkir=0. Panggilan terakhir memakai argumen bernama semua, sehingga urutannya bebas." }],
-    },
-    {
-      title: "Mengembalikan beberapa nilai, dan None",
-      html: `<p>Satu <code>return</code> bisa mengirim beberapa nilai yang dipisah koma. Python membungkusnya menjadi satu tuple. Di tempat pemanggilan, tuple itu bisa langsung dibongkar ke beberapa variabel: <code>termurah, termahal = rentang_harga(...)</code>. Jumlah variabel di kiri harus sama dengan jumlah nilai.</p>
-<p>Fungsi yang tidak punya <code>return</code>, atau yang selesai tanpa mencapai <code>return</code>, tetap mengembalikan nilai, yaitu <code>None</code>. Ini sering membingungkan: fungsi yang hanya <code>print</code> terlihat "menghasilkan" sesuatu di layar, padahal nilai kembaliannya <code>None</code>.</p>
-<p>Di pekerjaan data engineer, fungsi dipakai di <i>pipeline</i>, yaitu rangkaian langkah otomatis yang mengambil data dari sumber, merapikannya, lalu menyimpannya. Di pipeline, fungsi sebaiknya mengembalikan hasil dengan <code>return</code>, dan pemanggilnya yang memutuskan hasil itu dicetak atau disimpan.</p>`,
-      examples: [{ lang: "py", code: `def rentang_harga(daftar_harga):
-    return min(daftar_harga), max(daftar_harga)
-
-termurah, termahal = rentang_harga([63900, 229900, 13900, 192900])
-print(termurah, termahal)
-
-hasil = rentang_harga([63900, 229900])
-print(hasil, type(hasil))
-
-def sapa(nama):
-    print(f"Halo, {nama}")
-
-kembalian = sapa("Tim Data")
-print(kembalian)`, note: "Fungsi sapa mencetak teks, tetapi tidak punya return, sehingga nilai kembaliannya None." }],
-    },
-    {
-      title: "Docstring dan ruang lingkup variabel",
-      html: `<p><b>Docstring</b> adalah teks bertanda kutip tiga (<code>"""..."""</code>) di baris pertama isi fungsi. Isinya penjelasan singkat apa yang dikerjakan fungsi. Python menyimpannya di <code>nama_fungsi.__doc__</code>. Beberapa alat memakai docstring untuk membuat dokumentasi otomatis, jadi biasakan menulisnya.</p>
-<p>Contoh di bawah memakai beberapa <i>method</i> teks, yaitu fungsi yang menempel pada nilai teks dan dipanggil dengan titik. <code>.strip()</code> membuang spasi di awal dan akhir. <code>.upper()</code> mengubah ke huruf besar. <code>.replace("-", "")</code> mengganti semua tanda minus dengan teks kosong. Ketiganya menghasilkan teks baru; teks aslinya tidak berubah. <code>rapi[2:]</code> mengambil teks mulai karakter ketiga sampai akhir (penomoran dimulai dari 0).</p>
-<p><b>Ruang lingkup</b> (<i>scope</i>) menentukan di mana sebuah variabel dikenal. Variabel yang diisi di dalam fungsi adalah variabel lokal: hanya ada selama fungsi berjalan, dan tidak terlihat dari luar. Fungsi boleh <i>membaca</i> variabel di luar dirinya. Tetapi kalau kamu mengisi variabel bernama sama di dalam fungsi, Python membuat variabel lokal baru, dan variabel di luar tidak berubah.</p>`,
-      examples: [{ lang: "py", code: `def bersihkan_pemasok(teks):
-    """Membuang spasi di awal dan akhir, lalu mengubah nama pemasok ke huruf besar."""
-    rapi = teks.strip().upper()
-    return rapi
-
-print(bersihkan_pemasok(" pt sumber elektronik"))
-print(bersihkan_pemasok("CV Mekar Abadi"))
-print(bersihkan_pemasok.__doc__)
-
-batas = 100000
+print(total_bayar(63900, ongkir=15000))`, note: "<code>ongkir=15000</code> adalah <i>argumen bernama</i>. Ia lebih jelas daripada angka telanjang, boleh ditulis dalam urutan apa pun, tetapi harus sesudah argumen yang tanpa nama." },
+        `<aside class="jebak"><p>Jangan memakai list atau dict sebagai nilai bawaan, misalnya <code>daftar=[]</code>. List itu dibuat <b>sekali saja</b>, saat <code>def</code> dijalankan, lalu dipakai bersama oleh semua panggilan, sehingga isi lama ikut terbawa. Tulis <code>daftar=None</code>, lalu di dalam fungsi <code>if daftar is None: daftar = []</code>.</p></aside>
+<h3>Variabel di dalam fungsi</h3>
+<p>Variabel yang diisi di dalam fungsi hanya ada di sana. Wilayah tempat sebuah nama dikenal disebut <b>ruang lingkup</b> (<i>scope</i>).</p>`,
+        { lang: "py", code: `batas = 100000
 
 def mahal(harga):
     return harga > batas
@@ -100,157 +123,176 @@ def ubah_batas():
     batas = 50000
     return batas
 
-print(mahal(229900))
-print(ubah_batas(), batas)`, note: "Fungsi mahal membaca batas dari luar. Di ubah_batas, batas = 50000 membuat variabel lokal baru, sehingga batas di luar tetap 100000." }],
+print(mahal(141900))
+print(ubah_batas(), batas)`, note: "<code>mahal</code> boleh membaca <code>batas</code> dari luar. <code>ubah_batas</code> membuat variabel baru bernama sama, sehingga yang di luar tetap 100000." },
+      ],
+      cek: {
+        q: "Kamu menulis fungsi <code>ongkir_total(daftar)</code> yang menjumlah ongkir dengan benar, lalu menutupnya dengan <code>print(total)</code>. Apa isi <code>x</code> setelah <code>x = ongkir_total([12000, 9000])</code>?",
+        opsi: [
+          { t: "21000", kenapa: "Angka itu tampil di layar, tetapi tidak dikirim kembali ke pemanggil." },
+          { t: "None", benar: true, kenapa: "Tanpa <code>return</code>, fungsi mengembalikan None. Ganti <code>print</code> dengan <code>return</code>." },
+          { t: "Error, karena fungsi wajib punya return", kenapa: "Python mengizinkan fungsi tanpa <code>return</code>. Itu sebabnya kesalahan ini mudah lolos." },
+        ],
+      },
+      latihan: ["py-03-01", "py-03-04", "py-03-13"],
     },
     {
-      title: "Fungsi kecil yang mudah diuji",
-      html: `<p><b>Fungsi murni</b> adalah fungsi yang hasilnya hanya bergantung pada argumennya, dan tidak mengubah apa pun di luar dirinya: tidak mengubah variabel luar, tidak menulis berkas, tidak mencetak. Masukan yang sama selalu memberi hasil yang sama.</p>
-<p>Untuk pipeline data, pola ini sangat berguna. Pecah pembersihan menjadi fungsi kecil, satu tugas per fungsi: satu untuk kode produk, satu untuk harga, satu untuk tanggal. Setiap fungsi bisa dicoba sendiri dengan beberapa contoh nilai, tanpa menjalankan seluruh pipeline. Kalau suatu hari pemasok mengirim format baru, kamu cukup memperbaiki satu fungsi lalu mencobanya lagi.</p>
-<p>Cara paling sederhana mencoba fungsi: bandingkan hasilnya dengan hasil yang kamu harapkan memakai <code>==</code>. Kalau semuanya <code>True</code>, fungsi bekerja untuk contoh-contoh itu.</p>`,
-      examples: [{ lang: "py", code: `def bersihkan_sku(teks):
-    """Merapikan kode produk pemasok menjadi bentuk TK-12345."""
-    rapi = teks.strip().upper().replace("-", "")
-    return "TK-" + rapi[2:]
+      title: "Sejak kapan harga baru berlaku?",
+      isi: [
+        `<p>Kolom tanggal berlaku di berkas yang sama ternyata punya dua gaya: <code>29/09/2025</code> di baris 1, <code>2025-09-16</code> di baris 2. Selama masih teks, tanggal tidak bisa dikurangi atau dibandingkan dengan benar.</p>
+<p>Alat untuk tanggal tidak perlu kamu tulis sendiri. Python membawa banyak berkas kode siap pakai yang disebut <b>modul</b>. Tulis <code>import</code> diikuti namanya, lalu panggil isinya dengan titik. Untuk tanggal, modulnya <code>datetime</code>, dan dokumentasi Python menyarankan memberinya nama pendek dengan <code>import datetime as dt</code>.</p>`,
+        { lang: "py", code: `import datetime as dt
 
-print(bersihkan_sku(" tk-10931") == "TK-10931")
-print(bersihkan_sku("TK10812 ") == "TK-10812")
-print(bersihkan_sku("TK-10553") == "TK-10553")`, note: "Tiga bentuk kode produk dari raw.supplier_price_upload (baris 1, 3, dan 10) dirapikan ke bentuk yang sama." }],
+def baca_tanggal(teks):
+    if "/" in teks:
+        return dt.datetime.strptime(teks, "%d/%m/%Y").date()
+    return dt.date.fromisoformat(teks)
+
+print(baca_tanggal("29/09/2025"))
+print(baca_tanggal("2025-09-16"))`, note: "Keduanya keluar dengan bentuk yang sama, tahun-bulan-hari." },
+        `<p>Bacaannya: kalau teksnya mengandung garis miring, urai dengan <code>strptime</code>. <code>%d</code> berarti hari dua angka, <code>%m</code> bulan, <code>%Y</code> tahun empat angka. Hasilnya tanggal beserta jam, jadi <code>.date()</code> membuang jamnya. Ini padanan <code>TO_DATE</code> di SQL. Teks bergaya tahun-bulan-hari (format <i>ISO</i>) cukup dibaca <code>date.fromisoformat</code>.</p>
+<h3>Menghitung dengan tanggal</h3>
+<p>Ada tiga jenis nilai yang sering dipakai: <code>date</code> (tanggal saja), <code>datetime</code> (tanggal dan jam), dan <code>timedelta</code> (lama waktu). Anggap hari ini 31 Oktober 2025:</p>`,
+        { lang: "py", code: `import datetime as dt
+
+hari_ini = dt.date(2025, 10, 31)
+print(hari_ini.replace(day=1))
+print(hari_ini - dt.timedelta(days=7))
+print((hari_ini - dt.date(2025, 9, 29)).days)
+print(hari_ini.strftime("%d-%m-%Y"))
+print(dt.datetime(2025, 10, 31, 8, 30) + dt.timedelta(hours=2))`, note: "Berturut-turut: awal bulan (padanan <code>DATE_TRUNC('month', …)</code>), seminggu sebelumnya (<code>- interval '7 days'</code>), 32 hari sejak harga baris 1 berlaku, tanggal yang diubah menjadi teks (padanan <code>TO_CHAR</code>), dan jam 8.30 ditambah dua jam." },
+        `<p>Satu perbedaan dengan SQL: <code>timedelta</code> tidak mengenal bulan atau tahun. Satuannya <code>weeks</code>, <code>days</code>, <code>hours</code>, <code>minutes</code>, <code>seconds</code>, <code>milliseconds</code>, dan <code>microseconds</code>. Jadi <code>interval '1 month'</code> tidak punya padanan langsung.</p>`,
+      ],
+      cek: {
+        q: "Sebuah berkas berisi tanggal <code>05/09/2025</code> yang maksudnya 5 September. Rekanmu membacanya dengan <code>strptime(teks, \"%m/%d/%Y\")</code>. Apa akibatnya?",
+        opsi: [
+          { t: "Error, karena format tidak cocok", kenapa: "05 sah sebagai bulan dan 09 sah sebagai hari, jadi tidak ada yang ditolak." },
+          { t: "Terbaca 9 Mei 2025 tanpa peringatan", benar: true, kenapa: "Python mengikuti format yang kamu tulis. Pastikan urutan hari dan bulan ke pengirimnya." },
+          { t: "Terbaca 5 September, Python menebak sendiri", kenapa: "<code>strptime</code> tidak menebak. Ia hanya mengikuti kode format." },
+        ],
+      },
+      latihan: ["py-03-08", "py-03-07", "py-03-12"],
     },
     {
-      title: "lambda, map, filter, any, dan all",
-      html: `<p><code>lambda</code> membuat fungsi kecil tanpa nama, dalam satu baris, dengan bentuk <code>lambda parameter: ekspresi</code>. Ekspresi adalah potongan kode yang menghasilkan nilai, misalnya <code>baris[1]</code> atau <code>t != ""</code>. Isinya hanya boleh satu ekspresi, dan hasil ekspresi itu yang dikembalikan. Pemakaian paling umum adalah argumen <code>key</code> di <code>sorted</code>: fungsi yang dipanggil sekali untuk setiap elemen, dan hasilnya dipakai sebagai dasar urutan. <code>reverse=True</code> membalik urutan menjadi dari besar ke kecil.</p>
-<p>Empat fungsi bawaan lain menerima fungsi atau kumpulan nilai:</p>
-<ul><li><code>map(f, data)</code> menjalankan <code>f</code> pada setiap elemen.</li>
-<li><code>filter(f, data)</code> hanya menyimpan elemen yang hasil <code>f</code>-nya benar.</li>
-<li><code>any(data)</code> bernilai <code>True</code> kalau minimal satu elemen benar. Untuk kumpulan kosong, hasilnya <code>False</code>.</li>
-<li><code>all(data)</code> bernilai <code>True</code> kalau semua elemen benar. Untuk kumpulan kosong, hasilnya <code>True</code>.</li></ul>
-<p><code>map</code> dan <code>filter</code> tidak langsung menghasilkan list. Bungkus dengan <code>list(...)</code> untuk melihat isinya. Dokumentasi Python menyebut kedua fungsi ini bisa digantikan comprehension. Kalau kamu butuh mengubah dan menyaring sekaligus, comprehension biasanya lebih mudah dibaca (ini pendapat penulis kursus): <code>[int(t) for t in teks_harga if t != ""]</code>. <code>map</code> enak dipakai kalau fungsinya sudah ada, misalnya <code>map(int, ...)</code>.</p>`,
-      examples: [
-        { lang: "py", code: `harga_baru = [("TK-10931", 63900), ("TK-10812", 229900), ("TK-11029", 13900), ("TK-10357", 192900)]
+      title: "Barang mana yang paling mahal?",
+      isi: [
+        `<p>Tim pembelian ingin daftar harga baru diurutkan dari yang termahal. <code>sorted()</code> pada pasangan (kode, harga) akan mengurutkan menurut kode, karena isi pertama tuple itu kodenya. Kamu perlu memberi tahu bagian mana yang dibandingkan.</p>`,
+        { lang: "py", code: `harga_baru = [("TK-10931", 63900), ("TK-10812", 229900), ("TK-10476", 34900),
+              ("TK-10231", 141900), ("TK-11043", 55900)]
 
-urut = sorted(harga_baru, key=lambda baris: baris[1], reverse=True)
-for sku, harga in urut:
-    print(sku, harga)`, note: "key mengambil elemen kedua (harga) dari setiap tuple. Tanpa key, sorted mengurutkan menurut elemen pertama, yaitu kode produk." },
-        { lang: "py", code: `teks_harga = ["63900", "229900", "", "13900"]
+for sku, harga in sorted(harga_baru, key=lambda baris: baris[1], reverse=True):
+    print(sku, harga)`, note: "TK-10812 (229900) di atas, TK-10476 (34900) paling bawah." },
+        `<p><code>lambda baris: baris[1]</code> adalah fungsi kecil tanpa nama: sebelum titik dua parameternya, sesudahnya satu <b>ekspresi</b> (potongan kode yang menghasilkan nilai) yang otomatis dikembalikan. <code>sorted</code> memanggilnya untuk setiap isi, lalu mengurutkan menurut hasilnya. <code>reverse=True</code> membaliknya menjadi besar ke kecil.</p>
+<h3>Fungsi lain yang menerima fungsi</h3>
+<p>Baris 2 berkas pemasok harganya kosong. Sebelum mengubah teks menjadi angka, yang kosong perlu disisihkan.</p>`,
+        { lang: "py", code: `teks_harga = ["63900", "", "229900", "34900"]
 
 terisi = list(filter(lambda t: t != "", teks_harga))
 angka = list(map(int, terisi))
 print(terisi)
 print(angka)
+print([int(t) for t in teks_harga if t != ""])`, note: "<code>filter</code> menyimpan isi yang lolos syarat, <code>map</code> menjalankan <code>int</code> pada setiap isi. Baris terakhir memberi hasil yang sama dengan comprehension." },
+        `<p><code>map</code> dan <code>filter</code> belum menghasilkan list, jadi bungkus dengan <code>list()</code>. Menurut pendapat penulis kursus, comprehension lebih enak dibaca kalau kamu mengubah dan menyaring sekaligus.</p>
+<p>Kalau yang dibutuhkan hanya jawaban ya atau tidak, ada <code>any()</code> (minimal satu benar) dan <code>all()</code> (semuanya benar).</p>`,
+        { lang: "py", code: `teks_harga = ["63900", "", "229900", "34900"]
 
 print(any([t == "" for t in teks_harga]))
-print(all([h > 0 for h in angka]))
-print(any([]), all([]))
-
-print([int(t) for t in teks_harga if t != ""])`, note: "Baris terakhir memberi hasil yang sama dengan filter lalu map, dalam satu comprehension." },
+print(all([t != "" for t in teks_harga]))
+print(any([]), all([]))`, note: "Ada yang kosong, jadi <code>True</code> lalu <code>False</code>. Untuk list kosong, <code>any</code> memberi False dan <code>all</code> memberi True." },
       ],
+      cek: {
+        q: "Kamu memeriksa <code>all([h &gt; 0 for h in angka])</code> sebelum mengirim harga ke sistem, dan hasilnya <code>True</code>. Ternyata <code>angka</code> kosong karena berkasnya gagal terbaca. Apa pelajarannya?",
+        opsi: [
+          { t: "<code>all</code> rusak, seharusnya False", kenapa: "Ini perilaku yang memang ditetapkan: tidak ada isi yang melanggar syarat." },
+          { t: "Periksa juga bahwa list-nya berisi, misalnya dengan <code>len()</code>", benar: true, kenapa: "<code>all</code> hanya menjawab apakah ada yang melanggar, bukan apakah ada datanya." },
+          { t: "Ganti <code>all</code> dengan <code>any</code>", kenapa: "<code>any</code> cukup dengan satu harga positif, padahal kamu ingin semuanya positif." },
+        ],
+      },
+      latihan: ["py-03-05", "py-03-06"],
     },
     {
-      title: "Modul dan import: math",
-      html: `<p><b>Modul</b> adalah berkas berisi kode Python yang bisa dipakai program lain. Python sudah membawa banyak modul siap pakai, yang disebut <b>pustaka standar</b> (<i>standard library</i>). Untuk memakainya, tulis <code>import nama_modul</code> di awal kode, lalu panggil isinya dengan titik: <code>math.ceil(...)</code>. Ada dua bentuk lain: <code>from math import ceil</code> mengambil satu nama saja sehingga bisa dipanggil tanpa <code>math.</code>, dan <code>import datetime as dt</code> memberi nama pendek pada modul.</p>
-<p>Modul <code>math</code> berisi fungsi hitung. <code>math.ceil(x)</code> membulatkan ke atas ke bilangan bulat terdekat, dan <code>math.floor(x)</code> membulatkan ke bawah. Contoh pemakaian di pekerjaan data: menghitung berapa kelompok kiriman (<i>batch</i>) yang dibutuhkan kalau 61 baris dikirim 25 baris sekali jalan.</p>
-<p>Bilangan pecahan (<code>float</code>) disimpan sebagai perkiraan, sehingga <code>0.1 + 0.2 == 0.3</code> bernilai <code>False</code>. Untuk membandingkan dua float, pakai <code>math.isclose(a, b)</code>.</p>`,
-      examples: [{ lang: "py", code: `import math
+      title: "61 baris, dikirim 25 sekali jalan",
+      isi: [
+        `<p>Sistem tujuan hanya menerima 25 baris per kiriman, dan satu kiriman disebut <b>batch</b>. 61 dibagi 25 adalah 2,44, jadi perlu 3 batch: sisa 11 baris tetap butuh kiriman sendiri. Membulatkan ke atas tersedia di modul <code>math</code>.</p>`,
+        { lang: "py", code: `import math
+from math import floor
 
 print(math.ceil(61 / 25))
-print(math.floor(229900 / 1000))
-print(0.1 + 0.2 == 0.3, math.isclose(0.1 + 0.2, 0.3))
+print(floor(61 / 25))
+print(0.1 + 0.2 == 0.3, math.isclose(0.1 + 0.2, 0.3))`, note: "<code>ceil</code> membulatkan ke atas (3), <code>floor</code> ke bawah (2). <code>from math import floor</code> mengambil satu nama, sehingga dipanggil tanpa <code>math.</code>" },
+        `<p>Baris terakhir menunjukkan hal lain: bilangan pecahan (<code>float</code>) disimpan sebagai perkiraan, sehingga <code>0.1 + 0.2 == 0.3</code> bernilai False. Untuk membandingkan dua float, pakai <code>math.isclose</code>.</p>
+<h3>Beberapa baris untuk dicek manual</h3>
+<p>Atasanmu ingin mencocokkan lima baris acak dengan berkas asli. Modul <code>random</code> bisa memilihnya.</p>`,
+        { lang: "py", code: `import random
 
-from math import ceil
-print(ceil(7 / 2))`, note: "61 / 25 = 2,44. Dibulatkan ke atas menjadi 3 batch, karena sisa 11 baris tetap perlu satu batch sendiri." }],
-    },
-    {
-      title: "Pustaka standar dan pustaka pihak ketiga",
-      html: `<p>Pustaka standar ikut terpasang bersama Python. Penginstal Python untuk Windows biasanya menyertakan seluruh pustaka standar. Jadi <code>math</code>, <code>datetime</code>, dan <code>random</code> bisa langsung di-<code>import</code>.</p>
-<p><b>Pustaka pihak ketiga</b> dibuat pihak lain dan tidak ikut terpasang. Contohnya pandas, pustaka untuk mengolah data berbentuk tabel. Pustaka seperti ini diambil dari <b>PyPI</b> (<i>Python Package Index</i>), tempat publik berisi ratusan ribu paket, memakai <b>pip</b>, program pemasang paket yang sudah ikut di penginstal resmi Python. Di Windows, dokumentasi pip memakai bentuk <code>py -m pip ...</code>. Di Linux dan macOS bentuknya <code>python -m pip ...</code>.</p>
-<p>Di mesin latihan Dojo kamu tidak perlu memasang apa pun: paket yang dipakai kursus sudah disiapkan. Perintah di bawah hanya untuk laptopmu. Versi paket bisa dikunci dengan <code>==</code>, supaya laptopmu dan server memakai versi yang sama.</p>`,
-      examples: [{ lang: "shell", code: `py -m pip --version
+random.seed(2025)
+print(random.sample(range(1, 62), 5))
+
+random.seed(2025)
+print(random.sample(range(1, 62), 5))
+print(random.randint(1, 61))`, note: "Dua baris pertama sama persis. <code>sample</code> memilih 5 nomor berbeda, <code>randint</code> satu bilangan dari 1 sampai 61, termasuk keduanya." },
+        `<p><i>Seed</i> adalah nilai awal pembuat angka acak. Seed yang sama memberi pilihan yang sama, sehingga rekanmu bisa memeriksa baris yang sama. Jaminan antarversi Python hanya diberikan untuk fungsi <code>random()</code>, jadi anggap <code>sample</code> pasti sama di versi yang sama saja. Untuk password atau token (kode rahasia untuk masuk ke sistem), jangan pakai <code>random</code>. Dokumentasi Python menyarankan modul <code>secrets</code>.</p>
+<h3>Yang sudah ada, dan yang harus dipasang</h3>
+<p><code>math</code>, <code>datetime</code>, dan <code>random</code> termasuk <b>pustaka standar</b>: ikut terpasang bersama Python. <b>Pustaka pihak ketiga</b> dibuat pihak lain, misalnya pandas untuk data berbentuk tabel. Ia diambil dari <b>PyPI</b> (<i>Python Package Index</i>, gudang paket publik) dengan <b>pip</b>, program pemasang paket yang ikut di penginstal resmi Python. Di mesin latihan Dojo tidak ada yang perlu dipasang. Di laptop Windows:</p>`,
+        { lang: "shell", code: `py -m pip --version
 py -m pip install pandas
 py -m pip install "pandas==3.0.2"
-py -m pip list`, note: "Baris kedua memasang versi terbaru pandas. Baris ketiga memasang versi tertentu. Dokumentasi pip menulis versi di dalam tanda kutip ganda untuk Windows, karena tanda seperti > dan < bisa dibaca shell sebagai perintah lain. pip list menampilkan semua paket yang terpasang." }],
+py -m pip list`, note: "Baris kedua memasang versi terbaru, baris ketiga versi tertentu supaya laptopmu dan server sama. Tanda kutip ganda dianjurkan di Windows. <code>pip list</code> menampilkan paket yang terpasang. Di Linux dan macOS, awalannya <code>python -m pip</code>." },
+      ],
+      cek: {
+        q: "Kamu menulis <code>jumlah_batch = 61 // 25</code> untuk menentukan berapa kali mengirim. Apa yang terjadi?",
+        opsi: [
+          { t: "Terkirim 3 batch, semua baris sampai", kenapa: "<code>//</code> membulatkan ke bawah, jadi hasilnya 2." },
+          { t: "Hanya 2 batch, 11 baris terakhir tidak terkirim", benar: true, kenapa: "Dua batch memuat 50 baris. Pakai <code>math.ceil(61 / 25)</code>." },
+          { t: "Error, karena hasilnya tidak bulat", kenapa: "<code>//</code> selalu memberi hasil yang sudah dibulatkan ke bawah." },
+        ],
+      },
+      latihan: ["py-03-11"],
     },
     {
-      title: "Tanggal dengan datetime",
-      html: `<p>Modul <code>datetime</code> punya tiga jenis nilai yang paling sering dipakai:</p>
-<ul><li><code>date</code>: tanggal saja, misalnya <code>dt.date(2025, 10, 31)</code>.</li>
-<li><code>datetime</code>: tanggal dan jam, misalnya <code>dt.datetime(2025, 10, 31, 8, 30)</code>.</li>
-<li><code>timedelta</code>: lama waktu, misalnya <code>dt.timedelta(days=7)</code>.</li></ul>
-<p>Dokumentasi Python menyarankan <code>import datetime as dt</code>, supaya nama modul <code>datetime</code> tidak tertukar dengan jenis nilai <code>datetime</code> di dalamnya.</p>
-<p>Padanannya dengan SQL yang sudah kamu pelajari:</p>
-<ul><li><code>x.replace(day=1)</code> mengganti hari menjadi 1, sehingga hasilnya tanggal awal bulan. Ini padanan <code>DATE_TRUNC('month', x)</code>.</li>
-<li><code>x - interval '7 days'</code> setara dengan <code>x - dt.timedelta(days=7)</code>.</li>
-<li>Tanggal dikurangi tanggal menghasilkan <code>timedelta</code>; jumlah harinya ada di <code>.days</code>.</li>
-<li><code>TO_DATE(teks, 'DD/MM/YYYY')</code> setara dengan <code>dt.datetime.strptime(teks, "%d/%m/%Y")</code>, lalu <code>.date()</code> untuk membuang jamnya. <code>%d</code> adalah hari dua digit, <code>%m</code> bulan dua digit, dan <code>%Y</code> tahun empat digit.</li>
-<li><code>TO_CHAR</code> setara dengan <code>.strftime(format)</code>, yang mengubah tanggal menjadi teks.</li></ul>
-<p>Teks berformat ISO (<code>2025-09-16</code>) bisa dibaca dengan <code>dt.date.fromisoformat(teks)</code>.</p>
-<p>Bedanya dengan SQL: <code>timedelta</code> tidak punya satuan bulan atau tahun. Satuannya hanya <code>weeks</code>, <code>days</code>, <code>hours</code>, <code>minutes</code>, <code>seconds</code>, <code>milliseconds</code>, dan <code>microseconds</code>. Jadi tidak ada padanan langsung untuk <code>interval '1 month'</code>.</p>`,
-      examples: [{ lang: "py", code: `import datetime as dt
-
-hari_ini = dt.date(2025, 10, 31)
-print(hari_ini)
-print(hari_ini.replace(day=1))
-print(hari_ini - dt.timedelta(days=7))
-
-selisih = hari_ini - dt.date(2025, 9, 1)
-print(selisih.days)
-
-berlaku = dt.datetime.strptime("29/09/2025", "%d/%m/%Y").date()
-print(berlaku, berlaku.strftime("%d-%m-%Y"))
-print(dt.date.fromisoformat("2025-09-16"))
-
-waktu = dt.datetime(2025, 10, 31, 8, 30)
-print(waktu + dt.timedelta(hours=2))`, note: "Tanggal '29/09/2025' adalah effective_date_text baris 1 di raw.supplier_price_upload. Setelah dibaca, tanggal bisa dihitung dan dibandingkan, tidak lagi sekadar teks." }],
-    },
-    {
-      title: "Angka acak yang bisa diulang: random",
-      html: `<p>Modul <code>random</code> memilih nilai secara acak. <code>random.sample(data, k)</code> memilih <code>k</code> elemen berbeda, dan <code>random.randint(a, b)</code> memilih satu bilangan bulat dari <code>a</code> sampai <code>b</code>, termasuk keduanya. Di pekerjaan data, ini dipakai misalnya untuk mengambil beberapa baris acak yang diperiksa manual.</p>
-<p>Supaya hasilnya bisa diulang, panggil <code>random.seed(angka)</code> lebih dulu. <i>Seed</i> adalah nilai awal pembuat angka acak: seed yang sama memberi urutan yang sama, sehingga rekan kerjamu bisa memeriksa baris yang sama persis. Dokumentasi hanya menjamin urutan yang sama untuk fungsi <code>random()</code> antarversi Python. Untuk fungsi lain seperti <code>sample</code>, anggap hasilnya hanya pasti sama di versi Python yang sama.</p>
-<p>Jangan memakai <code>random</code> untuk membuat password atau token (kode rahasia untuk masuk ke sebuah sistem). Dokumentasi Python melarangnya untuk keperluan keamanan dan menyarankan modul <code>secrets</code>.</p>`,
-      examples: [{ lang: "py", code: `import random
-
-nomor_baris = list(range(1, 62))
-
-random.seed(2025)
-print(random.sample(nomor_baris, 5))
-
-random.seed(2025)
-print(random.sample(nomor_baris, 5))
-
-print(random.randint(1, 61))`, note: "Dua baris pertama keluarannya sama persis karena seed-nya sama. Angka 1 sampai 61 adalah nomor baris berkas pemasok." }],
-    },
-    {
-      title: "Membaca traceback",
-      html: `<p><b>Exception</b> adalah error yang terjadi saat program berjalan. Kalau tidak ditangani, program berhenti dan Python mencetak <b>traceback</b>. Fungsi di bawah lupa membuang <code>,00</code> di akhir harga, sehingga gagal di baris 11 berkas pemasok:</p>
-<pre>def bersihkan_harga(teks):
+      title: "Program berhenti. Baris mana yang salah?",
+      isi: [
+        `<p>Rekanmu menulis ulang fungsi harga dan lupa langkah <code>,00</code>. Kali ini ia tidak menghapus koma, sehingga programnya berhenti:</p>`,
+        { lang: "py", code: `def bersihkan_harga(teks):
     t = teks.replace("Rp", "").replace(" ", "").replace(".", "")
     return int(t)
 
 print(bersihkan_harga("Rp 63.900"))
-print(bersihkan_harga("Rp141.900,00"))</pre>
-<p>Di mesin latihan, bagian akhir traceback-nya seperti ini:</p>
-<pre>  File "&lt;exec&gt;", line 6, in &lt;module&gt;
-  File "&lt;exec&gt;", line 3, in bersihkan_harga
-ValueError: invalid literal for int() with base 10: '141900,00'</pre>
-<p>Baca dari bawah ke atas:</p>
-<ol><li>Baris terakhir: jenis error (<code>ValueError</code>) dan pesannya. <code>int()</code> menerima teks <code>'141900,00'</code> yang bukan bilangan bulat.</li>
-<li>Di atasnya: tempat error terjadi, yaitu baris 3 di dalam fungsi <code>bersihkan_harga</code>.</li>
-<li>Lebih atas lagi: siapa yang memanggil, yaitu baris 6 di kode utama (<code>&lt;module&gt;</code>).</li></ol>
-<p>Di laptop, Python juga mencetak isi baris kodenya di bawah setiap baris <code>File</code>. Jenis exception yang sering muncul: <code>ValueError</code> (nilai tidak sesuai, misalnya teks bukan angka), <code>TypeError</code> (jenis nilai salah, misalnya teks ditambah angka), <code>ZeroDivisionError</code> (pembagian dengan nol), <code>NameError</code> (nama variabel belum ada), dan <code>KeyError</code> (kunci tidak ada di dict).</p>`,
-      examples: [{ lang: "py", code: `teks = "Rp141.900,00"
+print(bersihkan_harga("Rp141.900,00"))`, galat: "ValueError" },
+        `<p>Error yang muncul saat program berjalan disebut <b>exception</b>. Laporan seperti di atas disebut <b>traceback</b>, dan cara membacanya dari bawah ke atas:</p>
+<ol><li>Baris paling bawah: jenisnya <code>ValueError</code>, dan <code>int()</code> menerima teks <code>'141900,00'</code> yang bukan bilangan bulat.</li>
+<li>Di atasnya: tempat kejadiannya, baris 3 di dalam <code>bersihkan_harga</code>.</li>
+<li>Paling atas: siapa yang memanggil, baris 6 di kode utama (<code>&lt;module&gt;</code>).</li></ol>
+<p>Di bawah setiap <code>File</code> tercetak isi baris kodenya. Di mesin latihan, nama berkasnya selalu <code>kodemu.py</code>. Di laptop, yang tampil nama berkasmu sendiri.</p>
+<h3>Cetak nilai antaranya</h3>
+<p>Kalau pesannya belum cukup, jalankan langkahnya satu per satu di luar fungsi:</p>`,
+        { lang: "py", code: `teks = "Rp141.900,00"
 t = teks.replace("Rp", "").replace(" ", "").replace(".", "")
 print(t)
 print(t.endswith(",00"))
-print(int(t[:-3]))`, note: "Mencetak nilai antara membantu menemukan sumber error. .endswith(\",00\") memeriksa akhiran teks, dan t[:-3] membuang tiga karakter terakhir." }],
+print(int(t[:-3]))`, note: "<code>141900,00</code> masih membawa buntutnya. <code>.endswith()</code> memeriksa akhiran teks, dan <code>t[:-3]</code> membuang tiga karakter terakhir." },
+        `<p>Jenis exception yang sering kamu temui:</p>
+<div class="tw"><table class="t"><tr><th>Jenis</th><th>Artinya</th></tr>
+<tr><td><code>ValueError</code></td><td>nilainya tidak sesuai, misalnya teks bukan angka</td></tr>
+<tr><td><code>TypeError</code></td><td>jenis nilainya salah, misalnya teks ditambah angka</td></tr>
+<tr><td><code>NameError</code></td><td>nama variabel belum ada</td></tr>
+<tr><td><code>KeyError</code></td><td>kunci tidak ada di dict</td></tr>
+<tr><td><code>ZeroDivisionError</code></td><td>membagi dengan nol</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Traceback-mu berakhir dengan <code>KeyError: 'harga'</code>, dan di atasnya ada tiga baris <code>File</code>. Dari mana kamu mulai membaca?",
+        opsi: [
+          { t: "Dari baris <code>File</code> paling atas, karena itu yang pertama dijalankan", kenapa: "Itu hanya titik awal pemanggilan. Kesalahannya biasanya terlihat di bawah." },
+          { t: "Dari baris paling bawah, lalu naik", benar: true, kenapa: "Di bawah ada jenis dan pesannya (kunci <code>harga</code> tidak ada), lalu baris di atasnya menunjukkan tempatnya." },
+          { t: "Langsung tambahkan <code>try</code> di kode utama", kenapa: "Itu menutupi gejala sebelum kamu tahu dict mana yang kekurangan kunci." },
+        ],
+      },
     },
     {
-      title: "Menangani error: try, except, else, finally",
-      html: `<p><code>try</code> menjalankan kode yang mungkin gagal. Kalau terjadi exception, Python mencari <code>except</code> yang jenisnya cocok, lalu menjalankan isinya, dan program tidak berhenti. Bagian lain bersifat pilihan:</p>
-<ul><li><code>else</code> berjalan hanya kalau <code>try</code> tidak menghasilkan error.</li>
-<li><code>finally</code> selalu berjalan, ada error atau tidak. Biasanya dipakai untuk membereskan sesuatu, misalnya menutup koneksi.</li>
-<li><code>except ValueError as err</code> menyimpan exception-nya di variabel <code>err</code>, sehingga pesannya bisa dicetak atau dicatat.</li></ul>
-<p>Selalu tulis jenis exception-nya, misalnya <code>except ValueError:</code>. <code>except:</code> tanpa jenis menangkap <i>semua</i> error, termasuk salah ketik nama variabel (<code>NameError</code>). Akibatnya bug di kodemu ikut tersembunyi, dan data yang salah lolos diam-diam. Beberapa jenis bisa ditangkap sekaligus dengan tuple: <code>except (ValueError, TypeError):</code>.</p>`,
-      examples: [{ lang: "py", code: `def ke_angka(teks):
+      title: "Bagaimana kalau harganya memang tidak terbaca?",
+      isi: [
+        `<p>Ada teks yang tidak bisa diselamatkan aturan apa pun: harga kosong, atau salah ketik seperti <code>Rp 12.9OO</code> (huruf O, contoh buatan). Program harus bisa mencoba, gagal, lalu meneruskan. Untuk itu ada <code>try</code> dan <code>except</code>.</p>`,
+        { lang: "py", code: `def ke_angka(teks):
     hasil = None
     try:
         hasil = int(teks)
@@ -259,106 +301,78 @@ print(int(t[:-3]))`, note: "Mencetak nilai antara membantu menemukan sumber erro
     else:
         print("berhasil:", hasil)
     finally:
-        print("  pemeriksaan selesai")
+        print("  selesai diperiksa")
     return hasil
 
 print(ke_angka("192900"))
-print(ke_angka("Rp 63.900"))`, note: "Untuk '192900' yang berjalan adalah try, else, lalu finally. Untuk 'Rp 63.900', int() gagal, sehingga yang berjalan except lalu finally, dan fungsi mengembalikan None." }],
-    },
-    {
-      title: "raise, assert, dan isinstance",
-      html: `<p><code>raise</code> membuat exception sendiri, misalnya <code>raise ValueError("harga kosong")</code>. Pakai ini saat data tidak memenuhi aturan, dan tulis pesan yang menjelaskan apa yang salah serta nilainya. Pesan seperti <code>harga tidak bisa dibaca: Rp 12.9OO</code> jauh lebih berguna daripada <code>error</code>.</p>
-<p>Di dalam <code>except</code>, kamu boleh <code>raise</code> exception baru dengan pesan yang lebih jelas, seperti di fungsi <code>bersihkan_harga</code> di bawah.</p>
-<p><code>assert kondisi, "pesan"</code> memeriksa sebuah kondisi. Kalau kondisinya salah, Python menghasilkan <code>AssertionError</code> dengan pesan itu. <code>assert</code> cocok untuk pemeriksaan sederhana saat kamu mencoba kode. Jangan memakainya untuk memvalidasi data di produksi (sistem yang dipakai sungguhan setiap hari): kalau Python dijalankan dengan pilihan <code>-O</code> (optimasi), semua <code>assert</code> dibuang dan tidak dijalankan. Untuk validasi data, pakai <code>if</code> dan <code>raise</code>.</p>
-<p><code>isinstance(nilai, jenis)</code> memeriksa jenis sebuah nilai, misalnya <code>isinstance(63900, int)</code>. Jenisnya boleh tuple, misalnya <code>(int, float)</code>. Hati-hati: <code>True</code> dan <code>False</code> juga dianggap <code>int</code>, karena di Python <code>bool</code> adalah turunan <code>int</code>.</p>`,
-      examples: [{ lang: "py", code: `def bersihkan_harga(teks):
-    """Mengubah teks harga pemasok menjadi rupiah (int)."""
-    t = teks.strip()
-    if t == "":
-        raise ValueError("harga kosong")
-    if t.endswith(",00"):
-        t = t[:-3]
-    t = t.replace("Rp", "").replace(" ", "").replace(".", "").replace(",", "")
+print(ke_angka("Rp 63.900"))`, note: "Teks pertama menjalankan <code>try</code>, <code>else</code>, lalu <code>finally</code>. Teks kedua gagal di <code>int()</code>, jadi yang jalan <code>except</code> lalu <code>finally</code>, dan hasilnya None." },
+        `<p><code>else</code> hanya berjalan kalau tidak ada error. <code>finally</code> selalu berjalan, biasanya untuk membereskan sesuatu seperti menutup koneksi. <code>as err</code> menyimpan exception-nya supaya pesannya bisa dicatat. Beberapa jenis ditangkap sekaligus dengan <code>except (ValueError, TypeError):</code>.</p>
+<aside class="jebak"><p>Selalu sebut jenisnya. <code>except:</code> kosong menangkap <i>semua</i> error, termasuk salah ketik nama variabel (<code>NameError</code>), sehingga bug-mu ikut tersembunyi.</p></aside>
+<h3>Membuat error sendiri dengan raise</h3>
+<p><code>raise</code> memunculkan exception dengan pesan pilihanmu. Sebutkan apa yang salah beserta nilainya. Di dalam <code>except</code> pun boleh, untuk mengganti pesan bawaan dengan yang lebih jelas.</p>`,
+        { lang: "py", code: `${BERSIHKAN_HARGA}
+for teks in ["Rp141.900,00", "", "Rp 12.9OO"]:
     try:
-        return int(t)
-    except ValueError:
-        raise ValueError(f"harga tidak bisa dibaca: {teks}")
-
-for teks in ["Rp 63.900", "Rp141.900,00", "34,900", "192900", "", "Rp 12.9OO"]:
-    try:
-        print(teks, "->", bersihkan_harga(teks))
+        print(bersihkan_harga(teks))
     except ValueError as err:
-        print("ditolak:", err)
-
-hasil = bersihkan_harga("229.900")
+        print("ditolak:", err)`, note: "Yang pertama menjadi 141900. Dua lainnya ditolak dengan alasan yang bisa langsung dipahami." },
+        `<h3>assert dan isinstance</h3>
+<p><code>isinstance(nilai, jenis)</code> memeriksa jenis sebuah nilai, dan jenisnya boleh tuple seperti <code>(int, float)</code>. <code>assert kondisi, "pesan"</code> menghasilkan <code>AssertionError</code> kalau kondisinya salah.</p>`,
+        { lang: "py", code: `hasil = 229900
 assert isinstance(hasil, int), "hasil harus int"
-print(isinstance(hasil, int), isinstance("229900", int), isinstance(hasil, (int, float)))
-print(isinstance(True, int))`, note: "Lima teks pertama adalah bentuk harga yang ada di raw.supplier_price_upload. 'Rp 12.9OO' adalah contoh salah ketik buatan (huruf O, bukan angka 0)." }],
+print(isinstance(hasil, (int, float)), isinstance("229900", int))
+print(isinstance(True, int))`, note: "<code>assert</code> lolos tanpa suara. Baris terakhir True, karena di Python <code>bool</code> adalah turunan <code>int</code>." },
+        `<p>Pakai <code>assert</code> untuk pemeriksaan saat mencoba kode, bukan untuk menyaring data di produksi (sistem yang dipakai sungguhan). Kalau Python dijalankan dengan pilihan <code>-O</code> (optimasi), semua <code>assert</code> dibuang. Untuk data, pakai <code>if</code> dan <code>raise</code>.</p>`,
+      ],
+      cek: {
+        q: "Di dalam <code>try</code> kamu memanggil <code>bersihkan_harg(teks)</code> (salah ketik, kurang huruf a) dan menutupnya dengan <code>except ValueError:</code>. Apa yang terjadi?",
+        opsi: [
+          { t: "Baris itu dicatat sebagai harga rusak", kenapa: "Salah nama memunculkan <code>NameError</code>, yang tidak ditangkap <code>except ValueError</code>." },
+          { t: "Program berhenti dengan <code>NameError</code>", benar: true, kenapa: "Itu yang kamu mau: kesalahan di kodemu terlihat, tidak menyamar sebagai data rusak." },
+          { t: "Python memanggil fungsi yang namanya paling mirip", kenapa: "Python tidak menebak nama. Nama yang tidak ada adalah error." },
+        ],
+      },
+      latihan: ["py-03-02", "py-03-09", "py-03-14"],
     },
     {
-      title: "Validasi baris per baris: kumpulkan yang gagal",
-      html: `<p>Data mentah hampir selalu punya baris yang rusak. Kalau program berhenti di baris rusak pertama, kamu hanya tahu satu masalah. Kamu perbaiki, jalankan lagi, berhenti lagi di masalah berikutnya. Untuk ribuan baris, cara ini sangat lambat.</p>
-<p>Pola yang lebih baik:</p>
-<ol><li>Siapkan dua list: <code>bersih</code> untuk baris yang lolos, dan <code>gagal</code> untuk baris yang ditolak.</li>
-<li>Untuk setiap baris, panggil fungsi pembersih di dalam <code>try</code>.</li>
-<li>Kalau berhasil, masukkan hasilnya ke <code>bersih</code>. Kalau muncul <code>ValueError</code>, catat nomor baris dan pesannya di <code>gagal</code>, lalu lanjut ke baris berikutnya.</li>
-<li>Di akhir, cetak ringkasan: berapa yang lolos, berapa yang gagal, dan alasannya.</li></ol>
-<p>Dengan begitu, satu kali jalan sudah memberi daftar lengkap masalah yang bisa dikirim ke pemasok. Kodenya juga tetap pendek, karena setiap aturan ada di fungsinya sendiri.</p>
-<p>Contoh di bawah memakai 12 baris pertama <code>raw.supplier_price_upload</code>, ditulis langsung sebagai list tuple. Cara membaca berkasnya dibahas di bab berikutnya. Di 12 baris ini hanya baris 2 yang gagal, karena harganya kosong. Di seluruh 61 baris berkas, dengan aturan yang sama, baris 2 juga satu-satunya yang gagal.</p>`,
-      examples: [{ lang: "py", code: `import datetime as dt
-
+      title: "Semua baris, satu kali jalan",
+      isi: [
+        `<blockquote class="tiket" lang="en"><b>Purchasing team, chat</b><p>Please load the new supplier price list. Don't stop at the first bad row. Send us every rejected row with the reason.</p></blockquote>
+<p>Kata penentunya <i>every rejected row</i>: setiap baris yang ditolak, beserta <i>reason</i> (alasannya). Kalau program berhenti di baris rusak pertama, kamu hanya tahu satu masalah, memperbaikinya, menjalankan ulang, lalu berhenti lagi.</p>
+<p>Jalan keluarnya dua list, <code>bersih</code> dan <code>gagal</code>, dan <code>try</code> yang ditaruh <b>di dalam</b> perulangan. Contoh ini memakai enam baris, ditulis langsung di kode: lima yang tadi, ditambah baris 2.</p>`,
+        { lang: "py", code: `${BERSIHKAN_HARGA}
 upload = [
-    (1, ' tk-10931', 'Rp 63.900', '29/09/2025', 'CV Mekar Abadi'),
-    (2, 'TK-10280', '', '2025-09-16', ' pt sumber elektronik'),
-    (3, 'TK10812 ', '229.900', '2025-09-02', 'PT Rumah Sejahtera'),
-    (4, ' tk-10098', 'Rp 370.900', '05/09/2025', 'CV Mekar Abadi'),
-    (5, 'TK11029 ', 'Rp 13.900', '01/09/2025', 'CV Mekar Abadi'),
-    (6, 'TK10623 ', 'Rp 155.900', '2025-09-23', 'CV Mekar Abadi'),
-    (7, ' tk-10357', '192900', '2025-10-07', 'PT Sumber Elektronik'),
-    (8, 'TK10476 ', '34,900', '29/09/2025', 'CV Mekar Abadi'),
-    (9, 'tk-10413', 'Rp 46.900', '07/10/2025', ' pt sumber elektronik'),
-    (10, 'TK-10553', '103900', '2025-10-04', 'PT Rumah Sejahtera'),
-    (11, 'TK10231 ', 'Rp141.900,00', '2025-09-30', 'PT Sumber Elektronik'),
-    (12, ' tk-11043', '55.900', '11/10/2025', 'CV MEKAR ABADI '),
+    (1, "Rp 63.900"),
+    (2, ""),
+    (3, "229.900"),
+    (8, "34,900"),
+    (11, "Rp141.900,00"),
+    (12, "55.900"),
 ]
 
-def bersihkan_sku(teks):
-    rapi = teks.strip().upper().replace("-", "")
-    return "TK-" + rapi[2:]
-
-def bersihkan_harga(teks):
-    t = teks.strip()
-    if t == "":
-        raise ValueError("harga kosong")
-    if t.endswith(",00"):
-        t = t[:-3]
-    t = t.replace("Rp", "").replace(" ", "").replace(".", "").replace(",", "")
-    try:
-        return int(t)
-    except ValueError:
-        raise ValueError(f"harga tidak bisa dibaca: {teks}")
-
-def baca_tanggal(teks):
-    if "/" in teks:
-        return dt.datetime.strptime(teks, "%d/%m/%Y").date()
-    return dt.date.fromisoformat(teks)
-
-def rapikan_baris(baris):
-    no, sku, harga, tanggal, pemasok = baris
-    return (no, bersihkan_sku(sku), bersihkan_harga(harga), baca_tanggal(tanggal), pemasok.strip().upper())
-
 bersih, gagal = [], []
-for baris in upload:
+for no, teks in upload:
     try:
-        bersih.append(rapikan_baris(baris))
+        bersih.append((no, bersihkan_harga(teks)))
     except ValueError as err:
-        gagal.append((baris[0], str(err)))
+        gagal.append((no, str(err)))
 
 print(f"lolos: {len(bersih)}, gagal: {len(gagal)}")
 for no, pesan in gagal:
     print(f"baris {no}: {pesan}")
-for no, sku, harga, tanggal, pemasok in bersih[:3]:
-    print(no, sku, harga, tanggal, pemasok)`, note: "Baris 2 ditolak dengan pesan 'harga kosong', dan program tetap memproses 11 baris lainnya. str(err) mengubah exception menjadi teks pesannya." }],
+print(bersih)`, note: "Lima baris lolos, baris 2 ditolak dengan alasan <code>harga kosong</code>, dan baris 3 sampai 12 tetap diproses. <code>str(err)</code> mengambil teks pesannya." },
+        `<p>Daftar <code>gagal</code> itulah yang dikirim balik ke tim pembelian. Di soal terakhir bagian ini kamu menjalankan pola yang sama pada seluruh 61 baris, dengan kode produk dan tanggal ikut dibersihkan.</p>
+<aside class="kerja"><p>Pertanyaan yang wajar muncul saat kodemu diperiksa rekan: "Kalau satu baris rusak, baris lain bagaimana?" Siapkan jawabannya dengan mencetak jumlah lolos dan gagal. Keduanya harus berjumlah sama dengan jumlah baris masuk: di sini 5 + 1 = 6.</p></aside>`,
+      ],
+      cek: {
+        q: "Rekanmu menaruh <code>try</code> di luar, membungkus seluruh perulangan <code>for</code>. Berkasnya punya satu baris rusak di urutan kedua. Apa hasilnya?",
+        opsi: [
+          { t: "Sama saja: baris 2 dicatat, sisanya diproses", kenapa: "Setelah masuk <code>except</code>, Python tidak kembali ke dalam perulangan." },
+          { t: "Baris 1 lolos, baris 2 dicatat, baris sesudahnya tidak diproses", benar: true, kenapa: "Exception keluar dari seluruh isi <code>try</code>, termasuk perulangannya." },
+          { t: "Tidak ada baris yang lolos sama sekali", kenapa: "Baris 1 sudah masuk ke <code>bersih</code> sebelum error terjadi." },
+        ],
+      },
+      latihan: ["py-03-10", "py-03-15"],
     },
   ],
   tsql: [],

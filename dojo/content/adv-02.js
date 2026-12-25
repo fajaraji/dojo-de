@@ -1,14 +1,29 @@
-// Bagian 7, bab 2: NoSQL (tiket K02, rencana docs/superpowers/plans/2026-11-26-dojo-bagian-3-8.md).
-// Fakta alat dicek ke situs dokumentasi resmi dengan WebFetch (27 Nov 2026), bukan Context7 (kuota habis, disetujui pemilik kursus).
-// Daftar klaim dan URL: docs/riset/2026-11-27-sumber-adv-02.md. Angka TokoKita dihitung dengan query dan Python di mesin.
+// Bagian 7, bab 2: NoSQL. Kasusnya katalog barang yang isiannya berbeda-beda dan keranjang belanja.
+// Fakta alat berasal dari versi sebelumnya; daftar klaim dan URL: docs/riset/2026-11-27-sumber-adv-02.md.
+// Isian tambahan barang (baterai_jam, warna, bahan, halaman, dan seterusnya) adalah karangan untuk latihan.
 
-// Tabel bantu untuk contoh dan soal: setiap pesanan Oktober 2025 sebagai satu dokumen jsonb.
 import { drills, DOK, RESPONS, KIRIMAN } from "./soal/adv-02.js";
+
+// Lima barang dari delapan pesanan bersama, masing-masing dengan isian sendiri.
+const KATALOG = `with katalog (product_id, nama, isian) as (
+  values
+    (1,   'Earphone Bluetooth Satria Biru',        '{"baterai_jam": 20, "warna": "biru"}'::jsonb),
+    (55,  'Wajan Anti Lengket 26cm Cendana Hijau', '{"diameter_cm": 26, "warna": "hijau"}'),
+    (71,  'Toples Kaca 1L Lumbung',                '{"volume_liter": 1, "bahan": "kaca"}'),
+    (118, 'Matras Yoga 6mm Prima Hijau',           '{"tebal_mm": 6, "warna": "hijau"}'),
+    (137, 'Buku Belajar SQL Lumbung Putih',        '{"halaman": 240}')
+)`;
+
+// Sama dengan tabel latihan.pesanan_dok di soal, tetapi hanya untuk delapan pesanan bersama.
+const DELAPAN = DOK.replace("latihan.pesanan_dok", "latihan.delapan_dok")
+  .replace(/where o\.order_ts[\s\S]*;$/, "where o.order_id between 104487 and 104494;");
 
 export default {
   id: "adv-02",
   part: "advanced",
   title: "NoSQL",
+  topik: "NoSQL, database dokumen, jsonb, json_normalize, MongoDB, Redis, konsistensi",
+  lead: "Tim aplikasi TokoKita punya dua keluhan: setiap jenis barang butuh isian sendiri, dan keranjang belanja harus muncul seketika. Kamu akan mencoba jawabannya dengan lima barang dan delapan pesanan yang sudah kamu kenal.",
   minutes: 75,
   goals: [
     "Menjelaskan apa itu NoSQL dan kenapa database jenis ini ada di samping database relasional.",
@@ -36,104 +51,166 @@ export default {
   introduces: [],
   sections: [
     {
-      title: "Kenapa ada NoSQL",
-      html: `<p>Database relasional seperti PostgreSQL dan SQL Server menyimpan data di tabel yang sudah dinormalisasi. Skemanya ditentukan sebelum data masuk, disebut <i>schema-on-write</i> (skema diperiksa saat menulis). Database relasional menjaga constraint dan mendukung transaksi ACID yang mencakup banyak baris dan banyak tabel.</p>
-<p><b>NoSQL</b> adalah sebutan untuk database <b>nonrelasional</b>. Menurut panduan arsitektur Azure, database jenis ini dioptimalkan untuk tiga hal: skema yang fleksibel, <i>horizontal scale</i> (menambah kapasitas dengan menambah server, bukan memperbesar satu server), dan pola akses tertentu. Sebagai gantinya, sebagian sifat relasional dilonggarkan, misalnya kekakuan skema dan cakupan transaksi.</p>
-<p>Bab ini melihat NoSQL dari sisi data engineer: aplikasi menyimpan data di MongoDB atau Redis, lalu pipeline-mu mengekstraknya ke gudang data.</p>`,
-    },
-    {
-      title: "Empat jenis NoSQL",
-      html: `<p>Panduan arsitektur Azure membagi database nonrelasional utama menjadi empat jenis:</p>
-<div class="tw"><table class="t"><tr><th>Jenis</th><th>Bentuk data</th><th>Contoh produk</th><th>Kegunaan yang disebut dokumentasi</th></tr>
-<tr><td><b>Dokumen</b></td><td>Dokumen semi-terstruktur, biasanya JSON, berisi nilai, list, dan objek bersarang</td><td>MongoDB, Azure Cosmos DB for NoSQL</td><td>Katalog produk, manajemen konten, profil</td></tr>
-<tr><td><b>Key-value</b></td><td>Satu nilai per kunci unik; dibaca lewat kunci</td><td>Redis, Azure Managed Redis</td><td><i>Cache</i> (salinan cepat data yang sering dibaca), sesi, profil pengguna</td></tr>
-<tr><td><b>Wide-column</b> (<i>column-family</i>)</td><td>Baris berkolom jarang; kolom dikelompokkan dalam <i>column family</i></td><td>Apache Cassandra, HBase</td><td>Telemetri perangkat IoT (<i>Internet of Things</i>), personalisasi</td></tr>
-<tr><td><b>Graf</b></td><td>Simpul (<i>node</i>) dan hubungan (<i>edge</i>), keduanya boleh punya properti</td><td>Neo4j; ekstensi graf di SQL Server</td><td>Jejaring sosial, jaringan penipuan, rantai pasok</td></tr></table></div>
-<p>Satu produk bisa mendukung lebih dari satu jenis (<i>multimodel</i>). Contohnya Azure Cosmos DB, yang punya API untuk dokumen, MongoDB, Cassandra, Gremlin (graf), dan Table (key-value).</p>`,
-    },
-    {
-      title: "Model dokumen: embed atau referensi",
-      html: `<p>Di TokoKita yang relasional, satu pesanan tersebar di beberapa tabel: <code>app.orders</code> (kepala pesanan), <code>app.order_items</code> (barang), dan <code>app.products</code> (nama produk). Laporan menggabungkannya dengan JOIN.</p>
-<p>Database dokumen memakai prinsip lain. Dokumentasi MongoDB menulisnya begini: data yang diakses bersama sebaiknya disimpan bersama. Hubungan antardata dimodelkan dengan dua cara:</p>
-<ul><li><b>Embed</b> (menyisipkan): data terkait ditaruh di dalam dokumen induknya. MongoDB menyarankannya untuk hubungan "punya" atau "berisi", dan untuk data yang dibaca bersama.</li>
-<li><b>Referensi</b>: data terkait disimpan di dokumen lain, dan induknya hanya menyimpan nomornya, mirip foreign key. MongoDB menyarankannya kalau sisi anak sangat banyak, kalau data yang disisipkan bisa tumbuh tanpa batas, atau kalau sisi anak bisa berdiri sendiri tanpa induknya.</li></ul>
-<p>Terapkan ke TokoKita dengan data:</p>
-<ul><li><b>Barang pesanan: embed.</b> Barang selalu dibaca bersama pesanannya, dan jumlahnya kecil: setiap pesanan punya 1 sampai 5 baris barang (12.007 pesanan, 28.495 baris barang).</li>
-<li><b>Pelanggan: referensi.</b> Pelanggan ada tanpa pesanan, dan satu pelanggan bisa punya banyak pesanan, paling banyak 35. Menyalin data pelanggan ke setiap pesanan berarti mengubah puluhan dokumen saat ia pindah kota.</li>
-<li><b>Nama produk: pilihan.</b> Menyalinnya ke dokumen pesanan mempercepat tampilan. Namun dokumentasi MongoDB mengingatkan: kalau data salinan sering berubah, referensi bisa jadi pilihan yang lebih baik.</li></ul>
-<p>Jadi model dokumen tetap butuh desain, tetapi desainnya mengikuti cara aplikasi membaca data.</p>`,
-    },
-    {
-      title: "jsonb di PostgreSQL",
-      html: `<p>PostgreSQL bisa menyimpan dokumen JSON di kolom biasa, jadi kamu bisa mencoba model dokumen tanpa memasang database baru. Ada dua tipe:</p>
-<ul><li><code>json</code> menyimpan salinan persis teks masukan, termasuk spasi, urutan kunci, dan kunci dobel. Teks itu diurai ulang setiap kali diolah.</li>
-<li><code>jsonb</code> menyimpan JSON dalam bentuk biner yang sudah diurai. Sedikit lebih lambat saat ditulis, tetapi jauh lebih cepat saat diolah. Spasi dan urutan kunci tidak disimpan, dan kalau ada kunci dobel, hanya nilai terakhir yang dipakai. Dokumentasi PostgreSQL menyarankan sebagian besar aplikasi memakai <code>jsonb</code>.</li></ul>
-<p>Tiga operator dasar:</p>
-<ul><li><code>-&gt; 'kunci'</code> mengambil nilai kunci sebagai <code>jsonb</code>. <code>-&gt; 0</code> mengambil elemen pertama larik (nomor mulai dari 0; angka negatif menghitung dari belakang).</li>
-<li><code>-&gt;&gt; 'kunci'</code> mengambil nilai yang sama sebagai <code>text</code>. Pakai ini untuk membandingkan atau mengubah tipe dengan <code>::int</code>.</li>
-<li><code>a @&gt; b</code> bernilai true kalau dokumen <code>a</code> <b>memuat</b> dokumen <code>b</code>: setiap kunci dan nilai di <code>b</code> ada di <code>a</code>, dengan struktur yang sama.</li></ul>
-<p>Kalau kunci tidak ada, operator pengambil mengembalikan NULL, bukan error. Di mesin Dojo, kolom bertipe <code>jsonb</code> diubah dulu ke teks dengan <code>::text</code> supaya isinya tampil di tabel hasil. Fungsi <code>jsonb_pretty()</code> juga mengubahnya menjadi teks berjorok.</p>`,
-      examples: [
-        { sql: `select '{"order_id": 100002, "status": "completed", "items": [{"qty": 1}, {"qty": 2}]}'::jsonb -> 'items' -> 1 ->> 'qty' as qty_barang_kedua,
-       '{"b": 1, "a": 2, "a": 3}'::jsonb::text as urutan_dan_kunci_dobel,
-       '{"status": "completed", "channel": "web"}'::jsonb @> '{"channel": "web"}' as memuat,
-       '{"status": "completed"}'::jsonb ->> 'voucher_code' as kunci_tidak_ada`, note: "<code>-&gt; 'items' -&gt; 1</code> mengambil barang kedua, lalu <code>-&gt;&gt; 'qty'</code> mengambil qty-nya sebagai teks \"2\". Kolom kedua menunjukkan jsonb membuang urutan kunci dan memakai nilai terakhir dari kunci dobel: hasilnya <code>{\"a\": 3, \"b\": 1}</code>. Kunci yang tidak ada menghasilkan NULL." },
+      title: "Lima barang, lima isian yang berbeda. Kolomnya mau berapa?",
+      isi: [
+        `<blockquote class="tiket" lang="en"><b>App team, chat</b><p>Every product type needs its own details. And the cart has to show up the moment a customer opens it.</p></blockquote>
+<p>Dua potongan kalimat menentukan jawabannya. <i>Its own details</i> berarti isiannya berbeda untuk setiap jenis barang. <i>The moment</i> berarti keranjang harus muncul seketika.</p>
+<p>Mulai dari yang pertama. Ambil lima barang dari delapan pesanan Sabtu itu. Misalkan tim katalog ingin mencatat daya tahan baterai earphone, diameter wajan, isi toples, tebal matras, dan jumlah halaman buku. Di <code>app.products</code> belum ada kolom seperti itu, jadi nilainya di bab ini karangan. Kalau setiap isian menjadi satu kolom, hasilnya begini:</p>`,
+        { tabel: `${KATALOG}
+select nama, isian ->> 'baterai_jam' as baterai, isian ->> 'diameter_cm' as diameter, isian ->> 'volume_liter' as volume, isian ->> 'tebal_mm' as tebal, isian ->> 'halaman' as halaman
+from katalog order by product_id`, judul: "Satu kolom untuk setiap isian", kolom: ["Barang", "Baterai (jam)", "Diameter (cm)", "Volume (liter)", "Tebal (mm)", "Halaman"] },
+        `<p>Dari 25 kotak isian, hanya 5 yang terisi. Setiap jenis barang baru juga berarti mengubah tabel dulu, karena database relasional meminta bentuk tabel ditetapkan sebelum data masuk. Cara itu disebut <i>schema-on-write</i> (skema diperiksa saat menulis). Imbalannya besar: constraint dijaga, dan transaksi ACID bisa mencakup banyak baris dan banyak tabel.</p>
+<p>Ada database yang memilih kompromi lain. Sebutannya <b>NoSQL</b>, yaitu database <b>nonrelasional</b>. Menurut panduan arsitektur Azure, database jenis ini dioptimalkan untuk skema yang fleksibel, <i>horizontal scale</i> (menambah kapasitas dengan menambah server, bukan memperbesar satu server), dan pola akses tertentu. Sebagai gantinya, sebagian sifat relasional dilonggarkan, misalnya kekakuan skema dan cakupan transaksi.</p>
+<p>Panduan yang sama membagi database nonrelasional yang utama menjadi empat jenis:</p>
+<div class="tw"><table class="t"><tr><th>Jenis</th><th>Bentuk data</th><th>Contoh produk</th><th>Kegunaan</th></tr>
+<tr><td><b>Database dokumen</b></td><td>Dokumen, biasanya JSON, berisi nilai, list, dan objek bersarang</td><td>MongoDB, Azure Cosmos DB for NoSQL</td><td>Katalog produk, manajemen konten, profil</td></tr>
+<tr><td><b>Key-value store</b></td><td>Satu nilai per kunci unik, dibaca lewat kunci</td><td>Redis, Azure Managed Redis</td><td><i>Cache</i> (salinan cepat data yang sering dibaca), sesi, profil pengguna</td></tr>
+<tr><td><b>Wide-column</b> (<i>column-family</i>)</td><td>Baris berkolom jarang, kolom dikelompokkan dalam <i>column family</i></td><td>Apache Cassandra, HBase</td><td>Data sensor perangkat IoT (<i>Internet of Things</i>), personalisasi</td></tr>
+<tr><td><b>Database graf</b></td><td>Simpul (<i>node</i>) dan hubungan (<i>edge</i>), keduanya boleh punya properti</td><td>Neo4j, ekstensi graf di SQL Server</td><td>Jejaring sosial, jaringan penipuan, rantai pasok</td></tr></table></div>
+<p>Satu produk bisa mendukung lebih dari satu jenis (<i>multimodel</i>). Azure Cosmos DB, misalnya, punya API (antarmuka untuk program) untuk dokumen, MongoDB, Cassandra, Gremlin (graf), dan Table (key-value).</p>
+<p>Katalog tadi cocok dengan baris pertama, keranjang dengan baris kedua. Kamu akan mencoba keduanya.</p>
+<details class="lanjut"><summary>Seperti apa wide-column dan graf?</summary><p><b>Apache Cassandra</b> (wide-column) merancang tabel dari query. Ia tidak mendukung JOIN, jadi semua kolom yang dibutuhkan satu query dikumpulkan di satu tabel, dan data yang sama boleh disalin ke beberapa tabel. Contohnya tabel untuk pertanyaan "pesanan terbaru pelanggan X":</p>
+<pre>CREATE TABLE pesanan_per_pelanggan (
+    customer_id int,
+    order_ts timestamp,
+    order_id int,
+    status text,
+    PRIMARY KEY ((customer_id), order_ts)
+) WITH CLUSTERING ORDER BY (order_ts DESC);</pre>
+<p>Bagian pertama <i>primary key</i> adalah <b>kunci partisi</b>, yang menentukan di partisi mana baris disimpan. Kolom sesudahnya disebut <b>kolom clustering</b>, yang mengurutkan baris di dalam partisi. Jadi semua pesanan satu pelanggan ada di satu tempat, sudah urut dari yang terbaru.</p>
+<p><b>Database graf</b> seperti Neo4j menyimpan simpul (misalnya Pelanggan dan Produk), hubungan bernama yang punya arah (misalnya MEMBELI), dan properti di keduanya. Bahasa query-nya bernama Cypher. Ia kuat untuk menelusuri hubungan berlapis, misalnya mencari akun-akun yang memakai alamat dan kartu yang sama.</p></details>`,
       ],
+      cek: {
+        q: "Layanan pelanggan ingin tahu akun mana saja yang terhubung lewat alamat atau kartu yang sama, sampai beberapa lapis. Jenis mana yang paling cocok?",
+        opsi: [
+          { t: "Database graf", benar: true, kenapa: "Pertanyaannya menelusuri hubungan demi hubungan, dan itu yang disimpan langsung oleh database graf." },
+          { t: "Key-value store", kenapa: "Ia cepat kalau kamu sudah tahu kuncinya. Di sini justru hubungan antarakun yang sedang dicari." },
+          { t: "Database dokumen", kenapa: "Dokumen enak untuk data yang dibaca utuh, bukan untuk melompat dari satu akun ke akun lain berlapis-lapis." },
+        ],
+      },
     },
     {
-      title: "Menyusun pesanan TokoKita sebagai dokumen",
-      html: `<p>Dua fungsi untuk membuat JSON dari baris tabel:</p>
-<ul><li><code>jsonb_build_object('kunci1', nilai1, 'kunci2', nilai2, ...)</code> membuat satu objek dari pasangan kunci dan nilai.</li>
-<li><code>jsonb_agg(nilai order by ...)</code> adalah fungsi agregasi yang mengumpulkan nilai banyak baris menjadi satu larik JSON. Tanpa ORDER BY di dalam kurungnya, urutan elemen tidak ditentukan.</li></ul>
-<p>Contoh di bawah membuat dokumen pesanan 100002 dengan barang yang disisipkan. Subquery skalar mengumpulkan barangnya menjadi larik <code>items</code>, sedangkan nama produk ikut disalin.</p>`,
-      examples: [
+      title: "Bisakah satu kolom menampung isian yang berbeda-beda?",
+      isi: [
+        `<p>Bisa, dan kamu tidak perlu memasang apa pun. PostgreSQL punya tipe <b>jsonb</b>: satu kolom yang setiap barisnya berisi dokumen JSON sendiri. Di contoh ini kolomnya bernama <code>isian</code>, dan <code>::jsonb</code> mengubah teks menjadi dokumen.</p>`,
+        { sql: `${KATALOG}
+select nama,
+       isian ->> 'warna' as warna,
+       isian ->> 'halaman' as halaman
+from katalog
+order by product_id`, note: "<code>-&gt;&gt; 'warna'</code> berarti ambil nilai kunci <code>warna</code> sebagai teks. Toples dan buku tidak punya kunci itu, jadi hasilnya NULL, bukan error." },
+        `<p>Ada dua operator pengambil. <code>-&gt;</code> mengembalikan jsonb, sedangkan <code>-&gt;&gt;</code> mengembalikan teks biasa. Kalau di dalam kurung siku JSON ada deretan nilai (larik), <code>-&gt; 0</code> mengambil elemen pertama, dan angka negatif menghitung dari belakang.</p>
+<p>Untuk menyaring ada <code>@&gt;</code>, dibaca "memuat": benar kalau setiap kunci dan nilai di sebelah kanan ada di dokumen sebelah kiri. Operator <code>?</code> hanya bertanya apakah sebuah kunci ada.</p>`,
+        { sql: `${KATALOG}
+select nama,
+       isian @> '{"warna": "hijau"}' as berwarna_hijau,
+       isian ? 'halaman' as punya_halaman
+from katalog
+order by product_id`, note: "Wajan dan matras bernilai <code>true</code> di kolom pertama. Hanya buku yang punya kunci <code>halaman</code>." },
+        `<p>Dua operator itu gampang tertukar. Ini yang terjadi kalau kamu memakai <code>-></code> di <code>WHERE</code>:</p>`,
+        { sql: `${KATALOG}
+select nama
+from katalog
+where isian -> 'warna' = 'hijau'`, galat: "22P02" },
+        `<p><code>-&gt;</code> memberi jsonb, sehingga PostgreSQL membaca <code>'hijau'</code> di kanan sebagai teks JSON juga. Teks JSON harus berkutip ganda, jadi ditolak. Ganti dengan <code>-&gt;&gt;</code>, lalu hasilnya wajan dan matras.</p>
+<h3>json atau jsonb?</h3>
+<p>PostgreSQL punya dua tipe. <code>json</code> menyimpan salinan persis teks masukan, termasuk spasi, urutan kunci, dan kunci dobel, lalu mengurainya lagi setiap kali diolah. <code>jsonb</code> menyimpan bentuk biner yang sudah diurai: sedikit lebih lambat saat ditulis, jauh lebih cepat saat diolah. Dokumentasi PostgreSQL menyarankan jsonb untuk sebagian besar aplikasi.</p>`,
+        { sql: `select '{"b": 1, "a": 2, "a": 3}'::json::text as sebagai_json,
+       '{"b": 1, "a": 2, "a": 3}'::jsonb::text as sebagai_jsonb`, note: "jsonb tidak menyimpan urutan kunci, dan dari dua kunci <code>a</code> hanya nilai terakhir yang dipakai. Di halaman ini <code>::text</code> dipakai supaya isinya tampil di tabel hasil. Fungsi <code>jsonb_pretty()</code> juga mengubahnya menjadi teks berjorok." },
+      ],
+      cek: {
+        q: "Kamu menulis <code>where isian -&gt;&gt; 'bahan' = 'kaca'</code> untuk kelima barang. Empat barang tidak punya kunci <code>bahan</code>. Apa yang terjadi?",
+        opsi: [
+          { t: "Keluar toples saja, tanpa error", benar: true, kenapa: "Kunci yang tidak ada menghasilkan NULL, dan baris bersyarat NULL tidak lolos WHERE." },
+          { t: "Query gagal di barang pertama", kenapa: "Kunci yang hilang bukan error. Kamu hanya mendapat NULL." },
+          { t: "Kelima barang ikut keluar", kenapa: "NULL tidak sama dengan 'kaca', jadi barang tanpa kunci itu tersaring." },
+        ],
+      },
+      latihan: ["adv-02-06"],
+    },
+    {
+      title: "Pesanan 104490: tiga barangnya disimpan di dalam atau di luar?",
+      isi: [
+        `<p>Tim aplikasi senang dengan katalognya, lalu bertanya soal pesanan. Di database relasional, pesanan 104490 tersebar di <code>app.orders</code>, <code>app.order_items</code>, dan <code>app.products</code>, lalu digabung dengan JOIN setiap kali ditampilkan. Database dokumen memakai prinsip lain. Dokumentasi MongoDB menulisnya begini: data yang diakses bersama sebaiknya disimpan bersama.</p>
+<p>Coba susun sendiri dokumennya. <code>jsonb_build_object('kunci', nilai, ...)</code> membuat satu objek dari pasangan kunci dan nilai. <code>jsonb_agg(nilai order by ...)</code> mengumpulkan banyak baris menjadi satu larik. Tanpa ORDER BY di dalam kurungnya, urutan elemen tidak ditentukan.</p>`,
         { sql: `select jsonb_build_object(
   'order_id', o.order_id,
-  'status', o.status,
   'customer_id', o.customer_id,
+  'voucher_code', o.voucher_code,
   'items', (select jsonb_agg(jsonb_build_object(
-                     'line_no', i.line_no, 'product_name', p.product_name,
-                     'qty', i.qty, 'unit_price', i.unit_price::int, 'discount', i.discount::int)
+                     'product_name', p.product_name, 'qty', i.qty, 'unit_price', i.unit_price::int)
                    order by i.line_no)
             from app.order_items i
             join app.products p on p.product_id = i.product_id
             where i.order_id = o.order_id)
 )::text as dokumen
 from app.orders o
-where o.order_id = 100002`, note: "Satu baris berisi seluruh pesanan: 3 barang, yang kedua Sapu Lantai Sinar. <code>customer_id</code> hanya nomor (referensi), sedangkan barangnya disisipkan. Urutan kunci di hasil berbeda dari urutan penulisan karena jsonb tidak menyimpan urutan kunci. <code>::int</code> membuang angka desimal ,00 supaya angkanya ringkas." },
+where o.order_id = 104490`, note: "Subquery mengumpulkan ketiga barang menjadi larik <code>items</code>, lalu larik itu ditaruh di dalam objek pesanan. Hasilnya satu baris: earphone, wajan, dan 3 toples ikut di dalamnya. <code>::int</code> membuang desimal ,00." },
+        `<p>Di dokumen ini kamu baru saja mengambil dua keputusan.</p>
+<ul><li>Barang ditaruh di dalam pesanan. Ini disebut <b>embed</b> (menyisipkan).</li>
+<li>Pelanggan hanya ditulis nomornya, 784. Ini disebut <b>referensi</b>: data lengkapnya ada di tempat lain, mirip foreign key.</li></ul>
+<p>MongoDB menyarankan embed untuk hubungan "punya" atau "berisi" yang dibaca bersama. Referensi dipakai kalau sisi anak sangat banyak, kalau data yang disisipkan bisa tumbuh tanpa batas, atau kalau sisi anak bisa berdiri sendiri. Cocokkan dengan data TokoKita:</p>
+<ul><li><b>Barang pesanan: embed.</b> Selalu dibaca bersama pesanannya, dan sedikit: 1 sampai 5 baris per pesanan (12.007 pesanan, 28.495 baris barang).</li>
+<li><b>Pelanggan: referensi.</b> Pelanggan tetap ada tanpa pesanan, dan bisa punya puluhan pesanan. Kalau datanya disalin ke setiap pesanan, satu kali pindah kota berarti mengubah puluhan dokumen.</li>
+<li><b>Nama produk: pilihan.</b> Menyalinnya seperti di atas mempercepat tampilan. Tetapi dokumentasi MongoDB mengingatkan: kalau data salinan sering berubah, referensi bisa lebih baik.</li></ul>
+<p>Jadi model dokumen tetap butuh desain, dan desainnya mengikuti cara aplikasi membaca data.</p>`,
       ],
+      cek: {
+        q: "Setiap barang punya ulasan pembeli, dan barang laris bisa mengumpulkan puluhan ribu ulasan. Di mana ulasan disimpan?",
+        opsi: [
+          { t: "Di koleksi sendiri, dengan nomor barangnya", benar: true, kenapa: "Ulasan sangat banyak dan terus bertambah, dua alasan untuk memakai referensi. Koleksi adalah kumpulan dokumen, padanan tabel." },
+          { t: "Disisipkan di dalam dokumen barang itu", kenapa: "Dokumen barang akan tumbuh tanpa batas, dan setiap orang yang membuka barang ikut mengangkut semua ulasan." },
+          { t: "Disalin ke setiap dokumen pesanan", kenapa: "Ulasan ditulis tentang barang, bukan bagian dari pesanan. Menyalinnya membuat banyak salinan yang harus dirawat." },
+        ],
+      },
+      latihan: ["adv-02-02", "adv-02-08", "adv-02-09"],
     },
     {
-      title: "Mencari dan membongkar dokumen",
-      html: `<p>Contoh berikut memakai tabel bantu <code>latihan.pesanan_dok</code> yang dibuat otomatis: satu dokumen untuk setiap pesanan Oktober 2025, 590 dokumen. Kunci dokumennya <code>order_id</code>, <code>customer_id</code>, <code>channel</code>, <code>status</code>, <code>voucher_code</code>, dan <code>items</code> (larik berisi <code>line_no</code>, <code>product_id</code>, <code>qty</code>, <code>unit_price</code>, <code>discount</code>).</p>
-<p><code>@&gt;</code> bisa mencari ke dalam larik: <code>doc @&gt; '{"items": [{"product_id": 74}]}'</code> berarti "ada barang dengan product_id 74", walaupun barang itu punya kunci lain. Menurut dokumentasi PostgreSQL, kolom jsonb bisa diberi index jenis GIN, yang dirancang untuk mencari kunci atau pasangan kunci-nilai di banyak dokumen.</p>
-<p>Untuk mengubah larik menjadi baris, pakai <code>jsonb_array_elements(larik)</code>: satu baris per elemen. Fungsi ini ditulis di FROM, dan argumennya boleh memakai kolom dari tabel yang disebut sebelumnya. Hasilnya sama dengan JOIN ke <code>app.order_items</code>.</p>
-<p>Bedakan JSON <code>null</code> dari kunci yang hilang. <code>voucher_code</code> pesanan tanpa voucher bernilai JSON <code>null</code> (kuncinya ada). Kunci yang tidak ada sama sekali juga menghasilkan NULL lewat <code>-&gt;&gt;</code>. Pakai operator <code>?</code> (apakah kunci ada) atau <code>jsonb_typeof()</code> kalau perbedaannya penting.</p>`,
-      examples: [
+      title: "Pesanan mana saja yang berisi Buku Belajar SQL?",
+      isi: [
+        `<p>Buku itu bernomor produk 137, dan sekarang ia tersembunyi di dalam larik <code>items</code>. Ini isi larik kedelapan pesanan Sabtu itu, diringkas menjadi nomor produknya saja:</p>`,
+        { tabel: "select order_id, string_agg(product_id::text, ', ' order by line_no) as produk from app.order_items where order_id between 104487 and 104494 group by order_id order by order_id", judul: "Nomor produk di setiap pesanan", kolom: ["Pesanan", "Produk di dalam items"], sorot: [3, 8] },
+        `<p>Dua pesanan: 104489 dan 104494. <code>@&gt;</code> bisa mencari ke dalam larik. Tulis potongan dokumen yang kamu cari, dan kunci lain di barang itu boleh ada. Contoh di bawah membaca tabel bantu <code>latihan.delapan_dok</code>, satu dokumen per pesanan di kolom <code>doc</code>, yang dibuat otomatis.</p>`,
+        { setup: DELAPAN, sql: `select order_id
+from latihan.delapan_dok
+where doc @> '{"items": [{"product_id": 137}]}'
+order by order_id`, note: "Hasilnya sama dengan hitungan mata." },
+        `<p>Cocok, jadi pakai cara yang sama untuk sebulan penuh. Tabel <code>latihan.pesanan_dok</code> berisi 590 pesanan Oktober 2025. Kuncinya <code>order_id</code>, <code>customer_id</code>, <code>channel</code>, <code>status</code>, <code>voucher_code</code>, dan <code>items</code> (setiap barang berisi <code>line_no</code>, <code>product_id</code>, <code>qty</code>, <code>unit_price</code>, <code>discount</code>).</p>`,
         { setup: DOK, sql: `select count(*) as dokumen,
        count(*) filter (where doc @> '{"items": [{"product_id": 74}]}') as berisi_produk_74,
        count(*) filter (where doc ->> 'voucher_code' is null) as tanpa_voucher,
        count(*) filter (where doc ? 'voucher_code') as punya_kunci_voucher
-from latihan.pesanan_dok`, note: "Dari 590 dokumen, 52 berisi produk 74. Ada 500 pesanan tanpa voucher, tetapi semua 590 dokumen tetap punya kunci <code>voucher_code</code>: nilai NULL dari tabel menjadi JSON null, bukan kunci yang hilang." },
+from latihan.pesanan_dok`, note: "52 dokumen berisi produk 74. Ada 500 pesanan tanpa voucher, tetapi semua 590 dokumen tetap punya kunci <code>voucher_code</code>." },
+        `<p>Dua angka terakhir menunjukkan beda yang sering terlewat. Di pesanan tanpa voucher, kuncinya ada dan nilainya JSON <code>null</code>. Kunci yang tidak ada sama sekali juga menghasilkan NULL lewat <code>-&gt;&gt;</code>. Kalau bedanya penting, pakai <code>?</code> atau <code>jsonb_typeof()</code>. Untuk pencarian di banyak dokumen, kolom jsonb bisa diberi index jenis GIN, yang dirancang untuk mencari kunci atau pasangan kunci dan nilai.</p>
+<h3>Menghitung isi larik</h3>
+<p>Berapa barang terjual per channel? <code>@&gt;</code> hanya menjawab ada atau tidak. Untuk menjumlahkan, larik dibongkar dulu dengan <code>jsonb_array_elements(larik)</code>: satu baris untuk setiap elemen. Fungsi ini ditulis di FROM dan boleh memakai kolom tabel yang disebut sebelumnya. Coba di satu pesanan:</p>`,
+        { setup: DELAPAN, sql: `select d.order_id, (b ->> 'product_id')::int as produk, (b ->> 'qty')::int as qty
+from latihan.delapan_dok d
+cross join jsonb_array_elements(d.doc -> 'items') as b
+where d.order_id = 104490
+order by produk`, note: "Satu dokumen menjadi tiga baris, sama seperti JOIN ke <code>app.order_items</code>. <code>-&gt;&gt;</code> memberi teks, jadi diubah dengan <code>::int</code>." },
         { setup: DOK, sql: `select d.doc ->> 'channel' as channel,
        sum((b ->> 'qty')::int) as total_qty
 from latihan.pesanan_dok d
 cross join jsonb_array_elements(d.doc -> 'items') as b
 group by d.doc ->> 'channel'
-order by channel`, note: "Setiap dokumen dipecah menjadi satu baris per barang. Totalnya 1.924 barang, sama dengan <code>sum(qty)</code> dari <code>app.order_items</code> untuk pesanan Oktober 2025. <code>-&gt;&gt;</code> memberi teks, jadi qty diubah dengan <code>::int</code> sebelum dijumlahkan." },
+order by channel`, note: "Totalnya 1.924 barang, sama dengan <code>sum(qty)</code> dari <code>app.order_items</code> untuk pesanan Oktober 2025." },
       ],
+      cek: {
+        q: "Kamu membongkar <code>items</code> dengan <code>jsonb_array_elements</code>, lalu menjalankan <code>count(*)</code>. Apa yang sebenarnya terhitung?",
+        opsi: [
+          { t: "Baris barang di semua pesanan", benar: true, kenapa: "Sesudah dibongkar, satu baris mewakili satu barang di satu pesanan." },
+          { t: "Pesanan yang ada di tabel", kenapa: "Itu hitungan sebelum dibongkar. Pesanan berisi tiga barang sekarang muncul tiga kali." },
+          { t: "Jumlah unit yang terjual", kenapa: "Unit ada di <code>qty</code>. Tiga toples dalam satu baris tetap dihitung satu oleh count." },
+        ],
+      },
+      latihan: ["adv-02-04", "adv-02-05", "adv-02-07"],
     },
     {
-      title: "Skema fleksibel dan risikonya bagi data engineer",
-      html: `<p>Dokumentasi MongoDB: secara bawaan, dokumen di satu koleksi (kumpulan dokumen, padanan tabel) tidak wajib punya kunci atau tipe data yang sama. Kunci baru bisa ditambahkan tanpa mengubah dokumen lama. Aturan tetap bisa dipasang lewat <i>schema validation</i> (validasi skema), tetapi itu pilihan, bukan bawaan.</p>
-<p>Bagi data engineer yang mengekstrak data, akibatnya:</p>
-<ul><li><b>Kunci hilang</b> di sebagian dokumen, misalnya pesanan lama yang dibuat sebelum kunci itu ada.</li>
-<li><b>Tipe berubah</b>: angka di satu dokumen, teks di dokumen lain.</li>
-<li><b>Nama kunci berubah</b>: <code>status</code> menjadi <code>state</code> setelah aplikasi diperbarui.</li>
-<li><b>Struktur bersarang</b> yang harus diratakan sebelum masuk tabel.</li></ul>
-<p>Jadi periksa isi kiriman sebelum memuatnya: hitung kunci dan tipe di <b>seluruh</b> dokumen, bukan di beberapa contoh. Contoh di bawah memakai lima dokumen buatan (bukan data TokoKita). Perhatikan bahwa pandas mencetak teks <code>"18000"</code> sama persis dengan angka 18000.</p>
-<p>Kaitannya dengan DP-700: <b>mirroring</b> Azure Cosmos DB ke Fabric menangani hal yang sama. Menurut dokumentasinya, kunci baru menjadi kolom baru, kunci yang hilang menjadi null, kunci yang diganti namanya menyisakan dua kolom (lama dan baru), dan tipe yang tidak bisa diubah menjadi null. Data bersarang tampil sebagai teks JSON yang dibongkar dengan <code>OPENJSON</code> di T-SQL.</p>`,
-      examples: [
+      title: "Aplikasi diperbarui, dan ongkirnya tidak bisa dijumlahkan",
+      isi: [
+        `<p>Sekarang giliranmu sebagai data engineer: dokumen dari aplikasi harus dimuat ke gudang data. Dokumentasi MongoDB menyebut bahwa secara bawaan, dokumen di satu koleksi tidak wajib punya kunci atau tipe yang sama. Inilah <b>skema fleksibel</b>. Kunci baru bisa muncul tanpa mengubah dokumen lama. Aturan bisa dipasang lewat <i>schema validation</i> (validasi skema), tetapi itu pilihan.</p>
+<p>Lima dokumen buatan ini (bukan data TokoKita) meniru yang bisa kamu terima. <code>set()</code> mengumpulkan tipe apa saja yang pernah dipakai setiap kunci.</p>`,
         { lang: "py", code: `import json
 import pandas as pd
 
@@ -152,17 +229,10 @@ for kunci in sorted(jenis):
 df = pd.json_normalize(dokumen)
 print(list(df.columns))
 print(df[["order_id", "status", "state", "shipping_fee"]])
-print(df["shipping_fee"].dtype)`, note: "<code>shipping_fee</code> punya tiga tipe: int, str, dan NoneType (dari JSON null). <code>state</code> hanya muncul di satu dokumen. Objek bersarang <code>voucher</code> menjadi kolom <code>voucher.code</code>. Kolom <code>shipping_fee</code> bertipe object (campuran), jadi menjumlahkannya tanpa dibersihkan akan gagal atau salah." },
-      ],
-    },
-    {
-      title: "Meratakan dokumen dengan pandas.json_normalize",
-      html: `<p><code>pd.json_normalize(data)</code> mengubah list dict (hasil <code>json.loads</code>) menjadi DataFrame. Objek bersarang menjadi kolom bernama dengan titik, misalnya <code>pelanggan.channel</code>; pemisahnya bisa diganti dengan argumen <code>sep</code>.</p>
-<p>Larik di dalam dokumen, seperti <code>items</code>, tidak diratakan otomatis. Pakai dua argumen:</p>
-<ul><li><code>record_path="items"</code>: setiap elemen larik menjadi satu baris.</li>
-<li><code>meta=[...]</code>: kunci dokumen induk yang ikut disalin ke setiap baris. Kunci bersarang ditulis sebagai list, misalnya <code>["pelanggan", "channel"]</code>.</li></ul>
-<p>Hasilnya sama dengan <i>grain</i> <code>app.order_items</code>: satu baris per barang per pesanan. Kalau kunci di <code>meta</code> tidak selalu ada, <code>json_normalize</code> membuat KeyError; <code>errors="ignore"</code> mengabaikan KeyError itu.</p>`,
-      examples: [
+print(df["shipping_fee"].dtype)`, note: "<code>shipping_fee</code> punya tiga tipe: int, str, dan NoneType (dari JSON null). Di tabel pandas, teks <code>\"18000\"</code> tercetak sama persis dengan angka. Tipe kolomnya object (campuran), jadi menjumlahkannya tanpa dibersihkan akan gagal atau salah." },
+        `<p>Satu keluaran itu memuat empat masalah yang perlu kamu cari di setiap kiriman: <b>kunci hilang</b> (200003), <b>tipe berubah</b> (200002), <b>nama kunci berubah</b> (<code>status</code> menjadi <code>state</code> di 200004), dan <b>struktur bersarang</b> (<code>voucher</code>, yang menjadi kolom <code>voucher.code</code>). Periksa <b>seluruh</b> dokumen, bukan beberapa contoh.</p>
+<h3>Larik tidak rata sendiri</h3>
+<p><code>pd.json_normalize</code> mengubah list dict menjadi DataFrame, dan objek bersarang menjadi kolom bertitik (pemisahnya bisa diganti dengan <code>sep</code>). Larik seperti <code>items</code> dibiarkan utuh, kecuali kamu memberi dua argumen: <code>record_path="items"</code> menjadikan setiap elemen satu baris, dan <code>meta=[...]</code> menyalin kunci dokumen induk ke setiap baris. Kunci bersarang ditulis sebagai list. Contohnya tiga dokumen pesanan dalam satu teks <code>respons</code>:</p>`,
         { lang: "py", setup: RESPONS, code: `import json
 import pandas as pd
 
@@ -174,77 +244,103 @@ barang = pd.json_normalize(dokumen, record_path="items", meta=["order_id", ["pel
 print(barang[["order_id", "line_no", "product_id", "qty", "pelanggan.channel"]])
 print(barang["order_id"].dtype)
 barang["order_id"] = barang["order_id"].astype(int)
-print((barang["qty"] * barang["unit_price"] - barang["discount"]).sum())`, note: "Tanpa <code>record_path</code>, <code>items</code> tetap satu kolom berisi list. Dengan <code>record_path</code>, 3 dokumen menjadi 8 baris, sama dengan baris <code>app.order_items</code> untuk pesanan 100001 sampai 100003. Kolom dari <code>meta</code> bertipe object di pandas 3.0.2 ini, jadi ubah dengan <code>astype(int)</code>. Totalnya 1.034.000 rupiah." },
+print((barang["qty"] * barang["unit_price"] - barang["discount"]).sum())`, note: "Tiga dokumen menjadi 8 baris, grain yang sama dengan <code>app.order_items</code>. Kolom dari <code>meta</code> bertipe object di pandas 3.0.2 ini, jadi ubah dengan <code>astype(int)</code>. Totalnya 1.034.000 rupiah." },
+        `<p>Kalau kunci di <code>meta</code> tidak selalu ada, fungsi itu memberi KeyError. Argumen <code>errors="ignore"</code> mengabaikannya.</p>
+<p>Di DP-700 kamu akan bertemu <b>mirroring</b> Azure Cosmos DB ke Fabric. Menurut dokumentasinya, kunci baru menjadi kolom baru, kunci yang hilang menjadi null, kunci yang diganti namanya menyisakan dua kolom (lama dan baru), dan tipe yang tidak bisa diubah menjadi null. Data bersarang tampil sebagai teks JSON yang dibongkar dengan <code>OPENJSON</code> di T-SQL.</p>`,
       ],
+      cek: {
+        q: "Kamu memeriksa 100 dokumen pertama dari satu juta. Semuanya punya <code>shipping_fee</code> berupa angka. Apa langkahmu?",
+        opsi: [
+          { t: "Periksa tipe dan kunci di seluruh dokumen", benar: true, kenapa: "Perubahan skema biasanya datang bersama versi aplikasi baru, yang bisa jadi tidak ada di awal data." },
+          { t: "Muat saja, 100 dokumen sudah mewakili", kenapa: "Satu teks \"18000\" di antara sisanya sudah cukup untuk membuat total ongkir gagal atau salah." },
+          { t: "Ubah semua nilai kosong menjadi nol", kenapa: "Ongkir nol berarti gratis, sedangkan kosong berarti tidak diketahui. Ini juga tidak membetulkan teks atau kunci yang berganti nama." },
+        ],
+      },
+      latihan: ["adv-02-11", "adv-02-10", "adv-02-15"],
     },
     {
-      title: "MongoDB di laptop",
-      html: `<p><b>MongoDB</b> adalah database dokumen. Image resminya di Docker Hub bernama <code>mongo</code>; tag <code>9.0.8</code> adalah versi yang ditunjuk <code>latest</code> saat bab ini ditulis. Server mendengarkan di port 27017 dan menyimpan data di <code>/data/db</code> di dalam container, jadi pasang volume di folder itu. Image ini sudah membawa <code>mongosh</code>, program baris perintah MongoDB.</p>
-<ul><li><code>mongosh --eval "..."</code> menjalankan satu perintah JavaScript lalu mencetak hasilnya. <code>--quiet</code> melewati pesan pembuka.</li>
-<li>Nama database ditulis sesudah <code>mongosh</code>, misalnya <code>mongosh tokokita</code>.</li>
-<li><code>db.pesanan.insertOne({...})</code> menyimpan satu dokumen ke koleksi <code>pesanan</code>. Koleksi dibuat otomatis kalau belum ada. Kalau <code>_id</code> tidak diisi, MongoDB membuat ObjectId (nomor unik buatan MongoDB); <code>_id</code> yang sudah dipakai ditolak dengan error berkode E11000.</li>
-<li><code>db.pesanan.countDocuments({ 'items.product_id': 82 })</code> menghitung dokumen yang larik <code>items</code>-nya punya <b>setidaknya satu</b> barang dengan product_id 82. Penulisan dengan titik ini disebut <i>dot notation</i>.</li></ul>
-<p>Variabel <code>MONGO_INITDB_ROOT_USERNAME</code> dan <code>MONGO_INITDB_ROOT_PASSWORD</code> membuat pengguna root (semua hak) di database admin dan menyalakan autentikasi, tetapi hanya saat volume masih kosong. Latihan di bawah tidak membuka port ke laptop dan hanya diakses lewat <code>docker exec</code>.</p>`,
-      examples: [
+      title: "Coba di MongoDB sungguhan",
+      isi: [
+        `<p>Tim aplikasi memilih MongoDB untuk katalog. Jalankan di laptopmu dengan Docker. Kalau Docker belum terpasang, baca saja: bagian sesudahnya tidak bergantung pada latihan ini.</p>
+<p>Image resminya bernama <code>mongo</code>, dan tag <code>9.0.8</code> adalah versi yang ditunjuk <code>latest</code> saat bab ini ditulis. Server mendengarkan di port 27017 dan menyimpan data di <code>/data/db</code>, jadi volume dipasang di folder itu. Image ini sudah membawa <code>mongosh</code>, program baris perintah MongoDB.</p>`,
         { lang: "shell", code: `docker run -d --name latihan-mongo -v latihan-mongodata:/data/db mongo:9.0.8
-docker exec latihan-mongo mongosh --quiet --eval "db.runCommand({ ping: 1 })"`, note: "Tunggu beberapa detik setelah baris pertama. Baris kedua mencetak <code>{ ok: 1 }</code> kalau server sudah siap." },
+docker exec latihan-mongo mongosh --quiet --eval "db.runCommand({ ping: 1 })"`, note: "Tunggu beberapa detik setelah baris pertama. <code>--eval</code> menjalankan satu perintah JavaScript lalu mencetak hasilnya, dan <code>--quiet</code> melewati pesan pembuka. <code>{ ok: 1 }</code> berarti server siap." },
+        `<p>Sekarang simpan earphone tadi. Kata sesudah <code>mongosh</code> adalah nama database.</p>`,
+        { lang: "shell", code: `docker exec latihan-mongo mongosh tokokita --quiet --eval "db.katalog.insertOne({ _id: 1, nama: 'Earphone Bluetooth Satria Biru', baterai_jam: 20 })"`, keluaran: "{ acknowledged: true, insertedId: 1 }", note: "Koleksi <code>katalog</code> dibuat otomatis, tanpa CREATE TABLE. Kalau <code>_id</code> tidak diisi, MongoDB membuat ObjectId (nomor unik buatannya). <code>_id</code> yang sudah dipakai ditolak dengan error berkode E11000." },
+        `<p>Untuk mencari ke dalam larik, MongoDB memakai nama bertitik (<i>dot notation</i>). <code>db.pesanan.countDocuments({ 'items.product_id': 82 })</code> menghitung dokumen yang larik <code>items</code>-nya punya <b>setidaknya satu</b> barang bernomor 82. Itu padanan <code>@&gt;</code> yang tadi kamu pakai.</p>
+<p>Latihan ini tidak membuka port ke laptop, semuanya lewat <code>docker exec</code>. Di server sungguhan, variabel <code>MONGO_INITDB_ROOT_USERNAME</code> dan <code>MONGO_INITDB_ROOT_PASSWORD</code> membuat pengguna root (semua hak) di database admin dan menyalakan autentikasi, tetapi hanya saat volume masih kosong.</p>`,
         { lang: "shell", code: `docker rm -f latihan-mongo
-docker volume rm latihan-mongodata`, note: "Bersih-bersih setelah semua latihan selesai: container dihapus, lalu volume beserta datanya." },
+docker volume rm latihan-mongodata`, note: "Jalankan sesudah semua soal MongoDB selesai. Container dihapus, lalu volume beserta datanya." },
       ],
+      cek: {
+        q: "Kamu menjalankan perintah <code>insertOne</code> untuk earphone dua kali. Apa yang terjadi pada yang kedua?",
+        opsi: [
+          { t: "Ditolak karena <code>_id</code> 1 sudah ada", benar: true, kenapa: "<code>_id</code> harus unik di satu koleksi, dan error-nya berkode E11000." },
+          { t: "Tersimpan sebagai dokumen kedua", kenapa: "Itu terjadi kalau <code>_id</code> tidak diisi, karena MongoDB membuat nomor baru setiap kali." },
+          { t: "Menimpa dokumen yang pertama", kenapa: "insertOne hanya menambah. Ia tidak mengganti dokumen yang sudah ada." },
+        ],
+      },
+      latihan: ["adv-02-12", "adv-02-13"],
     },
     {
-      title: "Key-value: Redis",
-      html: `<p><b>Redis</b> menyimpan data di memori dan diakses lewat kunci. Dokumentasinya menyebut Redis bisa dipakai sebagai database, cache, mesin <i>streaming</i>, dan perantara pesan. Nilai paling dasarnya <i>string</i> (deretan byte, maksimal 512 MB). Ada juga <i>hash</i> (pasangan field dan nilai, mirip dict), list, dan set.</p>
-<ul><li><code>SET kunci nilai</code> menyimpan nilai dan menimpa nilai lama. <code>EX 600</code> membuat kunci kedaluwarsa setelah 600 detik; <code>NX</code> hanya menyimpan kalau kunci belum ada.</li>
-<li><code>GET kunci</code> membaca nilai. <code>TTL kunci</code> memberi sisa umur dalam detik: -1 kalau kunci tidak punya batas waktu, -2 kalau kunci tidak ada.</li></ul>
-<p>Nama kunci biasanya diberi awalan dengan titik dua, misalnya <code>keranjang:322</code> untuk keranjang pelanggan 322. Batas waktu cocok untuk keranjang belanja: data hilang sendiri kalau tidak dipakai.</p>
-<p>Image resminya <code>redis</code>; tag <code>8.12.0</code> adalah versi yang ditunjuk <code>latest</code> saat bab ini ditulis. Data disimpan di <code>/data</code>. Halaman image mengingatkan bahwa mode perlindungan mati secara bawaan, sehingga port yang dibuka dengan <code>-p</code> bisa diakses tanpa password. Karena itu latihan ini tidak membuka port. Saat keluarannya tidak ke terminal, misalnya lewat <code>docker exec</code> tanpa <code>-t</code>, <code>redis-cli</code> mencetak nilai mentah tanpa tulisan <code>(integer)</code>.</p>`,
-      examples: [
-        { lang: "shell", code: `docker run -d --name latihan-redis redis:8.12.0
-docker exec latihan-redis redis-cli PING
+      title: "Keranjang pelanggan 322 harus muncul seketika",
+      isi: [
+        `<p>Tinggal potongan kedua dari permintaan tadi. Keranjang selalu diambil dengan satu cara, lewat nomor pelanggannya, dan tidak perlu disimpan selamanya. Itu pekerjaan <b>Redis</b>, yang menyimpan data di memori dan diakses lewat kunci. Dokumentasinya menyebut Redis bisa dipakai sebagai database, cache, mesin <i>streaming</i>, dan perantara pesan.</p>
+<p>Image resminya <code>redis</code>, tag <code>8.12.0</code> (yang ditunjuk <code>latest</code> saat bab ini ditulis), dan datanya disimpan di <code>/data</code>. Halaman image mengingatkan bahwa mode perlindungan mati secara bawaan, sehingga port yang dibuka dengan <code>-p</code> bisa diakses tanpa password. Karena itu latihan ini tidak membuka port.</p>`,
+        { lang: "shell", code: `docker run -d --name latihan-redis redis:8.12.0`, note: "Yang tercetak adalah id container yang panjang. Soal di bawah memulai dari perintah yang sama, jadi kalau container ini sudah jalan, lewati baris pertamanya." },
+        { lang: "shell", code: `docker exec latihan-redis redis-cli PING
 docker exec latihan-redis redis-cli SET keranjang:322 3 EX 600
-docker exec latihan-redis redis-cli TTL keranjang:322
-docker rm -f latihan-redis`, note: "PING dijawab PONG. SET dijawab OK, dan TTL mencetak sisa detik, misalnya 600. Baris terakhir menghapus container setelah selesai mencoba." },
+docker exec latihan-redis redis-cli GET keranjang:322
+docker exec latihan-redis redis-cli TTL keranjang:322`, keluaran: "PONG\nOK\n3\n600", note: "PING memastikan server menjawab. SET menyimpan nilai 3 di kunci <code>keranjang:322</code> dan <code>EX 600</code> menghapusnya setelah 600 detik. GET membaca nilainya, TTL memberi sisa umur dalam detik." },
+        `<p>Nama kunci biasanya diberi awalan dengan titik dua, seperti <code>keranjang:322</code>. SET menimpa nilai lama. Dengan opsi <code>NX</code>, ia hanya menyimpan kalau kunci belum ada. TTL menjawab -1 kalau kunci tidak punya batas waktu dan -2 kalau kuncinya tidak ada.</p>
+<p>Nilai paling dasar di Redis adalah <i>string</i> (deretan byte, maksimal 512 MB). Ada juga <i>hash</i> (pasangan field dan nilai, mirip dict), list, dan set.</p>
+<p>Keluaran di atas tidak menulis <code>(integer)</code> di depan angka, karena <code>redis-cli</code> mencetak nilai mentah saat keluarannya bukan ke terminal, misalnya lewat <code>docker exec</code> tanpa <code>-t</code>.</p>`,
+        { lang: "shell", code: `docker rm -f latihan-redis`, note: "Jalankan sesudah soal Redis selesai." },
       ],
+      cek: {
+        q: "Pelanggan meninggalkan keranjangnya 20 menit, padahal kuncinya disimpan dengan <code>EX 600</code>. Apa jawaban <code>GET</code>?",
+        opsi: [
+          { t: "Kosong, karena kuncinya sudah dihapus", benar: true, kenapa: "600 detik adalah 10 menit. Sesudah itu Redis membuang kuncinya sendiri." },
+          { t: "Angka 3, sampai ada yang menghapusnya", kenapa: "Itu berlaku untuk kunci tanpa batas waktu, yang TTL-nya -1." },
+          { t: "Angka -2, tanda kunci tidak ada", kenapa: "-2 adalah jawaban TTL, bukan GET." },
+        ],
+      },
+      latihan: ["adv-02-01", "adv-02-14"],
     },
     {
-      title: "Wide-column dan graf",
-      html: `<p><b>Apache Cassandra</b> (wide-column) memodelkan data berdasarkan query. Menurut dokumentasinya, Cassandra tidak mendukung JOIN, jadi semua kolom yang dibutuhkan satu query dikumpulkan di satu tabel. Data yang sama boleh disalin ke beberapa tabel, satu tabel per pola query. Bagian pertama <i>primary key</i> adalah <b>kunci partisi</b>, yang menentukan di partisi mana baris disimpan. Kolom sesudahnya adalah <b>kolom clustering</b>, yang mengurutkan baris di dalam partisi.</p>
-<pre>CREATE TABLE pesanan_per_pelanggan (
-    customer_id int,
-    order_ts timestamp,
-    order_id int,
-    status text,
-    PRIMARY KEY ((customer_id), order_ts)
-) WITH CLUSTERING ORDER BY (order_ts DESC);</pre>
-<p>Tabel ini menjawab satu pertanyaan dengan cepat: "pesanan terbaru pelanggan X". Semua pesanan satu pelanggan ada di satu partisi, sudah urut dari yang terbaru.</p>
-<p><b>Database graf</b> seperti Neo4j menyimpan simpul (misalnya Pelanggan, Produk), hubungan bernama yang punya arah (misalnya MEMBELI), dan properti di keduanya. Bahasa query Neo4j bernama Cypher. Jenis ini kuat untuk pertanyaan yang menelusuri hubungan berlapis, misalnya akun-akun yang memakai alamat dan kartu yang sama.</p>`,
-    },
-    {
-      title: "Konsistensi: kuat lawan eventual",
-      html: `<p>Database terdistribusi menyalin setiap tulisan ke beberapa <b>replika</b> supaya tetap jalan saat satu server mati dan supaya dekat dengan pengguna. Salinan itu tidak sampai ke semua replika pada saat yang sama, sehingga muncul pertanyaan: kalau kamu membaca dari replika lain, apa yang kamu lihat?</p>
-<ul><li><b>Konsistensi kuat</b>: pembacaan selalu mengembalikan versi terbaru yang sudah di-commit (disimpan permanen oleh transaksi). Bayarannya, menulis lebih lambat karena harus menunggu replika lain.</li>
-<li><b>Eventual consistency</b>: replika akhirnya sama, tetapi sebuah pembacaan bisa mengembalikan nilai lama, bahkan lebih lama dari yang pernah dibaca sebelumnya. Dokumentasi Azure menyebutnya cocok kalau urutan tidak penting, misalnya jumlah suka.</li></ul>
-<p>Azure Cosmos DB menyediakan lima tingkat, dari terkuat:</p>
+      title: "Ulasan baru belum muncul. Dan apa semua harus pindah?",
+      isi: [
+        `<p>Seorang pelanggan menulis ulasan, memuat ulang halaman, dan ulasannya belum ada. Database terdistribusi menyalin setiap tulisan ke beberapa <b>replika</b> (salinan di server lain) supaya tetap jalan saat satu server mati dan supaya dekat dengan pengguna. Salinan itu tidak sampai serentak. Jadi apa yang terlihat tergantung janji database-nya.</p>
+<ul><li><b>Konsistensi kuat</b>: pembacaan selalu mengembalikan versi terbaru yang sudah di-commit (disimpan permanen). Bayarannya, menulis lebih lambat karena menunggu replika lain.</li>
+<li><b>Eventual consistency</b>: replika akhirnya sama, tetapi pembacaan bisa mengembalikan nilai lama, bahkan lebih lama dari yang pernah dibaca sebelumnya. Cocok kalau urutan tidak penting, misalnya jumlah suka.</li></ul>
+<p>Azure Cosmos DB menyediakan lima tingkat, dari yang terkuat:</p>
 <ol><li><b>Strong</b>: selalu membaca tulisan terbaru yang sudah di-commit.</li>
 <li><b>Bounded staleness</b>: ketertinggalan antarwilayah selalu di bawah batas, K versi atau T detik.</li>
-<li><b>Session</b>: di dalam satu sesi klien, kamu selalu bisa membaca tulisanmu sendiri. Ini tingkat bawaan akun Cosmos DB, dan menurut dokumentasinya paling banyak dipakai.</li>
-<li><b>Consistent prefix</b>: tulisan yang dikirim bersama dalam satu transaksi selalu terlihat bersama, tidak pernah setengah.</li>
+<li><b>Session</b>: di dalam satu sesi (satu rangkaian permintaan dari satu pengguna aplikasi), kamu selalu bisa membaca tulisanmu sendiri. Ini tingkat bawaan akun Cosmos DB, dan paling banyak dipakai.</li>
+<li><b>Consistent prefix</b>: tulisan dalam satu transaksi selalu terlihat bersama, tidak pernah setengah.</li>
 <li><b>Eventual</b>: tanpa jaminan urutan.</li></ol>
-<p>Akibatnya bagi data engineer: ekstrak dari replika yang belum lengkap bisa melewatkan tulisan terbaru. Saran: saat memakai watermark, ambil ulang jendela waktu yang sedikit tumpang-tindih, lalu buang baris dobel saat memuat.</p>`,
-    },
-    {
-      title: "Kapan tetap memilih relasional",
-      html: `<p>Panduan arsitektur Azure memberi pedoman pemilihan berdasarkan kebutuhan:</p>
+<p>Ini kena juga ke pipeline: ekstrak dari replika yang belum lengkap bisa melewatkan tulisan terbaru. Saat memakai watermark, ambil ulang rentang waktu yang sedikit tumpang-tindih, lalu buang baris dobel saat memuat.</p>
+<h3>Apa semua harus pindah?</h3>
+<p>Sesudah katalog dan keranjang berhasil, ada yang mengusulkan memindahkan semuanya. Panduan Azure memilih menurut kebutuhan:</p>
 <div class="tw"><table class="t"><tr><th>Kebutuhan</th><th>Pilih</th></tr>
 <tr><td>Transaksi ketat yang mencakup banyak entitas</td><td>Relasional</td></tr>
 <tr><td>Bentuk data yang terus berubah, API berbasis JSON</td><td>Dokumen</td></tr>
 <tr><td>Pembacaan per kunci yang sangat cepat, cache</td><td>Key-value</td></tr>
-<tr><td>Telemetri lebar, jarang, dan banyak ditulis</td><td>Wide-column atau database time series (khusus data berurutan waktu)</td></tr>
+<tr><td>Data sensor berkolom banyak, jarang terisi, dan sering ditulis</td><td>Wide-column, atau database time series (khusus data berurutan waktu)</td></tr>
 <tr><td>Penelusuran hubungan yang dalam</td><td>Graf</td></tr>
 <tr><td>Analisis riwayat dalam jumlah besar</td><td>Analitik/OLAP</td></tr></table></div>
-<p>Panduan yang sama menyebut tanda bahaya: kalau query JOIN dadakan di database dokumen terus bertambah, tambahkan model relasional untuk membaca. Pembayaran dan rekonsiliasi keuangan TokoKita butuh transaksi yang mencakup banyak tabel dan constraint, jadi tetap relasional. Katalog produk dengan atribut yang berbeda per kategori cocok untuk dokumen.</p>
-<p>Pilihannya juga tidak harus salah satu. PostgreSQL dengan <code>jsonb</code> dan SQL Server dengan fungsi JSON menyimpan kolom relasional dan dokumen di tabel yang sama. Untuk analisis, data dari NoSQL tetap dimuat ke gudang data atau lakehouse, misalnya lewat mirroring Cosmos DB ke OneLake.</p>`,
+<p>Jadi pembayaran dan rekonsiliasi keuangan TokoKita tetap relasional, sedangkan katalog cocok menjadi dokumen. Panduan itu juga memberi tanda bahaya: kalau query JOIN dadakan di database dokumen terus bertambah, tambahkan model relasional untuk dibaca.</p>
+<p>Pilihannya tidak harus salah satu. PostgreSQL dengan jsonb dan SQL Server dengan fungsi JSON menyimpan kolom biasa dan dokumen di satu tabel. Untuk analisis, data NoSQL tetap dimuat ke gudang data atau lakehouse, misalnya lewat mirroring Cosmos DB ke OneLake.</p>`,
+      ],
+      cek: {
+        q: "Akun Cosmos DB memakai tingkat bawaan. Pelanggan A menulis ulasan, dan pelanggan B membuka barang itu sedetik kemudian dari wilayah lain. Apa yang dijamin untuk B?",
+        opsi: [
+          { t: "B belum tentu melihat ulasan itu", benar: true, kenapa: "Jaminan membaca tulisan sendiri pada tingkat Session hanya berlaku di dalam sesi penulisnya, yaitu A." },
+          { t: "B pasti langsung melihat ulasan itu", kenapa: "Itu janji tingkat Strong, yang bukan bawaan." },
+          { t: "B melihatnya tepat setelah T detik", kenapa: "Batas K versi atau T detik milik Bounded staleness, bukan tingkat bawaan." },
+        ],
+      },
+      latihan: ["adv-02-03"],
     },
   ],
   tsql: [

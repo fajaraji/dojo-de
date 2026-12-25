@@ -66,9 +66,22 @@ const stdoutHtml = (r) => (r.stdout && r.stdout.trim()
   ? `<pre class="pyout">${esc(r.stdout.replace(/\n+$/, ""))}</pre>`
   : (r.stderr && r.stderr.trim() ? "" : '<p class="meta">Kode berjalan tanpa mencetak apa pun. Pakai print() untuk menampilkan hasil.</p>')) + stderrHtml(r);
 
+/** Tulisan "sedang berjalan"; kalau lebih dari 3 detik, muncul tombol untuk menghentikannya. */
+function busy(fb, text, eng) {
+  fb.innerHTML = `<div class="fb info">${text}</div>`;
+  const line = fb.firstElementChild;
+  const timer = setInterval(() => {
+    if (!line.isConnected) { clearInterval(timer); return; }
+    if (!eng.isRunning()) return; // mesin masih diunduh: belum ada yang bisa dihentikan
+    clearInterval(timer);
+    line.insertAdjacentHTML("beforeend", ' <button class="kecil">Hentikan</button>');
+    line.lastElementChild.addEventListener("click", () => { line.textContent = "Menghentikan…"; eng.cancel(); });
+  }, 3000);
+}
+
 async function runPyInto(key, code, setup = "") {
   const fb = $("fb-" + key), out = $("out-" + key);
-  fb.innerHTML = '<div class="fb info">Menjalankan Python…</div>'; out.innerHTML = "";
+  busy(fb, "Menjalankan Python…", pyEngine); out.innerHTML = "";
   const r = await pyEngine.run(code, { setup });
   if (!r.ok) { fb.innerHTML = pyErrorHtml(r); if ((r.stdout && r.stdout.trim()) || (r.stderr && r.stderr.trim())) out.innerHTML = stdoutHtml(r); return r; }
   fb.innerHTML = `<p class="meta">Selesai dalam ${r.ms} ms.${r.exitCode !== undefined ? ` Program berhenti lewat sys.exit dengan kode keluar ${esc(String(r.exitCode))}${String(r.exitCode) === "0" ? " (berhasil)" : " (selain 0 berarti gagal)"}.` : ""}</p>`;
@@ -78,7 +91,7 @@ async function runPyInto(key, code, setup = "") {
 
 async function runInto(key, sql, setup = "") {
   const fb = $("fb-" + key), out = $("out-" + key);
-  fb.innerHTML = '<div class="fb info">Menjalankan…</div>'; out.innerHTML = "";
+  busy(fb, "Menjalankan…", engine); out.innerHTML = "";
   const r = await engine.run(sql, { setup });
   if (!r.ok) { fb.innerHTML = errorHtml(r, sql); return r; }
   fb.innerHTML = `<p class="meta">Selesai dalam ${r.ms} ms.</p>`;
@@ -97,7 +110,7 @@ function runExample(key) {
 }
 // "Ubah" mengganti tampilan kode menjadi editor; "Kembalikan" mengembalikannya
 function editExample(key) {
-  const box = $("ex-" + key), ex = exampleOf(key), pre = box.querySelector("pre"), old = $("ed-" + key);
+  const box = $("ex-" + key), ex = exampleOf(key), pre = box.querySelector(".kode"), old = $("ed-" + key);
   const btn = box.querySelector('[data-act="ubah"]');
   if (old) {
     old.remove(); pre.hidden = false; btn.textContent = "Ubah";
@@ -243,17 +256,18 @@ async function show(hash) {
 
 /* ---------- aksi ---------- */
 async function onCheck(d) {
-  bumpTry(d.id);
-  fbSet(d.id, "info", "Memeriksa…");
+  busy($("fb-" + d.id), "Memeriksa…", isPy(d.id, d) ? pyEngine : engine);
   let answer;
   if (d.kind === "number") answer = $("num-" + d.id).value;
   else if (d.kind === "paste") answer = $("paste-" + d.id).value;
   else answer = $("ed-" + d.id).value;
   const r = await checkDrill(engine.run, d, answer, { runPy: pyEngine.run });
+  if (r.stopped) { fbSet(d.id, "info", esc(r.error.message)); return; } // dihentikan pembaca: bukan percobaan
+  bumpTry(d.id);
   if (r.ok) { fbSet(d.id, "good", `<b>Benar.</b> ${d.why || ""}`); markDone(d.id); return; }
   if (r.error) {
-    const er = { ok: false, error: r.error, timedOut: r.timedOut };
-    $("fb-" + d.id).innerHTML = d.kind === "py" ? pyErrorHtml(er) : errorHtml(er, answer);
+    const er = { ok: false, error: r.error, timedOut: r.timedOut }, box = $("fb-" + d.id);
+    if (box) box.innerHTML = d.kind === "py" ? pyErrorHtml(er) : errorHtml(er, answer); // kosong kalau pembaca sudah pindah halaman
     return;
   }
   fbSet(d.id, "bad", `<b>Belum tepat.</b> ${esc(r.reason)}${(state.tries[d.id] || 0) >= 2 ? " Tombol solusi sekarang aktif." : ""}`);

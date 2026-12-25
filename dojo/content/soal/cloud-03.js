@@ -3,7 +3,7 @@ export const drills = [
     { id: "cloud-03-01", kind: "choice", prompt: "Tabel pesananmu 2 TB, sedangkan RAM laptopmu 16 GB. Kenapa Spark lebih cocok daripada pandas?",
       options: [
         "pandas tidak bisa membaca CSV",
-        "pandas menyimpan seluruh tabel di memori satu mesin, sedangkan Spark membagi data menjadi partisi yang diolah oleh banyak executor, bisa di banyak mesin",
+        "pandas memuat seluruh tabel ke memori satu mesin, Spark membaginya",
         "Spark selalu lebih cepat daripada pandas untuk data berapa pun",
         "Spark tidak memakai memori sama sekali",
       ], answer: 1,
@@ -16,11 +16,11 @@ export const drills = [
     { id: "cloud-03-03", kind: "choice", prompt: "Mana yang <b>benar</b> tentang lazy evaluation di Spark?",
       options: [
         "Spark menghitung setiap transformasi segera supaya error cepat ketahuan",
-        "Transformasi dicatat sebagai rencana, dan Spark baru menghitung ketika aksi meminta hasil, sehingga Spark bisa memilih cara paling hemat untuk seluruh rangkaian",
+        "Transformasi dicatat dulu, lalu dihitung ketika aksi meminta hasil",
         "Lazy evaluation berarti Spark menyimpan semua hasil antara di driver",
         "Lazy evaluation hanya berlaku untuk Spark SQL, tidak untuk DataFrame",
       ], answer: 1,
-      why: "Dokumentasi Spark: semua transformasi lazy; mereka hanya mengingat langkah yang diterapkan, dan baru dihitung saat aksi butuh hasil. DataFrame PySpark juga dievaluasi secara lazy. Spark SQL dan DataFrame memakai mesin yang sama.",
+      why: "Dokumentasi Spark: semua transformasi lazy; mereka hanya mengingat langkah yang diterapkan, dan baru dihitung saat aksi butuh hasil. Karena seluruh rangkaiannya sudah diketahui sebelum dihitung, Spark bisa memilih cara yang paling hemat. DataFrame PySpark juga dievaluasi secara lazy. Spark SQL dan DataFrame memakai mesin yang sama.",
       hint: "Kapan pekerjaan berat sebenarnya terjadi?" },
     { id: "cloud-03-04", kind: "choice", prompt: "Operasi mana yang biasanya memicu <b>shuffle</b>?",
       options: [
@@ -113,11 +113,11 @@ for island, jumlah in zip(hasil["island"], hasil["jumlah"]):
     { id: "cloud-03-13", kind: "choice", level: "wawancara", prompt: "Pewawancara bertanya: \"Tabel transaksi 3 TB dijoin dengan tabel produk 2 MB, dan job-nya lambat karena shuffle besar. Apa yang kamu coba pertama?\"",
       options: [
         "Menaikkan spark.sql.shuffle.partitions menjadi 100.000",
-        "Memastikan tabel produk di-broadcast (otomatis untuk tabel di bawah 10 MB, atau ditandai dengan sf.broadcast), sehingga tabel transaksi tidak perlu di-shuffle untuk join",
+        "Memastikan tabel produk di-broadcast ke semua executor",
         "Memanggil collect() pada tabel transaksi lalu join di Python",
         "Mengubah tabel produk menjadi CSV",
       ], answer: 1,
-      why: "Dengan broadcast join, tabel kecil disalin ke setiap mesin pekerja, dan setiap partisi tabel besar dijoin di tempat. Batas otomatisnya spark.sql.autoBroadcastJoinThreshold, bawaannya 10 MB. Menaikkan jumlah partisi tidak menghapus shuffle, dan collect() akan membuat driver kehabisan memori.",
+      why: "Dengan broadcast join, tabel kecil disalin ke setiap mesin pekerja, dan setiap partisi tabel besar dijoin di tempat. Batas otomatisnya spark.sql.autoBroadcastJoinThreshold, bawaannya 10 MB; tabel lain bisa ditandai sendiri dengan sf.broadcast. Menaikkan jumlah partisi tidak menghapus shuffle, dan collect() akan membuat driver kehabisan memori.",
       hint: "Salah satu tabel sangat kecil. Apa yang bisa dilakukan dengan tabel kecil?" },
     { id: "cloud-03-14", kind: "explain", level: "wawancara", prompt: "Pewawancara bertanya: \"Job PySpark-mu membaca tabel pesanan besar, menjoinnya dengan tabel pelanggan besar, lalu menghitung omzet per kota. Job-nya lambat. Apa yang kamu periksa dan apa yang kamu ubah?\"",
       model: "Saya mulai dari rencana dan tampilan job: df.explain() untuk melihat rencana, dan Spark UI (di Fabric lewat indikator job di bawah sel) untuk melihat stage mana yang paling lama dan berapa task-nya. Join dua tabel besar dan groupBy sama-sama memicu shuffle, yang mahal karena data ditulis ke disk, diserialisasi, dan dikirim lewat jaringan. Jadi saya kurangi data yang dipindah: saring baris yang tidak dipakai (misalnya hanya pesanan completed) dan pilih kolom yang perlu saja sebelum join. Kalau salah satu tabel sebenarnya kecil setelah disaring, misalnya hanya customer_id dan city_id, saya pakai broadcast join. Saya juga memeriksa apakah ada collect() atau toPandas() pada data besar, dan menggantinya dengan menulis hasil ke tabel. Terakhir, saya pastikan AQE aktif supaya jumlah partisi sesudah shuffle disesuaikan otomatis.",

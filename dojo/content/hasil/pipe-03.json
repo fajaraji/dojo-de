@@ -1,5 +1,11 @@
 {
-"4-1": {"out":"data_interval_start: 2025-10-30 00:00:00\ndata_interval_end:   2025-10-31 00:00:00\nds: 2025-10-30"},
-"6-1": {"out":"1 {'2025-10-30': {'completed': 1, 'processing': 2, 'shipped': 15}}"},
-"7-1": {"out":"completed 1\nprocessing 2\nshipped 15\ntotal 18"}
+"0-1": {"k":["order_id","order_ts","status"],"a":[1,0,0],"n":6,"r":[["111971","2025-10-29 21:56:47","shipped"],["111972","2025-10-29 22:09:46","shipped"],["111973","2025-10-30 06:57:12","completed"],["111974","2025-10-30 09:40:58","shipped"],["111975","2025-10-30 12:18:29","shipped"],["111991","2025-10-31 00:22:43","cancelled"]]},
+"2-3": {"out":"completed 1\nprocessing 2\nshipped 15\ntotal 18"},
+"3-1-0": {"k":["order_id","order_ts","status","letak"],"a":[1,0,0,0],"n":6,"r":[["111971","2025-10-29 21:56:47","shipped","sebelum rentang"],["111972","2025-10-29 22:09:46","shipped","sebelum rentang"],["111973","2025-10-30 06:57:12","completed","belum masuk"],["111974","2025-10-30 09:40:58","shipped","belum masuk"],["111975","2025-10-30 12:18:29","shipped","belum masuk"],["111991","2025-10-31 00:22:43","cancelled","belum masuk"]]},
+"3-1-1": {"k":["order_id","order_ts","status","letak"],"a":[1,0,0,0],"n":6,"r":[["111971","2025-10-29 21:56:47","shipped","sebelum rentang"],["111972","2025-10-29 22:09:46","shipped","sebelum rentang"],["111973","2025-10-30 06:57:12","completed","di dalam rentang"],["111974","2025-10-30 09:40:58","shipped","di dalam rentang"],["111975","2025-10-30 12:18:29","shipped","di dalam rentang"],["111991","2025-10-31 00:22:43","cancelled","belum masuk"]]},
+"3-1-2": {"k":["nilai","isi"],"a":[0,0],"n":5,"r":[["data_interval_start","2025-10-30 00:00"],["data_interval_end","2025-10-31 00:00"],["logical date","2025-10-30 00:00"],["ds","2025-10-30"],["run dibuat","2025-10-31 00:00"]]},
+"3-1-3": {"k":["order_id","order_ts","status","letak"],"a":[1,0,0,0],"n":6,"r":[["111971","2025-10-29 21:56:47","shipped","run sebelumnya"],["111972","2025-10-29 22:09:46","shipped","run sebelumnya"],["111973","2025-10-30 06:57:12","completed","DIAMBIL"],["111974","2025-10-30 09:40:58","shipped","DIAMBIL"],["111975","2025-10-30 12:18:29","shipped","DIAMBIL"],["111991","2025-10-31 00:22:43","cancelled","run berikutnya"]]},
+"3-3": {"out":"data_interval_start: 2025-10-30 00:00:00\ndata_interval_end:   2025-10-31 00:00:00\nds: 2025-10-30"},
+"5-1-0": {"out":"2 isian untuk satu tanggal"},
+"5-1-1": {"out":"1 isian untuk satu tanggal"}
 }

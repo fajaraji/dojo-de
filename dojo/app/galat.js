@@ -4,6 +4,7 @@ import { esc } from "./tabel.js";
 import { explainPgError, explainPyError } from "./hints.js";
 
 export function pgErrorHtml(r, sql) {
+  if (r.stopped) return `<div class="fb info">${esc(r.error.message)}</div>`;
   if (r.timedOut) return `<div class="fb bad"><b>Query dihentikan.</b> ${esc(r.error.message)}</div>`;
   const ex = explainPgError(r.error, sql);
   return `<div class="fb bad"><b>${esc(ex.judul)}.</b> ${esc(ex.isi).replace(/\n/g, "<br>")}<br><span class="kbd">Pesan asli PostgreSQL${r.error.code ? ` (kode ${esc(r.error.code)})` : ""}: ${esc(r.error.message)}</span></div>`;
@@ -31,6 +32,7 @@ export function tracebackTail(error) {
 }
 
 export function pyErrorHtml(r) {
+  if (r.stopped) return `<div class="fb info">${esc(r.error.message)}</div>`;
   if (r.timedOut) return `<div class="fb bad"><b>Kode dihentikan.</b> ${esc(r.error.message)}</div>`;
   const ex = explainPyError(r.error);
   return `<div class="fb bad"><b>${esc(ex.judul)}.</b> ${esc(ex.isi)}<br><span class="kbd">Pesan asli Python:</span><pre class="pyout">${esc(tracebackTail(r.error))}</pre></div>`;

@@ -37,10 +37,10 @@ export const drills = [
       hint: "Perhatikan di mana transform dikerjakan: sebelum atau sesudah data masuk database." },
     { id: "pipe-01-02", kind: "choice", prompt: "Pipeline harian menulis ringkasan ke database dengan <code>df.to_sql(\"sales_monthly\", con, if_exists=\"append\", index=False)</code>. Suatu hari jadwalnya tidak sengaja jalan dua kali. Apa akibatnya?",
       options: ["Error karena tabel sudah ada", "Tidak ada akibat, pandas melewati baris yang sudah ada", "Setiap baris hari itu tersimpan dua kali, tanpa pesan error", "Tabel dikosongkan lalu diisi sekali"], answer: 2,
-      why: "<code>\"append\"</code> hanya menambah baris; pandas tidak memeriksa apakah baris yang sama sudah ada. Error hanya muncul dengan <code>\"fail\"</code>, dan pengosongan terjadi dengan <code>\"replace\"</code> atau <code>\"delete_rows\"</code>. Contoh SQLite di bab ini memberi 4 baris dari 2 baris sumber.",
+      why: "<code>\"append\"</code> hanya menambah baris; pandas tidak memeriksa apakah baris yang sama sudah ada. Error hanya muncul dengan <code>\"fail\"</code>, dan pengosongan terjadi dengan <code>\"replace\"</code> atau <code>\"delete_rows\"</code>. Contoh SQLite di bab ini memberi 2 baris dari 1 baris sumber.",
       hint: "Ingat hasil tabel <code>sales_append</code> di contoh." },
     { id: "pipe-01-03", kind: "choice", prompt: "Pipeline bertahap menyimpan watermark baru ke <code>state.json</code> <b>sebelum</b> menulis berkas staging. Penulisan staging lalu gagal karena disk penuh, dan pipeline dijalankan ulang besok. Apa yang terjadi pada baris yang gagal ditulis?",
-      options: ["Dibaca ulang besok, karena watermark tidak berpengaruh", "Hilang: watermark sudah melewatinya, jadi baris itu tidak diambil lagi", "Tertulis dua kali besok", "Pipeline besok berhenti dengan error"], answer: 1,
+      options: ["Dibaca ulang besok, karena watermark tidak berpengaruh", "Hilang, karena sudah terlewati watermark", "Tertulis dua kali besok", "Pipeline besok berhenti dengan error"], answer: 1,
       why: "Besok, pipeline hanya mengambil baris dengan <code>updated_at &gt;= watermark</code>. Watermark sudah digeser, padahal datanya belum tersimpan, sehingga baris itu terlewat tanpa error. Simpan watermark setelah data berhasil ditulis.",
       hint: "Watermark menentukan baris mana yang diambil pada putaran berikutnya." },
     { id: "pipe-01-04", kind: "py", prompt: "Lengkapi fungsi <code>extract</code>: baca <code>/data/app/orders.csv</code> dan <code>/data/app/order_items.csv</code>, lalu tulis satu log INFO untuk setiap berkas dengan format <code>&lt;nama&gt;: &lt;jumlah&gt; baris</code>, misalnya <code>orders: 100 baris</code>. Pengaturan logging sudah ada, sehingga keluarannya berbentuk <code>INFO orders: ... baris</code> lalu <code>INFO order_items: ... baris</code>.",
@@ -116,7 +116,7 @@ muat(mart, con)
 muat(mart, con)`,
       check: `print(pd.read_sql("select count(*) as baris from sales", con)["baris"].iloc[0])`,
       why: "<code>\"replace\"</code> menghapus tabel lalu mengisinya lagi, sehingga hasil putaran kedua sama dengan putaran pertama. <code>\"delete_rows\"</code> juga lulus: isi tabel dikosongkan lalu diisi lagi. Dengan <code>\"append\"</code>, isinya 4 baris.",
-      hint: "Ganti nilai <code>if_exists</code>. Baca lagi daftar pilihannya di bagian Load." },
+      hint: "Ganti nilai <code>if_exists</code>. Baca lagi tabel pilihannya di bagian tentang jadwal yang jalan dua kali." },
     { id: "pipe-01-07", kind: "py", prompt: "Kode di bawah menulis pesanan September dan Oktober 2025 sebagai Parquet berpartisi per bulan, dua kali. Perbaiki penulisannya supaya dataset tidak berisi baris dobel. Kode pemeriksa mencetak jumlah berkas dan jumlah baris yang terbaca.",
       setup: `import pandas as pd
 from pathlib import Path

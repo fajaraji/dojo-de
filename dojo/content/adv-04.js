@@ -7,10 +7,27 @@
 // app.orders dan raw.web_events pada tanggal itu; waktu, status, dan nama pipeline adalah contoh buatan.
 import { drills, RUNS } from "./soal/adv-04.js";
 
+// Keadaan awal: akun magang diberi hak baca atas semua tabel app. Ditulis sama persis di tiap contoh supaya halaman melipatnya.
+const SETUP_MAGANG = `create role magang;
+grant usage on schema app to magang;
+grant select on all tables in schema app to magang;`;
+const SETUP_VIEW = SETUP_MAGANG + `
+revoke select on all tables in schema app from magang;
+create view app.v_pelanggan_analitik as
+select customer_id, city_id, segment, signup_date
+from app.customers;
+grant select on app.v_pelanggan_analitik to magang;`;
+const SETUP_KOLOM = SETUP_MAGANG + `
+revoke select on all tables in schema app from magang;
+grant select (customer_id, city_id, segment) on app.customers to magang;
+grant select on app.cities to magang;`;
+
 export default {
   id: "adv-04",
   part: "advanced",
   title: "Keamanan, tata kelola, dan monitoring data",
+  topik: "data pribadi, GRANT, view, row-level security, masking, hash bergaram, katalog data, audit log, monitoring",
+  lead: "Anak magang ternyata bisa membaca nomor telepon semua pelanggan. Kamu menutup aksesnya tanpa menghentikan pekerjaannya, mencatat siapa pemilik datanya, lalu memastikan ada yang berbunyi kalau pipeline bermasalah.",
   minutes: 75,
   goals: [
     "Menunjuk kolom data pribadi di TokoKita dan memberi setiap kolom kelas klasifikasi.",
@@ -42,148 +59,229 @@ export default {
   introduces: ["RIGHT()"],
   sections: [
     {
-      title: "Tiga pertanyaan: siapa, apa, dan kapan",
-      html: `<p>Data engineer tidak hanya memindahkan data. Ia juga ikut menjawab tiga pertanyaan:</p>
-<ul><li><b>Keamanan</b>: siapa boleh melihat data apa? Analis pemasaran butuh jumlah pelanggan per kota, bukan nomor telepon mereka.</li>
-<li><b>Tata kelola</b> (<i>data governance</i>): apa arti data ini, siapa yang bertanggung jawab, dan dari mana asalnya?</li>
-<li><b>Monitoring</b>: apakah data hari ini sudah datang, lengkap, dan tepat waktu?</li></ul>
-<p>Ketiganya muncul di ujian DP-700. Panduan ujiannya memuat bagian <i>Configure security and governance</i> (akses tingkat workspace, item, baris, kolom, objek, dan berkas, dynamic data masking, sensitivity label, endorsement) dan <i>Monitor Fabric items</i> (memantau ingest, transformasi, refresh model semantik, dan mengatur alert). Bab Fabric di Bagian 6 sudah membahas hak akses di tingkat workspace dan item. Bab ini turun ke tingkat database dan pipeline, dengan latihan PostgreSQL sungguhan.</p>`,
-      examples: [],
-    },
-    {
-      title: "Data pribadi di TokoKita",
-      html: `<p><b>Data pribadi</b> adalah informasi tentang orang yang teridentifikasi atau bisa diidentifikasi. UK GDPR (aturan perlindungan data di Inggris, yang berlaku untuk perusahaan UK tempat kamu mungkin bekerja) menyebut contohnya: nama, nomor identitas, data lokasi, dan pengenal daring. "Bisa diidentifikasi" mencakup cara tidak langsung, yaitu lewat data lain. Di Indonesia, aturannya adalah Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi, yang berlaku sejak 17 Oktober 2022. Bab ini menjelaskan cara teknis, bukan nasihat hukum; kewajiban hukum ditanyakan ke tim hukum atau petugas perlindungan data perusahaan.</p>
-<p>Menurut kamus data, kolom pribadi TokoKita adalah:</p>
-<ul><li><code>app.customers</code>: <code>full_name</code>, <code>email</code>, <code>phone</code>. Lokasi hanya disimpan sampai tingkat kota (<code>city_id</code>); TokoKita tidak menyimpan alamat jalan.</li>
-<li><code>raw.customer_snapshot</code>: <code>full_name</code> dan <code>email</code> per akhir bulan.</li>
-<li><code>app.staff</code>: <code>full_name</code> 25 karyawan.</li></ul>
-<p><code>customer_id</code> di <code>app.orders</code> dan <code>raw.web_events</code> juga termasuk, karena bisa digabung ke <code>app.customers</code> untuk menemukan orangnya. Dari 1.500 pelanggan, 1.435 mengisi telepon dan 65 tidak; semua 1.500 email berbeda.</p>
-<p>Contoh di bawah mencari kolom bernama <code>full_name</code>, <code>email</code>, atau <code>phone</code> lewat <code>information_schema.columns</code>, yang kamu pakai di Capstone A. Pencarian nama kolom hanya titik awal: kolom pribadi bisa saja bernama lain, jadi kamus data tetap dibaca.</p>`,
-      examples: [{ sql: `select table_schema, table_name, column_name
+      title: "Anak magang bisa melihat nomor telepon semua pelanggan",
+      isi: [
+        `<p>Kemarin seseorang membuatkan akun untuk anak magang di tim pemasaran, dengan cara paling cepat: boleh membaca semua tabel di skema <code>app</code>. Pagi ini pesan masuk:</p>
+<blockquote class="tiket" lang="en"><b>Security, chat</b><p>Our marketing intern can see every customer's phone number. Can you lock that down without blocking their segment report?</p></blockquote>
+<p><i>Lock down</i> berarti tutup aksesnya. <i>Without blocking</i> berarti laporan segmen si magang harus tetap bisa dibuat. Mencabut semua akses memenuhi separuh permintaan saja.</p>
+<p>Periksa dulu apakah keluhannya benar. Kita tiru akunnya dengan nama <code>magang</code>. Query di bawah hanya menghitung, jadi tidak ada nomor yang tampil:</p>`,
+        { sql: SETUP_MAGANG + `
+
+set role magang;
+select count(*) as baris_pelanggan, count(phone) as telepon_terbaca
+from app.customers;`, note: "Benar: akun magang membaca 1.500 baris pelanggan, 1.435 di antaranya berisi nomor telepon. Sisanya, 65 pelanggan, tidak mengisi. <code>set role magang</code> membuat query sesudahnya dijalankan dengan hak si magang." },
+        `<p>Nomor telepon adalah <b>data pribadi</b>: informasi tentang orang yang teridentifikasi atau bisa diidentifikasi, langsung maupun lewat data lain. Singkatan Inggrisnya PII (<i>personally identifiable information</i>). UK GDPR, aturan perlindungan data di Inggris yang berlaku untuk perusahaan UK tempat kamu mungkin bekerja, menyebut contohnya: nama, nomor identitas, data lokasi, dan pengenal daring. Di Indonesia aturannya Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi, berlaku sejak 17 Oktober 2022. Bab ini mengajarkan cara teknis, bukan nasihat hukum. Kewajiban hukum ditanyakan ke tim hukum atau petugas perlindungan data perusahaan.</p>
+<p>Telepon bukan satu-satunya. Cari nama kolom lain yang jelas pribadi:</p>`,
+        { sql: `select table_schema as skema, table_name as tabel, column_name as kolom
 from information_schema.columns
 where table_schema in ('app', 'raw')
   and column_name in ('full_name', 'email', 'phone')
-order by table_schema, table_name, column_name;`, note: "Enam kolom di tiga tabel. customer_id tidak tertangkap pencarian ini, padahal termasuk data pribadi; itu alasan kamus data tetap harus dibaca." }],
-    },
-    {
-      title: "Klasifikasi data",
-      html: `<p><b>Klasifikasi data</b> mengelompokkan data menurut tingkat kerahasiaannya, supaya aturan aksesnya tidak diputuskan satu per satu. Nama dan jumlah kelas ditetapkan setiap organisasi. Contoh pembagian untuk TokoKita (asumsi saya, bukan standar resmi):</p>
+order by table_schema, table_name, column_name;`, note: "Enam kolom di tiga tabel. <code>app.staff</code> berisi nama 25 karyawan, dan <code>raw.customer_snapshot</code> menyimpan nama serta email pelanggan per akhir bulan." },
+        `<p>Pencarian nama kolom hanya titik awal. <code>customer_id</code> di <code>app.orders</code> dan <code>raw.web_events</code> tidak tertangkap, padahal bisa digabung ke <code>app.customers</code> untuk menemukan orangnya. Karena itu kamus data tetap dibaca.</p>
+<p>Supaya aturannya tidak diputuskan satu per satu kolom, setiap kolom diberi kelas menurut tingkat kerahasiaannya. Ini <b>klasifikasi data</b>. Nama kelasnya ditentukan setiap organisasi. Contoh untuk TokoKita (dibuat untuk bab ini, bukan standar resmi):</p>
 <div class="tw"><table class="t"><tr><th>Kelas</th><th>Contoh kolom</th><th>Siapa boleh melihat</th></tr>
 <tr><td>Publik</td><td><code>app.products.product_name</code>, <code>list_price</code></td><td>siapa saja, karena tampil di situs</td></tr>
 <tr><td>Internal</td><td><code>app.orders.status</code>, <code>shipping_fee</code></td><td>karyawan</td></tr>
 <tr><td>Rahasia</td><td><code>raw.finance_monthly.gross_sales</code></td><td>tim keuangan dan yang disetujui</td></tr>
-<tr><td>Data pribadi</td><td><code>full_name</code>, <code>email</code>, <code>phone</code></td><td>hanya yang tugasnya butuh, sisanya lewat versi tersamar</td></tr></table></div>
-<p>Kelasnya bisa dicatat dengan <code>COMMENT ON</code> supaya ikut terbaca di kamus data. Dokumentasi PostgreSQL mengingatkan bahwa komentar bisa dibaca semua pengguna yang tersambung ke database, jadi jangan menaruh rahasia di dalamnya.</p>
-<p>Di Microsoft Fabric, klasifikasi dipasang sebagai <i>sensitivity label</i> dari Microsoft Purview Information Protection. Label dipasang pada item Fabric (lakehouse, laporan, dan lainnya) dan secara bawaan menurun ke item yang bergantung padanya.</p>`,
-      examples: [{ sql: `comment on column app.customers.full_name is 'Kelas: data pribadi.';
-comment on column app.customers.email is 'Kelas: data pribadi.';
-comment on column app.customers.phone is 'Kelas: data pribadi. NULL kalau tidak diisi.';
-comment on column app.customers.segment is 'Kelas: internal.';
-
-select column_name,
-       col_description('app.customers'::regclass, ordinal_position::integer) as keterangan
-from information_schema.columns
-where table_schema = 'app' and table_name = 'customers'
-order by ordinal_position;`, note: "Kolom yang belum diberi kelas tampil NULL, sehingga mudah dicari. Komentar ini ikut dibatalkan bersama transaksi latihan." }],
-    },
-    {
-      title: "Hak akses minimum: role, GRANT, dan REVOKE",
-      html: `<p><b>Hak akses minimum</b> berarti setiap orang atau program hanya mendapat hak yang dibutuhkan tugasnya. Kalau akun analis bocor, kerusakannya terbatas pada apa yang memang boleh ia baca.</p>
-<p>Di PostgreSQL, hak diberikan ke <b>role</b>. Role bisa berperan sebagai pengguna atau sebagai kelompok. <code>CREATE ROLE nama</code> membuat role yang secara bawaan tidak bisa login (<code>NOLOGIN</code>), cocok sebagai kelompok. Role berlaku untuk semua database di satu server.</p>
-<ul><li>Objek baru dimiliki role yang membuatnya, dan awalnya hanya pemilik (atau superuser) yang bisa memakainya.</li>
-<li><code>GRANT USAGE ON SCHEMA app TO r</code> mengizinkan role mencari objek di skema <code>app</code>. Tanpa ini, hak atas tabelnya tidak bisa dipakai.</li>
-<li><code>GRANT SELECT ON app.orders TO r</code> mengizinkan membaca tabel. Hak lain: <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, dan seterusnya.</li>
-<li><code>REVOKE SELECT ON app.orders FROM r</code> mencabutnya.</li>
-<li><code>TO PUBLIC</code> memberi hak ke semua role. Hindari untuk data yang tidak publik.</li></ul>
-<p>Untuk menguji, <code>SET ROLE r</code> membuat pemeriksaan hak berjalan seolah-olah <code>r</code> yang login, dan <code>RESET ROLE</code> mengembalikannya. Di mesin latihan kamu masuk sebagai <code>postgres</code>, seorang <i>superuser</i> (pengguna dengan semua hak); dokumentasi PostgreSQL menyebut superuser melewati semua pemeriksaan hak kecuali hak login. Jadi uji hak selalu dengan <code>SET ROLE</code>. Role yang kamu buat ikut hilang saat transaksi latihan dibatalkan, begitu juga efek <code>SET ROLE</code>.</p>
-<p>Kalau role <code>analis_laporan</code> di contoh menjalankan <code>select count(*) from app.customers</code>, PostgreSQL menolak dengan <code>permission denied for table customers</code>. Fungsi <code>has_table_privilege(role, tabel, 'SELECT')</code> memeriksa hak itu tanpa membuat error.</p>`,
-      examples: [
-        { sql: `create role analis_laporan;
-grant usage on schema app to analis_laporan;
-grant select on app.orders, app.order_items to analis_laporan;
-
-set role analis_laporan;
-select current_user, count(*) as jumlah_pesanan
-from app.orders;`, note: "current_user menampilkan analis_laporan, dan query membaca 12.007 pesanan. Role ini boleh membaca pesanan, tetapi tidak tahu siapa pemesannya." },
-        { sql: `create role analis_laporan;
-grant usage on schema app to analis_laporan;
-grant select on app.orders to analis_laporan;
-revoke select on app.orders from analis_laporan;
-grant select on app.order_items to analis_laporan;
-
-select t.tabel, has_table_privilege('analis_laporan', t.tabel, 'SELECT') as boleh_baca
-from (values ('app.orders'), ('app.order_items'), ('app.customers')) as t(tabel);`, note: "Setelah REVOKE, app.orders kembali false. Hanya app.order_items yang true." },
+<tr><td>Data pribadi</td><td><code>full_name</code>, <code>email</code>, <code>phone</code></td><td>hanya yang tugasnya butuh, sisanya lewat versi tersamar</td></tr></table></div>`,
       ],
+      cek: { q: "Laporan kiriman untuk agensi luar berisi <code>customer_id</code> dan total belanja, tanpa nama, email, dan telepon. Bolehkah dianggap bebas data pribadi?", opsi: [
+        { t: "Boleh, karena tidak ada nama atau kontak", kenapa: "Orangnya masih bisa ditemukan dengan menggabung customer_id ke tabel pelanggan." },
+        { t: "Tidak, karena customer_id menunjuk ke orangnya", benar: true, kenapa: "Data yang bisa mengidentifikasi orang lewat data lain tetap data pribadi." },
+        { t: "Boleh, asal angkanya dibulatkan", kenapa: "Pembulatan tidak memutus hubungan antara customer_id dan orangnya." },
+      ] },
+      latihan: ["adv-04-01"],
     },
     {
-      title: "Membatasi kolom: view dan GRANT per kolom",
-      html: `<p>Analis CRM butuh segmen dan kota pelanggan, tetapi tidak butuh nama, email, dan telepon. Ada dua cara:</p>
-<ul><li><b>View tanpa kolom pribadi.</b> Menurut dokumentasi PostgreSQL, secara bawaan akses ke tabel di balik view diperiksa dengan hak <b>pemilik view</b>. Jadi cukup beri <code>GRANT SELECT</code> pada view; role tidak perlu hak atas <code>app.customers</code>. (Opsi <code>security_invoker</code> membalik aturan ini: hak orang yang bertanya yang diperiksa.)</li>
-<li><b>GRANT per kolom</b>: <code>GRANT SELECT (customer_id, city_id, segment) ON app.customers TO r</code>. Query yang menyebut <code>email</code> ditolak, termasuk <code>select *</code>.</li></ul>
-<p>View lebih mudah dipakai: analis menulis <code>select *</code> tanpa error, dan view bisa sekaligus berisi kolom yang sudah disamarkan.</p>`,
-      examples: [{ sql: `create view app.v_pelanggan_analitik as
-select customer_id, city_id, segment, signup_date
-from app.customers;
+      title: "Cabut dulu, lalu beri seperlunya",
+      isi: [
+        `<p>Akun buatan kemarin melanggar satu aturan dasar: setiap orang atau program hanya mendapat hak yang dibutuhkan tugasnya. Ini <b>hak akses minimum</b> (<i>least privilege</i>). Kalau akun magang bocor, kerusakannya sebatas apa yang memang boleh ia baca.</p>
+<p>Di PostgreSQL, hak diberikan ke <b>role</b>, yaitu identitas yang bisa dipakai sebagai pengguna atau sebagai kelompok. <code>CREATE ROLE</code> membuatnya, secara bawaan tidak bisa login (<code>NOLOGIN</code>), dan berlaku untuk semua database di satu server. Tiga perintah lain yang kamu butuhkan:</p>
+<ul><li><code>GRANT USAGE ON SCHEMA app TO magang</code> mengizinkan ia mencari objek di skema <code>app</code>. Tanpa ini, hak atas tabelnya tidak bisa dipakai.</li>
+<li><code>GRANT SELECT ON app.orders TO magang</code> mengizinkan membaca tabel. Hak lain misalnya <code>INSERT</code>, <code>UPDATE</code>, dan <code>DELETE</code>.</li>
+<li><code>REVOKE SELECT ON … FROM magang</code> mencabutnya.</li></ul>
+<p>Cabut semua hak bacanya, beri kembali hanya pesanan, lalu periksa dengan <code>has_table_privilege</code>, fungsi yang menjawab "boleh atau tidak" tanpa menimbulkan error:</p>`,
+        { sql: SETUP_MAGANG + `
+revoke select on all tables in schema app from magang;
+grant select on app.orders, app.order_items to magang;
 
-create role analis_crm;
-grant usage on schema app to analis_crm;
-grant select on app.v_pelanggan_analitik to analis_crm;
+select t.tabel, has_table_privilege('magang', t.tabel, 'SELECT') as boleh_baca
+from (values ('app.orders'), ('app.order_items'), ('app.customers')) as t(tabel);`, note: "Pesanan masih boleh dibaca, pelanggan tidak lagi." },
+        { sql: SETUP_MAGANG + `
+revoke select on all tables in schema app from magang;
+grant select on app.orders, app.order_items to magang;
 
-set role analis_crm;
+set role magang;
+select current_user as sedang_bertanya, count(*) as jumlah_pesanan
+from app.orders;`, note: "Sebagai magang, 12.007 pesanan tetap terbaca." },
+        `<p>Sekarang coba yang tadi berhasil, membaca kolom telepon:</p>`,
+        { sql: SETUP_MAGANG + `
+revoke select on all tables in schema app from magang;
+grant select on app.orders, app.order_items to magang;
+
+set role magang;
+select count(phone) as telepon_terbaca from app.customers;`, galat: "42501" },
+        `<p>Ditolak: <code>permission denied for table customers</code>. Kalau yang lupa diberikan <code>USAGE</code>, pesannya <code>permission denied for schema app</code>.</p>
+<aside class="jebak"><p>Di mesin latihan kamu masuk sebagai <code>postgres</code>, seorang <i>superuser</i> (pengguna dengan semua hak). Superuser melewati semua pemeriksaan hak kecuali hak login, jadi query-mu sendiri selalu berhasil. Uji hak dengan <code>SET ROLE</code>, dan kembali dengan <code>RESET ROLE</code>. Role buatan contoh ikut hilang saat transaksinya dibatalkan.</p></aside>
+<p><code>TO PUBLIC</code> memberi hak ke semua role sekaligus. Jangan dipakai untuk data yang tidak publik. Objek yang baru dibuat hanya bisa dipakai pemiliknya (pembuatnya) atau superuser sampai kamu memberikan haknya.</p>`,
+      ],
+      cek: { q: "Kamu sudah menjalankan <code>grant select on app.orders to magang</code>, tetapi ia tetap mendapat <code>permission denied for schema app</code>. Apa yang kurang?", opsi: [
+        { t: "Hak <code>USAGE</code> pada skema <code>app</code>", benar: true, kenapa: "Tanpa USAGE, role tidak bisa mencari objek di skema, walau tabelnya sudah diberi SELECT." },
+        { t: "Hak <code>SELECT</code> pada semua tabel di skema", kenapa: "Itu membuka tabel pelanggan lagi, dan pesannya menunjuk skema, bukan tabel." },
+        { t: "Atribut <code>LOGIN</code> pada role itu", kenapa: "Tanpa LOGIN ia tidak bisa menyambung sama sekali. Pesan ini muncul saat query, bukan saat menyambung." },
+      ] },
+      latihan: ["adv-04-03"],
+    },
+    {
+      title: "Ia tetap butuh segmen pelanggan",
+      isi: [
+        `<p>Laporan si magang menghitung pelanggan per segmen dan kota. Sekarang ia tidak bisa membaca <code>app.customers</code> sama sekali. Yang ia perlukan hanya sebagian kolom: nomor pelanggan, kota, segmen, tanggal daftar.</p>
+<p>Buat <b>view</b> yang hanya memuat kolom itu, lalu beri hak pada view-nya. Secara bawaan PostgreSQL memeriksa akses ke tabel di balik view dengan hak <b>pemilik view</b>, bukan hak orang yang bertanya. Jadi si magang tidak perlu hak apa pun atas tabel aslinya. (Pengaturan <code>security_invoker</code> membalik aturan itu.)</p>`,
+        { sql: SETUP_VIEW + `
+
+set role magang;
+select * from app.v_pelanggan_analitik
+where customer_id <= 4
+order by customer_id;`, note: "Empat pelanggan pertama, tanpa nama, email, dan telepon. Keempatnya akan kita ikuti sampai akhir: pelanggan 1 sampai 4." },
+        `<p>Laporannya sendiri juga jalan:</p>`,
+        { sql: SETUP_VIEW + `
+
+set role magang;
 select segment, count(*) as jumlah
 from app.v_pelanggan_analitik
 group by segment
-order by segment;`, note: "Gold 144, Reguler 841, Silver 515. Role analis_crm membaca lewat view tanpa punya hak atas app.customers." }],
+order by segment;`, note: "Gold 144, Reguler 841, Silver 515. Totalnya 1.500." },
+        `<p>Cara kedua tanpa view: hak <b>per kolom</b>, <code>GRANT SELECT (customer_id, city_id, segment) ON app.customers TO magang</code>. Query yang menyebut kolom lain ditolak. Termasuk <code>select *</code>, karena bintang berarti semua kolom:</p>`,
+        { sql: SETUP_MAGANG + `
+revoke select on all tables in schema app from magang;
+grant select (customer_id, city_id, segment) on app.customers to magang;
+
+set role magang;
+select * from app.customers where customer_id <= 4;`, galat: "42501" },
+        `<p>View biasanya lebih enak dipakai: <code>select *</code> berjalan tanpa error, dan view bisa sekaligus berisi kolom yang sudah disamarkan.</p>`,
+      ],
+      cek: { q: "Seorang rekan membuat view untuk si magang dengan <code>select * from app.customers</code>, lalu memberi hak pada view itu saja. Apa akibatnya?", opsi: [
+        { t: "Aman, karena tabel aslinya tetap tertutup", kenapa: "View itu sendiri memuat telepon, dan si magang boleh membacanya." },
+        { t: "Telepon tetap terbaca lewat view", benar: true, kenapa: "Yang membatasi adalah daftar kolom di view. Bintang membawa semuanya." },
+        { t: "Ditolak, karena ia tidak punya hak di tabel", kenapa: "Akses lewat view diperiksa dengan hak pemilik view, jadi query-nya berhasil." },
+      ] },
+      latihan: ["adv-04-04"],
     },
     {
-      title: "Membatasi baris: row-level security",
-      html: `<p><b>Row-level security</b> (RLS) membatasi baris. Misalnya tim wilayah Jawa hanya boleh melihat pelanggan di Jawa. Dua langkahnya:</p>
-<ol><li><code>ALTER TABLE app.customers ENABLE ROW LEVEL SECURITY</code> menyalakan RLS di tabel.</li>
-<li><code>CREATE POLICY nama ON tabel FOR SELECT TO role USING (syarat)</code> membuat aturan: baris yang syaratnya bernilai true terlihat, sisanya disembunyikan tanpa error.</li></ol>
-<p>Tiga hal dari dokumentasi PostgreSQL yang sering menjebak:</p>
-<ul><li>Kalau RLS menyala tetapi tidak ada policy untuk role itu, berlaku <i>default deny</i>: tidak ada baris yang terlihat sama sekali.</li>
-<li>Superuser dan role beratribut <code>BYPASSRLS</code> selalu melewati RLS. Pemilik tabel biasanya juga, kecuali tabelnya diberi <code>FORCE ROW LEVEL SECURITY</code>.</li>
-<li>Policy tanpa <code>TO</code> berlaku untuk semua role.</li></ul>
-<p>RLS tetap butuh <code>GRANT SELECT</code>: GRANT menentukan boleh membaca tabel atau tidak, policy menentukan baris mana.</p>`,
-      examples: [{ sql: `create role tim_jawa;
-grant usage on schema app to tim_jawa;
-grant select on app.customers, app.cities to tim_jawa;
+      title: "Bulan depan ia hanya boleh melihat pulau Jawa",
+      isi: [
+        `<p>Si magang dipindah membantu kampanye wilayah Jawa. Sekarang yang perlu dibatasi bukan kolom, tetapi <b>baris</b>. Dari empat pelanggan tadi, nomor 1, 2, dan 3 tinggal di Jawa. Nomor 4 tinggal di luar Jawa:</p>`,
+        { tabel: "select c.customer_id, t.city_name, t.island from app.customers as c join app.cities as t using (city_id) where c.customer_id <= 4 order by c.customer_id", judul: "Di mana keempat pelanggan tinggal", kolom: ["Pelanggan", "Kota", "Pulau"], sorot: [4] },
+        `<p><b>Row-level security</b> (RLS) membatasi baris. Ada dua langkah: nyalakan di tabel dengan <code>ALTER TABLE … ENABLE ROW LEVEL SECURITY</code>, lalu buat aturannya dengan <code>CREATE POLICY nama ON tabel FOR SELECT TO role USING (syarat)</code>. Baris yang syarat <code>USING</code>-nya bernilai benar terlihat. Sisanya disembunyikan tanpa error. <code>GRANT SELECT</code> tetap dibutuhkan: GRANT menentukan boleh membaca atau tidak, policy menentukan baris mana.</p>`,
+        { judul: "Tiga keadaan yang sama sekali berbeda", banding: [
+          { nama: "Tanpa RLS", sql: SETUP_KOLOM + `
 
+set role magang;
+select count(*) as terlihat,
+       count(*) filter (where customer_id <= 4) as dari_empat_contoh
+from app.customers;`, t: "<p>Semua 1.500 pelanggan, dan keempat contoh.</p>" },
+          { nama: "RLS menyala, tanpa policy", sql: SETUP_KOLOM + `
+alter table app.customers enable row level security;
+
+set role magang;
+select count(*) as terlihat,
+       count(*) filter (where customer_id <= 4) as dari_empat_contoh
+from app.customers;`, t: "<p>Nol, dan tanpa error. Kalau tidak ada policy untuk role itu, berlaku <i>default deny</i>: semua ditolak.</p>" },
+          { nama: "Dengan policy Jawa", sql: SETUP_KOLOM + `
 alter table app.customers enable row level security;
 create policy pelanggan_jawa on app.customers
-  for select to tim_jawa
+  for select to magang
   using (city_id in (select city_id from app.cities where island = 'Jawa'));
 
-set role tim_jawa;
-select current_user, count(*) as pelanggan_terlihat
-from app.customers;`, note: "tim_jawa melihat 1.030 dari 1.500 pelanggan, sama dengan jumlah pelanggan yang kotanya di pulau Jawa. Query-nya sama sekali tidak menyebut syarat pulau; database yang menambahkannya." }],
+set role magang;
+select count(*) as terlihat,
+       count(*) filter (where customer_id <= 4) as dari_empat_contoh
+from app.customers;`, t: "<p>1.030 pelanggan, sama dengan jumlah pelanggan yang kotanya di pulau Jawa. Dari empat contoh tinggal tiga. Query-nya tidak menyebut pulau sama sekali.</p>" },
+        ] },
+        `<p>Dua pengecualian yang sering menjebak. Superuser dan role beratribut <code>BYPASSRLS</code> selalu melewati RLS. Pemilik tabel biasanya juga, kecuali tabelnya diberi <code>FORCE ROW LEVEL SECURITY</code>. Lalu policy tanpa <code>TO</code> berlaku untuk semua role.</p>
+<p>Pengecualian pertama punya akibat yang tidak terduga. View dari bagian sebelumnya dimiliki <code>postgres</code>, dan view memakai hak pemiliknya:</p>`,
+        { sql: SETUP_VIEW + `
+grant select (customer_id, city_id, segment) on app.customers to magang;
+grant select on app.cities to magang;
+alter table app.customers enable row level security;
+create policy pelanggan_jawa on app.customers
+  for select to magang
+  using (city_id in (select city_id from app.cities where island = 'Jawa'));
+
+set role magang;
+select (select count(*) from app.customers) as lewat_tabel,
+       (select count(*) from app.v_pelanggan_analitik) as lewat_view;`, note: "Lewat tabel 1.030, lewat view 1.500. View itu melewati policy. Cabut hak pada view-nya, atau buat view dengan <code>security_invoker</code> supaya hak dan policy si penanya yang dipakai." },
+      ],
+      cek: { q: "RLS sudah dinyalakan di sebuah tabel, lalu kamu menguji dengan akun <code>postgres</code> dan semua baris tetap tampil. Apa kesimpulanmu?", opsi: [
+        { t: "Policy-nya salah tulis dan harus diperbaiki", kenapa: "Belum tentu. Superuser melewati RLS, jadi hasil ini tidak menguji apa pun." },
+        { t: "Pengujiannya belum sah, ulangi dengan SET ROLE", benar: true, kenapa: "Policy baru terlihat kerjanya kalau yang bertanya role yang dibatasi." },
+        { t: "RLS tidak bekerja pada tabel yang berisi data", kenapa: "RLS bekerja pada tabel berisi data. Yang melewatinya adalah superuser." },
+      ] },
+      latihan: ["adv-04-05", "adv-04-06"],
     },
     {
-      title: "Masking: menampilkan sebagian",
-      html: `<p><b>Masking</b> menampilkan nilai sensitif hanya sebagian. Petugas layanan pelanggan cukup melihat <code>si***@surel.example</code> dan empat angka terakhir telepon untuk mencocokkan penelepon.</p>
-<p>Fungsinya sudah kamu kenal, ditambah satu: <code>right(teks, n)</code> mengambil <code>n</code> karakter terakhir, kebalikan <code>left</code>. Telepon NULL tetap NULL setelah digabung dengan <code>||</code>, jadi COALESCE memberi kalimat penggantinya.</p>
-<p>Masking di query atau view hanya menyembunyikan tampilan. Dokumentasi Microsoft tentang dynamic data masking SQL Server menegaskan hal yang sama: masking mencegah data terlihat tanpa sengaja, tetapi pengguna yang boleh menulis query bebas bisa menebak nilai aslinya lewat syarat WHERE. Masking selalu dipasangkan dengan hak akses minimum.</p>`,
-      examples: [{ sql: `select customer_id,
+      title: "Ada telepon masuk: ini benar pelanggannya?",
+      isi: [
+        `<p>Layanan pelanggan kekurangan orang, dan si magang ikut mengangkat telepon. Untuk mencocokkan penelepon, ia cukup melihat awal email dan empat angka terakhir telepon. Menampilkan data sensitif hanya sebagian disebut <b>masking</b>.</p>
+<p>Fungsinya sudah kamu kenal, ditambah satu: <code>right(teks, n)</code> mengambil <code>n</code> karakter terakhir, kebalikan <code>left</code>. Telepon yang NULL tetap NULL setelah digabung dengan <code>||</code>, jadi COALESCE memberi kalimat penggantinya.</p>`,
+        { sql: `select customer_id,
        left(email, 2) || '***@' || split_part(email, '@', 2) as email_samaran,
        coalesce('********' || right(phone, 4), 'tidak diisi') as telepon_samaran
 from app.customers
-where customer_id <= 5
-order by customer_id;`, note: "Pelanggan 4 tidak mengisi telepon, sehingga tampil \"tidak diisi\". Semua telepon TokoKita 12 digit, jadi 8 bintang ditambah 4 angka menjaga panjangnya." }],
+where customer_id <= 4
+order by customer_id;`, note: "Pelanggan 4 tidak mengisi telepon, jadi tampil \"tidak diisi\". Semua telepon TokoKita 12 digit, sehingga 8 bintang ditambah 4 angka menjaga panjangnya." },
+        `<p>Query di atas dijalankan oleh kamu. Supaya si magang hanya bisa melihat hasil tersamarnya, taruh di view dan beri hak pada view itu saja:</p>`,
+        { sql: SETUP_MAGANG + `
+revoke select on all tables in schema app from magang;
+create view app.v_pelanggan_layanan as
+select customer_id,
+       left(email, 2) || '***@' || split_part(email, '@', 2) as email_samaran,
+       coalesce('********' || right(phone, 4), 'tidak diisi') as telepon_samaran
+from app.customers;
+grant select on app.v_pelanggan_layanan to magang;
+
+set role magang;
+select * from app.v_pelanggan_layanan
+where customer_id <= 4
+order by customer_id;`, note: "Ia mendapat cukup untuk mencocokkan penelepon, tanpa bisa membaca kolom <code>email</code> dan <code>phone</code> yang asli." },
+        `<aside class="jebak"><p>Masking yang hanya ditulis di query tidak melindungi apa pun kalau orangnya masih boleh membaca tabel asli: ia tinggal menulis <code>select phone</code>. Masking di tingkat kolom milik SQL Server (<i>dynamic data masking</i>) pun begitu. Dokumentasi Microsoft menegaskan bahwa ia mencegah data terlihat tanpa sengaja, tetapi pengguna yang boleh menulis query bebas bisa menebak nilai aslinya lewat syarat WHERE. Masking selalu dipasangkan dengan hak akses minimum.</p></aside>`,
+      ],
+      cek: { q: "Analis punya <code>SELECT</code> pada <code>app.customers</code>. Kamu memberinya query yang menyamarkan email dan memintanya selalu memakai query itu. Apa yang terlindungi?", opsi: [
+        { t: "Email, selama ia menuruti permintaanmu", kenapa: "Itu bergantung pada kebiasaan orang, bukan pada aturan database." },
+        { t: "Tidak ada, ia bisa membaca kolom aslinya", benar: true, kenapa: "Hak aksesnya yang menentukan. Cabut SELECT pada tabel dan beri view tersamar." },
+        { t: "Email, karena hasil query sudah tersamar", kenapa: "Hanya hasil query itu yang tersamar. Query lain menampilkan email utuh." },
+      ] },
+      latihan: ["adv-04-07", "adv-04-13"],
     },
     {
-      title: "Pseudonimisasi dengan hash bergaram",
-      html: `<p><b>Pseudonimisasi</b> mengganti pengenal orang dengan kode samaran. Menurut definisi UK GDPR, datanya tidak bisa lagi dikaitkan ke orangnya <b>tanpa informasi tambahan</b>, dan informasi tambahan itu harus disimpan terpisah serta dilindungi. Artinya data tersamar masih bisa dikaitkan kembali oleh yang memegang kuncinya, jadi tetap dijaga. Bedanya dengan masking: kode samaran selalu sama untuk orang yang sama, sehingga analis tetap bisa menghitung pesanan per pelanggan dan menggabung tabel.</p>
-<p>Caranya dengan fungsi <i>hash</i>: fungsi yang mengubah teks apa pun menjadi kode berpanjang tetap; teks sama selalu menghasilkan kode sama. Hash tanpa tambahan tidak cukup, karena siapa pun yang punya daftar email bisa menghitung hash setiap email lalu mencocokkannya. Karena itu ditambahkan <b>garam</b>: teks rahasia yang digabung ke nilai sebelum di-hash dan disimpan di luar kode, misalnya di variabel lingkungan.</p>
-<p>Pilih nilai yang tidak berubah. Di <code>raw.customer_snapshot</code>, 46 pelanggan berganti email antara Januari dan Oktober 2025; hash email mereka ikut berganti dan riwayatnya terputus. <code>customer_id</code> tidak berubah, jadi lebih cocok di-hash.</p>
-<p>Di PostgreSQL: <code>convert_to(teks, 'UTF8')</code> mengubah teks menjadi byte, <code>sha256()</code> menghitung hash SHA-256 dari byte itu, dan <code>encode(..., 'hex')</code> menuliskannya sebagai 64 karakter heksadesimal (0–9 dan a–f). Contoh mengambil 16 karakter pertama supaya ringkas. Di Python, <code>hashlib.sha256(byte).hexdigest()</code> memberi kode yang sama untuk byte yang sama.</p>
-<p>Dokumentasi Python mengingatkan: hash SHA-256 bergaram tidak cocok untuk menyimpan <b>kata sandi</b>; untuk itu ada fungsi khusus yang sengaja lambat. Bab ini memakai hash untuk kode samaran, bukan kata sandi.</p>`,
-      examples: [
-        { sql: `select customer_id,
-       left(encode(sha256(convert_to('garam-latihan' || customer_id::text, 'UTF8')), 'hex'), 16) as kode_pelanggan,
-       segment
-from app.customers
-where customer_id <= 3
-order by customer_id;`, note: "Garam 'garam-latihan' hanya untuk latihan. Di pekerjaan nyata, garam tidak pernah ditulis di query yang disimpan di Git." },
+      title: "Berapa pesanan per orang, tanpa tahu orangnya?",
+      isi: [
+        `<p>Permintaan berikutnya datang dari tim analitik: hitung pesanan per pelanggan, tetapi jangan tunjukkan siapa. Masking tidak cocok, karena dua orang bisa punya samaran yang sama.</p>
+<p>Yang dibutuhkan kode yang selalu sama untuk orang yang sama. Fungsi <i>hash</i> mengubah teks apa pun menjadi kode berpanjang tetap, dan teks yang sama selalu menghasilkan kode yang sama. Coba hash nomor pelanggan 1 sampai 4, lalu lihat apakah orang lain bisa membongkarnya:</p>`,
+        { sql: `with tersamar as (
+  select left(encode(sha256(convert_to(customer_id::text, 'UTF8')), 'hex'), 16) as kode
+  from app.customers
+  where customer_id <= 4
+),
+tebakan as (
+  select n, left(encode(sha256(convert_to(n::text, 'UTF8')), 'hex'), 16) as kode
+  from generate_series(1, 1500) as n
+)
+select t.kode, g.n as ternyata_pelanggan
+from tersamar as t
+join tebakan as g on g.kode = t.kode
+order by g.n;`, note: "Keempatnya terbongkar. Penyerang cukup meng-hash semua nomor dari 1 sampai 1.500 lalu mencocokkan. Daftar email bisa diserang dengan cara yang sama." },
+        `<p>Penangkalnya <b>garam</b> (<i>salt</i>): teks rahasia yang digabung ke nilai sebelum di-hash, disimpan di luar kode, misalnya di variabel lingkungan. Tanpa garamnya, tebakan tadi tidak cocok. Mengganti pengenal orang dengan kode samaran seperti ini disebut <b>pseudonimisasi</b>.</p>
+<p>Bacakan dari dalam: <code>convert_to(…, 'UTF8')</code> mengubah teks menjadi byte, <code>sha256</code> menghitung hash SHA-256, <code>encode(…, 'hex')</code> menuliskannya sebagai 64 karakter heksadesimal (0–9 dan a–f), dan <code>left</code> mengambil 16 pertama supaya ringkas.</p>`,
+        { sql: `select c.customer_id,
+       left(encode(sha256(convert_to('garam-latihan' || c.customer_id::text, 'UTF8')), 'hex'), 16) as kode_pelanggan,
+       count(*) as jumlah_pesanan
+from app.customers as c
+join app.orders as o on o.customer_id = c.customer_id
+where c.customer_id <= 4
+group by c.customer_id
+order by c.customer_id;`, note: "Analis menerima dua kolom terakhir: kode dan jumlah pesanan (3, 5, 21, dan 3). Kolom nomor di sini hanya supaya kamu bisa memeriksa. Garam 'garam-latihan' hanya untuk latihan. Di pekerjaan nyata garam tidak pernah ditulis di query yang disimpan di Git." },
+        `<p>Di Python, <code>hashlib</code> memberi kode yang sama untuk byte yang sama:</p>`,
         { lang: "py", code: `import csv
 import hashlib
 import os
@@ -199,35 +297,66 @@ with open("/data/app/customers.csv", encoding="utf-8", newline="") as f:
     for baris in csv.DictReader(f):
         kode.append(kode_samaran(baris["customer_id"]))
 
-print(kode[:3])
+print(kode[:4])
 print("pelanggan:", len(kode), "kode berbeda:", len(set(kode)))
-print("garam lain:", hashlib.sha256(("garam-lain" + "1").encode("utf-8")).hexdigest()[:16])`, note: "Tiga kode pertama sama persis dengan hasil SQL di atas, karena byte yang di-hash sama. Semua 1.500 kode berbeda. Dengan garam lain, kode pelanggan 1 berubah total, jadi tanpa garamnya orang luar tidak bisa membuat kode yang cocok." },
+print("garam lain:", hashlib.sha256(("garam-lain" + "1").encode("utf-8")).hexdigest()[:16])`, note: "Empat kode pertama sama persis dengan hasil SQL. Semua 1.500 kode berbeda. Dengan garam lain, kode pelanggan 1 berubah total." },
+        `<p>Hash nilai yang tidak berubah. Di <code>raw.customer_snapshot</code>, 46 pelanggan berganti email antara Januari dan Oktober 2025. Hash email mereka ikut berganti dan riwayatnya terputus. <code>customer_id</code> tidak berubah.</p>
+<p>Menurut definisi UK GDPR, data hasil pseudonimisasi tidak bisa lagi dikaitkan ke orangnya <b>tanpa informasi tambahan</b>, dan informasi tambahan itu harus disimpan terpisah serta dilindungi. Artinya pemegang garam masih bisa mengaitkannya kembali, jadi data ini tetap dijaga. Untuk <b>kata sandi</b>, hash SHA-256 bergaram tidak cocok, menurut dokumentasi Python. Ada fungsi khusus yang sengaja lambat.</p>`,
       ],
+      cek: { q: "Garam pipeline ditulis langsung di berkas <code>.py</code> yang tersimpan di repo tim. Apa masalahnya?", opsi: [
+        { t: "Semua pembaca repo bisa membongkar kodenya", benar: true, kenapa: "Dengan garamnya, siapa pun bisa meng-hash daftar nomor lalu mencocokkan." },
+        { t: "Hasil hash berubah setiap kali berkas disimpan", kenapa: "Garam yang tertulis tetap sama, jadi kodenya juga tetap sama." },
+        { t: "Python tidak bisa meng-hash teks dari berkas sendiri", kenapa: "Python meng-hash teks itu tanpa masalah. Persoalannya siapa yang bisa membaca garamnya." },
+      ] },
+      latihan: ["adv-04-08", "adv-04-12", "adv-04-02"],
     },
     {
-      title: "Tata kelola: katalog, pemilik, glosarium, lineage",
-      html: `<p>Keamanan menjawab "siapa boleh". Tata kelola menjawab "apa ini dan siapa yang bertanggung jawab". Empat alat utamanya:</p>
-<ul><li><b>Katalog data</b>: daftar aset data yang bisa dicari, dengan keterangan, kelas, dan pemiliknya. Kamus data TokoKita dan komentar <code>COMMENT ON</code> adalah katalog kecil.</li>
-<li><b>Pemilik data</b>: orang atau tim bisnis yang menentukan arti data dan menyetujui akses. Data engineer menjalankan pipeline-nya, tetapi tim CRM, misalnya, yang memutuskan siapa boleh membaca email pelanggan.</li>
-<li><b>Glosarium bisnis</b>: definisi resmi istilah. Di bab uji kualitas data kamu melihat <code>gross_sales</code> keuangan ternyata berbeda arti dengan <code>gross_amount</code> mart. Glosarium mencegah kebingungan itu.</li>
-<li><b>Lineage</b>: asal-usul data. Saat <code>raw.web_events</code> berhenti datang, lineage menunjukkan laporan mana yang ikut terdampak.</li></ul>
-<p>Di Microsoft Fabric (relevan untuk DP-700):</p>
-<ul><li><i>Lineage view</i> tersedia otomatis di setiap workspace: menampilkan hubungan semua item di workspace itu, ditambah item di luar workspace yang berada satu langkah di hulunya.</li>
-<li><i>Endorsement</i> memberi lencana: <b>Promoted</b> (pembuat menganggap item siap dipakai ulang; bisa dipasang siapa pun yang punya hak tulis), <b>Certified</b> (diperiksa peninjau yang ditunjuk admin), dan <b>Master data</b> (sumber utama, misalnya daftar pelanggan; hanya pengguna yang ditunjuk admin).</li>
-<li><i>Sensitivity label</i> untuk klasifikasi, seperti di bagian sebelumnya.</li></ul>
-<p>Microsoft Purview Unified Catalog menyediakan <i>governance domain</i> (pengelompokan data per bidang bisnis), <i>data product</i> (kumpulan aset data untuk satu kebutuhan), dan <i>glossary term</i> (istilah glosarium). Menurut halaman Microsoft Learn-nya, kemampuan tata kelola data Purview sedang dihentikan dan dipindahkan ke Microsoft Fabric; yang sudah ada tetap dirawat sampai 12 November 2027. Fitur keamanan dan kepatuhan Purview, termasuk sensitivity label, tidak ikut dihentikan.</p>`,
-      examples: [],
+      title: "Auditor bertanya: data ini milik siapa?",
+      isi: [
+        `<p>Setelah aksesnya rapi, datang pertanyaan yang tidak bisa dijawab dengan GRANT: apa arti kolom ini, siapa yang menyetujui orang membacanya, dan siapa saja yang sudah membacanya? Aturan, peran, dan proses untuk itu disebut <b>data governance</b>, atau tata kelola data. Empat alat utamanya:</p>
+<ul><li><b>Katalog data</b>: daftar aset data yang bisa dicari, lengkap dengan keterangan, kelas, dan pemilik. Kamus data TokoKita adalah katalog kecil.</li>
+<li><b>Pemilik data</b>: orang atau tim bisnis yang menentukan arti data dan menyetujui akses. Kamu menjalankan pipeline-nya, tetapi tim CRM (pengelola hubungan pelanggan), misalnya, yang memutuskan siapa boleh membaca email.</li>
+<li><b>Glosarium bisnis</b>: definisi resmi istilah. Di bab uji kualitas data, <code>gross_sales</code> milik keuangan ternyata berbeda arti dengan <code>gross_amount</code> di mart.</li>
+<li><b>Lineage</b>: asal-usul data. Kalau <code>raw.web_events</code> berhenti datang, lineage menunjukkan laporan mana yang ikut terdampak.</li></ul>
+<p>Kelas tadi bisa dicatat di database dengan <code>COMMENT ON</code>:</p>`,
+        { sql: `comment on column app.customers.phone is 'Kelas: data pribadi. NULL kalau tidak diisi.';
+comment on column app.customers.segment is 'Kelas: internal.';
+
+select column_name as kolom,
+       col_description('app.customers'::regclass, ordinal_position::integer) as keterangan
+from information_schema.columns
+where table_schema = 'app' and table_name = 'customers'
+order by ordinal_position;`, note: "Kolom yang belum diberi kelas tampil NULL, jadi mudah dicari. Komentar bisa dibaca semua pengguna yang tersambung ke database, jadi jangan menaruh rahasia di dalamnya." },
+        `<p>Siapa membaca apa dicatat di <b>audit log</b>: siapa melakukan apa, kapan, terhadap data mana. Di PostgreSQL, <code>log_statement</code> bernilai <code>none</code> (bawaan), <code>ddl</code> (CREATE, ALTER, DROP), <code>mod</code> (ditambah INSERT, UPDATE, DELETE, dan sejenisnya), atau <code>all</code>. <code>log_connections</code> mencatat sambungan masuk. Perintah yang dicatat bisa berisi data sensitif, bahkan kata sandi, jadi berkas log juga dijaga. Periksa keadaannya:</p>`,
+        { sql: `select name as pengaturan, setting as nilai
+from pg_settings
+where name in ('log_statement', 'log_connections', 'log_disconnections')
+order by name;`, note: "Di mesin latihan semuanya mati: log_connections kosong, log_disconnections off, log_statement none. Di server kantor, nilai ini diatur admin database." },
+        `<p>SQL Server memakai <i>SQL Server Audit</i>: spesifikasi audit tingkat server dan tingkat database, dengan hasil ke berkas atau event log Windows.</p>
+<p>Ujian DP-700 (sertifikasi Microsoft Fabric) memuat bagian <i>Configure security and governance</i> dan <i>Monitor Fabric items</i>. Padanan alat di Fabric:</p>
+<ul><li><i>Sensitivity label</i> dari Microsoft Purview Information Protection untuk klasifikasi. Dipasang pada item (lakehouse, laporan, dan lainnya) dan secara bawaan menurun ke item yang bergantung padanya.</li>
+<li><i>Lineage view</i> tersedia otomatis di setiap workspace: hubungan semua item di dalamnya, ditambah item di luar workspace yang berada satu langkah di hulunya.</li>
+<li><i>Endorsement</i>, lencana kepercayaan: <b>Promoted</b> (dipasang siapa pun yang punya hak tulis), <b>Certified</b> (diperiksa peninjau yang ditunjuk admin), <b>Master data</b> (sumber utama; hanya pengguna yang ditunjuk admin).</li></ul>
+<p>Microsoft Purview Unified Catalog punya <i>governance domain</i> (data per bidang bisnis), <i>data product</i> (kumpulan data untuk satu kebutuhan), dan <i>glossary term</i>. Menurut halaman Microsoft Learn-nya, tata kelola data Purview sedang dihentikan dan dipindah ke Fabric; yang sudah ada dirawat sampai 12 November 2027. Fitur keamanan dan kepatuhan Purview, termasuk sensitivity label, tidak ikut dihentikan.</p>`,
+      ],
+      cek: { q: "Analis pemasaran minta akses ke email pelanggan. Kamu yang mengelola pipeline-nya. Siapa yang memutuskan boleh atau tidak?", opsi: [
+        { t: "Kamu, karena kamu yang menjalankan GRANT", kenapa: "Kamu menjalankan perintahnya, tetapi persetujuan datang dari yang bertanggung jawab atas datanya." },
+        { t: "Pemilik data, misalnya tim CRM", benar: true, kenapa: "Pemilik data menentukan arti data dan menyetujui siapa yang boleh memakainya." },
+        { t: "Atasan si analis, karena ia yang memberi tugas", kenapa: "Atasan bisa menjelaskan kebutuhannya, tetapi bukan penanggung jawab data pelanggan." },
+      ] },
     },
     {
-      title: "Monitoring pipeline: gagal, kosong, terlambat",
-      html: `<p><b>Monitoring</b> adalah pemeriksaan otomatis setelah setiap run pipeline. Uji freshness dan volume dari bab uji kualitas data adalah bagian dari monitoring. Bagian ini menambahkan sumber ketiga: <b>catatan run</b>, yaitu tabel berisi satu baris per run (waktu mulai, waktu selesai, status, jumlah baris yang dimuat).</p>
-<p>Tabel <code>ops.pipeline_runs</code> di contoh adalah catatan buatan. Jumlah barisnya sama dengan data asli: 18, 18, dan 17 pesanan pada 29–31 Oktober; 430 dan 365 aktivitas web pada 29–30 Oktober, dan 0 pada 31 Oktober. Kesepakatannya, atau <b>SLA</b>: data hari itu siap paling lambat pukul 23:45.</p>
-<p>Ada tiga keadaan yang harus tertangkap:</p>
-<ul><li><b>Gagal</b>: <code>status</code> bukan success.</li>
-<li><b>Sukses tapi kosong</b>: status success tetapi 0 baris. Inilah yang terjadi pada <code>muat_web_events</code>: pipeline berjalan tanpa error, padahal tidak ada data yang datang. Monitoring yang hanya melihat status akan menampilkan warna hijau.</li>
-<li><b>Terlambat</b>: run pertama <code>muat_orders</code> gagal pukul 23:03, diulang, lalu selesai 23:58. Datanya lengkap, tetapi SLA 23:45 terlewati.</li></ul>
-<p>Query mengambil run terakhir setiap pipeline dengan ROW_NUMBER, lalu memberi label dengan CASE. Urutan WHEN penting: status diperiksa dulu, karena run gagal punya <code>rows_loaded</code> NULL.</p>`,
-      examples: [{ setup: RUNS, sql: `select pipeline, status, finished_at, rows_loaded,
+      title: "Pipeline berwarna hijau, datanya kosong",
+      isi: [
+        `<p>Akses sudah beres. Lalu suatu pagi laporan aktivitas web untuk kemarin kosong, padahal tidak ada error. Pemeriksaan otomatis bahwa pipeline berjalan, datanya datang tepat waktu, dan jumlahnya wajar disebut <b>monitoring</b>. Uji freshness dan volume dari bab uji kualitas data sudah termasuk. Sumber tambahannya <b>catatan run</b>: satu baris per run pipeline.</p>
+<p>Tabel <code>ops.pipeline_runs</code> di bawah adalah catatan buatan. Jumlah barisnya sama dengan data asli per tanggal:</p>`,
+        { setup: RUNS, tabel: `select run_id, pipeline, to_char(run_date, 'DD/MM') as tanggal, to_char(finished_at, 'HH24:MI') as selesai, status, rows_loaded from ops.pipeline_runs order by run_id`, judul: "Catatan run 29 sampai 31 Oktober 2025", kolom: ["Run", "Pipeline", "Tanggal data", "Selesai", "Status", "Baris dimuat"], sorot: [5, 6, 7] },
+        `<p>Kesepakatan tertulisnya, disebut <b>SLA</b> (<i>service level agreement</i>): data hari itu siap paling lambat pukul 23:45. Baris 5 sampai 7 menunjukkan tiga keadaan yang harus tertangkap:</p>
+<ul><li><b>Gagal</b>: run 5 berstatus failed.</li>
+<li><b>Sukses tapi kosong</b>: run 6 success dengan 0 baris. Monitoring yang hanya melihat status akan hijau.</li>
+<li><b>Terlambat</b>: run 7 mengulang run yang gagal dan selesai 23:58. Datanya lengkap, SLA terlewati.</li></ul>
+<p>Query berikut mengambil run terakhir tiap pipeline pada 31 Oktober dengan ROW_NUMBER, lalu memberi label dengan CASE. Urutan WHEN penting: status diperiksa dulu, karena run gagal punya <code>rows_loaded</code> NULL.</p>`,
+        { setup: RUNS, sql: `select pipeline, status, finished_at, rows_loaded,
        case when status <> 'success' then 'gagal'
             when rows_loaded = 0 then 'sukses tapi kosong'
             when finished_at > run_date + interval '23 hours 45 minutes' then 'terlambat dari SLA'
@@ -238,27 +367,16 @@ from (
   where run_date = date '2025-10-31'
 ) as t
 where urutan = 1
-order by pipeline;`, note: "Dua baris, keduanya perlu tindakan: muat_orders terlambat dari SLA, muat_web_events sukses tapi kosong. Tidak ada yang aman hari ini." }],
-    },
-    {
-      title: "Alert dan SLA",
-      html: `<p>Hasil monitoring tidak berguna kalau tidak ada yang membacanya. <b>Alert</b> mengirim pemberitahuan otomatis ke orang yang bertugas saat pemeriksaan gagal. Beberapa saran praktis (pendapat saya, bukan aturan resmi):</p>
-<ul><li>Alert hanya untuk hal yang butuh tindakan. Alert yang terlalu sering diabaikan orang.</li>
-<li>Isinya menjawab "apa, sejak kapan, seberapa parah": nama pipeline, pemeriksaan yang gagal, nilai yang terlihat dibanding batasnya, dan tautan ke catatan run.</li>
-<li>Setiap alert punya penerima yang jelas, dan data penting punya <b>SLA</b> tertulis yang disepakati dengan pemilik data, supaya "terlambat" punya arti yang sama bagi semua orang.</li></ul>
-<p>Di Fabric, <i>Monitor hub</i> (saat ini masih <i>preview</i>, yaitu versi uji) mengumpulkan riwayat run job dari semua item yang boleh kamu lihat, dan punya halaman <i>Alerts</i> untuk mengatur siapa yang menerima pemberitahuan saat job gagal.</p>`,
-      examples: [],
-    },
-    {
-      title: "Audit log",
-      html: `<p><b>Audit log</b> mencatat siapa melakukan apa, kapan, dan terhadap data mana. Gunanya untuk menyelidiki kebocoran dan membuktikan bahwa aturan akses dijalankan.</p>
-<ul><li>PostgreSQL punya pengaturan <code>log_statement</code> dengan nilai <code>none</code> (bawaan), <code>ddl</code> (perintah CREATE, ALTER, DROP), <code>mod</code> (ditambah INSERT, UPDATE, DELETE, dan sejenisnya), dan <code>all</code>. <code>log_connections</code> mencatat sambungan yang masuk. Dokumentasinya mengingatkan bahwa perintah yang dicatat bisa berisi data sensitif, bahkan kata sandi, jadi berkas log sendiri harus dijaga.</li>
-<li>SQL Server punya <i>SQL Server Audit</i>: sebuah audit berisi <i>server audit specification</i> untuk kejadian tingkat server dan <i>database audit specification</i> untuk kejadian tingkat database. Hasilnya ditulis ke berkas atau ke event log Windows.</li></ul>
-<p>Pengaturan server dibaca dari view <code>pg_settings</code>. Di mesin latihan, <code>log_statement</code> bernilai <code>none</code> dan <code>log_connections</code> kosong, artinya keduanya mati. Di server kantor, nilai ini diatur admin database, bukan lewat query latihan.</p>`,
-      examples: [{ sql: `select name, setting
-from pg_settings
-where name in ('log_statement', 'log_connections', 'log_disconnections')
-order by name;`, note: "log_connections kosong dan log_disconnections off: tidak ada sambungan yang dicatat. log_statement none: tidak ada perintah yang dicatat." }],
+order by pipeline;`, note: "Dua baris, keduanya perlu tindakan: muat_orders terlambat dari SLA, muat_web_events sukses tapi kosong." },
+        `<p>Hasil pemeriksaan tidak berguna kalau tidak ada yang membacanya. <b>Alert</b> mengirim pemberitahuan otomatis ke orang yang bertugas saat pemeriksaan gagal. Saran praktisnya (bukan aturan resmi): kirim hanya untuk hal yang butuh tindakan, sebut pipeline, pemeriksaan, nilai dibanding batasnya, dan tautan ke catatan run, serta tentukan penerimanya.</p>
+<p>Di Fabric, <i>Monitor hub</i> (masih <i>preview</i>, versi uji) mengumpulkan riwayat run job dari semua item yang boleh kamu lihat, dan halaman <i>Alerts</i>-nya mengatur siapa yang diberi tahu saat job gagal.</p>`,
+      ],
+      cek: { q: "Pemeriksaan monitoring-mu hanya <code>status &lt;&gt; 'success'</code>. Run mana dari tanggal 31 yang tidak pernah membunyikan alert?", opsi: [
+        { t: "Run yang gagal pukul 23:03", kenapa: "Statusnya failed, jadi justru tertangkap syarat itu." },
+        { t: "Run web yang sukses dengan 0 baris", benar: true, kenapa: "Statusnya success. Hanya pemeriksaan jumlah baris yang menangkapnya." },
+        { t: "Tidak ada, semua masalah berstatus gagal", kenapa: "Run kosong dan run terlambat sama-sama berstatus success." },
+      ] },
+      latihan: ["adv-04-09", "adv-04-10"],
     },
   ],
   tsql: [

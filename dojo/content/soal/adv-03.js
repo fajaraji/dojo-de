@@ -35,7 +35,7 @@ export const drills = [
     },
     {
       id: "adv-03-02", kind: "paste",
-      prompt: "Buat folder <code>$HOME\\latihan-terraform</code> berisi <code>main.tf</code> dari bagian bahasa konfigurasi. Dari folder itu, jalankan perintah di bawah dan tempel keluarannya.",
+      prompt: "Buat folder <code>$HOME\\latihan-terraform</code> berisi <code>main.tf</code> dari bagian tentang <code>main.tf</code> pertama. Dari folder itu, jalankan perintah di bawah dan tempel keluarannya.",
       command: "cd $HOME\\latihan-terraform\nterraform init",
       expect: String.raw`(?=[\s\S]*hashicorp/local)(?=[\s\S]*Terraform has been successfully initialized)`,
       sampleOutput: `Initializing the backend...
@@ -158,7 +158,7 @@ akan dibuat: 1`,
     },
     {
       id: "adv-03-07", kind: "paste",
-      prompt: "Pastikan Docker Desktop berjalan. Buat folder <code>$HOME\\latihan-terraform-pg</code> berisi <code>main.tf</code> dari bagian praktik PostgreSQL. Dari folder itu, jalankan perintah di bawah (ketik <code>yes</code> saat ditanya; tunggu beberapa detik sebelum baris terakhir), lalu tempel keluarannya.",
+      prompt: "Pastikan Docker Desktop berjalan. Buat folder <code>$HOME\\latihan-terraform-pg</code> berisi <code>main.tf</code> dari bagian tentang server PostgreSQL. Dari folder itu, jalankan perintah di bawah (ketik <code>yes</code> saat ditanya; tunggu beberapa detik sebelum baris terakhir), lalu tempel keluarannya.",
       command: `cd $HOME\\latihan-terraform-pg
 $env:TF_VAR_pg_password = "latihan123"
 terraform init
@@ -223,7 +223,7 @@ Destroy complete! Resources: 2 destroyed.`,
       prompt: "Apa yang terjadi pada infrastruktur nyata saat kamu menjalankan <code>terraform plan</code>?",
       options: [
         "Semua perubahan langsung dibuat, lalu rencananya ditampilkan",
-        "Tidak ada yang berubah; Terraform hanya menampilkan perubahan yang akan dilakukan",
+        "Tidak ada yang berubah, hanya rencananya yang ditampilkan",
         "Terraform menghapus resource yang tidak ada di konfigurasi",
         "Terraform mengunduh provider dan membuat .terraform.lock.hcl",
       ],
@@ -236,7 +236,7 @@ Destroy complete! Resources: 2 destroyed.`,
       prompt: "Variable <code>pg_password</code> diberi <code>sensitive = true</code> dan nilainya diisi lewat <code>TF_VAR_pg_password</code>. Mana pernyataan yang benar?",
       options: [
         "Nilainya tidak pernah disimpan di mana pun",
-        "Nilainya disembunyikan di keluaran perintah, tetapi tetap tersimpan di state dan berkas rencana",
+        "Disembunyikan di keluaran plan, tetapi tetap ada di state",
         "Nilainya dienkripsi otomatis di terraform.tfstate",
         "Terraform menolak menjalankan apply kalau ada variable sensitive",
       ],
@@ -247,7 +247,7 @@ Destroy complete! Resources: 2 destroyed.`,
     {
       id: "adv-03-12", kind: "choice",
       prompt: "Kamu ingin membuat output berisi nama berkas dari resource <code>resource \"local_file\" \"halo\"</code>. Mana penulisan <code>value</code> yang benar?",
-      options: ["<code>value = var.halo.filename</code>", "<code>value = local.halo.filename</code>", "<code>value = local_file.halo.filename</code>", "<code>value = resource.halo</code>"],
+      options: ["<code>value = var.halo.filename</code>", "<code>value = local.halo.filename</code>", "<code>value = local_file.halo.filename</code>", "<code>value = resource.halo.filename</code>"],
       answer: 2,
       why: "Atribut resource dibaca dengan jenis.nama.atribut. var. dipakai untuk variable, local. untuk nilai di blok locals, dan module.nama.output untuk output modul.",
       hint: "Alamat resource terdiri dari dua label di blok resource-nya.",

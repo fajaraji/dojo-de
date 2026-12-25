@@ -144,7 +144,7 @@ for nama in ["urut", "acak"]:
       cek: {
         q: "Statistik sebuah row group untuk <code>shipping_fee</code> adalah min 0 dan max 15.000. Query mencari ongkir tepat 12.000. Apa yang dilakukan pembaca?",
         opsi: [
-          { t: "Membaca row group itu, karena 12.000 mungkin ada di dalamnya", benar: true, kenapa: "Min dan max hanya batas. Angka di antaranya bisa ada, bisa tidak, jadi potongannya harus diperiksa." },
+          { t: "Membacanya, karena 12.000 mungkin ada di situ", benar: true, kenapa: "Min dan max hanya batas. Angka di antaranya bisa ada, bisa tidak, jadi potongannya harus diperiksa." },
           { t: "Melewatinya, karena 12.000 bukan nilai min atau max", kenapa: "Kalau begitu banyak baris yang benar akan hilang. Nilai di tengah rentang tetap mungkin ada." },
           { t: "Langsung menjawab ada, tanpa membaca", kenapa: "Statistik tidak menyebut nilai apa saja yang ada di antara kedua batas." },
         ],
@@ -183,7 +183,7 @@ print(len(hasil), hasil["status"].value_counts().to_dict())`, note: "22 berkas, 
         opsi: [
           { t: "Semuanya, karena nama folder tidak memuat channel", benar: true, kenapa: "Partisi hanya memangkas pekerjaan kalau filternya menyebut kolom partisi. Untuk channel, setiap bulan bisa berisi baris yang dicari." },
           { t: "Hanya folder bulan terbaru", kenapa: "Tidak ada syarat waktu, jadi pesanan ios dari bulan mana pun termasuk jawaban." },
-          { t: "Tidak satu pun, cukup metadata folder", kenapa: "Folder tidak menyimpan hitungan per channel. Isi berkasnya harus dibaca." },
+          { t: "Tidak satu pun, cukup membaca metadata foldernya", kenapa: "Folder tidak menyimpan hitungan per channel. Isi berkasnya harus dibaca." },
         ],
       },
       latihan: ["cloud-04-05", "cloud-04-08"],
@@ -261,7 +261,7 @@ for v in [0, 1]:
       cek: {
         q: "Penulis sudah selesai menulis tiga berkas Parquet baru ke folder tabel Delta, lalu mati sebelum membuat berkas log. Apa yang dilihat pembaca?",
         opsi: [
-          { t: "Tabel versi sebelumnya, seakan tulisan itu tidak pernah ada", benar: true, kenapa: "Pembaca hanya mengikuti log. Berkas yang tidak pernah di-add bukan bagian tabel." },
+          { t: "Tabel versi sebelumnya, tanpa tiga berkas itu", benar: true, kenapa: "Pembaca hanya mengikuti log. Berkas yang tidak pernah di-add bukan bagian tabel." },
           { t: "Data lama ditambah isi tiga berkas baru", kenapa: "Itu yang terjadi di folder Parquet biasa. Delta tidak membaca berkas hanya karena ia ada di folder." },
           { t: "Error, sampai seseorang menghapus tiga berkas itu", kenapa: "Tabelnya tetap sehat. Berkas tanpa catatan di log itu diabaikan." },
         ],
@@ -304,7 +304,7 @@ print("versi 1:", len(baca(1)), "baris")`, note: "Sebelum VACUUM tiruan ada tiga
       cek: {
         q: "UPDATE yang salah terjadi 3 hari lalu. Belum ada VACUUM. Apa langkah pertamamu yang paling aman?",
         opsi: [
-          { t: "Lihat DESCRIBE HISTORY, lalu baca versi sebelum UPDATE dan periksa isinya", benar: true, kenapa: "Membaca versi lama tidak mengubah apa pun. Setelah yakin versinya benar, baru jalankan RESTORE." },
+          { t: "Lihat DESCRIBE HISTORY, lalu periksa versi sebelum UPDATE", benar: true, kenapa: "Membaca versi lama tidak mengubah apa pun. Setelah yakin versinya benar, baru jalankan RESTORE." },
           { t: "Jalankan VACUUM supaya berkas hasil UPDATE yang salah hilang", kenapa: "VACUUM menghapus berkas yang tidak lagi dirujuk, yaitu justru berkas lama yang kamu butuhkan kalau sudah cukup tua." },
           { t: "Langsung RESTORE ke versi 0", kenapa: "Versi 0 adalah keadaan paling awal. Semua perubahan yang benar sesudahnya ikut hilang dari tabel." },
         ],
@@ -340,7 +340,7 @@ WHEN NOT MATCHED THEN
         q: "Pipeline append-mu gagal karena sumber menambah kolom <code>referral</code>. Belum ada yang tahu apa isinya. Apa yang paling bertanggung jawab?",
         opsi: [
           { t: "Pasang <code>mergeSchema</code> permanen supaya tidak gagal lagi", kenapa: "Sesudah itu kolom apa pun, termasuk salah ketik, masuk ke tabel tanpa ada yang memeriksa." },
-          { t: "Tanyakan arti kolom itu, lalu putuskan: diambil dengan schema evolution, atau dibuang dari data masuk", benar: true, kenapa: "Penolakan itu memang tugas schema enforcement. Perubahan skema sebaiknya keputusan, bukan kejadian." },
+          { t: "Tanyakan arti kolom itu, baru putuskan diambil atau dibuang", benar: true, kenapa: "Penolakan itu memang tugas schema enforcement. Perubahan skema sebaiknya keputusan, bukan kejadian." },
           { t: "Ganti mode menjadi <code>overwrite</code> supaya skemanya mengikuti data baru", kenapa: "Overwrite membuang isi tabel dan menggantinya dengan data susulan saja." },
         ],
       },
@@ -367,7 +367,7 @@ ALTER TABLE orders SET TBLPROPERTIES("delta.parquet.vorder.enabled" = "true");`,
       cek: {
         q: "Tim menjalankan <code>OPTIMIZE orders</code> tiap malam, tetapi ruang penyimpanan terus naik. Kenapa?",
         opsi: [
-          { t: "OPTIMIZE menulis berkas gabungan, sedangkan berkas lama masih disimpan sampai VACUUM", benar: true, kenapa: "Untuk sementara data yang sama ada dua kali. VACUUM membuang berkas lama sesudah lewat masa retensi." },
+          { t: "Berkas lama masih disimpan sampai ada VACUUM", benar: true, kenapa: "Untuk sementara data yang sama ada dua kali. VACUUM membuang berkas lama sesudah lewat masa retensi." },
           { t: "OPTIMIZE menggandakan isi tabel setiap dijalankan", kenapa: "Isi tabel tidak berubah. Yang bertambah adalah berkas di disk, bukan baris di tabel." },
           { t: "Log transaksi menyimpan salinan seluruh data", kenapa: "Log hanya mencatat aksi dan statistik berkas, bukan isi baris." },
         ],

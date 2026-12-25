@@ -9,6 +9,7 @@ Untuk penulis bab, termasuk agen. Semua path relatif ke `D:\de-practice\dojo\`. 
 | `content/<id>.js` | materi bab | penulis |
 | `content/soal/<id>.js` | soal (`drills`) | penulis, hanya untuk hal yang disebut di "Soal" |
 | `content/hasil/<id>.json` | rekaman hasil contoh | alat, lewat `--rekam`; jangan diedit |
+| `content/daftar.json` | judul bab, judul bagian, dan id soal untuk halaman depan | alat, lewat `node tools/build-daftar.mjs`; jalankan setiap kali judul, bagian, atau soal berubah |
 
 ## Bentuk bab
 
@@ -59,6 +60,12 @@ HTML yang punya tampilan khusus:
 - `<div class="tw"><table class="t"><tr><th>…`: tabel yang isinya bukan dari database, misalnya pilihan dan alasannya.
 - `<h3>` untuk memecah bagian. Dilarang `<h1>` dan `<h2>`.
 
+Yang perlu diketahui tentang tampilannya:
+
+- Keluaran contoh digambar tepat di bawah kode, dan `note` sesudahnya. Jadi `note` menyebut hasil "di atas", bukan "di bawah".
+- Kalau beberapa contoh di satu bab dimulai dengan kode yang sama (misalnya `create table` yang diulang), pembukanya dilipat otomatis mulai contoh kedua. Tulis saja kodenya utuh.
+- Urutan pilihan di `cek` dan soal `choice` diacak saat tampil. Jangan menulis "pilihan pertama" atau "jawaban di atas".
+
 ## Soal
 
 Soal lama sudah diperiksa. Jangan mengubah id, jenis, atau jawabannya. Yang boleh dan harus dilakukan:
@@ -69,6 +76,12 @@ Soal lama sudah diperiksa. Jangan mengubah id, jenis, atau jawabannya. Yang bole
 
 Jenis soal: `sql`, `fix` (perbaiki query, punya `start`), `build` (membuat tabel, punya `verify`), `number` (`answerSql` atau `answerPy`), `choice` (`options`, `answer`), `explain` (`model`), `py` (`solution`, boleh `check`), `paste` (`command`, `expect`, `sampleOutput`). Untuk `sql`, tulis `ordered: true` kalau urutan dinilai dan sebut urutannya di prompt. Untuk `py`, prompt menyebut persis apa yang dicetak.
 
+Tiga hal yang harus dihindari. Dua yang pertama ditolak pemeriksa:
+
+- Jawaban benar yang jauh lebih panjang daripada pilihan lain. Pembaca bisa menebaknya tanpa membaca. Pindahkan rinciannya ke `why` atau `kenapa`.
+- Kode awal (`start`) yang sudah dinilai benar sebelum diubah pembaca.
+- Soal `build` yang tetap lulus walau satu perintah penting dihapus. Buat `setup` dan `verify` yang membedakannya.
+
 ## Fakta dan angka
 
 - Setiap angka tentang data berasal dari query: `node tools/query.mjs "select …"` atau `--file berkas.sql`. Kata "semua", "hanya", dan "tidak ada" harus didukung hitungan penuh.
@@ -78,7 +91,7 @@ Jenis soal: `sql`, `fix` (perbaiki query, punya `start`), `build` (membuat tabel
 
 ## Batas mesin latihan
 
-- SQL: setiap query berjalan di transaksi yang dibatalkan. BEGIN, COMMIT, ROLLBACK, dan sejenisnya ditolak; contohnya hanya boleh berupa teks `<pre>`. Batas waktu 8 detik.
+- SQL: setiap query berjalan di transaksi yang dibatalkan. BEGIN, COMMIT, ROLLBACK, dan sejenisnya ditolak; contohnya hanya boleh berupa teks `<pre>`. Batas waktu 15 detik untuk query pembaca; waktu menjalankan `setup` tidak dihitung, dan batas untuk jawaban soal dilonggarkan mengikuti lama solusi rujukan di komputer pembaca.
 - Python: Python 3.14, pandas 3.0, numpy, pyarrow 22, pytest 9. Data ada di `/data/app/<tabel>.csv` dan `/data/raw/<tabel>.csv`. Folder `/kerja` dikosongkan setiap kali kode dijalankan.
 - Laptop pembaca: Windows 11 dengan PowerShell. Docker dan Java mungkin tidak terpasang, jadi beri tahu di awal bagian kalau dibutuhkan, dan buat bagian itu tetap bisa dipahami dengan membaca saja.
 - Perintah yang dipakai di contoh dan soal harus ada di `introduces` bab ini atau bab sebelumnya. Nama fiturnya ada di `tools/lib/sql-features.mjs` dan `tools/lib/py-features.mjs`.
@@ -91,6 +104,12 @@ Jenis soal: `sql`, `fix` (perbaiki query, punya `start`), `build` (membuat tabel
 4. `node tools/check-content.mjs --lesson <id> --rekam` sampai tertulis "Semua 1 bab lulus pemeriksaan."
 5. `node tools/banding-versi.mjs <id>`: fakta penting, kode error, dan nama yang hilang dikembalikan ke teks; setiap "angka baru tanpa bukti" dibuktikan dengan query atau dihapus.
 6. Baca ulang seluruh bab sebagai pembaca baru, betulkan, lalu ulangi langkah 4.
+
+## Memeriksa sebagai pembaca
+
+- `node tools/teks.mjs <id>` mencetak bab sebagai teks, persis yang tampil di layar, tanpa kunci. `--istilah` mencetak istilah yang sudah dikenalkan bab sebelumnya, `--kunci` menyertakan jawaban, dan `--jawaban` mencetak huruf jawaban benar setiap `cek`. Berikan teks tanpa kunci kepada orang atau model yang belum mengenal topiknya, minta ia menjawab setiap `cek` dari teks saja, lalu cocokkan.
+- Di browser, buka `http://localhost:8765/wasm/`, lalu jalankan di konsol: `import(new URL("tools/uji-browser.mjs", document.baseURI)).then(u => u.mulai(["sql-05"]))`. Hasilnya ada di `window.__uji`. Semua contoh dijalankan dan dibandingkan dengan rekaman. `mulai(["sql-05"], { soal: true })` mengeklik setiap soal seperti pembaca: jawaban salah, petunjuk, solusi, jawaban benar. `mulai(null, …)` berarti semua bab.
+- `http://localhost:8765/wasm/#uji` menjalankan uji mandiri mesin SQL dan Python.
 
 ## Jangan
 

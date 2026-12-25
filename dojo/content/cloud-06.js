@@ -8,6 +8,8 @@ export default {
   id: "cloud-06",
   part: "cloud",
   title: "Peta AWS dan GCP untuk data engineer",
+  topik: "S3, Cloud Storage, Redshift, BigQuery, Spark terkelola, Airflow terkelola, Kinesis, Pub/Sub, IAM, BigQuery sandbox",
+  lead: "Lowongan yang kamu incar menyebut AWS atau Google Cloud, padahal kamu belajar di Azure dan Fabric. Di akhir bab kamu bisa menerjemahkan satu pipeline TokoKita ke tiga cloud, dan tahu apa yang harus dicek sebelum menyebut dua layanan sepadan.",
   minutes: 75,
   goals: [
     "Memetakan setiap kebutuhan data (penyimpanan objek, gudang data, Spark, orkestrasi, aliran peristiwa, katalog, hak akses) ke layanan Azure/Fabric, AWS, dan Google Cloud.",
@@ -27,44 +29,128 @@ export default {
   introduces: [],
   sections: [
     {
-      title: "Satu kebutuhan, tiga nama layanan",
-      html: `<p>Banyak perusahaan memakai <b>Amazon Web Services</b> (AWS) atau <b>Google Cloud</b> (disingkat GCP di judul bab ini). Kebutuhannya sama: menyimpan berkas, gudang data, Spark, penjadwalan pipeline, data yang datang terus-menerus, katalog data, dan hak akses. Yang berbeda nama dan detail layanannya.</p>
-<p>Hampir semua layanan di bab ini adalah <b>layanan terkelola</b> (<i>managed service</i>): penyedia cloud mengurus mesin, pemasangan, dan pembaruannya; kamu tinggal mengatur dan memakainya.</p>
-<p>Peta di bab ini disusun dari halaman perbandingan resmi Microsoft (<i>Azure for AWS professionals</i>, <i>Compare AWS and Azure analytics services</i>, <i>Google Cloud to Azure services comparison</i>) dan Google (<i>Compare AWS and Azure services to Google Cloud</i>), dicek 27 November 2026. Microsoft menulis bahwa tidak setiap pasangan layanan punya fitur yang sama persis, dan bahwa pemindahan platform analitik tidak boleh dikerjakan sebagai daftar penggantian satu lawan satu. Jadi peta ini titik awal, bukan jawaban akhir.</p>
-<p>Satuan wadahnya berbeda. AWS memakai <b>akun AWS</b>; menurut Microsoft, Azure memakai <b>subscription</b> yang mirip dengan akun AWS; Google Cloud memakai <b>project</b>, yang bisa dikelompokkan dalam folder dan organisasi. Di Fabric, item berada di <b>workspace</b>, dan setiap workspace memakai kapasitas yang terikat ke satu <i>region</i> (lokasi pusat data).</p>`,
-      examples: [],
+      title: "Lowongannya minta AWS. Kamu belajarnya Fabric.",
+      isi: [
+        `<p>Kamu menemukan lowongan kerja jarak jauh yang cocok, sampai membaca baris teknologinya. Contohnya seperti ini:</p>
+<blockquote class="tiket" lang="en"><b>Job ad (example), data engineer, remote UK</b><p>You will build and run our daily order pipeline on AWS or GCP. Experience with similar tools on another cloud is welcome.</p></blockquote>
+<p><i>Daily order pipeline</i> adalah pekerjaan yang sudah kamu kenal. <i>Similar tools on another cloud is welcome</i> berarti kamu boleh datang dari Azure, asalkan bisa menjelaskan apa padanannya. AWS adalah <b>Amazon Web Services</b>, GCP adalah <b>Google Cloud</b>.</p>
+<p>Jadi ambil satu pekerjaan TokoKita yang utuh: setiap malam ekspor pesanan masuk, dibersihkan, dimuat ke gudang data, lalu direktur melihat jumlah pesanan <code>completed</code> (selesai) per bulan. Peta ini yang akan kamu isi:</p>
+<div class="tw"><table class="t"><tr><th>Kebutuhan</th><th>Di Azure / Fabric</th><th>AWS</th><th>Google Cloud</th></tr>
+<tr><td>Menampung berkas mentah</td><td>OneLake</td><td>?</td><td>?</td></tr>
+<tr><td>Membersihkan dengan Spark</td><td>Notebook Fabric</td><td>?</td><td>?</td></tr>
+<tr><td>Menjadwalkan tiap malam</td><td>Pipeline Data Factory</td><td>?</td><td>?</td></tr>
+<tr><td>Gudang data untuk laporan</td><td>Fabric Data Warehouse</td><td>?</td><td>?</td></tr>
+<tr><td>Mengatur siapa boleh melihat</td><td>Peran workspace, Entra ID</td><td>?</td><td>?</td></tr></table></div>
+<p>Isian tiap kotak disebut <b>padanan layanan</b>: layanan di cloud lain yang memenuhi kebutuhan yang sama. Sebagian besar adalah <b>layanan terkelola</b>, artinya penyedia mengurus mesin, pemasangan, dan pembaruannya.</p>
+<p>Microsoft dan Google menerbitkan halaman perbandingan resmi, dan bab ini disusun dari sana (dicek 27 November 2026). Microsoft mengingatkan bahwa pasangan di halaman itu tidak selalu punya fitur yang sama persis. Jadi peta ini titik awal.</p>
+<p>Satu hal berbeda sejak pintu masuk, yaitu tempat semua barang sewaan berkumpul. AWS memakai <b>akun AWS</b>. Azure memakai <b>subscription</b>, yang menurut Microsoft mirip akun AWS. Google Cloud memakai <b>project</b>, yang bisa dikelompokkan dalam folder dan organisasi.</p>`,
+      ],
+      cek: {
+        q: "Pewawancara bertanya apakah kamu pernah memakai layanan AWS untuk pipeline harian. Kamu hanya pernah memakai Fabric. Jawaban mana yang paling berguna?",
+        opsi: [
+          { t: "Sebut kebutuhannya, alatmu di Fabric, dan calon padanannya di AWS", benar: true, kenapa: "Kamu menunjukkan paham pekerjaannya dan tahu di mana harus mencari, tanpa mengaku pernah memakai yang belum." },
+          { t: "Katakan semua cloud sama saja, hanya beda nama layanan", kenapa: "Fiturnya tidak selalu sama persis. Klaim ini cepat runtuh pada pertanyaan lanjutan tentang perbedaannya." },
+          { t: "Katakan belum pernah, lalu menunggu pertanyaan berikutnya", kenapa: "Jujur, tetapi pengalamanmu yang relevan tidak terlihat sama sekali oleh pewawancara." },
+        ],
+      },
     },
     {
-      title: "Penyimpanan objek: S3, Cloud Storage, ADLS, dan OneLake",
-      html: `<p>Ketiga cloud punya <i>object storage</i> (penyimpanan objek) untuk data lake.</p>
-<ul><li><b>Amazon S3</b> (<i>Simple Storage Service</i>). Menurut dokumentasi AWS, <i>object</i> adalah berkas beserta metadata yang menjelaskannya, dan <b><i>bucket</i></b> adalah wadah objek. Setiap objek punya <i>key</i> (kunci), yaitu nama unik objek di dalam bucket. Saat membuat bucket, kamu memilih nama dan <i>Region</i>; keduanya tidak bisa diubah sesudahnya. Bucket biasa berstruktur datar; bagian depan key seperti <code>raw/orders/</code> disebut <i>prefix</i> dan tampil seperti folder.</li>
-<li><b>Google Cloud Storage</b>: layanan penyimpanan terkelola yang menyimpan data sebagai objek di dalam bucket. Setiap bucket milik satu project.</li>
-<li><b>Azure Data Lake Storage</b> (ADLS; dokumentasi lama dan nama API-nya memakai sebutan Gen2): kemampuan analitik di atas Azure Blob Storage yang diaktifkan lewat <i>hierarchical namespace</i> (susunan folder bertingkat sungguhan), sehingga mengganti nama satu folder cukup satu operasi.</li>
-<li><b>OneLake</b>: data lake bawaan setiap <i>tenant</i> (lingkungan satu organisasi) Fabric, dibangun di atas ADLS dan bisa diakses dengan API ADLS Gen2. Shortcut OneLake bisa menunjuk data di S3 dan Google Cloud Storage tanpa menyalinnya.</li></ul>
-<p>Microsoft memasangkan S3 dengan Blob Storage atau ADLS, dan menulis bahwa OneLake bukan pengganti umum untuk setiap pemakaian S3.</p>`,
-      examples: [],
+      title: "Berkas pesanan malam ini mendarat di mana?",
+      isi: [
+        `<p>Langkah pertama pipeline: ekspor pesanan hari itu ditaruh apa adanya. Malam 21 September 2024, berkasnya berisi 19 pesanan. Delapan di antaranya:</p>`,
+        { tabel: "select order_id, order_ts::time(0) as jam, channel, status from app.orders where order_id between 104487 and 104494 order by order_id",
+          judul: "Delapan dari pesanan hari itu", kolom: ["Nomor", "Jam", "Channel", "Status"] },
+        `<p>Di ketiga cloud, berkas seperti ini masuk ke penyimpanan objek.</p>
+<div class="tw"><table class="t"><tr><th>Layanan</th><th>Yang perlu kamu tahu</th></tr>
+<tr><td><b>Amazon S3</b> (<i>Simple Storage Service</i>)</td><td>Objek (berkas beserta keterangannya) ada di dalam <b>bucket</b>. Setiap objek punya <i>key</i>, nama uniknya di bucket itu. Nama bucket dan Region-nya dipilih saat dibuat dan tidak bisa diubah</td></tr>
+<tr><td><b>Google Cloud Storage</b></td><td>Juga objek di dalam bucket. Setiap bucket milik satu project</td></tr>
+<tr><td><b>Azure Data Lake Storage</b> (ADLS, di nama API-nya masih Gen2)</td><td>Blob Storage dengan <i>hierarchical namespace</i>: folder sungguhan, ganti nama folder cukup satu operasi</td></tr>
+<tr><td><b>OneLake</b></td><td>Penyimpanan bawaan setiap <i>tenant</i> (satu organisasi) Fabric, dibangun di atas ADLS</td></tr></table></div>
+<p>Di S3 bucket biasa berstruktur datar. Bagian depan key seperti <code>raw/orders/</code> disebut <i>prefix</i> dan hanya tampil seperti folder.</p>
+<p>Ada satu pasangan yang sering disalahpahami. Microsoft memasangkan S3 dengan Blob Storage atau ADLS, dan menulis bahwa OneLake bukan pengganti umum untuk setiap pemakaian S3. Kalau berkas partner sudah ada di S3 atau Cloud Storage, shortcut OneLake bisa menunjuknya tanpa menyalin.</p>`,
+      ],
+      cek: {
+        q: "Aplikasi TokoKita di AWS menulis ekspor ke <code>raw/orders/</code> di sebuah bucket biasa. Rekanmu bilang folder itu harus dibuat dan diberi izin seperti folder di laptop. Apa sebenarnya <code>raw/orders/</code> itu?",
+        opsi: [
+          { t: "Bagian depan nama objek, disebut prefix", benar: true, kenapa: "Bucket biasa berstruktur datar. Garis miring hanya bagian dari key, lalu ditampilkan seperti folder." },
+          { t: "Bucket kedua yang ada di dalam bucket pertama", kenapa: "Bucket berisi objek, bukan bucket lain. Tidak ada wadah bertingkat di sini." },
+          { t: "Folder sungguhan yang dicatat terpisah dari objek", kenapa: "Itu gambaran hierarchical namespace di Azure. Bucket S3 biasa tidak menyimpan folder terpisah." },
+        ],
+      },
+      latihan: ["cloud-06-01"],
     },
     {
-      title: "Gudang data: Fabric Warehouse, Redshift, dan BigQuery",
-      html: `<ul><li><b>Fabric Data Warehouse</b>: gudang data relasional di atas data lake. Datanya disimpan sebagai tabel Delta di OneLake, query-nya ditulis dengan <b>T-SQL</b>, dan penyimpanan terpisah dari komputasi.</li>
-<li><b>Amazon Redshift</b>: gudang data terkelola untuk data sampai skala petabyte. Bisa dipakai sebagai <i>Redshift Serverless</i> (tidak ditagih saat menganggur) atau <i>provisioned cluster</i> (server yang kamu pilih ukurannya). Menurut AWS, Redshift berbasis PostgreSQL, tetapi menyimpan data per kolom dan tidak punya sebagian fitur PostgreSQL untuk OLTP, misalnya index sekunder.</li>
-<li><b>BigQuery</b>: menurut Google, platform data terkelola yang juga disebut gudang data <b>serverless</b> (tanpa server yang perlu kamu siapkan). Arsitekturnya terdiri dari lapisan penyimpanan dan lapisan komputasi yang bisa bekerja terpisah. Dialek SQL-nya bernama <b>GoogleSQL</b>.</li></ul>
-<p><b>Azure Synapse Analytics</b> adalah layanan analitik Azure yang lebih lama, berisi SQL, Spark, dan pipeline. Halaman Google masih memasangkan Redshift dan BigQuery dengan Synapse, sedangkan halaman analitik Microsoft (September 2026) memasangkan Redshift dengan Fabric Data Warehouse.</p>`,
-      examples: [],
+      title: "Siapa membersihkannya, dan siapa membangunkannya tiap malam?",
+      isi: [
+        `<p>Berkasnya sudah mendarat. Sekarang ada dua pekerjaan: mesin yang membersihkan data dengan Spark, dan sesuatu yang menekan tombol "mulai" setiap malam, lalu tahu urutannya.</p>
+<h3>Spark yang disiapkan penyedia</h3>
+<div class="tw"><table class="t"><tr><th>Layanan</th><th>Isinya</th></tr>
+<tr><td><b>Fabric Data Engineering</b></td><td>Lakehouse, notebook, dan <i>Spark job definition</i> (pengaturan untuk menjalankan program Spark), tersambung ke OneLake</td></tr>
+<tr><td><b>Azure Databricks</b></td><td>Platform data dan AI. Spark dan Delta Lake awalnya dibuat karyawan Databricks</td></tr>
+<tr><td><b>Amazon EMR</b> (dulu Amazon Elastic MapReduce)</td><td>Cluster terkelola untuk Spark dan Apache Hadoop (kerangka open source untuk data besar)</td></tr>
+<tr><td><b>AWS Glue</b></td><td>Pekerjaan ETL di Spark yang <b>serverless</b> (tidak ada server yang kamu urus). <i>Crawler</i>-nya membaca berkas di S3, menebak kolomnya, dan mencatatnya di Glue Data Catalog</td></tr>
+<tr><td><b>Managed Service for Apache Spark</b></td><td>Nama baru Dataproc di Google Cloud sejak April 2026, menyatukan Dataproc dan Serverless for Apache Spark</td></tr></table></div>
+<p>Microsoft memasangkan EMR dengan Azure Databricks dan Fabric Data Engineering, dengan catatan Fabric bukan pengganti langsung setiap cluster EMR.</p>
+<h3>Penjadwal</h3>
+<p>Di Fabric, <b>Data Factory</b> (generasi berikutnya dari Azure Data Factory) menjalankan pipeline sesuai jadwal atau peristiwa, dan punya <i>Copy job</i> serta <i>Dataflow Gen2</i> untuk memindahkan dan mengubah data. Kalau timmu menulis DAG Airflow, ketiga cloud punya Airflow terkelola:</p>
+<div class="tw"><table class="t"><tr><th>Cloud</th><th>Airflow terkelola</th></tr>
+<tr><td>Fabric</td><td><b>Apache Airflow job</b>. Versi yang didukung menurut dokumentasi saat dicek: 2.10.5</td></tr>
+<tr><td>AWS</td><td><b>Amazon MWAA</b> (<i>Managed Workflows for Apache Airflow</i>)</td></tr>
+<tr><td>Google Cloud</td><td><b>Managed Service for Apache Airflow</b>, nama baru Cloud Composer sejak April 2026</td></tr></table></div>
+<p>AWS juga punya <b>Step Functions</b>: alur berbentuk <i>state machine</i> (daftar langkah dan perpindahan antarlangkah) yang bisa memanggil Glue. Itu bukan Airflow, dan Microsoft memasangkannya dengan Azure Logic Apps.</p>`,
+      ],
+      cek: {
+        q: "Tim TokoKita sudah punya DAG Airflow berisi tiga task dan ingin memindahkannya ke AWS dengan perubahan sesedikit mungkin. Layanan mana yang dipilih?",
+        opsi: [
+          { t: "AWS Step Functions", kenapa: "Step Functions punya bentuk alurnya sendiri, jadi DAG harus ditulis ulang." },
+          { t: "Amazon MWAA", benar: true, kenapa: "MWAA adalah Airflow terkelola, jadi DAG Python tetap dipakai. Versi Airflow dan koneksinya tetap perlu dicek." },
+          { t: "Glue Data Catalog", kenapa: "Itu catatan tentang tabel dan kolom, tidak menjadwalkan apa pun." },
+        ],
+      },
+      latihan: ["cloud-06-02"],
     },
     {
-      title: "Satu query di empat dialek",
-      html: `<p>Pindah gudang data berarti pindah dialek SQL. Contoh: jumlah pesanan <code>completed</code> per bulan. Versi PostgreSQL ada di contoh di bawah; padanannya di tiga gudang data lain (nama tabel hanya contoh):</p>
-<pre>-- BigQuery (GoogleSQL)
-SELECT DATE_TRUNC(order_ts, MONTH) AS bulan, COUNT(*) AS jumlah
-FROM \`proyek.tokokita.orders\`
+      title: "Laporan direktur dibaca dari gudang data yang mana?",
+      isi: [
+        `<p>Data yang sudah bersih harus masuk ke tempat yang enak di-query dengan SQL. Di Fabric itu warehouse. Padanannya:</p>
+<div class="tw"><table class="t"><tr><th>Gudang data</th><th>Cara kerjanya</th><th>Dialek SQL</th></tr>
+<tr><td><b>Fabric Data Warehouse</b></td><td>Relasional di atas data lake, tabel Delta di OneLake, penyimpanan terpisah dari komputasi</td><td>Terutama T-SQL</td></tr>
+<tr><td><b>Amazon Redshift</b></td><td>Gudang data terkelola sampai skala petabyte (sejuta gigabyte). <i>Redshift Serverless</i> tidak ditagih saat menganggur, <i>provisioned cluster</i> berupa server yang kamu pilih ukurannya</td><td>Berbasis PostgreSQL</td></tr>
+<tr><td><b>BigQuery</b></td><td>Gudang data serverless. Lapisan penyimpanan dan komputasinya bisa bekerja terpisah</td><td>GoogleSQL</td></tr></table></div>
+<p>"Berbasis PostgreSQL" jangan dibaca "sama dengan PostgreSQL". Menurut AWS, Redshift menyimpan data per kolom dan tidak punya sebagian fitur PostgreSQL untuk OLTP (database transaksi harian), misalnya index sekunder.</p>
+<p>Di lowongan atau proyek lama kamu juga akan bertemu <b>Azure Synapse Analytics</b>, layanan analitik Azure yang lebih lama berisi SQL, Spark, dan pipeline. Halaman Google masih memasangkan Redshift dan BigQuery dengan Synapse. Halaman analitik Microsoft (September 2026) sudah memasangkan Redshift dengan Fabric Data Warehouse.</p>
+<p>Star schema yang kamu rancang untuk warehouse tetap berlaku di ketiganya. Yang berubah: cara menulis beberapa bagian SQL-nya.</p>`,
+      ],
+      cek: {
+        q: "Tim memindahkan laporan dari PostgreSQL ke Redshift. Rekanmu yakin semua skrip akan jalan tanpa diubah, termasuk pembuatan index. Apa yang kamu sarankan?",
+        opsi: [
+          { t: "Uji skripnya, karena sebagian fitur PostgreSQL tidak ada", benar: true, kenapa: "Redshift berasal dari PostgreSQL tetapi dirancang untuk analitik per kolom, dan index sekunder termasuk yang dihilangkan." },
+          { t: "Biarkan, karena Redshift pada dasarnya adalah PostgreSQL", kenapa: "Berbasis tidak berarti identik. Skrip yang membuat index adalah contoh yang perlu ditinjau." },
+          { t: "Tulis ulang semuanya ke T-SQL sebelum dipindahkan", kenapa: "T-SQL adalah dialek Microsoft. Redshift lebih dekat ke PostgreSQL daripada ke T-SQL." },
+        ],
+      },
+      latihan: ["cloud-06-03"],
+    },
+    {
+      title: "Query laporannya dipindahkan. Kenapa fungsi tanggalnya ditolak?",
+      isi: [
+        `<p>Laporan direktur: jumlah pesanan <code>completed</code> per bulan. Dari delapan pesanan tadi, lima berstatus completed, semuanya September 2024. Untuk seluruh tabel, di PostgreSQL:</p>`,
+        { sql: `select date_trunc('month', order_ts) as bulan, count(*) as jumlah
+from app.orders
+where status = 'completed'
+group by bulan
+order by bulan`, note: "22 baris, satu per bulan dari Januari 2024 sampai Oktober 2025. Bulan terbanyak Maret 2025 (673). Baris September 2024 sudah memuat lima pesanan completed yang tadi." },
+        `<p>Sekarang pekerjaan yang sama di tiga gudang data (nama tabelnya contoh, dan ketiganya tidak bisa dijalankan di Dojo):</p>
+<pre>-- Amazon Redshift
+SELECT DATE_TRUNC('month', order_ts) AS bulan, COUNT(*) AS jumlah
+FROM tokokita.orders
 WHERE status = 'completed'
 GROUP BY bulan
 ORDER BY bulan;
 
--- Amazon Redshift
-SELECT DATE_TRUNC('month', order_ts) AS bulan, COUNT(*) AS jumlah
-FROM tokokita.orders
+-- BigQuery (GoogleSQL)
+SELECT DATE_TRUNC(order_ts, MONTH) AS bulan, COUNT(*) AS jumlah
+FROM \`proyek.tokokita.orders\`
 WHERE status = 'completed'
 GROUP BY bulan
 ORDER BY bulan;
@@ -75,106 +161,115 @@ FROM tokokita.orders
 WHERE status = 'completed'
 GROUP BY DATETRUNC(month, order_ts)
 ORDER BY bulan;</pre>
-<p>Perbedaannya, menurut dokumentasi resmi masing-masing:</p>
-<ul><li><b>BigQuery</b>: <code>DATE_TRUNC(nilai, MONTH)</code>. Urutan argumen terbalik dari PostgreSQL, satuan waktu tanpa kutip, dan menerima DATE, DATETIME, maupun TIMESTAMP. Nama tabel lengkapnya <code>proyek.dataset.tabel</code>, dan nama berkutip ditulis dengan tanda <i>backtick</i> (<code>\`</code>).</li>
-<li><b>Redshift</b>: <code>DATE_TRUNC('month', nilai)</code>, sama seperti PostgreSQL. Hasilnya bertipe TIMESTAMP.</li>
-<li><b>T-SQL</b>: <code>DATETRUNC(month, nilai)</code>, tanpa garis bawah dan tanpa kutip; berlaku di SQL Server 2022 ke atas dan Fabric Warehouse. <code>GROUP BY</code> di T-SQL tidak boleh memakai alias dari <code>SELECT</code>, sedangkan PostgreSQL dan BigQuery boleh.</li></ul>
-<p>Kesalahan umum: menyalin query antargudang data tanpa mengecek urutan argumen fungsi tanggal.</p>`,
-      examples: [
-        { sql: `select date_trunc('month', order_ts) as bulan, count(*) as jumlah
-from app.orders
-where status = 'completed'
-group by bulan
-order by bulan`, note: "22 baris, satu per bulan dari Januari 2024 sampai Oktober 2025. Bulan dengan pesanan completed terbanyak adalah Maret 2025 (673). Query yang sama persis jalan di Redshift; di BigQuery dan T-SQL fungsi tanggalnya harus diganti." },
+<p>Ketiganya memotong waktu pesanan ke awal bulan. Bedanya:</p>
+<ul><li><b>Redshift</b> menulisnya persis seperti PostgreSQL, dan hasilnya bertipe TIMESTAMP (tanggal beserta jam).</li>
+<li><b>BigQuery</b> membalik urutan argumen: nilainya dulu, lalu <code>MONTH</code> tanpa kutip. Menerima DATE, DATETIME, maupun TIMESTAMP. Nama tabel lengkapnya <code>proyek.dataset.tabel</code>, ditulis di antara <i>backtick</i>.</li>
+<li><b>T-SQL</b> menulis <code>DATETRUNC</code> tanpa garis bawah dan tanpa kutip (SQL Server 2022 ke atas dan Fabric Warehouse). Ia juga tidak mengizinkan alias dari <code>SELECT</code> dipakai di <code>GROUP BY</code>.</li></ul>
+<aside class="jebak"><p>Menyalin query antargudang data tanpa mengecek urutan argumen fungsi tanggal adalah kesalahan yang gampang terjadi. Cari nama fungsinya di dokumentasi tujuan sebelum menjalankan.</p></aside>`,
       ],
+      cek: {
+        q: "Query BigQuery <code>DATE_TRUNC(order_ts, MONTH)</code> akan dipindahkan ke Redshift. Bagaimana bentuknya?",
+        opsi: [
+          { t: "DATE_TRUNC('month', order_ts)", benar: true, kenapa: "Redshift sama seperti PostgreSQL: satuan waktu dulu dalam kutip, lalu nilainya." },
+          { t: "DATETRUNC(month, order_ts)", kenapa: "Itu bentuk T-SQL, yang dipakai di Fabric Warehouse." },
+          { t: "DATE_TRUNC(order_ts, 'month')", kenapa: "Kutipnya ditambahkan tetapi urutan argumennya masih urutan BigQuery." },
+        ],
+      },
+      latihan: ["cloud-06-04", "cloud-06-05", "cloud-06-06"],
     },
     {
-      title: "Spark terkelola",
-      html: `<ul><li><b>Fabric Data Engineering</b>: lakehouse, notebook, dan <i>Spark job definition</i> (pengaturan untuk menjalankan program Spark), terhubung langsung ke OneLake.</li>
-<li><b>Azure Databricks</b>: platform analitik data dan AI; menurut Microsoft, Spark dan Delta Lake awalnya dibuat karyawan Databricks.</li>
-<li><b>Amazon EMR</b> (dulu bernama Amazon Elastic MapReduce): platform klaster terkelola untuk menjalankan Apache Hadoop (kerangka kerja open source untuk data besar) dan Apache Spark.</li>
-<li><b>AWS Glue</b>: layanan integrasi data <b>serverless</b>. Pekerjaan ETL-nya berjalan di mesin Spark serverless, dan <i>crawler</i>-nya membaca berkas di S3 untuk menebak skemanya lalu mencatatnya di Glue Data Catalog.</li>
-<li><b>Managed Service for Apache Spark</b>: nama baru Dataproc di Google Cloud. Menurut catatan rilis Google, Dataproc dan Google Cloud Serverless for Apache Spark disatukan dengan merek ini pada April 2026.</li></ul>
-<p>Microsoft memasangkan EMR dengan Azure Databricks dan Fabric Data Engineering, dengan catatan Fabric bukan pengganti langsung untuk setiap klaster EMR.</p>`,
-      examples: [],
+      title: "Bagaimana kalau tiap klik harus sampai saat itu juga?",
+      isi: [
+        `<p>Tim pemasaran melihat laporan harian dan minta lebih: aktivitas pengunjung web terlihat beberapa detik setelah terjadi. Selama ini <code>raw.web_events</code>, berisi 23.559 aktivitas dari 1 September sampai 30 Oktober 2025, diterima sekaligus.</p>
+<p>Data yang datang terus-menerus, satu peristiwa demi satu peristiwa, disebut <i>streaming</i> atau aliran peristiwa. Jadwal malam tidak cukup. Kamu butuh dua peran: yang <b>menerima</b> peristiwa, dan yang <b>mengolahnya</b>. Saran Microsoft: saat membandingkan layanan, pisahkan keduanya.</p>
+<p><b>Apache Kafka</b> adalah platform open source untuk sistem data waktu nyata, dan namanya sering muncul di lowongan.</p>
+<div class="tw"><table class="t"><tr><th>Layanan</th><th>Perannya</th></tr>
+<tr><td><b>Amazon Kinesis Data Streams</b></td><td>Menerima dan mengolah aliran catatan. Catatan biasanya bisa dibaca kurang dari satu detik setelah ditulis</td></tr>
+<tr><td><b>Amazon MSK</b> (<i>Managed Streaming for Apache Kafka</i>)</td><td>Menjalankan Apache Kafka open source</td></tr>
+<tr><td><b>Azure Event Hubs</b></td><td>Penerima peristiwa terkelola. Punya <i>endpoint</i> (alamat sambungan) yang cocok dengan Kafka, tetapi bukan cluster Apache Kafka</td></tr>
+<tr><td><b>Fabric Eventstreams</b></td><td>Memasukkan peristiwa ke Fabric, mengubahnya tanpa kode, mengirimnya misalnya ke lakehouse. Sumbernya bisa Event Hubs, Kinesis, Pub/Sub, atau MSK</td></tr>
+<tr><td><b>Pub/Sub</b> (Google Cloud)</td><td>Layanan pesan: pengirim disebut <i>publisher</i>, penerima <i>subscriber</i></td></tr>
+<tr><td><b>Dataflow</b> (Google Cloud)</td><td>Mengolah data streaming dan batch (kumpulan sekaligus), dibangun di atas Apache Beam, proyek open source</td></tr></table></div>
+<p>Google juga punya <b>Managed Service for Apache Kafka</b> kalau timnya memang ingin Kafka.</p>`,
+      ],
+      cek: {
+        q: "Program pengirim TokoKita memakai pustaka Kafka. Tim ingin pindah ke Azure Event Hubs. Apa langkah yang tepat sebelum berjanji bisa?",
+        opsi: [
+          { t: "Cek fitur Kafka yang dipakai, lalu uji lewat endpoint-nya", benar: true, kenapa: "Endpoint-nya cocok dengan Kafka, tetapi Event Hubs bukan Kafka, jadi fitur tertentu bisa berbeda." },
+          { t: "Langsung pindahkan, karena Event Hubs adalah Kafka terkelola", kenapa: "Event Hubs bukan cluster Apache Kafka. Anggapan ini baru ketahuan salah setelah ada fitur yang tidak jalan." },
+          { t: "Batalkan, karena Event Hubs tidak mengenal Kafka sama sekali", kenapa: "Event Hubs menyediakan endpoint yang cocok dengan Kafka, jadi layak diuji." },
+        ],
+      },
+      latihan: ["cloud-06-07", "cloud-06-08"],
     },
     {
-      title: "Orkestrasi: Data Factory, MWAA, Step Functions",
-      html: `<ul><li><b>Data Factory di Fabric</b>: menurut Microsoft, generasi berikutnya dari Azure Data Factory. Isinya pipeline terjadwal atau dipicu peristiwa, serta <i>Copy job</i> dan <i>Dataflow Gen2</i> untuk memindahkan dan mengubah data.</li>
-<li><b>Apache Airflow job</b> di Fabric: Airflow terkelola untuk DAG yang ditulis dengan Python, generasi berikutnya dari <i>Workflow Orchestration Manager</i> di Azure Data Factory.</li>
-<li><b>Amazon MWAA</b> (<i>Managed Workflows for Apache Airflow</i>): Airflow terkelola di AWS.</li>
-<li><b>AWS Step Functions</b>: alur kerja berbentuk <i>state machine</i>; setiap langkahnya (<i>state</i>) bisa memanggil AWS Glue atau layanan lain. Microsoft memasangkannya dengan Azure Logic Apps, bukan Data Factory.</li>
-<li><b>Managed Service for Apache Airflow</b>: nama baru Cloud Composer sejak April 2026, dibangun di atas proyek open source Apache Airflow.</li></ul>
-<p>Jadi DAG Airflow bisa dijalankan di ketiga cloud. Cek versi Airflow yang didukung: dokumentasi Fabric saat ini menyebut 2.10.5.</p>`,
-      examples: [],
+      title: "Analis boleh lihat pesanan, tetapi tidak nomor telepon. Diatur di mana?",
+      isi: [
+        `<p>Pipeline-nya jalan. Lalu seorang analis minta akses, dan data pelanggan memuat <code>phone</code>. Ada dua urusan yang di cloud lain juga terpisah: siapa orangnya dan apa izinnya, lalu aturan tentang datanya.</p>
+<h3>Orang dan izin</h3>
+<div class="tw"><table class="t"><tr><th>Cloud</th><th>Cara memberi izin</th></tr>
+<tr><td>Azure dan Fabric</td><td>Akun di <b>Microsoft Entra ID</b>. <b>Azure RBAC</b> memberi peran (kumpulan izin) kepada siapa, di cakupan mana, dan izin dari beberapa peran dijumlahkan. Fabric punya peran workspace: Admin, Member, Contributor, Viewer. Viewer bisa membaca lewat T-SQL, tetapi tidak lewat Spark</td></tr>
+<tr><td>AWS</td><td><b>IAM</b> (<i>Identity and Access Management</i>). Izin ditulis sebagai <i>policy</i> berbentuk JSON. Akun baru punya <i>root user</i> berakses penuh, yang sangat tidak disarankan untuk kerja harian</td></tr>
+<tr><td>Google Cloud</td><td><b>IAM</b> memberi <i>role</i> kepada <i>principal</i> (orang atau sistem) lewat <i>allow policy</i> yang menempel di sumber daya: organisasi, folder, atau project</td></tr></table></div>
+<p>Di ketiganya: izin sekecil yang dibutuhkan, lewat grup.</p>
+<h3>Aturan tentang datanya</h3>
+<p><b>Katalog data</b> adalah daftar data beserta keterangannya: tabel, kolom, pemilik, asal. <b>Tata kelola data</b> adalah aturan dan alat untuk mengatur siapa boleh melihat apa, menandai data sensitif, dan mencatat akses.</p>
+<div class="tw"><table class="t"><tr><th>Cloud</th><th>Layanan</th></tr>
+<tr><td>Azure / Fabric</td><td><b>Microsoft Purview</b> (termasuk Data Map dan Unified Catalog) dan <b>OneLake catalog</b>. Peran keamanan OneLake bisa membatasi sampai baris dan kolom</td></tr>
+<tr><td>AWS</td><td><b>Glue Data Catalog</b> menyimpan keterangan tabel. <b>Lake Formation</b> mengatur izin data lake di S3 sampai database, tabel, kolom, baris, dan sel</td></tr>
+<tr><td>Google Cloud</td><td><b>Knowledge Catalog</b>, nama baru Dataplex Universal Catalog sejak 10 April 2026</td></tr></table></div>
+<p>Di baris ini halaman perbandingan tidak seragam. Google memasangkan Knowledge Catalog dengan Amazon DataZone (layanan AWS lain lagi) dan Azure Purview, sedangkan Microsoft menyarankan memetakan kebutuhan tata kelola satu per satu.</p>
+<h3>Petamu sekarang</h3>
+<div class="tw"><table class="t"><tr><th>Kebutuhan</th><th>Azure / Fabric</th><th>AWS</th><th>Google Cloud</th></tr>
+<tr><td>Berkas mentah</td><td>OneLake, ADLS, Blob Storage</td><td>S3</td><td>Cloud Storage</td></tr>
+<tr><td>Spark</td><td>Fabric Data Engineering, Databricks</td><td>EMR, Glue</td><td>Managed Service for Apache Spark</td></tr>
+<tr><td>Jadwal</td><td>Data Factory, Airflow job</td><td>MWAA, Step Functions, Glue</td><td>Managed Service for Apache Airflow</td></tr>
+<tr><td>Gudang data</td><td>Fabric Data Warehouse</td><td>Redshift</td><td>BigQuery</td></tr>
+<tr><td>Aliran peristiwa</td><td>Eventstreams, Event Hubs</td><td>Kinesis, MSK</td><td>Pub/Sub, Dataflow</td></tr>
+<tr><td>Katalog dan tata kelola</td><td>Purview, OneLake catalog</td><td>Glue Data Catalog, Lake Formation</td><td>Knowledge Catalog</td></tr>
+<tr><td>Izin</td><td>Entra ID, RBAC, peran workspace</td><td>IAM</td><td>IAM</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Rekan baru di akun AWS masih memakai root user untuk kerja sehari-hari karena semuanya langsung jalan. Apa saranmu?",
+        opsi: [
+          { t: "Buat identitas di IAM dengan izin secukupnya untuk kerjanya", benar: true, kenapa: "Root user punya akses penuh, jadi satu kebocoran membuka seluruh akun. AWS sangat menyarankan tidak memakainya sehari-hari." },
+          { t: "Tetap pakai root, asalkan kata sandinya panjang dan dirahasiakan", kenapa: "Kata sandi kuat tidak mengecilkan izinnya. Salah perintah tetap bisa mengenai apa saja." },
+          { t: "Bagikan root ke satu tim supaya tanggung jawabnya bersama", kenapa: "Semakin banyak pemegangnya, semakin besar peluang bocor, dan tidak ketahuan siapa melakukan apa." },
+        ],
+      },
+      latihan: ["cloud-06-09", "cloud-06-10", "cloud-06-13"],
     },
     {
-      title: "Aliran peristiwa: Eventstreams, Kinesis, Pub/Sub",
-      html: `<p>Tabel <code>raw.web_events</code> berisi 23.559 aktivitas pelanggan (1 September sampai 30 Oktober 2025) yang diterima sekaligus. Kalau setiap klik dikirim saat itu juga dan diolah beberapa detik kemudian, datanya disebut <i>streaming</i> (aliran peristiwa): data datang terus-menerus per peristiwa, bukan dikumpulkan lalu diolah per jadwal. Bagian 7 membahasnya, termasuk <b>Apache Kafka</b>, platform open source untuk sistem data waktu nyata.</p>
-<ul><li><b>Amazon Kinesis Data Streams</b>: mengumpulkan dan mengolah aliran catatan data secara waktu nyata. Menurut AWS, catatan biasanya bisa dibaca kurang dari satu detik setelah ditulis.</li>
-<li><b>Amazon MSK</b> (<i>Managed Streaming for Apache Kafka</i>): menjalankan Apache Kafka versi open source.</li>
-<li><b>Azure Event Hubs</b>: platform aliran peristiwa terkelola yang menerima protokol Kafka. Menurut Microsoft, Event Hubs menyediakan <i>endpoint</i> (alamat sambungan) yang kompatibel dengan Kafka, tetapi bukan klaster Apache Kafka.</li>
-<li><b>Fabric Eventstreams</b>: memasukkan peristiwa ke Fabric, mengubahnya tanpa kode, lalu mengirimnya misalnya ke lakehouse. Sumbernya bisa Event Hubs, Kinesis, Pub/Sub, atau MSK.</li>
-<li><b>Pub/Sub</b>: layanan pesan di Google Cloud. Pengirim disebut <i>publisher</i> dan penerima <i>subscriber</i>. Google juga punya <b>Managed Service for Apache Kafka</b>.</li>
-<li><b>Dataflow</b>: pengolahan data streaming dan batch di Google Cloud, dibangun di atas proyek open source Apache Beam.</li></ul>
-<p>Saran Microsoft: saat membandingkan, pisahkan penerimaan peristiwa dari pengolahannya.</p>`,
-      examples: [],
-    },
-    {
-      title: "Katalog dan tata kelola data",
-      html: `<p><b>Katalog data</b> adalah daftar data beserta metadatanya: tabel, kolom, pemilik, dan asal-usul. <b>Tata kelola data</b> adalah aturan dan alat untuk mengatur siapa boleh melihat apa, menandai data sensitif, dan mencatat akses (dibahas di Bagian 7).</p>
-<ul><li><b>Microsoft Purview</b>: kumpulan solusi untuk mengatur dan melindungi data, termasuk Data Map dan Unified Catalog. Fabric punya <b>OneLake catalog</b>, dan peran keamanan OneLake bisa membatasi akses sampai baris dan kolom.</li>
-<li><b>AWS Glue Data Catalog</b>: tempat metadata pusat yang diisi crawler. <b>AWS Lake Formation</b> mengatur hak akses data lake di S3 sampai tingkat database, tabel, kolom, baris, dan sel.</li>
-<li><b>Knowledge Catalog</b>: nama baru Dataplex Universal Catalog di Google Cloud sejak 10 April 2026.</li></ul>
-<p>Di bagian ini halaman perbandingan tidak seragam: Google memasangkan Knowledge Catalog dengan Amazon DataZone dan Azure Purview. Microsoft menulis bahwa AWS biasanya menggabungkan beberapa layanan, dan menyarankan kebutuhan tata kelola dipetakan satu per satu, bukan mencari satu padanan.</p>`,
-      examples: [],
-    },
-    {
-      title: "Hak akses: Entra ID, IAM AWS, IAM Google Cloud",
-      html: `<p>Hak akses menjawab <b>siapa kamu</b> (autentikasi) dan <b>apa yang boleh kamu lakukan</b> (otorisasi).</p>
-<ul><li><b>Azure dan Fabric.</b> <b>Microsoft Entra ID</b> adalah layanan identitas di cloud (akun pengguna, grup, aplikasi). <b>Azure RBAC</b> (<i>role-based access control</i>, hak akses berdasarkan peran) memberi akses lewat <i>role assignment</i>: <i>security principal</i> (pengguna, grup, atau aplikasi) + <i>role definition</i> (kumpulan izin) + <i>scope</i> (cakupan: management group, subscription, resource group, atau satu sumber daya). Izin dari beberapa peran dijumlahkan. Di Fabric, akses workspace diatur dengan empat peran: Admin, Member, Contributor, dan Viewer. Viewer bisa membaca data lewat T-SQL, tetapi tidak lewat Spark.</li>
-<li><b>AWS.</b> <b>IAM</b> (<i>Identity and Access Management</i>) mengatur siapa yang masuk dan izin apa yang dimilikinya. Akun AWS baru dimulai dengan <i>root user</i> yang punya akses penuh; AWS sangat menyarankan root user tidak dipakai untuk pekerjaan sehari-hari. Izin ditulis sebagai <i>policy</i> berformat JSON.</li>
-<li><b>Google Cloud.</b> <b>IAM</b> memberi izin kepada <i>principal</i> (orang atau sistem). <i>Role</i> adalah kumpulan izin, dan <i>allow policy</i> yang menempel pada sumber daya menentukan principal mana memegang role apa. Sumber daya tersusun bertingkat: organisasi, folder, lalu project.</li></ul>
-<p>Saran untuk ketiganya: beri setiap orang dan pipeline izin sekecil yang dibutuhkan, lewat grup.</p>`,
-      examples: [],
-    },
-    {
-      title: "Peta ringkas",
-      html: `<div class="tw"><table class="t"><tr><th>Kebutuhan</th><th>Azure / Fabric</th><th>AWS</th><th>Google Cloud</th></tr>
-<tr><td>Penyimpanan objek</td><td>OneLake, Azure Data Lake Storage, Blob Storage</td><td>Amazon S3</td><td>Cloud Storage</td></tr>
-<tr><td>Gudang data</td><td>Fabric Data Warehouse (dulu sering Azure Synapse Analytics)</td><td>Amazon Redshift</td><td>BigQuery</td></tr>
-<tr><td>Spark terkelola</td><td>Fabric Data Engineering, Azure Databricks</td><td>Amazon EMR, AWS Glue</td><td>Managed Service for Apache Spark (dulu Dataproc)</td></tr>
-<tr><td>Integrasi dan orkestrasi</td><td>Data Factory (pipeline), Apache Airflow job</td><td>AWS Glue, Amazon MWAA, AWS Step Functions</td><td>Managed Service for Apache Airflow (dulu Cloud Composer)</td></tr>
-<tr><td>Aliran peristiwa</td><td>Fabric Eventstreams, Azure Event Hubs</td><td>Kinesis Data Streams, Amazon MSK</td><td>Pub/Sub, Dataflow, Managed Service for Apache Kafka</td></tr>
-<tr><td>Katalog dan tata kelola</td><td>Microsoft Purview, OneLake catalog</td><td>AWS Glue Data Catalog, AWS Lake Formation</td><td>Knowledge Catalog (dulu Dataplex Universal Catalog)</td></tr>
-<tr><td>Identitas dan hak akses</td><td>Microsoft Entra ID, Azure RBAC, peran workspace Fabric</td><td>AWS IAM</td><td>IAM Google Cloud</td></tr></table></div>
-<p>Cari kebutuhannya dulu, baru nama layanannya. Kalau lowongan meminta Redshift dan kamu terbiasa dengan Fabric Warehouse, star schema dan SQL-mu tetap berlaku; yang baru hanya dialek dan cara pakainya.</p>`,
-      examples: [],
-    },
-    {
-      title: "Akun gratis untuk berlatih",
-      html: `<p>Ketiga penyedia punya <b><i>free tier</i></b> (program pemakaian gratis). Syarat di bawah dicek di halaman resmi pada 27 November 2026 dan bisa berubah; baca lagi sebelum mendaftar.</p>
-<ul><li><b>AWS Free Tier</b>: kredit 100 dolar AS untuk akun baru, ditambah sampai 100 dolar lagi lewat aktivitas tertentu. Paket gratis (<i>Free account plan</i>) berakhir setelah enam bulan atau saat kredit habis, dan tidak menagih biaya kecuali kamu pindah ke paket berbayar. Lebih dari 30 layanan punya jatah gratis bulanan. Pendaftaran jalur <i>advanced</i> tidak bisa dilanjutkan tanpa metode pembayaran yang sah.</li>
-<li><b>Azure free account</b>: kredit 200 dolar AS untuk 30 hari, jatah gratis bulanan lebih dari 20 layanan populer selama 12 bulan, dan lebih dari 65 layanan yang selalu gratis. Pendaftaran meminta nomor telepon, kartu kredit atau debit (bukan prabayar), dan akun Microsoft atau GitHub.</li>
-<li><b>Fabric trial</b>: kapasitas Fabric gratis selama 60 hari, berukuran F4 atau F64, dengan penyimpanan OneLake sampai 1 TB. Cocok untuk latihan DP-700.</li>
-<li><b>Google Cloud Free Trial</b>: kredit 300 dolar AS yang berlaku 90 hari. Pendaftaran meminta kartu kredit atau metode pembayaran lain. BigQuery juga punya jatah gratis bulanan: query sampai 1 TiB dan penyimpanan 10 GiB.</li></ul>
-<p>Saran: pelajari cara melihat tagihan di konsol, dan hapus sumber daya setelah latihan.</p>`,
-      examples: [],
-    },
-    {
-      title: "BigQuery sandbox: berlatih tanpa kartu kredit",
-      html: `<p><b>BigQuery sandbox</b> adalah cara memakai BigQuery tanpa kartu kredit dan tanpa akun penagihan (<i>billing account</i>). Batasnya menurut dokumentasi Google:</p>
-<ul><li>penyimpanan 10 GiB seumur akun (tidak kembali walau data dihapus);</li>
-<li>query sampai 1 TiB data per bulan, sama dengan jatah gratis BigQuery;</li>
-<li>tabel, view, dan partisi otomatis terhapus setelah 60 hari;</li>
-<li>perintah DML (misalnya <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>), data streaming, dan BigQuery Data Transfer Service tidak didukung.</li></ul>
-<p>Langkah membuka sandbox, dari dokumentasi Google:</p>
+      title: "Bisa dicoba tanpa kartu kredit?",
+      isi: [
+        `<p>Di wawancara, "aku sudah pernah mencoba" jauh lebih meyakinkan daripada "aku sudah membaca". Ketiga penyedia punya <b>free tier</b> (program pemakaian gratis). Syarat di bawah dicek di halaman resmi pada 27 November 2026 dan bisa berubah, jadi baca lagi sebelum mendaftar.</p>
+<div class="tw"><table class="t"><tr><th>Program</th><th>Isinya</th><th>Saat mendaftar</th></tr>
+<tr><td><b>AWS Free Tier</b></td><td>Kredit 100 dolar AS, bisa ditambah sampai 100 dolar lewat aktivitas tertentu. <i>Free account plan</i> berakhir setelah enam bulan atau saat kredit habis, tanpa tagihan kecuali kamu pindah ke paket berbayar. Lebih dari 30 layanan punya jatah gratis bulanan</td><td>Jalur <i>advanced</i> butuh metode pembayaran yang sah</td></tr>
+<tr><td><b>Azure free account</b></td><td>Kredit 200 dolar AS untuk 30 hari, lebih dari 20 layanan gratis bulanan selama 12 bulan, lebih dari 65 layanan selalu gratis</td><td>Telepon, kartu kredit atau debit (bukan prabayar), akun Microsoft atau GitHub</td></tr>
+<tr><td><b>Fabric trial</b></td><td>Kapasitas F4 atau F64 selama 60 hari, OneLake sampai 1 TB</td><td>Seperti di bab Fabric. Cocok untuk latihan DP-700</td></tr>
+<tr><td><b>Google Cloud Free Trial</b></td><td>Kredit 300 dolar AS selama 90 hari. BigQuery juga punya jatah bulanan: query sampai 1 TiB (sedikit lebih besar dari 1 TB) dan simpan 10 GiB</td><td>Kartu kredit atau metode pembayaran lain</td></tr></table></div>
+<h3>Jalan tanpa kartu: BigQuery sandbox</h3>
+<p><b>BigQuery sandbox</b> memakai BigQuery tanpa kartu kredit dan tanpa <i>billing account</i> (akun penagihan). Batasnya:</p>
+<ul><li>penyimpanan 10 GiB seumur akun, tidak kembali walau data dihapus;</li>
+<li>query sampai 1 TiB data per bulan;</li>
+<li>tabel, view, dan partisi terhapus otomatis setelah 60 hari;</li>
+<li><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> (perintah pengubah isi, disebut DML), data streaming, dan BigQuery Data Transfer Service tidak didukung.</li></ul>
+<p>Cara membukanya:</p>
 <ol><li>Buka <code>https://console.cloud.google.com/bigquery</code> dan masuk dengan akun Google.</li>
 <li>Di halaman sambutan, pilih negara, setujui ketentuan layanan, lalu lanjutkan.</li>
-<li>Pilih <b>Create project</b>, beri nama project, pilih <i>No organization</i> kalau ditanya, lalu <b>Create</b>.</li>
+<li>Pilih <b>Create project</b>, beri nama, pilih <i>No organization</i> kalau ditanya, lalu <b>Create</b>.</li>
 <li>Klik <b>SQL query</b>, tulis query, lalu <b>Run</b>. Hasilnya muncul di tab <b>Results</b>.</li></ol>
-<p>Pemberitahuan sandbox di halaman BigQuery menawarkan <i>upgrade</i> (beralih ke akun berbayar); tawaran itu tidak perlu diklik.</p>`,
-      examples: [],
+<p>Halaman itu akan menawarkan <i>upgrade</i> ke akun berbayar. Tawaran itu tidak perlu diklik. Di layanan lain yang meminta kartu, biasakan melihat halaman tagihan dan menghapus yang sudah selesai dipakai.</p>`,
+      ],
+      cek: {
+        q: "Kamu membuat tabel latihan di BigQuery sandbox untuk portofolio, lalu akan menunjukkannya di wawancara tiga bulan lagi. Apa yang harus kamu siapkan?",
+        opsi: [
+          { t: "Simpan query dan datanya di repo, karena tabelnya akan terhapus", benar: true, kenapa: "Di sandbox tabel kedaluwarsa setelah 60 hari, sedangkan wawancaramu 90 hari lagi." },
+          { t: "Tidak ada, tabel di gudang data cloud disimpan selamanya", kenapa: "Sandbox punya batas waktu 60 hari untuk tabel, view, dan partisi." },
+          { t: "Perbarui isinya dengan UPDATE tiap bulan supaya tetap hidup", kenapa: "Sandbox tidak mendukung UPDATE, jadi cara itu tidak bisa dijalankan." },
+        ],
+      },
+      latihan: ["cloud-06-11", "cloud-06-12"],
     },
   ],
   tsql: [

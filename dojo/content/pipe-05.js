@@ -8,6 +8,8 @@ export default {
   id: "pipe-05",
   part: "pipeline",
   title: "Uji kualitas otomatis dan CI dengan GitHub Actions",
+  topik: "uji data, pemeriksaan kualitas, sys.exit, unit test, CI, GitHub Actions, service container",
+  lead: "Pipeline harga pemasok berjalan sukses, tetapi daftar harga yang terkirim salah. Di akhir bab kamu bisa membuat pipeline berhenti sebelum data buruk dimuat, dan membuat GitHub menguji kode pemeriksanya di setiap perubahan.",
   minutes: 75,
   goals: [
     "Menjelaskan beda uji data (memeriksa data setiap kali pipeline jalan) dan unit test (memeriksa kode dengan masukan buatan).",
@@ -29,37 +31,50 @@ export default {
   introduces: [],
   sections: [
     {
-      title: "Uji data: memeriksa data, bukan kode",
-      html: `<p>Di bab pytest kamu menulis <b>unit test</b>: kode diuji dengan masukan buatan yang hasilnya sudah kamu ketahui. Tes itu membuktikan <b>kode</b> benar. Tes itu tidak tahu apa-apa tentang berkas yang dikirim pemasok besok pagi.</p>
-<p><b>Uji data</b> memeriksa <b>data sungguhan</b> setiap kali pipeline jalan. Kodenya bisa benar, tetapi datanya rusak: kolom kosong, baris dobel, kode produk yang tidak dikenal. Kalau tidak diperiksa, data rusak itu sampai ke laporan tanpa ada error.</p>
-<p>Enam jenis pemeriksaan yang paling sering dipakai:</p>
+      title: "Pipeline-nya sukses. Kenapa laporannya salah?",
+      isi: [
+        `<p>Semalam pipeline harga pemasok berjalan sampai selesai tanpa satu pun error, lalu daftar harga baru terkirim ke tim pemasaran. Pagi ini mereka membalas:</p>
+<blockquote class="tiket" lang="en"><b>Marketing team, email</b><p>Some products in the price list don't exist in our catalog and at least one has no price. The job says success. Can you stop this from happening again?</p></blockquote>
+<p><i>The job says success</i> berarti programnya tidak macet, isinya yang salah. <i>Stop this from happening again</i> berarti membetulkan berkas pagi ini saja tidak cukup: harus ada yang memeriksa setiap kali. Lima baris dari 61 baris berkas pemasok sudah cukup untuk melihat masalahnya:</p>`,
+        { tabel: "select row_no, sku_text, price_text, effective_date_text, supplier from raw.supplier_price_upload where row_no in (1, 2, 24, 51, 55) order by row_no",
+          judul: "Lima baris dari raw.supplier_price_upload", kolom: ["Baris", "Kode produk", "Harga", "Berlaku", "Pemasok"], sorot: [2, 4],
+          tambah: { judul: "Ada apa?", isi: ["wajar", "harga kosong, nama pemasok beda tulisan", "sama persis dengan baris 55", "kode tidak ada di katalog", "sama persis dengan baris 24"] } },
+        `<p>Database dan Python menerima kelima baris itu, karena semuanya teks yang sah. Yang tahu bahwa harga tidak boleh kosong hanya kamu dan tim pemakai datanya. Aturan seperti itu harus ditulis sebagai <b>uji data</b>: pemeriksaan terhadap data sungguhan setiap kali pipeline jalan.</p>
+<p>Ini beda dengan <b>unit test</b> dari bab pytest, yang menguji kode dengan masukan buatan. Unit test membuktikan kodemu benar, tetapi tidak pernah melihat berkas yang dikirim pemasok besok. Enam pertanyaan yang paling sering dipakai:</p>
 <div class="tw"><table class="t"><tr><th>Pemeriksaan</th><th>Pertanyaannya</th><th>Contoh TokoKita</th></tr>
-<tr><td>Jumlah baris</td><td>Apakah datanya datang, dan jumlahnya masuk akal?</td><td>berkas aktivitas hari ini tidak kosong</td></tr>
-<tr><td>Tidak kosong</td><td>Apakah kolom wajib selalu terisi?</td><td><code>price_text</code> berisi harga</td></tr>
-<tr><td>Unik</td><td>Apakah kunci tidak dobel?</td><td><code>event_id</code> muncul sekali</td></tr>
-<tr><td>Nilai diizinkan dan rentang</td><td>Apakah nilainya termasuk daftar atau batas yang disepakati?</td><td><code>event_type</code> hanya lima jenis</td></tr>
-<tr><td>Referensi</td><td>Apakah kodenya ada di tabel induk?</td><td><code>sku</code> ada di <code>app.products</code></td></tr>
-<tr><td>Kesegaran</td><td>Apakah data terbarunya cukup baru?</td><td>aktivitas terakhir belum lewat 24 jam</td></tr></table></div>
-<p>Empat di antaranya sama dengan tes bawaan dbt yang kamu pakai di bab dbt: <code>not_null</code>, <code>unique</code>, <code>accepted_values</code>, dan <code>relationships</code>. Batas angka (berapa baris minimal, berapa jam paling lama) adalah aturan bisnis yang disepakati dengan pemakai data. Angka di bab ini hanya contoh.</p>`,
-      examples: [],
+<tr><td>Jumlah baris</td><td>Datanya datang, jumlahnya masuk akal?</td><td>berkas pemasok tidak kosong</td></tr>
+<tr><td>Tidak kosong</td><td>Kolom wajib terisi?</td><td><code>price_text</code> berisi harga</td></tr>
+<tr><td>Unik</td><td>Tidak ada yang dobel?</td><td>satu baris per produk, harga, dan tanggal</td></tr>
+<tr><td>Nilai diizinkan dan rentang</td><td>Termasuk daftar atau batas yang disepakati?</td><td>nama pemasok salah satu dari tiga</td></tr>
+<tr><td>Referensi</td><td>Kodenya ada di tabel induk?</td><td><code>sku</code> ada di <code>app.products</code></td></tr>
+<tr><td>Kesegaran</td><td>Data terbarunya cukup baru?</td><td>aktivitas web terakhir belum lewat 24 jam</td></tr></table></div>
+<p>Empat di antaranya sama dengan tes bawaan dbt: <code>not_null</code>, <code>unique</code>, <code>accepted_values</code>, dan <code>relationships</code>. Batas angkanya (berapa baris minimal, berapa jam paling lama) disepakati dengan pemakai data. Angka di bab ini hanya contoh.</p>`,
+      ],
+      cek: {
+        q: "Semua unit test fungsi pembersihmu lulus, lalu pemasok mengirim berkas yang separuh harganya kosong. Apa yang terjadi kalau tidak ada uji data?",
+        opsi: [
+          { t: "Pipeline jalan terus dan harga kosong ikut dimuat", benar: true, kenapa: "Unit test tidak menyentuh berkas itu, dan sel kosong bukan error bagi program." },
+          { t: "Unit test gagal karena datanya rusak", kenapa: "Unit test memakai data buatan di berkas tes, jadi hasilnya sama apa pun isi berkas pemasok." },
+          { t: "Python berhenti dengan error di baris kosong", kenapa: "pandas membaca sel kosong sebagai nilai kosong tanpa keluhan." },
+        ],
+      },
+      latihan: ["pipe-05-01", "pipe-05-14"],
     },
     {
-      title: "Pemeriksaan kualitas di Python",
-      html: `<p>Tulis setiap pemeriksaan sebagai fungsi kecil yang mengembalikan <b>jumlah baris yang gagal</b>. Angka 0 berarti lolos. Bentuk ini mudah dilaporkan dan mudah diuji.</p>
+      title: "Bisakah komputer yang membaca 61 baris itu?",
+      isi: [
+        `<p>Lima baris masih bisa dibaca mata. Seluruh berkas, setiap malam, tidak. Tulis setiap pemeriksaan sebagai fungsi kecil yang mengembalikan <b>jumlah baris yang gagal</b>. Angka 0 berarti lolos.</p>
 <ul><li><code>isna()</code> menandai nilai kosong.</li>
-<li><code>duplicated()</code> menandai baris yang nilainya sudah muncul sebelumnya. Nilai yang muncul tiga kali menghasilkan dua tanda.</li>
-<li><code>~kolom.isin(daftar)</code> menandai nilai di luar daftar. Dipakai untuk nilai diizinkan dan untuk referensi, dengan daftar diambil dari tabel induk.</li></ul>
-<p><code>int(...)</code> mengubah hasil <code>sum()</code> pandas menjadi bilangan bulat Python biasa supaya tercetak rapi.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-def cek_jumlah_baris(df, minimal):
-    return 0 if len(df) >= minimal else 1
+<li><code>duplicated()</code> menandai baris yang sudah muncul sebelumnya. Yang muncul tiga kali mendapat dua tanda.</li>
+<li><code>~kolom.isin(daftar)</code> menandai nilai di luar daftar. Untuk referensi, daftarnya diambil dari tabel induk.</li></ul>
+<p>Kode produk dirapikan dulu, karena <code>' tk-10931'</code> dan <code>TK-10931</code> adalah produk yang sama.</p>`,
+        { lang: "py", code: `import pandas as pd
 
 def cek_tidak_kosong(df, kolom):
     return int(df[kolom].isna().sum())
 
 def cek_unik(df, kolom):
-    return int(df[kolom].duplicated().sum())
+    return int(df.duplicated(subset=kolom).sum())
 
 def cek_nilai_diizinkan(df, kolom, diizinkan):
     return int((~df[kolom].isin(diizinkan)).sum())
@@ -67,43 +82,39 @@ def cek_nilai_diizinkan(df, kolom, diizinkan):
 def cek_referensi(df, kolom, induk, kolom_induk):
     return int((~df[kolom].isin(induk[kolom_induk])).sum())
 
-ev = pd.read_csv("/data/raw/web_events.csv")
-cust = pd.read_csv("/data/app/customers.csv")
+u = pd.read_csv("/data/raw/supplier_price_upload.csv")
+p = pd.read_csv("/data/app/products.csv")
+u["sku"] = "TK-" + u["sku_text"].str.strip().str.upper().str.replace("-", "", regex=False).str[2:]
 
 hasil = {
-    "jumlah baris minimal 1": cek_jumlah_baris(ev, 1),
-    "event_id tidak kosong": cek_tidak_kosong(ev, "event_id"),
-    "event_id unik": cek_unik(ev, "event_id"),
-    "event_type diizinkan": cek_nilai_diizinkan(ev, "event_type", ["view", "search", "add_to_cart", "checkout", "purchase"]),
-    "customer_id ada di app.customers": cek_referensi(ev, "customer_id", cust, "customer_id"),
+    "jumlah baris minimal 1": 0 if len(u) >= 1 else 1,
+    "price_text tidak kosong": cek_tidak_kosong(u, "price_text"),
+    "baris tidak dobel": cek_unik(u, ["sku", "price_text", "effective_date_text"]),
+    "supplier diizinkan": cek_nilai_diizinkan(u, "supplier", ["CV Mekar Abadi", "PT Sumber Elektronik", "PT Rumah Sejahtera"]),
+    "sku ada di app.products": cek_referensi(u, "sku", p, "sku"),
 }
 for nama, gagal in hasil.items():
     print(f"{nama}: {gagal} baris gagal")
-print("baris diperiksa:", len(ev))`, note: "Semua pemeriksaan pada 23.559 baris <code>raw.web_events</code> menghasilkan 0. Daftar lima jenis aktivitas diambil dari kamus data TokoKita. Hasil 0 di semua baris berarti data lolos, bukan berarti pemeriksaannya tidak perlu: besok datanya bisa berbeda." }],
+print("baris diperiksa:", len(u))`,
+          note: "Dari 61 baris: 1 harga kosong (baris 2), 7 baris dobel, 29 nama pemasok yang tulisannya tidak persis sama dengan daftar (misalnya ' pt sumber elektronik' dan 'CV MEKAR ABADI '), dan 4 kode produk yang tidak ada di app.products (baris 51–54). int(...) mengubah hasil sum() pandas menjadi bilangan bulat biasa." },
+        `<p>Aturan yang sama pada data lain bisa lolos semua, misalnya <code>event_id</code> yang unik di <code>raw.web_events</code>. Itu bukan alasan membuang pemeriksaannya: besok datanya bisa berbeda.</p>`,
+      ],
+      cek: {
+        q: "<code>cek_unik</code> menerima empat baris: A, A, A, B. Berapa yang dikembalikan?",
+        opsi: [
+          { t: "2", benar: true, kenapa: "Kemunculan pertama tidak ditandai. Dua kemunculan A sesudahnya ditandai." },
+          { t: "3", kenapa: "Itu jumlah baris bernilai A. duplicated() membiarkan yang pertama." },
+          { t: "1", kenapa: "Itu jumlah nilai yang dobel, bukan jumlah baris yang ditandai." },
+        ],
+      },
+      latihan: ["pipe-05-03", "pipe-05-04"],
     },
     {
-      title: "Kesegaran data",
-      html: `<p><b>Kesegaran data</b> diukur dari selisih waktu antara baris terbaru dan waktu pemeriksaan. Pemeriksaan ini menangkap masalah yang tidak terlihat dari isi baris: sumbernya berhenti mengirim, sehingga laporan memakai data kemarin tanpa ada yang sadar.</p>
-<p>Selisih dua waktu di pandas bertipe <code>Timedelta</code> (lama waktu). <code>pd.Timedelta(hours=24)</code> membuat lama waktu 24 jam, dan <code>.total_seconds()</code> mengubahnya menjadi detik. Di contoh, misalkan pipeline berjalan 31 Oktober 2025 pukul 06.00.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-ev = pd.read_csv("/data/raw/web_events.csv")
-ev["event_ts"] = pd.to_datetime(ev["event_ts"], format="%Y-%m-%d %H:%M:%S")
-terakhir = ev["event_ts"].max()
-waktu_jalan = pd.Timestamp("2025-10-31 06:00:00")
-umur = waktu_jalan - terakhir
-print("aktivitas terakhir:", terakhir)
-print("umur data:", umur)
-print("umur dalam jam:", round(umur.total_seconds() / 3600, 1))
-print("segar (maksimal 24 jam):", umur <= pd.Timedelta(hours=24))
-print("segar (maksimal 6 jam):", umur <= pd.Timedelta(hours=6))`, note: "Aktivitas terakhir tercatat 30 Okt 2025 pukul 20.46.27, jadi umurnya 9 jam 13 menit 33 detik. Data ini lolos aturan 24 jam tetapi gagal aturan 6 jam. Jadi batasnya harus disepakati dulu: data yang sama bisa lolos atau gagal." }],
-    },
-    {
-      title: "Menghentikan pipeline kalau data buruk",
-      html: `<p>Pemeriksaan yang hanya mencetak peringatan mudah terlewat. Pipeline sebaiknya <b>berhenti</b> sebelum memuat data yang gagal, dan memberi tahu sebabnya.</p>
-<p>Caranya dengan <b>kode keluar</b> dari bab terminal: <code>sys.exit(1)</code> mengakhiri skrip dengan kode 1. Seperti dijelaskan di bab terminal, program yang menjalankan tugas otomatis hanya melihat kode keluar untuk memutuskan apakah tugas berhasil. Kode di bawah memeriksa berkas pemasok <code>raw.supplier_price_upload</code>.</p>
-<p>Kesalahan umum: memakai <code>try/except</code> yang menelan semua error, lalu skrip tetap keluar dengan kode 0. Dari luar, pipeline terlihat berhasil.</p>`,
-      examples: [{ lang: "py", code: `import sys
+      title: "Sudah dicetak GAGAL, kenapa harganya tetap dimuat?",
+      isi: [
+        `<p>Rekanmu memasang pemeriksaan itu, dan besoknya daftar yang salah terkirim lagi. Lognya berisi tulisan GAGAL, tetapi tidak ada yang membaca log jam dua pagi, dan skripnya terus jalan ke langkah muat.</p>
+<p>Pemeriksaan yang gagal harus <b>menghentikan</b> pipeline. Caranya dengan <b>kode keluar</b> dari bab terminal: <code>sys.exit(1)</code> mengakhiri skrip dengan kode 1. Program yang menjalankan tugas otomatis hanya melihat angka itu untuk memutuskan berhasil atau tidak.</p>`,
+        { lang: "py", code: `import sys
 import pandas as pd
 
 def cek_tidak_kosong(df, kolom):
@@ -131,33 +142,85 @@ for nama, n in hasil.items():
 if gagal:
     print("Pipeline dihentikan:", len(gagal), "pemeriksaan gagal")
     sys.exit(1)
-print("Semua lolos, data dimuat")`, note: "Ketiga pemeriksaan gagal: 1 harga kosong (baris 2), 29 nama pemasok yang penulisannya tidak persis sama dengan daftar (misalnya <code>' pt sumber elektronik'</code> dan <code>'CV MEKAR ABADI '</code>), dan 4 kode produk yang tidak ada di <code>app.products</code> (baris 51–54). Baris terakhir tidak pernah tercetak, dan Dojo melaporkan kode keluar 1." }],
+print("Semua lolos, data dimuat")`,
+          note: "Ketiga pemeriksaan gagal (1, 29, dan 4 baris), jadi skrip berhenti di sys.exit(1). Baris terakhir tidak pernah tercetak, dan Dojo melaporkan kode keluar 1. Tidak ada yang dimuat." },
+        `<aside class="jebak"><p><code>try/except</code> yang menelan semua error membuat skrip tetap keluar dengan kode 0. Dari luar, pipeline terlihat berhasil, persis keluhan tim pemasaran.</p></aside>`,
+      ],
+      cek: {
+        q: "Skrip menemukan 4 kode asing, mencetak peringatan, lalu selesai normal. Apa yang dilihat penjadwal?",
+        opsi: [
+          { t: "Tugas berhasil, karena kode keluarnya 0", benar: true, kenapa: "Penjadwal tidak membaca teks. Tanpa sys.exit bukan nol, tugasnya dianggap sukses." },
+          { t: "Tugas gagal, karena ada kata GAGAL di log", kenapa: "Tulisan di log hanya untuk manusia. Penjadwal membaca kode keluar." },
+          { t: "Tugas ditunda sampai peringatannya dibaca", kenapa: "Tidak ada mekanisme seperti itu. Skrip selesai, langkah berikutnya jalan." },
+        ],
+      },
     },
     {
-      title: "Pemeriksaan sebagai SQL: query yang harus kosong",
-      html: `<p>Pemeriksaan juga bisa ditulis sebagai query yang <b>mengembalikan baris yang gagal</b>. Hasil 0 baris berarti lolos. Ini cara dbt bekerja: menurut dokumentasi dbt, setiap tes adalah query <code>select</code> yang mengembalikan baris gagal. Tes buatan sendiri disebut <i>singular test</i>, berupa berkas <code>.sql</code> di folder <code>tests</code>.</p>
-<p>Query yang mengembalikan barisnya, bukan hanya jumlahnya, langsung menunjukkan baris mana yang harus diperbaiki.</p>
-<p>Kesalahan umum: memeriksa nilai kosong hanya dengan <code>is null</code>. Di tabel <code>raw.supplier_price_upload</code>, harga baris 2 tersimpan sebagai teks kosong <code>''</code>, bukan NULL. Di CSV keduanya sama-sama sel kosong, sehingga pandas membacanya sebagai NaN. Di SQL, tulis <code>price_text is null or trim(price_text) = ''</code>.</p>`,
-      examples: [
+      title: "Bisakah diperiksa tanpa Python?",
+      isi: [
+        `<p>Data yang sudah ada di database bisa diperiksa dengan SQL. Triknya: tulis query yang <b>mengembalikan baris yang gagal</b>. Hasil 0 baris berarti lolos. Tes dbt bekerja persis begitu, dan tes buatan sendiri, berupa berkas <code>.sql</code> di folder <code>tests</code>, disebut <i>singular test</i>. Karena yang dikembalikan barisnya, kamu langsung tahu apa yang harus dibetulkan.</p>`,
         { sql: `select 'TK-' || substring(replace(upper(trim(sku_text)), '-', '') from 3) as sku_bersih,
        price_text, effective_date_text, count(*) as jumlah
 from raw.supplier_price_upload
 group by 1, 2, 3
 having count(*) > 1
-order by 1`, note: "Tes duplikat: 7 kombinasi muncul dua kali. Karena hasilnya tidak kosong, tes ini gagal." },
-        { sql: `select event_id, event_type
-from raw.web_events
-where event_type not in ('view', 'search', 'add_to_cart', 'checkout', 'purchase')`, expectEmpty: true, note: "Tes nilai diizinkan: 0 baris, jadi lolos. Hasil yang sama dengan pemeriksaan pandas di atas." },
+order by 1`,
+          note: "Tes duplikat: 7 kombinasi muncul dua kali, termasuk pasangan baris 24 dan 55. Hasilnya tidak kosong, jadi tes gagal." },
+        `<p>Sekarang harga kosong. Yang paling sering ditulis orang adalah <code>price_text is null</code>. Coba hitung keduanya:</p>`,
         { sql: `select count(*) filter (where price_text is null) as pakai_is_null,
        count(*) filter (where price_text is null or trim(price_text) = '') as pakai_trim
-from raw.supplier_price_upload`, note: "Dengan <code>is null</code> saja hasilnya 0, seolah semua harga terisi. Dengan tambahan <code>trim(price_text) = ''</code> hasilnya 1." },
+from raw.supplier_price_upload`,
+          tebak: "Baris 2 harganya tampak kosong. Apakah is null menemukannya?",
+          note: "is null memberi 0, seolah semua harga terisi. Harga baris 2 tersimpan sebagai teks kosong '', bukan NULL. Dengan trim(price_text) = '' hasilnya 1. Di CSV keduanya sama-sama sel kosong, sehingga pandas membacanya sebagai NaN." },
       ],
+      cek: {
+        q: "Tes SQL-mu untuk nilai diizinkan mengembalikan 0 baris. Artinya?",
+        opsi: [
+          { t: "Tidak ada baris yang melanggar, tes lolos", benar: true, kenapa: "Query itu mencari pelanggar. Tidak menemukan satu pun berarti aturannya dipenuhi." },
+          { t: "Tabelnya kosong, tes gagal", kenapa: "Query tidak bisa membedakan itu. Karena itu jumlah baris diperiksa terpisah." },
+          { t: "Query-nya salah, karena tes harus mengembalikan baris", kenapa: "Baris hanya muncul kalau ada yang rusak. Kosong adalah hasil yang diharapkan." },
+        ],
+      },
+      latihan: ["pipe-05-06", "pipe-05-07"],
     },
     {
-      title: "Unit test untuk fungsi pemeriksaan",
-      html: `<p>Fungsi pemeriksaan juga kode, jadi juga bisa salah. Unit test memastikan fungsi itu menghitung dengan benar, memakai DataFrame kecil yang jawabannya sudah jelas. Dua jenis tes ini saling melengkapi: unit test menjaga kode, uji data menjaga data.</p>
-<p>Seperti di bab pytest, pytest mencari berkas bernama <code>test_*.py</code> dan fungsi yang namanya diawali <code>test</code>. Kode keluarnya 0 kalau semua tes lulus dan 1 kalau ada tes yang gagal.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
+      title: "Semua baris benar. Kenapa angkanya angka kemarin?",
+      isi: [
+        `<p>Ada kegagalan yang tidak terlihat dari isi baris mana pun. Lihat data aktivitas web:</p>`,
+        { tabel: "select count(*) as baris, count(*) - count(distinct event_id) as dobel, count(*) filter (where event_type not in ('view', 'search', 'add_to_cart', 'checkout', 'purchase')) as jenis_asing, count(*) filter (where customer_id not in (select customer_id from app.customers)) as pelanggan_asing, max(event_ts) as terakhir from raw.web_events",
+          judul: "raw.web_events lolos pemeriksaan isi", kolom: ["Baris", "Dobel", "Jenis asing", "Pelanggan asing", "Aktivitas terakhir"] },
+        `<p>Tidak ada <code>event_id</code> dobel, tidak ada <code>event_type</code> di luar lima jenis, tidak ada pelanggan asing. Nol di mana-mana. Tetapi kalau sumbernya berhenti mengirim sejak kemarin, semua hitungan itu tetap nol, dan laporan memakai data lama tanpa ada yang sadar. Yang menangkapnya adalah <b>kesegaran data</b> (<i>freshness</i>): selisih waktu antara baris terbaru dan waktu pemeriksaan.</p>
+<p>Selisih dua waktu di pandas bertipe <code>Timedelta</code>, artinya lama waktu. <code>pd.Timedelta(hours=24)</code> adalah 24 jam, dan <code>.total_seconds()</code> mengubah lama waktu menjadi detik. Anggap pipeline berjalan 31 Oktober 2025 pukul 06.00.</p>`,
+        { lang: "py", code: `import pandas as pd
+
+ev = pd.read_csv("/data/raw/web_events.csv")
+ev["event_ts"] = pd.to_datetime(ev["event_ts"], format="%Y-%m-%d %H:%M:%S")
+terakhir = ev["event_ts"].max()
+waktu_jalan = pd.Timestamp("2025-10-31 06:00:00")
+umur = waktu_jalan - terakhir
+print("aktivitas terakhir:", terakhir)
+print("umur data:", umur)
+print("umur dalam jam:", round(umur.total_seconds() / 3600, 1))
+print("segar (maksimal 24 jam):", umur <= pd.Timedelta(hours=24))
+print("segar (maksimal 6 jam):", umur <= pd.Timedelta(hours=6))`,
+          note: "Aktivitas terakhir 30 Okt 2025 pukul 20.46.27, jadi umurnya 9 jam 13 menit 33 detik. Lolos aturan 24 jam, gagal aturan 6 jam. Data yang sama bisa lolos atau gagal, jadi batasnya harus disepakati dulu." },
+      ],
+      cek: {
+        q: "Tim keuangan memakai laporan setiap pagi. Sumber pembayaran diam sejak kemarin siang. Pemeriksaan mana yang berbunyi?",
+        opsi: [
+          { t: "Kesegaran, asal batasnya lebih pendek dari lama diamnya", benar: true, kenapa: "Waktu baris terbaru tertinggal. Batas yang terlalu longgar akan membiarkannya lolos." },
+          { t: "Unik, karena data kemarin terbaca dua kali", kenapa: "Barisnya tidak bertambah, jadi tidak ada yang dobel." },
+          { t: "Tidak kosong, karena pembayaran hari ini belum terisi", kenapa: "Baris yang belum datang tidak punya kolom untuk diperiksa." },
+        ],
+      },
+      latihan: ["pipe-05-02"],
+    },
+    {
+      title: "Siapa yang memeriksa si pemeriksa?",
+      isi: [
+        `<p>Rekanmu menulis <code>cek_tidak_kosong</code> dengan membandingkan ke teks <code>""</code>. Di pandas sel kosong adalah NaN, bukan teks kosong, jadi fungsinya selalu menjawab 0. Uji datanya hijau setiap malam dan tidak menangkap apa pun.</p>
+<p>Fungsi pemeriksaan juga kode. Uji dia dengan unit test, memakai DataFrame kecil yang jawabannya bisa kamu hitung sendiri. Seperti di bab pytest, pytest mencari berkas <code>test_*.py</code> dan fungsi berawalan <code>test</code>. Kode keluarnya 0 kalau semua lulus, 1 kalau ada yang gagal.</p>`,
+        { lang: "py", code: `import pandas as pd
 import pytest
 from pathlib import Path
 
@@ -184,33 +247,26 @@ def test_tiga_nilai_sama():
 ''', encoding="utf-8")
 
 kode = pytest.main(["-q", "-p", "no:cacheprovider", "test_cek.py"])
-print("kode keluar pytest:", int(kode))`, note: "Ketiga tes lulus, jadi kode keluarnya 0. Tes ketiga mencatat aturan yang mudah terlupa: nilai yang muncul tiga kali dihitung sebagai 2 baris kembar. Opsi <code>-p no:cacheprovider</code> mematikan folder cache pytest, yang tidak dibutuhkan di sini." }],
+print("kode keluar pytest:", int(kode))`,
+          note: "Ketiganya lulus, kode keluar 0. Tes ketiga mencatat aturan yang mudah terlupa: nilai yang muncul tiga kali dihitung 2 baris kembar. Opsi -p no:cacheprovider mematikan folder cache pytest." },
+        `<p>Jadi ada dua penjaga dengan tugas berbeda: unit test menjaga kode, uji data menjaga data.</p>`,
+      ],
+      cek: {
+        q: "Unit test untuk <code>cek_referensi</code> memakai tabel induk berisi satu kode dan data berisi dua kode, salah satunya asing. Apa yang harus di-assert?",
+        opsi: [
+          { t: "Hasilnya 1", benar: true, kenapa: "Jawabannya diketahui dari data buatan: satu kode tidak ada di induk." },
+          { t: "Hasilnya sama dengan jumlah kode asing di berkas pemasok", kenapa: "Berkas pemasok berubah setiap hari, jadi tesnya bisa gagal walau fungsinya benar." },
+          { t: "Fungsinya selesai tanpa error", kenapa: "Fungsi yang selalu menjawab 0 juga selesai tanpa error." },
+        ],
+      },
+      latihan: ["pipe-05-05"],
     },
     {
-      title: "CI dan GitHub Actions",
-      html: `<p>Dokumentasi GitHub mendefinisikan <b>CI</b> (<i>continuous integration</i>) sebagai kebiasaan sering melakukan commit ke repo bersama. Setiap kali kode dikirim, kode itu bisa otomatis di-<i>build</i> (disiapkan untuk dijalankan) dan diuji. Commit yang sering membuat kesalahan cepat ketahuan, dan kode yang harus diperiksa ulang lebih sedikit.</p>
-<p><b>GitHub Actions</b> adalah layanan CI milik GitHub. Istilahnya:</p>
-<ul><li><b>Workflow</b>: proses otomatis, ditulis sebagai berkas YAML berakhiran <code>.yml</code> atau <code>.yaml</code> di folder <code>.github/workflows</code> repo.</li>
-<li><b><i>Event</i></b> (kejadian): pemicu workflow, misalnya <code>push</code> (ada commit dikirim) atau <code>pull_request</code> (pull request dibuka atau diperbarui).</li>
-<li><b><i>Job</i></b>: kumpulan langkah yang dijalankan di satu mesin. Kalau ada beberapa job, bawaannya berjalan bersamaan.</li>
-<li><b><i>Step</i></b> (langkah): satu perintah shell, atau satu <i>action</i>. Langkah berjalan berurutan.</li>
-<li><b><i>Action</i></b>: langkah siap pakai buatan orang lain, misalnya untuk mengambil isi repo atau memasang Python.</li>
-<li><b>Runner</b>: mesin yang menjalankan job. GitHub menyediakan runner Ubuntu Linux, Windows, dan macOS. Setiap kali workflow jalan, GitHub memakai mesin virtual baru, jadi tidak ada sisa dari run sebelumnya.</li></ul>
-<p>Karena runner selalu baru, workflow harus menyiapkan semuanya sendiri: mengambil kode, memasang Python, memasang paket, lalu menjalankan tes.</p>`,
-      examples: [],
-    },
-    {
-      title: "Workflow pertama: pytest di setiap push",
-      html: `<p>Repo latihan berisi empat berkas: modul pemeriksaan, berkas tes, daftar paket, dan workflow. <code>requirements.txt</code> adalah daftar paket yang dipasang pip sekaligus dengan <code>pip install -r requirements.txt</code>, satu nama paket per baris. Simpan setiap berkas dengan VS Code. Berkas workflow ada di folder <code>.github\\workflows</code>; nama folder <code>.github</code> diawali titik.</p>
-<p>Arti isi workflow:</p>
-<ul><li><code>name</code>: nama workflow yang tampil di GitHub.</li>
-<li><code>on: [push, pull_request]</code>: workflow jalan setiap ada push ke branch mana pun, dan setiap pull request dibuka, diperbarui dengan commit baru, atau dibuka kembali. Cukup salah satu event terjadi.</li>
-<li><code>jobs</code> berisi satu job bernama <code>uji</code>. <code>runs-on: ubuntu-latest</code> memilih runner Ubuntu.</li>
-<li><code>steps</code>: daftar langkah. <code>uses</code> menjalankan action, <code>run</code> menjalankan perintah shell, <code>with</code> memberi masukan ke action, dan <code>name</code> adalah label langkah di GitHub. Tanda <code>|</code> setelah <code>run:</code> berarti beberapa baris perintah, dijalankan di shell yang sama.</li>
-<li><code>actions/checkout</code> mengambil isi repo ke runner. <code>actions/setup-python</code> memasang Python versi yang diminta.</li></ul>
-<p>Teks setelah <code>@</code> adalah versi action. Dokumentasi GitHub sangat menyarankan versi selalu ditulis. Contoh di dokumentasi GitHub saat bab ini ditulis memakai <code>checkout@v6</code> dan <code>setup-python@v5</code>; halaman repo kedua action sudah menyebut v7. Periksa halaman repo action sebelum menyalin.</p>
-<p>Secara bawaan, sebuah langkah hanya jalan kalau semua langkah sebelumnya berhasil. Kalau pytest keluar dengan kode 1, job gagal.</p>`,
-      examples: [
+      title: "Bagaimana kalau orang lupa menjalankan tesnya?",
+      isi: [
+        `<p>Unit test itu baru berguna kalau dijalankan setiap kali kode berubah, dan orang lupa. Serahkan ke mesin. Kebiasaan sering menggabungkan commit ke repo bersama, lalu mengujinya otomatis setiap kali, disebut <b>CI</b> (<i>continuous integration</i>). Kesalahan ketahuan cepat, saat perubahan yang harus diperiksa masih sedikit.</p>
+<p><b>GitHub Actions</b> adalah layanan CI milik GitHub. Kamu menulis <b>workflow</b>: berkas YAML di folder <code>.github/workflows</code> repo, berakhiran <code>.yml</code> atau <code>.yaml</code>. Sebuah <i>event</i> (kejadian, misalnya push) memicunya. Isinya <i>job</i>, kumpulan langkah (<i>step</i>) di satu mesin bernama <b>runner</b>. Beberapa job berjalan bersamaan, langkah di dalam satu job berurutan. Runner GitHub (Ubuntu Linux, Windows, atau macOS) selalu mesin virtual baru, jadi workflow harus menyiapkan semuanya: ambil kode, pasang Python, pasang paket, jalankan tes.</p>
+<p>Repo latihannya berisi empat berkas, simpan dengan VS Code. Workflow-nya ada di folder <code>.github\\workflows</code> (nama <code>.github</code> diawali titik). Berikut kode, tes, daftar paket, lalu workflow:</p>`,
         { lang: "file", filename: "cek_kualitas.py", code: `import pandas as pd
 
 
@@ -223,7 +279,8 @@ def cek_unik(df, kolom):
 
 
 def cek_nilai_diizinkan(df, kolom, diizinkan):
-    return int((~df[kolom].isin(diizinkan)).sum())`, note: "Modul fungsi pemeriksaan, sama dengan contoh di atas." },
+    return int((~df[kolom].isin(diizinkan)).sum())`,
+          note: "Modul fungsi pemeriksaan." },
         { lang: "file", filename: "test_cek_kualitas.py", code: `import pandas as pd
 
 from cek_kualitas import cek_nilai_diizinkan, cek_tidak_kosong, cek_unik
@@ -241,9 +298,11 @@ def test_unik_menghitung_baris_kembar():
 
 def test_nilai_diizinkan():
     df = pd.DataFrame({"status": ["shipped", "dikirim", "completed"]})
-    assert cek_nilai_diizinkan(df, "status", ["shipped", "completed"]) == 1`, note: "Tiga unit test. Datanya buatan, jadi CI tidak butuh berkas data. Data memang tidak boleh masuk repo." },
+    assert cek_nilai_diizinkan(df, "status", ["shipped", "completed"]) == 1`,
+          note: "Tiga unit test dengan data buatan, jadi CI tidak butuh berkas data. Data memang tidak boleh masuk repo." },
         { lang: "file", filename: "requirements.txt", code: `pandas
-pytest`, note: "Paket yang dipasang di runner." },
+pytest`,
+          note: "Satu nama paket per baris. pip install -r requirements.txt memasang semuanya sekaligus." },
         { lang: "file", filename: ".github/workflows/uji.yml", code: `name: Uji kualitas
 
 on: [push, pull_request]
@@ -262,30 +321,37 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Jalankan pytest
-        run: pytest -q`, note: "Indentasi YAML memakai spasi, bukan tab. Runner memakai Ubuntu, jadi perintahnya <code>python</code> dan <code>pip</code>, bukan <code>py -m pip</code> seperti di Windows. Versi Python 3.13 tercantum di contoh dokumentasi GitHub." },
+        run: pytest -q`,
+          note: "Indentasi memakai spasi, bukan tab. Runner-nya Ubuntu, jadi perintahnya python dan pip, bukan py -m pip seperti di Windows." },
+        `<p><code>on: [push, pull_request]</code> berarti salah satu dari dua kejadian itu cukup: ada commit dikirim, atau pull request dibuka, diperbarui, atau dibuka kembali. <code>uses</code> menjalankan <i>action</i>, langkah siap pakai buatan orang lain: <code>actions/checkout</code> mengambil isi repo, <code>actions/setup-python</code> memasang Python. <code>run</code> menjalankan perintah shell (tanda <code>|</code> berarti beberapa baris), <code>with</code> memberi masukan ke action, <code>name</code> memberi label.</p>
+<p>Teks sesudah <code>@</code> adalah versi action, dan dokumentasi GitHub sangat menyarankan selalu ditulis. Saat bab ini ditulis, contoh di dokumentasi GitHub memakai <code>checkout@v6</code> dan <code>setup-python@v5</code>, sedangkan halaman repo keduanya sudah menyebut v7. Periksa halaman repo sebelum menyalin.</p>`,
       ],
+      cek: {
+        q: "Di mana berkas tes dan paket berada saat runner mulai bekerja?",
+        opsi: [
+          { t: "Belum ada, sampai langkah workflow mengambil dan memasangnya", benar: true, kenapa: "Runner selalu mesin baru, jadi checkout dan pip install harus ditulis sendiri." },
+          { t: "Sudah ada, disalin dari laptopmu saat push", kenapa: "Push hanya mengirim ke GitHub. Runner tidak tahu apa-apa tentang laptopmu." },
+          { t: "Tersisa dari run sebelumnya di mesin yang sama", kenapa: "Setiap run memakai mesin virtual baru, tanpa sisa apa pun." },
+        ],
+      },
+      latihan: ["pipe-05-09", "pipe-05-10"],
     },
     {
-      title: "Mengirim dan membaca hasil di tab Actions",
-      html: `<p>Jalankan tes di laptop dulu. Kalau lulus, commit dan push. Setiap push memicu workflow.</p>
-<p>Cara membaca hasilnya, menurut dokumentasi GitHub: buka halaman repo, klik tab <b>Actions</b>, pilih workflow di panel kiri, lalu klik nama run. Klik job <code>uji</code> untuk melihat log setiap langkah. Langkah yang gagal otomatis terbuka. Hasil setiap job dan langkah bisa <i>success</i> (berhasil), <i>failure</i> (gagal), <i>canceled</i> (dibatalkan), atau <i>neutral</i> (netral, tidak berhasil dan tidak gagal). Untuk pull request, GitHub menampilkan hasil tes di halaman pull request itu, sehingga peninjau tahu apakah perubahan merusak tes sebelum menggabungkannya.</p>
-<p>Pemilik repo bisa mewajibkan hasil ini. Dengan aturan <i>require status checks</i> pada branch <code>main</code> (branch yang dilindungi), semua pemeriksaan wajib harus lulus sebelum pull request bisa digabung.</p>
-<p>Untuk DP-700: panduan ujiannya memuat <i>Implement lifecycle management in Fabric</i>, yaitu mengatur version control dan <i>deployment pipelines</i> (jalur memindahkan isi workspace dari pengembangan ke produksi), serta menangani data dobel, kosong, dan terlambat. Prinsipnya sama dengan bab ini.</p>`,
-      examples: [
-        { lang: "shell", code: `cd $HOME\\latihan-ci
+      title: "Tanda silang merah di GitHub. Lalu apa?",
+      isi: [
+        `<p>Jalankan tes di laptop dulu. Kalau lulus, commit dan push, lalu setiap push memicu workflow.</p>`,
+        { lang: "shell", code: String.raw`cd $HOME\latihan-ci
 py -m pip install pandas pytest
 py -m pytest -q
 git add .
 git commit -m "Add data quality checks and CI workflow"
-git push -u origin main`, note: "<code>py -m pytest -q</code> menjalankan tes yang sama di laptop. <code>-q</code> membuat keluarannya ringkas. Setelah push, buka tab Actions di GitHub: run baru muncul dengan judul commit tadi." },
-      ],
-    },
-    {
-      title: "dbt test di CI",
-      html: `<p>Tes dbt adalah query, jadi harus dijalankan di database. Runner yang baru tidak punya database, tetapi GitHub Actions bisa menyalakan <b>service container</b>: container PostgreSQL yang hidup selama job berjalan. Menurut dokumentasi GitHub, service container butuh runner Linux. Kalau job berjalan langsung di runner, database bisa dihubungi di <code>localhost</code> port 5432.</p>
-<p>Alurnya: nyalakan PostgreSQL, pasang dbt dari <code>requirements.txt</code>, lalu jalankan <code>dbt build</code>. Menurut dokumentasi dbt, perintah ini menjalankan model dan tes sesuai urutan ketergantungannya. Kalau tes pada satu model gagal, model sesudahnya dilewati. <code>profiles.yml</code> membaca kata sandi lewat fungsi <code>env_var</code> dbt, dan nilainya diisi dari <i>secret</i> GitHub, yaitu nilai rahasia yang disimpan di Settings repo, bukan di berkas.</p>
-<p>Karena database CI kosong, dbt hanya bisa menguji data yang dimuat di job itu, misalnya data contoh kecil. Untuk data produksi, tes dbt dijalankan di pipeline terjadwal, misalnya dari Airflow.</p>`,
-      examples: [
+git push -u origin main`,
+          note: "Remote origin sudah harus terpasang, seperti di bab Git. -q membuat keluaran pytest ringkas. Yang tampil di atas hanya keluaran pytest-nya.",
+          keluaran: String.raw`...                                                                      [100%]
+3 passed in 0.41s` },
+        `<p>Di halaman repo, klik tab <b>Actions</b>, pilih workflow di panel kiri, klik nama run, lalu klik job <code>uji</code>. Langkah yang gagal terbuka sendiri. Hasilnya <i>success</i>, <i>failure</i>, <i>canceled</i> (dibatalkan), atau <i>neutral</i> (tidak berhasil dan tidak gagal). Secara bawaan, sesudah satu langkah gagal, langkah berikutnya tidak jalan. Pada pull request, hasilnya tampil di halaman pull request, jadi peninjau melihatnya sebelum menggabungkan. Dengan aturan <i>require status checks</i> pada branch <code>main</code> yang dilindungi, pull request tidak bisa digabung sebelum pemeriksaan wajib lulus.</p>
+<h3>Tes dbt juga bisa jalan di sana</h3>
+<p>Tes dbt adalah query, jadi butuh database, dan runner baru tidak punya. GitHub Actions bisa menyalakan <b>service container</b>: container tambahan, di sini PostgreSQL, yang hidup selama job berjalan. Ini butuh runner Linux, dan database dihubungi di <code>localhost</code> port 5432. Kata sandinya diambil dari <i>secret</i> GitHub, nilai rahasia yang disimpan di Settings repo, lalu dibaca <code>profiles.yml</code> lewat <code>env_var</code>.</p>`,
         { lang: "file", filename: ".github/workflows/dbt.yml", code: `name: Uji dbt
 
 on: [pull_request]
@@ -314,8 +380,20 @@ jobs:
       - name: Jalankan model dan tes dbt
         env:
           DBT_PASSWORD: \${{ secrets.DB_PASSWORD }}
-        run: dbt build`, note: "Contoh untuk dibaca. Bagian <code>services</code> mengikuti contoh PostgreSQL di dokumentasi GitHub: <code>--health-cmd pg_isready</code> membuat job menunggu sampai PostgreSQL siap. <code>\${{ secrets.DB_PASSWORD }}</code> mengambil secret bernama DB_PASSWORD. <code>requirements.txt</code> di repo ini berisi paket dbt dan adapter PostgreSQL yang kamu pasang di bab dbt. Folder utama proyek dbt juga berisi <code>profiles.yml</code> yang membaca <code>env_var('DBT_PASSWORD')</code>." },
+        run: dbt build`,
+          note: "Contoh untuk dibaca. --health-cmd pg_isready membuat job menunggu sampai PostgreSQL siap. dbt build menjalankan model dan tes sesuai urutan ketergantungan. requirements.txt di repo ini berisi paket dbt dan adapter PostgreSQL dari bab dbt, dan folder utama proyek berisi profiles.yml yang membaca env_var('DBT_PASSWORD')." },
+        `<p>Database CI kosong, jadi dbt hanya menguji data yang dimuat di job itu, misalnya data contoh kecil. Data produksi diuji di pipeline terjadwal, misalnya dari Airflow. Jadi permintaan tim pemasaran dijawab di dua tempat: uji data menghentikan berkas buruk saat pipeline jalan, dan CI menjaga kode pemeriksanya setiap kali diubah.</p>
+<aside class="kerja"><p>Untuk DP-700: panduan ujiannya memuat <i>Implement lifecycle management in Fabric</i> (version control dan <i>deployment pipelines</i>, jalur memindahkan isi workspace dari pengembangan ke produksi), serta menangani data dobel, kosong, dan terlambat.</p></aside>`,
       ],
+      cek: {
+        q: "Langkah Jalankan pytest berwarna merah di pull request rekanmu. Apa yang kamu lakukan sebagai peninjau?",
+        opsi: [
+          { t: "Buka lognya, lalu minta diperbaiki sebelum digabung", benar: true, kenapa: "Log menyebut tes mana yang gagal dan nilai yang diharapkan. Perubahan yang merusak tes jangan masuk main." },
+          { t: "Gabungkan dulu, tesnya diperbaiki di commit berikutnya", kenapa: "main jadi berisi kode rusak, dan pipeline malam bisa memakainya." },
+          { t: "Jalankan ulang terus sampai warnanya hijau", kenapa: "Tes yang memeriksa data buatan akan memberi hasil yang sama setiap kali." },
+        ],
+      },
+      latihan: ["pipe-05-11", "pipe-05-12"],
     },
   ],
   tsql: [

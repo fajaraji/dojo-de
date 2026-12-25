@@ -87,8 +87,8 @@ del _k, _m, _f, _root, _lgr
 // di traceback, sama seperti menjalankan berkas .py di laptop.
 export const NAMA_KODE = "kodemu.py";
 
-/** Menjalankan kode di namespace baru (setup lebih dulu). Hasil: { ok, stdout, stderr, exitCode?, error? }. */
-export async function runCode(py, code, setup = "") {
+/** Menjalankan kode di namespace baru (setup lebih dulu; `mulai` dipanggil sesudahnya). Hasil: { ok, stdout, stderr, exitCode?, error? }. */
+export async function runCode(py, code, setup = "", mulai = () => {}) {
   let out = "", err = "";
   // folder kerja dikosongkan setiap run, seperti namespace: berkas dari soal atau solusi sebelumnya
   // tidak boleh terbawa (kalau terbawa, jawaban yang salah bisa terlihat benar)
@@ -106,7 +106,7 @@ export async function runCode(py, code, setup = "") {
     const runner = py.globals.get("_dojo_run");
     let exitCode = null;
     try {
-      if (setup) exitCode = await runner(setup, ns, "<dojo>");
+      if (setup) { exitCode = await runner(setup, ns, "<dojo>"); mulai(); }
       if (exitCode === undefined || exitCode === null) exitCode = await runner(code, ns, NAMA_KODE);
     } finally { runner.destroy(); }
     const r = { ok: true, stdout: out, stderr: err };

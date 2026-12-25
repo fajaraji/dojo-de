@@ -1,14 +1,20 @@
-// Bab 3 karier: latihan wawancara data engineer. Bab ini mengulang dan menggabungkan materi kursus; tidak ada perintah baru.
+// Bab 3 karier: latihan wawancara data engineer (ditulis ulang V07). Bab ini mengulang dan menggabungkan materi kursus; tidak ada perintah baru.
 // Sumber: nationalcareers.service.gov.uk (STAR, tips wawancara, wawancara video, pertanyaan umum), postgresql.org/docs/18
 // (window function, letak syarat ON dan WHERE), learn.microsoft.com (OVER dan DATEDIFF di T-SQL, Data Factory di Fabric),
-// pandas.pydata.org (drop_duplicates), docs.python.org (str.split). Catatan sumber: docs/riset/2026-11-27-sumber-career-03.md.
+// pandas.pydata.org (drop_duplicates), docs.python.org (str.split), gov.uk (pergantian jam). Catatan sumber: docs/riset/2026-11-27-sumber-career-03.md.
 // Angka data dihitung dengan tools/query.mjs dan dengan menjalankan kode di Pyodide.
+// Pewawancara dan undangannya adalah contoh, bukan proses perusahaan tertentu.
 import { drills } from "./soal/career-03.js";
+
+const HARI_ITU = `from app.orders
+where order_id between 104487 and 104494`;
 
 export default {
   id: "career-03",
   part: "career",
   title: "Latihan wawancara data engineer",
+  topik: "SQL dan Python wawancara, desain model dan pipeline, metode STAR, pertanyaan untuk pewawancara",
+  lead: "Undangan wawancara dari perusahaan UK sudah masuk. Di bab ini kamu menjalani satu wawancara dari sapaan sampai pertanyaan balik, dengan kalimat Inggris pendek yang bisa langsung diucapkan.",
   minutes: 120,
   goals: [
     "Mengenali jenis tahap wawancara data engineer dan menyiapkan diri untuk setiap jenisnya.",
@@ -29,122 +35,246 @@ export default {
   introduces: [],
   sections: [
     {
-      title: "Cara memakai bab ini",
-      html: `<p>Bab ini adalah bab terakhir kursus. Isinya bank soal wawancara yang mengulang materi dari bab-bab sebelumnya. Tidak ada perintah SQL atau Python baru; setiap soal hanya memakai yang sudah kamu pelajari. Kalau sebuah soal terasa berat, kembali ke bab asalnya yang disebut di tabel bagian berikutnya.</p>
-<p>Saran cara berlatih: kerjakan setiap soal dengan batas waktu, misalnya 20 menit untuk soal SQL, dan ucapkan langkahmu dengan suara keras seperti sedang diwawancara. Setelah lulus, baca bagian <i>why</i> (alasan) dan bandingkan dengan caramu. Ulangi soal yang gagal beberapa hari kemudian.</p>
-<p>Bab ini memakai satu sumber resmi untuk nasihat wawancara: <b>National Careers Service</b>, layanan informasi karier milik pemerintah Inggris (nationalcareers.service.gov.uk). Nasihat lain di bab ini ditulis sebagai saran kursus, bukan fakta tentang perusahaan tertentu.</p>`,
+      title: "Undangannya datang. Apa yang kamu siapkan?",
+      isi: [
+        `<p>Lamaranmu dibalas. Isinya seperti ini (contoh, karena setiap perusahaan menyusun tahapnya sendiri):</p>
+<blockquote class="tiket" lang="en"><b>Alex, hiring manager, email</b><p>We'd like to invite you to a video interview. We'll start with a short chat about you, then some live SQL and Python, a design discussion, and a few questions about how you work. There will be time for your questions at the end.</p></blockquote>
+<p>Pengirimnya <i>hiring manager</i>, yaitu manajer yang akan menerima orang baru di timnya. <i>Live SQL and Python</i> berarti <b>live coding</b>: menulis kode langsung di depan pewawancara sambil menjelaskannya. <i>Design discussion</i> adalah soal merancang. <i>How you work</i> menunjuk ke pertanyaan tentang pengalamanmu. Bagian-bagian berikutnya mengikuti urutan email itu.</p>
+<div class="tw"><table class="t"><tr><th>Tahap</th><th>Yang diuji</th></tr>
+<tr><td>Sapaan dan perkenalan</td><td>Latar belakang, minat, kecocokan dengan lowongan</td></tr>
+<tr><td><b>Wawancara teknis</b> SQL dan Python</td><td>Menulis kode yang benar pada data yang belum pernah kamu lihat</td></tr>
+<tr><td><b>Desain sistem</b></td><td>Merancang model data dan pipeline, lalu menjelaskan pilihanmu</td></tr>
+<tr><td><b>Pertanyaan perilaku</b></td><td>Cara kamu bekerja dan berkomunikasi</td></tr></table></div>
+<p>National Careers Service, layanan karier resmi pemerintah Inggris, menyebut wawancara bisa tatap muka, telepon, video, presentasi, atau <i>assessment centre</i> (rangkaian tugas untuk melihat cara kamu bekerja dengan orang lain, menghadapi masalah, dan berkomunikasi). Persiapan yang disarankannya: baca deskripsi pekerjaan dengan teliti, pelajari situs perusahaan, baca ulang CV-mu, siapkan contoh dari pengalamanmu, dan berlatih dengan orang yang kamu percaya.</p>
+<p>Untuk wawancara video, ia menyarankan antara lain: coba mikrofon dan perangkat lunaknya lebih dulu, masuk paling lambat setengah jam sebelumnya, pakai komputer atau laptop alih-alih tablet atau ponsel, cari tempat tenang yang cukup terang, letakkan kamera setinggi mata, dan beri jeda di akhir pertanyaan supaya tidak memotong pewawancara. Saran kursus: siapkan juga editor dan database latihan di laptop, karena kamu mungkin diminta berbagi layar.</p>
+<p>Kalau tahap berikutnya belum jelas, tanyakan ke perekrut. Untuk latihan, pasang batas waktu, misalnya 20 menit per soal SQL, dan ucapkan langkahmu keras-keras. Sesudah soal selesai, baca penjelasan jawabannya dan ulangi yang gagal beberapa hari kemudian.</p>`,
+      ],
+      cek: {
+        q: "Wawancara video mulai pukul 14.00. Kapan dan bagaimana kamu bersiap, menurut saran National Careers Service?",
+        opsi: [
+          { t: "Masuk pukul 13.59 lewat ponsel, supaya tidak menunggu lama", kenapa: "Halaman itu menyarankan komputer atau laptop, dan masuk jauh lebih awal." },
+          { t: "Coba alat lebih dulu, lalu masuk paling lambat pukul 13.30", benar: true, kenapa: "Ada waktu untuk membetulkan mikrofon atau koneksi sebelum pewawancara hadir." },
+          { t: "Pasang perangkat lunaknya saat pewawancara sudah menunggu", kenapa: "Masalah pemasangan akan memakan waktu wawancaramu." },
+        ],
+      },
     },
     {
-      title: "Tahap wawancara: gambaran umum",
-      html: `<p>Setiap perusahaan menyusun proses rekrutmennya sendiri. Jumlah dan urutan tahapnya berbeda-beda, jadi baca undangan wawancara dengan teliti, dan tanyakan ke perekrut kalau tahap berikutnya belum jelas. Untuk berlatih, bab ini membagi soal menurut jenis tahap yang mungkin kamu temui:</p>
-<div class="tw"><table class="t"><tr><th>Jenis tahap</th><th>Yang diuji</th><th>Latihan di bab ini</th></tr>
-<tr><td>Penyaringan awal (obrolan singkat dengan perekrut)</td><td>Latar belakang, minat, kecocokan dengan lowongan</td><td>Perkenalan proyek dalam bahasa Inggris</td></tr>
-<tr><td><b>Wawancara teknis</b> SQL</td><td>Menulis query yang benar di data yang belum pernah kamu lihat</td><td>6 soal SQL + 1 soal perbaikan</td></tr>
-<tr><td>Wawancara teknis Python</td><td>Mengolah berkas dan data dengan kode</td><td>3 soal Python</td></tr>
-<tr><td><b>Desain sistem</b>: model data dan pipeline</td><td>Merancang star schema dan pipeline, lalu menjelaskan pilihan</td><td>2 soal uraian dengan rubrik</td></tr>
-<tr><td><b>Pertanyaan perilaku</b></td><td>Cara kamu bekerja dan berkomunikasi</td><td>Jawaban STAR, pertanyaan untuk pewawancara</td></tr></table></div>
-<p>Menurut National Careers Service, bentuk wawancara bisa tatap muka, telepon, video, <i>assessment centre</i> (rangkaian tugas dan kegiatan, tempat pemberi kerja melihat cara kamu bekerja dengan orang lain, menghadapi masalah, dan berkomunikasi), atau presentasi. Persiapan yang disarankannya: membaca deskripsi pekerjaan dengan teliti, mempelajari situs perusahaan, membaca ulang CV-mu, menyiapkan contoh dari pengalamanmu, dan berlatih menjawab dengan orang yang kamu percaya.</p>
-<p>Karena kamu mengincar kerja jarak jauh, wawancara video patut disiapkan khusus. Halaman wawancara video National Careers Service menyarankan, antara lain: mencoba mikrofon dan perangkat lunaknya lebih dulu, masuk paling lambat setengah jam sebelum waktunya, memakai komputer atau laptop alih-alih tablet atau ponsel, mencari tempat yang tenang dengan cahaya cukup, meletakkan kamera setinggi mata, dan memberi jeda di akhir pertanyaan supaya tidak memotong pembicaraan pewawancara. Untuk <i>live coding</i> (menulis kode langsung di depan pewawancara), saran kursus ini: siapkan juga editor dan database latihan di laptop (bab PostgreSQL dan SQL Server di laptop), karena kamu mungkin diminta berbagi layar.</p>`,
+      title: "\"Tell me about yourself.\" Mulai dari mana?",
+      isi: [
+        `<p>Layar menyala. Alex menyapa: <i>Hi, thanks for joining. Can you hear me okay?</i> (bisa mendengarku dengan jelas?). Jawab singkat: <i>Yes, I can hear you clearly. Thanks for having me.</i> (ya, jelas. Terima kasih sudah mengundang). Jawaban ini menjawab pertanyaannya lebih dulu, lalu berterima kasih.</p>
+<p>Lalu: <i>Tell me about yourself.</i> (ceritakan tentang dirimu). Yang dicari adalah hubunganmu dengan pekerjaan itu, bukan riwayat hidup. Saran kursus: tiga kalimat pendek. Ganti isinya dengan keadaanmu yang sebenarnya.</p>
+<div class="tw"><table class="t"><tr><th>Ucapkan</th><th>Artinya</th><th>Kenapa bagus</th></tr>
+<tr><td lang="en">I work with SQL and Python.</td><td>Saya bekerja dengan SQL dan Python.</td><td>Langsung ke keahlian yang diminta lowongan.</td></tr>
+<tr><td lang="en">I built a practice data warehouse for an online shop.</td><td>Saya membangun gudang data latihan untuk toko daring.</td><td>Ada bukti, dan jujur bahwa itu latihan.</td></tr>
+<tr><td lang="en">I'm looking for a remote data engineering role.</td><td>Saya mencari posisi data engineer jarak jauh.</td><td>Alex tahu apa yang kamu cari.</td></tr></table></div>
+<p>Dua kalimat lain layak dihafal, karena dipakai sepanjang wawancara:</p>
+<div class="tw"><table class="t"><tr><th>Ucapkan</th><th>Artinya dan kapan dipakai</th></tr>
+<tr><td lang="en">Could you repeat the question, please?</td><td>Bisakah pertanyaannya diulang? Wajar saat suara terputus, dan lebih baik daripada menebak.</td></tr>
+<tr><td lang="en">I haven't used that tool in production, but here's how I'd approach it.</td><td>Saya belum memakai alat itu di sistem sungguhan, tetapi begini cara saya mendekatinya. Jujur, sekaligus menunjukkan cara berpikirmu.</td></tr></table></div>
+<p>Alex bisa melanjutkan dengan <i>Walk me through that project.</i> (ceritakan proyek itu langkah demi langkah). Urutan yang mudah diikuti: tujuannya, susunan lapisannya, tabel utamanya, satu keputusan desain beserta alasannya, lalu cara kamu membuktikan hasilnya. Latih di soal di bawah.</p>`,
+      ],
+      cek: {
+        q: "Alex bertanya, \"Have you used Snowflake?\" Kamu belum pernah. Jawaban mana yang paling baik?",
+        opsi: [
+          { t: "\"Yes, I have used it a lot in my projects.\"", kenapa: "Pertanyaan lanjutan akan membongkarnya, dan jawaban lain ikut diragukan." },
+          { t: "\"Not yet. I've used Fabric, and I'd start from there.\"", benar: true, kenapa: "Jujur, lalu menghubungkan dengan alat yang memang kamu kenal." },
+          { t: "\"No.\" Lalu diam sampai pertanyaan berikutnya.", kenapa: "Jujur, tetapi Alex tidak mendapat gambaran cara kamu menghadapi alat baru." },
+        ],
+      },
+      latihan: ["career-03-19"],
     },
     {
-      title: "Live coding SQL: cara bekerja",
-      html: `<p>Soal SQL wawancara jarang sulit karena perintahnya. Yang sering membuat jawaban salah adalah definisi yang tidak ditanyakan. Saran urutan kerja:</p>
-<ol><li><b>Tanyakan definisi sebelum menulis.</b> Apakah pesanan berstatus cancelled ikut dihitung? Tanggal mana yang dipakai: <code>order_ts</code> atau <code>paid_ts</code>? Apa arti "penjualan": dengan atau tanpa ongkos kirim? Kalau seri, bagaimana? Di soal bab ini, definisinya sudah ditulis di prompt, seperti yang seharusnya kamu dapat dari pewawancara.</li>
-<li><b>Sebut grain hasil.</b> Misalnya "satu baris per kategori per peringkat". Grain yang jelas mencegah baris berlipat setelah JOIN.</li>
-<li><b>Tulis per langkah dengan CTE</b> (bab CTE), satu langkah satu nama, lalu jalankan setiap langkah sebelum lanjut.</li>
-<li><b>Periksa hasilnya</b> dengan hitungan sederhana: jumlah baris, total yang bisa dicocokkan dengan query lain, atau satu contoh yang kamu hitung manual.</li></ol>
-<p>Pola yang paling sering muncul beserta bab asalnya:</p>
-<div class="tw"><table class="t"><tr><th>Pola</th><th>Perintah utama</th><th>Bab asal</th></tr>
+      title: "SQL: siapa yang membayar ongkir termurah?",
+      isi: [
+        `<p>Alex membagikan delapan pesanan dari Sabtu, 21 September 2024, dan berkata: <i>Show me the orders with the three lowest shipping fees.</i> (tampilkan pesanan dengan tiga ongkir termurah).</p>`,
+        { tabel: `select order_id, channel, status, shipping_fee ${HARI_ITU} order by shipping_fee, order_id` },
+        `<p>Jangan mengetik dulu. Ada nilai <b>seri</b>: tiga pesanan sama-sama 9.000. "Tiga" bisa berarti tiga baris atau tiga harga. Kalau kamu menebak, query-nya bisa benar untuk pertanyaan yang salah. Tanyakan dulu:</p>
+<div class="tw"><table class="t"><tr><th>Ucapkan</th><th>Artinya dan kenapa bagus</th></tr>
+<tr><td lang="en">Can I clarify: three orders, or three different fee values?</td><td>Tiga pesanan, atau tiga nilai ongkir berbeda? Pertanyaan ini menentukan fungsinya.</td></tr>
+<tr><td lang="en">Should cancelled orders be included?</td><td>Apakah pesanan batal ikut? Di sini 104492 batal.</td></tr></table></div>
+<p>Di soal lain, tanyakan juga apa arti "penjualan" (dengan atau tanpa ongkir) dan tanggal mana yang dipakai, misalnya <code>order_ts</code> (waktu pesan) atau <code>paid_ts</code> (waktu bayar).</p>
+<p>Alex menjawab: tiga nilai, semua status ikut. Kamu menyebut <b>grain</b> hasil: <i>One row per order.</i> (satu baris per pesanan), lalu rencanamu: <i>If there are ties, I'd use DENSE_RANK so tied orders are all included.</i> (kalau ada seri, saya pakai DENSE_RANK supaya yang seri ikut semua). Sekarang jalankan tiga fungsi peringkat berdampingan supaya bedanya terlihat:</p>`,
+        { sql: `select order_id, shipping_fee,
+       row_number() over (order by shipping_fee, order_id) as nomor_baris,
+       rank() over (order by shipping_fee) as peringkat,
+       dense_rank() over (order by shipping_fee) as peringkat_rapat
+${HARI_ITU}
+order by shipping_fee, order_id`, note: "<code>dense_rank()</code> tidak meloncat: 0, 9.000, dan 12.000 mendapat 1, 2, 3, sehingga nomor sampai 3 memuat enam pesanan. <code>rank()</code> meloncat dari 2 ke 5, jadi hanya empat pesanan. <code>row_number()</code> memberi tiga baris saja." },
+        `<p>Tinggal menyaring. Godaannya menulis <code>where dense_rank() over (...) &lt;= 3</code>. PostgreSQL menolaknya, karena window function hanya boleh dipakai di daftar SELECT dan di ORDER BY:</p>`,
+        { sql: `select order_id, shipping_fee
+${HARI_ITU}
+  and dense_rank() over (order by shipping_fee) <= 3`, galat: "42P20" },
+        `<p>Hitung nomornya di CTE, lalu saring di query luar. Ucapkan: <i>Let me break this into steps with a CTE.</i> (saya pecah jadi beberapa langkah).</p>`,
+        { sql: `with bernomor as (
+  select order_id, shipping_fee,
+         dense_rank() over (order by shipping_fee) as peringkat_rapat
+  from app.orders
+  where order_id between 104487 and 104494
+)
+select order_id, shipping_fee, peringkat_rapat
+from bernomor
+where peringkat_rapat <= 3
+order by shipping_fee, order_id` },
+        `<p>Terakhir periksa: <i>I'll sanity-check the row count.</i> (saya cek jumlah barisnya). <i>Sanity check</i> berarti pemeriksaan cepat apakah hasilnya masuk akal. Enam baris, sama dengan hitungan di tabel: satu gratis, tiga 9.000, dua 12.000.</p>
+<details class="lanjut"><summary>Pola SQL yang sering muncul dan bab asalnya</summary><div class="tw"><table class="t"><tr><th>Pola</th><th>Perintah utama</th><th>Bab asal</th></tr>
 <tr><td>N teratas per kelompok</td><td>ROW_NUMBER, RANK, DENSE_RANK</td><td>Window function 1</td></tr>
 <tr><td>Kohort dan retensi</td><td>ROW_NUMBER atau MIN, LEAD, FILTER</td><td>Analisis waktu</td></tr>
 <tr><td>Deduplikasi (membuang baris kembar)</td><td>ROW_NUMBER lalu ambil nomor 1</td><td>Window function 1, Mengubah data dengan aman</td></tr>
-<tr><td>Jeda, sesi, dan rentang berturut-turut</td><td>LAG, total berjalan</td><td>Window function 2</td></tr>
-<tr><td>Total berjalan dan persen dari total</td><td>SUM() OVER</td><td>Window function 1 dan 2</td></tr>
-<tr><td>Termasuk yang nol</td><td>LEFT JOIN, syarat di ON</td><td>JOIN</td></tr></table></div>
-<p>Dua aturan PostgreSQL yang sering ditanyakan. Pertama, menurut dokumentasi PostgreSQL, window function hanya boleh dipakai di daftar SELECT dan di ORDER BY. Jadi <code>where row_number() over (...) &lt;= 3</code> ditolak; hitung nomornya di CTE, lalu saring di query luar. Kedua, untuk LEFT JOIN, syarat di ON diproses sebelum penggabungan, sedangkan syarat di WHERE diproses sesudahnya. Syarat tentang tabel kanan yang ditaruh di WHERE membuang baris yang tidak punya pasangan.</p>
-<p>Contoh di bawah menunjukkan beda tiga fungsi peringkat saat ada nilai seri. Menurut dokumentasi PostgreSQL, <code>rank()</code> memberi peringkat dengan loncatan, sedangkan <code>dense_rank()</code> tanpa loncatan.</p>`,
-      examples: [{ sql: `select product_id, product_name, list_price,
-       row_number() over (order by list_price, product_id) as nomor_baris,
-       rank() over (order by list_price) as peringkat,
-       dense_rank() over (order by list_price) as peringkat_rapat
-from app.products
-where category_id = 13
-order by list_price, product_id
-limit 5`, note: "Kategori 13 (Alat Pembersih) punya dua produk seharga 31.900. ROW_NUMBER memberi nomor 2 dan 3 (urutannya ditentukan product_id), RANK memberi keduanya 2 lalu loncat ke 4, DENSE_RANK memberi keduanya 2 lalu lanjut ke 3. Kalau pewawancara meminta \"tiga harga termurah, produk yang seri ikut semua\", fungsi yang tepat adalah DENSE_RANK." }],
+<tr><td>Jeda, sesi, rentang berturut-turut</td><td>LAG, total berjalan</td><td>Window function 2</td></tr>
+<tr><td>Total berjalan, persen dari total</td><td>SUM() OVER</td><td>Window function 1 dan 2</td></tr>
+<tr><td>Termasuk yang nol</td><td>LEFT JOIN, syarat di ON</td><td>JOIN</td></tr></table></div></details>`,
+      ],
+      cek: {
+        q: "Pewawancara meminta \"tepat tiga pesanan termurah, kalau seri pilih nomor pesanan terkecil\". Fungsi mana yang cocok?",
+        opsi: [
+          { t: "<code>dense_rank()</code> menurut ongkir", kenapa: "Semua yang seri ikut, jadi hasilnya enam baris di data ini." },
+          { t: "<code>rank()</code> menurut ongkir", kenapa: "Yang seri mendapat nomor sama, jadi hasilnya empat baris di data ini." },
+          { t: "<code>row_number()</code> menurut ongkir, order_id", benar: true, kenapa: "Setiap baris mendapat nomor berbeda, dan order_id memutus seri." },
+        ],
+      },
+      latihan: ["career-03-01", "career-03-02", "career-03-05"],
     },
     {
-      title: "Python di wawancara: perhatikan grain",
-      html: `<p>Soal Python wawancara data engineer biasanya berupa pengolahan berkas: membaca log, menghitung per kelompok dengan dict, membuang baris kembar, atau meringkas dengan pandas. Saran yang sama berlaku: tanyakan bentuk masukan dan keluaran, tulis langkah kecil, cetak hasil antara, dan cocokkan dengan SQL kalau bisa.</p>
-<p>Jebakan yang paling sering adalah grain. Contoh di bawah menghitung nilai rata-rata pesanan Oktober 2025 (tanpa pesanan cancelled). Kalau <code>mean()</code> dihitung langsung dari tabel gabungan, yang dirata-rata adalah <b>baris barang</b>, bukan pesanan. Pesanan harus dijumlahkan dulu per <code>order_id</code>, baru dirata-rata.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
+      title: "\"Tampilkan semua, termasuk yang nol.\"",
+      isi: [
+        `<p>Alex melanjutkan: <i>For every order that day, show the refunded amount. Show zero if there is none.</i> (untuk setiap pesanan hari itu, tampilkan uang yang dikembalikan, nol kalau tidak ada). Kata <i>every</i> menentukan: hasilnya harus delapan baris. Bandingkan dua letak syarat status:</p>`,
+        { judul: "Di mana syarat tentang pembayaran ditaruh?", banding: [
+          { nama: "Di WHERE", sql: `select o.order_id, coalesce(sum(p.amount), 0) as dikembalikan
+from app.orders as o
+left join app.payments as p on p.order_id = o.order_id
+where o.order_id between 104487 and 104494
+  and p.status = 'refunded'
+group by o.order_id
+order by o.order_id`, t: "<p>Hanya satu pesanan yang tersisa. WHERE diproses sesudah penggabungan, jadi pesanan tanpa pengembalian ikut terbuang.</p>" },
+          { nama: "Di ON", sql: `select o.order_id, coalesce(sum(p.amount), 0) as dikembalikan
+from app.orders as o
+left join app.payments as p
+  on p.order_id = o.order_id
+ and p.status = 'refunded'
+where o.order_id between 104487 and 104494
+group by o.order_id
+order by o.order_id`, t: "<p>Delapan baris. Syarat di ON diproses sebelum penggabungan, jadi pesanan tanpa pasangan tetap ada dan mendapat 0 lewat <code>coalesce</code>. Hanya 104492 yang berisi 156.900.</p>" },
+        ] },
+        `<p>Syarat tentang tabel kanan masuk ke ON. Syarat tentang tabel kiri, di sini nomor pesanan, tetap di WHERE. Saat menjelaskannya, katakan: <i>I put the payment filter in the ON clause, so orders without a refund stay in the result.</i> (syarat pembayaran saya taruh di ON, supaya pesanan tanpa pengembalian tetap muncul). Kalimat ini bagus karena menyebut keputusan sekaligus akibatnya.</p>`,
+      ],
+      cek: {
+        q: "Hasil query \"semua pelanggan beserta jumlah pesanan Oktober\" hanya memuat pelanggan yang pernah memesan di Oktober. Apa yang pertama kamu periksa?",
+        opsi: [
+          { t: "Apakah syarat tanggal pesanan ada di WHERE", benar: true, kenapa: "Pelanggan tanpa pesanan punya tanggal NULL, lalu dibuang oleh syarat di WHERE." },
+          { t: "Apakah hasilnya sudah diurutkan dengan benar", kenapa: "Urutan tidak menambah atau membuang baris." },
+          { t: "Apakah COUNT perlu diganti dengan SUM", kenapa: "Itu mengubah angka di baris yang ada, bukan mengembalikan pelanggan yang hilang." },
+        ],
+      },
+      latihan: ["career-03-12"],
+    },
+    {
+      title: "Python: berapa rata-rata nilai pesanan?",
+      isi: [
+        `<p>Sekarang Python. <i>What was the average order value that day?</i> (berapa rata-rata nilai pesanan hari itu?). Tanyakan dulu: <i>Should I exclude cancelled orders?</i> (pesanan batal dibuang?). Alex menjawab ya, jadi tinggal tujuh pesanan. Soal Python biasanya berupa pengolahan berkas, jadi sebut juga bentuk masukan dan keluarannya, tulis langkah kecil, dan cetak hasil antaranya.</p>
+<p>Jebakannya grain. Tabel isi pesanan punya satu baris per barang, sedangkan yang ditanya per pesanan:</p>`,
+        { lang: "py", code: `import pandas as pd
 
 o = pd.read_csv("/data/app/orders.csv")
 i = pd.read_csv("/data/app/order_items.csv")
-o["order_ts"] = pd.to_datetime(o["order_ts"], format="%Y-%m-%d %H:%M:%S")
-okt = o[(o["status"] != "cancelled") & (o["order_ts"] >= "2025-10-01") & (o["order_ts"] < "2025-11-01")]
+hari = o[o["order_id"].between(104487, 104494) & (o["status"] != "cancelled")]
 
 i["nilai"] = i["qty"] * i["unit_price"] - i["discount"]
-g = i.merge(okt[["order_id"]], on="order_id", how="inner", validate="many_to_one")
+g = i.merge(hari[["order_id"]], on="order_id", how="inner", validate="many_to_one")
 print("baris barang:", len(g), "rata-rata per baris:", round(g["nilai"].mean()))
 
 per_pesanan = g.groupby("order_id")["nilai"].sum()
-print("pesanan:", len(per_pesanan), "rata-rata per pesanan:", round(per_pesanan.mean()))`, note: "Ada 1.251 baris barang dari 557 pesanan. Rata-rata per baris 204.398 rupiah, sedangkan rata-rata per pesanan 459.069 rupiah, sama dengan 255.701.600 (penjualan bersih Oktober 2025) dibagi 557. Kedua angka sah, tetapi menjawab pertanyaan yang berbeda; yang diminta adalah per pesanan." }],
+print("pesanan:", len(per_pesanan), "rata-rata per pesanan:", round(per_pesanan.mean()))`, tebak: "Rata-rata mana yang lebih besar, per baris atau per pesanan?", note: "Nilainya 2.913.300. Dibagi 13 baris hasilnya 224.100, dibagi 7 pesanan 416.186. Yang diminta per pesanan, jadi jumlahkan dulu per <code>order_id</code>, baru dirata-rata." },
+        `<p>Di seluruh Oktober 2025 polanya sama: 1.251 baris barang dari 557 pesanan, rata-rata 204.398 per baris dan 459.069 per pesanan, yaitu penjualan bersih 255.701.600 dibagi 557.</p>
+<p>Saat menyerahkan jawaban: <i>This is the average per order, not per line item.</i> (ini rata-rata per pesanan, bukan per baris barang). Kalimat itu menunjukkan kamu tahu jebakannya.</p>`,
+      ],
+      cek: {
+        q: "Kamu diminta rata-rata belanja per pelanggan bulan itu. Langkah mana yang benar?",
+        opsi: [
+          { t: "Panggil mean() pada kolom nilai di tabel barang", kenapa: "Itu rata-rata per baris barang." },
+          { t: "Jumlahkan per pesanan, lalu panggil mean()", kenapa: "Itu rata-rata per pesanan. Pelanggan dengan dua pesanan terhitung dua kali." },
+          { t: "Jumlahkan per pelanggan, lalu panggil mean()", benar: true, kenapa: "Satu angka per pelanggan dulu, baru dirata-rata. Grain-nya cocok dengan pertanyaan." },
+        ],
+      },
+      latihan: ["career-03-14", "career-03-15"],
     },
     {
-      title: "Desain model data: urutan jawaban",
-      html: `<p>Soal desain model biasanya berbentuk: "Tim pemasaran ingin melihat penjualan per kategori, per kota pelanggan, dan per hari. Rancang tabelnya." Jawab dengan empat langkah desain dimensional dari bab Desain dimensional, dalam urutan ini:</p>
-<ol><li><b>Proses bisnis</b>: kejadian apa yang dicatat, misalnya penjualan barang.</li>
-<li><b>Grain</b>: arti tepat satu baris tabel fakta, misalnya satu baris per barang di dalam satu pesanan. Tetapkan sebelum memilih kolom.</li>
-<li><b>Dimensi</b>: tanggal, produk, pelanggan, dan seterusnya. Sebut juga cara menyimpan perubahan, misalnya SCD tipe 2 kalau kota pelanggan saat pesanan dibuat harus tetap tercatat.</li>
-<li><b>Fakta</b> (kolom angka): qty, nilai kotor, potongan, nilai bersih, dan apakah setiap angka boleh dijumlahkan di semua dimensi.</li></ol>
-<p>Tutup dengan cara membuktikan modelnya benar: jumlah baris dan total angka tabel fakta cocok dengan sumbernya (rekonsiliasi), dan tidak ada kunci dimensi yang kosong. Ini persis yang kamu kerjakan di Capstone A.</p>`,
-    },
-    {
-      title: "Desain pipeline: rubrik sembilan unsur",
-      html: `<p>Soal desain pipeline biasanya terbuka, misalnya "rancang pipeline harian dari sebuah API dan database aplikasi ke dashboard" (halaman laporan berisi angka dan grafik). Tidak ada satu jawaban benar; yang dinilai adalah kelengkapan dan alasannya. Saran kursus ini: pakai sembilan unsur berikut sebagai daftar periksa, dan sebut bab tempat kamu mempelajarinya.</p>
+      title: "\"Rancang tabel dan pipeline untuk data ini.\"",
+      isi: [
+        `<p>Alex berkata: <i>Marketing wants daily sales by category and city. Design the tables.</i> (tim pemasaran ingin penjualan harian per kategori dan kota). Saran kursus: jawab dengan urutan desain dimensional.</p>
+<ol><li><b>Proses bisnis</b>: penjualan barang.</li>
+<li><b>Grain</b>: satu baris per barang di dalam satu pesanan. Tetapkan sebelum memilih kolom. Delapan pesanan tadi menjadi 14 baris.</li>
+<li><b>Dimensi</b>: tanggal, produk, pelanggan. Kalau kota saat pesanan dibuat harus tetap tercatat, dimensi pelanggan memakai SCD tipe 2.</li>
+<li><b>Fakta</b>: qty, nilai kotor, potongan, nilai bersih. Sebut apakah angkanya boleh dijumlahkan di semua dimensi.</li></ol>
+<p>Kalimat pembukanya: <i>First, the grain: one row per order line.</i> (pertama, grain: satu baris per barang pesanan). Tutup dengan cara membuktikannya: jumlah baris dan total cocok dengan sumber (rekonsiliasi), dan tidak ada kunci dimensi kosong.</p>
+<p>Istilah Inggris yang akan sering kamu ucapkan di sini: <i>fact table</i> dan <i>dimension table</i>, <i>reconciliation</i> (rekonsiliasi), <i>idempotent</i> (idempoten), <i>backfill</i>, <i>incremental load</i> (load bertahap), <i>late-arriving data</i> (data terlambat), dan <i>data quality test</i> (uji kualitas data).</p>
+<h3>Lalu pipelinenya</h3>
+<p>Soal <b>desain sistem</b> seperti ini terbuka. Yang dinilai kelengkapan dan alasannya. Pakai sembilan unsur ini sebagai <b>rubrik</b>, daftar periksa jawabanmu:</p>
 <div class="tw"><table class="t"><tr><th>Unsur</th><th>Pertanyaan yang harus dijawab</th></tr>
-<tr><td>Ingest (pengambilan)</td><td>Bagaimana data diambil dari API (paginasi, coba ulang saat gagal, batas permintaan) dan dari database (load penuh atau load bertahap dengan watermark)?</td></tr>
-<tr><td>Penyimpanan mentah</td><td>Di mana data disimpan persis seperti saat datang (lapisan raw atau bronze), supaya bisa diproses ulang?</td></tr>
-<tr><td>Transformasi</td><td>Bagaimana data dirapikan dan digabung (staging, dimensi, fakta, mart), dengan SQL atau Python?</td></tr>
+<tr><td>Ingest (pengambilan)</td><td>Bagaimana data diambil dari API (paginasi, coba ulang, batas permintaan) dan database (load penuh atau bertahap dengan watermark)?</td></tr>
+<tr><td>Penyimpanan mentah</td><td>Di mana data disimpan persis seperti saat datang (raw atau bronze), supaya bisa diproses ulang?</td></tr>
+<tr><td>Transformasi</td><td>Bagaimana dirapikan dan digabung (staging, dimensi, fakta, mart), dengan SQL atau Python?</td></tr>
 <tr><td>Kualitas</td><td>Uji apa yang menghentikan pipeline: kunci unik, kunci kosong, orphan, freshness, volume, rekonsiliasi?</td></tr>
-<tr><td>Orkestrasi</td><td>Apa yang menjadwalkan langkah-langkahnya dan urutan ketergantungannya (DAG)?</td></tr>
-<tr><td>Idempoten</td><td>Kalau dijalankan dua kali untuk tanggal yang sama, apakah hasilnya tetap sama (delete-insert per tanggal, upsert, MERGE)?</td></tr>
-<tr><td>Backfill</td><td>Bagaimana memuat ulang rentang tanggal lama, misalnya karena data terlambat atau aturan yang diperbaiki?</td></tr>
-<tr><td>Monitoring</td><td>Siapa yang tahu kalau pipeline gagal atau terlambat, dan dari mana (log, peringatan)?</td></tr>
-<tr><td>Biaya</td><td>Bagian mana yang paling mahal, dan bagaimana menghematnya (hanya mengambil data baru, membaca kolom yang perlu saja dari Parquet)?</td></tr></table></div>
-<p>Kaitan dengan DP-700: menurut dokumentasi Microsoft, Data Factory di Microsoft Fabric punya <i>Copy job</i> yang mendukung salinan penuh, salinan bertahap, dan <i>change data capture</i> (mengambil perubahan baris dari database sumber); pipeline yang bisa dijadwalkan atau dipicu oleh suatu kejadian; dan integrasi dengan Apache Airflow untuk menulis DAG dengan Python. Kalau lowongan menyebut Fabric, petakan setiap unsur rubrik ke komponen Fabric yang kamu pelajari.</p>`,
+<tr><td>Orkestrasi</td><td>Apa yang menjadwalkan langkah dan urutannya (DAG)?</td></tr>
+<tr><td>Idempoten</td><td>Kalau dijalankan dua kali untuk tanggal yang sama, apakah hasilnya sama (delete-insert, upsert, MERGE)?</td></tr>
+<tr><td>Backfill</td><td>Bagaimana memuat ulang tanggal lama, misalnya karena data terlambat?</td></tr>
+<tr><td>Monitoring</td><td>Siapa yang tahu kalau gagal atau terlambat, dan dari mana?</td></tr>
+<tr><td>Biaya</td><td>Bagian mana yang paling mahal, dan bagaimana menghematnya (hanya data baru, hanya kolom yang perlu dari Parquet)?</td></tr></table></div>
+<p>Kalau lowongan menyebut Fabric, hubungkan unsurnya ke DP-700. Menurut dokumentasi Microsoft, Data Factory di Fabric punya <i>Copy job</i> (salinan penuh, bertahap, dan <i>change data capture</i>, yaitu mengambil perubahan baris dari database sumber), pipeline yang bisa dijadwalkan atau dipicu kejadian, dan integrasi Apache Airflow untuk DAG dengan Python.</p>`,
+      ],
+      cek: {
+        q: "Alex bertanya, \"What happens if the job runs twice for the same day?\" Unsur mana yang ia uji?",
+        opsi: [
+          { t: "Orkestrasi, karena menyangkut jadwal", kenapa: "Orkestrasi mengatur kapan dan urutan. Pertanyaannya tentang isi tabel sesudah jalan dua kali." },
+          { t: "Idempoten, karena hasilnya harus tetap sama", benar: true, kenapa: "Jawab dengan caranya, misalnya delete-insert per tanggal dalam satu transaksi." },
+          { t: "Monitoring, karena harus ada yang tahu", kenapa: "Pemberitahuan berguna, tetapi tidak mencegah angka menjadi dobel." },
+        ],
+      },
+      latihan: ["career-03-16", "career-03-17", "career-03-03"],
     },
     {
-      title: "Pertanyaan perilaku dan metode STAR",
-      html: `<p><b>Pertanyaan perilaku</b> menanyakan pengalaman nyata, misalnya "Tell me about a time you found a problem in the data" (ceritakan saat kamu menemukan masalah di data). Menurut National Careers Service, metode STAR membantu menjawab pertanyaan wawancara secara lengkap. Kepanjangannya:</p>
-<ul><li><b>Situation</b>: keadaan yang kamu hadapi.</li>
-<li><b>Task</b>: tugas yang diberikan kepadamu.</li>
-<li><b>Action</b>: tindakan yang kamu ambil.</li>
-<li><b>Result</b>: apa yang terjadi karena tindakanmu, dan apa yang kamu pelajari dari pengalaman itu.</li></ul>
-<p>Halaman yang sama menyarankan contoh yang singkat dan langsung ke inti, diambil dari pekerjaan, rumah, atau kegiatan sukarela; diucapkan seperti bercakap supaya tidak terdengar dihafal; dan siap untuk pertanyaan lanjutan.</p>
-<p>Kalau belum punya pengalaman kerja sebagai data engineer, proyek kursus ini bisa menjadi bahan, asal kamu menyebutnya terus terang sebagai proyek latihan. Contoh bahan yang angkanya bisa kamu buktikan dari bab Uji kualitas data: angka penjualan bersih dari tabel barang pesanan berjumlah Rp 5.782.717.000, sedangkan laporan keuangan 22 bulan berjumlah Rp 5.569.431.300. Kamu menelusuri selisih Rp 213.285.700 itu menjadi empat penyebab (ongkos kirim, pesanan batal, pesanan belum dibayar, dan bulan pencatatan yang berbeda), sampai sisa yang belum terjelaskan Rp 0 di 22 dari 22 bulan. Itu cerita STAR yang lengkap: ada keadaan, tugas, tindakan yang bisa diperiksa, dan hasil berupa angka.</p>`,
+      title: "\"Tell me about a time you found a problem in the data.\"",
+      isi: [
+        `<p>Alex meminta: ceritakan saat kamu menemukan masalah di data. Ini <b>pertanyaan perilaku</b>, tentang pengalaman nyata. Menurut National Careers Service, <b>metode STAR</b> membantu menjawabnya secara lengkap: <b>Situation</b> (keadaannya), <b>Task</b> (tugasmu), <b>Action</b> (tindakanmu), dan <b>Result</b> (apa yang terjadi karena tindakanmu, dan apa yang kamu pelajari).</p>
+<p>Belum pernah bekerja sebagai data engineer? Proyek latihan boleh dipakai, asal disebut terus terang. Contoh dari rekonsiliasi TokoKita:</p>
+<div class="tw"><table class="t"><tr><th>Huruf</th><th>Ucapkan</th><th>Artinya dan kenapa bagus</th></tr>
+<tr><td>S</td><td lang="en">In a practice project, sales and finance numbers didn't match. The gap was Rp 213,285,700.</td><td>Di proyek latihan, angka penjualan dan keuangan beda Rp 213.285.700. Jujur dan berangka.</td></tr>
+<tr><td>T</td><td lang="en">My job was to explain the gap.</td><td>Tugas saya menjelaskan selisihnya. Jelas dan pendek.</td></tr>
+<tr><td>A</td><td lang="en">I checked what each number meant. Then I measured each cause with SQL.</td><td>Saya cek arti tiap angka, lalu ukur tiap penyebab dengan SQL. Tindakannya bisa diperiksa.</td></tr>
+<tr><td>R</td><td lang="en">Nothing was left unexplained. I learned to confirm definitions before comparing.</td><td>Tidak ada sisa. Saya belajar memastikan definisi dulu. Ada hasil dan pelajaran.</td></tr></table></div>
+<p>Angkanya: nilai barang pesanan Rp 5.782.717.000, laporan keuangan 22 bulan Rp 5.569.431.300. Penyebabnya empat: ongkos kirim, pesanan batal, pesanan belum dibayar, dan bulan pencatatan yang berbeda (menggeser angka antarbulan, tidak mengubah total). Sisanya Rp 0 di 22 dari 22 bulan. Ganti cerita ini dengan pekerjaanmu kalau sudah punya.</p>
+<p>Halaman STAR itu juga menyarankan contoh yang singkat dan langsung ke inti, dari pekerjaan, rumah, atau kegiatan sukarela; diucapkan seperti bercakap supaya tidak terdengar hafalan; dan siap untuk pertanyaan lanjutan.</p>`,
+      ],
+      cek: {
+        q: "Jawaban temanmu berhenti di \"Then I wrote some SQL queries.\" Apa yang hilang menurut STAR?",
+        opsi: [
+          { t: "Result: apa hasilnya dan pelajarannya", benar: true, kenapa: "Pewawancara belum tahu apakah masalahnya selesai." },
+          { t: "Situation: daftar alat yang dikuasai", kenapa: "Situation adalah keadaan yang dihadapi, bukan daftar alat." },
+          { t: "Task: seluruh isi query yang ditulis", kenapa: "Task adalah tugasmu. Isi query baru dibahas kalau ditanya." },
+        ],
+      },
+      latihan: ["career-03-04", "career-03-18"],
     },
     {
-      title: "Bahasa Inggris di wawancara",
-      html: `<p>Wawancara untuk perusahaan Inggris berlangsung dalam bahasa Inggris. Saran kursus ini: hafalkan beberapa kalimat kerja berikut, karena kalimat ini dipakai berulang kali saat <i>live coding</i> dan desain sistem.</p>
-<div class="tw"><table class="t"><tr><th>Kalimat</th><th>Arti dan kapan dipakai</th></tr>
-<tr><td>Can I clarify what counts as a sale here? Should cancelled orders be included?</td><td>Bolehkah saya memastikan apa yang dihitung sebagai penjualan? Apakah pesanan batal ikut? (sebelum menulis query)</td></tr>
-<tr><td>The grain of this result is one row per category per rank.</td><td>Grain hasil ini satu baris per kategori per peringkat.</td></tr>
-<tr><td>Let me break this into steps with CTEs.</td><td>Saya pecah menjadi beberapa langkah dengan CTE.</td></tr>
-<tr><td>I'll sanity-check the row count before moving on.</td><td>Saya cek jumlah barisnya dulu sebelum lanjut. (<i>sanity check</i> = pemeriksaan cepat apakah hasilnya masuk akal)</td></tr>
-<tr><td>If there are ties, I'd use DENSE_RANK so tied products are all included.</td><td>Kalau ada nilai seri, saya pakai DENSE_RANK supaya produk yang seri ikut semua.</td></tr>
-<tr><td>I haven't used that tool in production, but here's how I'd approach it.</td><td>Saya belum memakai alat itu di sistem sungguhan, tetapi begini cara saya mendekatinya. (jujur saat belum tahu)</td></tr>
-<tr><td>Could you repeat the question, please?</td><td>Bisakah pertanyaannya diulang? (wajar dipakai saat suara terputus)</td></tr></table></div>
-<p>Beberapa istilah kursus dalam bahasa Inggris: <i>idempotent</i> (idempoten), <i>backfill</i>, <i>incremental load</i> (load bertahap), <i>late-arriving data</i> (data terlambat), <i>data quality test</i> (uji kualitas data), <i>reconciliation</i> (rekonsiliasi), <i>fact table</i> dan <i>dimension table</i>.</p>`,
-    },
-    {
-      title: "Pertanyaan untuk pewawancara",
-      html: `<p>Di akhir wawancara biasanya ada waktu untuk bertanya. National Careers Service menyarankan menulis pertanyaanmu lebih dulu, dan memberi contoh seperti: seperti apa rasanya bekerja di sana, apa isi hari kerja biasa, bagaimana perkembangan perusahaan beberapa tahun ke depan, dan apakah ada pelatihan setelah mulai bekerja. Kamu juga boleh menanyakan kapan akan dihubungi lagi.</p>
-<p>Untuk posisi data engineer jarak jauh, saran kursus ini menambahkan pertanyaan tentang pekerjaannya sendiri, misalnya:</p>
-<ul><li><i>What does the current data stack look like, from ingestion to dashboards?</i> (Alat apa saja yang dipakai sekarang, dari pengambilan data sampai dashboard?)</li>
-<li><i>How do you find out when a pipeline fails or data is wrong?</i> (Bagaimana tim tahu kalau pipeline gagal atau datanya salah?)</li>
-<li><i>How does the team work across time zones?</i> (Bagaimana tim bekerja di zona waktu yang berbeda?) Menurut GOV.UK, jam di Inggris dimajukan 1 jam pada hari Minggu terakhir bulan Maret (masa ini disebut British Summer Time) dan dimundurkan lagi ke Greenwich Mean Time pada hari Minggu terakhir bulan Oktober. Jadi selisih jam dengan WIB berubah dua kali setahun; jam kerja bersama perlu dicek ulang di kedua tanggal itu.</li></ul>
-<p>Pilih dua atau tiga yang jawabannya benar-benar ingin kamu ketahui.</p>`,
+      title: "\"Do you have any questions for us?\"",
+      isi: [
+        `<p>Alex menutup dengan pertanyaan itu: ada yang mau kamu tanyakan? Jawaban "tidak ada" membuang kesempatan untuk tahu seperti apa pekerjaannya. National Careers Service menyarankan menulis pertanyaan lebih dulu, misalnya seperti apa rasanya bekerja di sana, isi hari kerja biasa, perkembangan perusahaan beberapa tahun ke depan, dan pelatihan sesudah mulai bekerja. Kamu juga boleh bertanya kapan akan dihubungi lagi.</p>
+<p>Untuk posisi data engineer jarak jauh, saran kursus ini:</p>
+<div class="tw"><table class="t"><tr><th>Ucapkan</th><th>Artinya</th><th>Kenapa bagus</th></tr>
+<tr><td lang="en">What does your data stack look like today?</td><td>Alat apa saja yang dipakai sekarang? (<i>data stack</i>: kumpulan alat data)</td><td>Kamu tahu apa yang akan dikerjakan sehari-hari.</td></tr>
+<tr><td lang="en">How do you find out when data is wrong?</td><td>Bagaimana tim tahu datanya salah?</td><td>Menunjukkan kamu peduli pada kualitas data.</td></tr>
+<tr><td lang="en">How does the team work across time zones?</td><td>Bagaimana tim bekerja lintas zona waktu?</td><td>Menentukan jam kerjamu dari Indonesia.</td></tr></table></div>
+<p>Soal jam, menurut GOV.UK jam di Inggris dimajukan 1 jam pada Minggu terakhir Maret (masa British Summer Time), lalu dimundurkan ke Greenwich Mean Time pada Minggu terakhir Oktober. Jadi selisihnya dengan WIB berubah dua kali setahun, dan jam kerja bersama perlu dicek ulang.</p>
+<p>Pilih dua atau tiga yang jawabannya benar-benar ingin kamu ketahui. Lalu tutup: <i>Thank you for your time. I enjoyed the SQL exercise.</i> (terima kasih atas waktunya, saya senang dengan latihan SQL-nya). Sebutkan hanya hal yang memang terjadi.</p>`,
+      ],
+      cek: {
+        q: "Lowongannya jarak jauh, dan kamu hanya bisa bekerja sampai pukul 22.00 WIB. Pertanyaan mana yang paling perlu kamu ajukan?",
+        opsi: [
+          { t: "Apakah kantor perusahaan punya ruang rapat besar?", kenapa: "Untuk kerja jarak jauh, jawabannya tidak mengubah apa pun bagimu." },
+          { t: "Jam berapa tim harus daring bersama?", benar: true, kenapa: "Jawabannya menentukan apakah jadwalmu cocok, termasuk sesudah jam Inggris berubah." },
+          { t: "Berapa banyak baris di tabel terbesar kalian?", kenapa: "Menarik, tetapi tidak menjawab apakah kamu bisa mengikuti jam kerjanya." },
+        ],
+      },
+      latihan: ["career-03-20"],
     },
   ],
   tsql: [
@@ -154,7 +284,7 @@ print("pesanan:", len(per_pesanan), "rata-rata per pesanan:", round(per_pesanan.
     { pg: "order_ts + interval '30 days'", tsql: "DATEADD(day, 30, order_ts)", note: "Di T-SQL, menambah satuan waktu ditulis dengan DATEADD(satuan, angka, tanggal), seperti contoh DATEADD(day, 1, SYSDATETIME()) di dokumentasi Microsoft." },
   ],
   summary: [
-    "Setiap perusahaan menyusun tahap wawancaranya sendiri. Latih setiap jenis: SQL, Python, desain model, desain pipeline, dan pertanyaan perilaku.",
+    "Setiap perusahaan menyusun tahap wawancaranya sendiri. Latih setiap jenis: perkenalan, SQL, Python, desain model, desain pipeline, dan pertanyaan perilaku.",
     "Saat live coding: tanyakan definisi, sebut grain, tulis per langkah dengan CTE, lalu periksa hasilnya dengan hitungan sederhana.",
     "Window function hanya boleh di daftar SELECT dan ORDER BY; saring nomornya di query luar. RANK memberi loncatan setelah nilai seri, DENSE_RANK tidak.",
     "Syarat tabel kanan LEFT JOIN yang ditaruh di WHERE membuang baris tanpa pasangan; taruh di ON.",

@@ -8,6 +8,8 @@ export default {
   id: "cloud-01",
   part: "cloud",
   title: "Konsep cloud: penyimpanan, komputasi, hak akses, biaya",
+  topik: "cloud, IaaS/PaaS/SaaS, region, penyimpanan objek, komputasi, hak akses, biaya",
+  lead: "Disk laptop TokoKita penuh, tim pindah ke cloud, dan tagihan pertamanya lebih besar dari dugaan. Di akhir bab kamu bisa memutuskan apa yang disewa, siapa yang boleh membukanya, dan bagian mana dari tagihan yang bisa dipangkas.",
   minutes: 60,
   goals: [
     "Menjelaskan arti cloud, model layanan IaaS, PaaS, dan SaaS, serta posisi Microsoft Fabric di antaranya.",
@@ -45,45 +47,67 @@ export default {
   introduces: [],
   sections: [
     {
-      title: "Apa itu cloud",
-      html: `<p>Menurut Microsoft, <b><i>cloud computing</i></b> adalah penyediaan layanan komputasi lewat internet: mesin virtual, penyimpanan, database, jaringan, dan layanan lain. Penyedia terbesarnya Microsoft Azure, Amazon Web Services (AWS), dan Google Cloud. Bab ini mendahulukan Azure karena Microsoft Fabric, platform ujian DP-700, berjalan di atas Azure.</p>
-<p>Lawan cloud adalah <b><i>on-premises</i></b>: server di pusat data milik perusahaan sendiri. Perusahaan harus membeli server berbulan-bulan sebelum dipakai. Kalau perkiraannya terlalu besar, server menganggur; kalau terlalu kecil, aplikasi lambat. Di cloud, mesin ditambah saat butuh dan dilepas saat tidak dipakai. Microsoft menyebutnya model berbasis pemakaian (<i>consumption-based</i>): kamu membayar sumber daya yang dipakai, tidak lebih.</p>
-<p>Bagi data engineer, cloud adalah tempat data mentah disimpan, pipeline dijalankan, dan gudang data dibangun.</p>`,
-      examples: [],
+      title: "Laptopnya penuh. Beli komputer baru, atau menyewa?",
+      isi: [
+        `<p>Setiap malam TokoKita menyimpan ekspor pesanan hari itu sebagai satu berkas CSV di sebuah laptop kantor. Pagi ini disk laptop itu penuh. Direktur bertanya kepadamu: beli komputer yang lebih besar, atau pindah ke cloud?</p>
+<p>Membeli artinya server milik sendiri, di ruangan sendiri. Sebutannya <b>on-premises</b>. Kamu harus menebak ukurannya sekarang: kebesaran berarti uang menganggur, kekecilan berarti bulan depan penuh lagi.</p>
+<p>Menyewa artinya memakai komputer dan penyimpanan milik penyedia lewat internet, dan membayar sesuai yang dipakai. Inilah <b>cloud</b>. Penyedia terbesarnya Microsoft Azure, Amazon Web Services (AWS), dan Google Cloud. Bab ini memakai Azure dulu, karena Microsoft Fabric (paket alat data Microsoft, yang diuji di ujian sertifikasi DP-700) berjalan di atasnya.</p>
+<h3>Seberapa banyak yang ikut disewa?</h3>
+<p>Menyewa rumah kosong beda dengan menginap di hotel: yang kamu urus sendiri tidak sama. Layanan cloud juga dibagi tiga menurut itu.</p>
+<div class="tw"><table class="t"><tr><th>Model</th><th>Contoh</th><th>Yang kamu urus</th></tr>
+<tr><td><b>IaaS</b> (<i>infrastructure as a service</i>)</td><td>Mesin virtual Azure, yaitu komputer sewaan</td><td>Sistem operasi, jaringannya, semua program yang dipasang, data, akses</td></tr>
+<tr><td><b>PaaS</b> (<i>platform as a service</i>)</td><td>Azure SQL Database, database yang sudah disiapkan</td><td>Kode, data, akses</td></tr>
+<tr><td><b>SaaS</b> (<i>software as a service</i>)</td><td>Email, Microsoft Fabric</td><td>Data, pengguna, akses</td></tr></table></div>
+<p>Kalau kamu memasang PostgreSQL di mesin virtual, memasang <i>patch</i> (perbaikan keamanan) PostgreSQL itu tugasmu. Kalau memakai Azure SQL Database, dokumentasinya menyebut pembaruan, <i>patch</i>, cadangan, dan pemantauan diurus Azure.</p>
+<p><b>Microsoft Fabric</b> adalah SaaS. Kamu tidak memasang server. Kamu membuat <i>workspace</i> (ruang kerja tim) berisi tempat data dan laporan. Menurut dokumentasinya, memakai Fabric tidak butuh akun Azure, tetapi kapasitas berbayarnya (daya komputasi yang dibeli) dibeli lewat Azure.</p>
+<p>Menyewa tidak berarti semua risiko pindah ke penyedia. Pembagian tugasnya disebut <b>model tanggung jawab bersama</b>. Di model mana pun, tiga hal tetap tanggunganmu: data yang disimpan, perangkat yang boleh terhubung, serta akun dan identitas.</p>`,
+      ],
+      cek: {
+        q: "Berkas pelanggan TokoKita di cloud bisa dibuka semua karyawan, termasuk yang tidak berkepentingan. Tanggung jawab siapa?",
+        opsi: [
+          { t: "TokoKita, karena akun dan data urusan penyewa", benar: true, kenapa: "Penyedia menjaga gedung dan servernya. Siapa yang diberi izin membuka berkas diputuskan penyewa, di model apa pun." },
+          { t: "Penyedia cloud, karena berkasnya ada di server mereka", kenapa: "Lokasi berkas tidak memindahkan tanggung jawab. Penyedia tidak memilih siapa di perusahaanmu yang boleh membacanya." },
+          { t: "Penyedia cloud, asalkan yang dipakai layanan SaaS", kenapa: "Di SaaS penyedia mengurus paling banyak, tetapi data, pengguna, dan hak akses tetap diurus penyewa." },
+        ],
+      },
+      latihan: ["cloud-01-01", "cloud-01-02"],
     },
     {
-      title: "IaaS, PaaS, SaaS, dan posisi Microsoft Fabric",
-      html: `<p>Layanan cloud dibagi tiga model menurut seberapa banyak yang diurus penyedia:</p>
-<ul><li><b>IaaS</b> (<i>infrastructure as a service</i>). Kamu menyewa perangkat keras. Penyedia mengurus gedung, listrik, jaringan fisik, dan server fisik. Kamu mengurus sisanya: memasang dan memperbarui sistem operasi, mengatur jaringan, memasang database. Contoh: mesin virtual Azure. Kalau kamu memasang PostgreSQL di mesin virtual, pembaruan PostgreSQL juga tugasmu.</li>
-<li><b>PaaS</b> (<i>platform as a service</i>). Penyedia juga mengurus sistem operasi dan perangkat lunak platform. Kamu mengurus kode, data, dan hak akses. Contoh: Azure SQL Database, yang menurut dokumentasinya mengurus pembaruan, <i>patch</i> (perbaikan perangkat lunak), cadangan, dan pemantauan tanpa campur tanganmu.</li>
-<li><b>SaaS</b> (<i>software as a service</i>). Kamu memakai aplikasi yang sudah jadi, misalnya email. Kamu mengurus data, pengguna, dan hak aksesnya.</li></ul>
-<p>Pembagian ini disebut <b>model tanggung jawab bersama</b> (<i>shared responsibility model</i>). Di model apa pun, tiga hal selalu tanggung jawab penyewa: data yang disimpan, perangkat yang boleh terhubung, serta akun dan identitas di lingkungannya. Data yang bocor karena hak akses terlalu longgar tetap kesalahan penyewa.</p>
-<p><b>Microsoft Fabric</b> disebut di dokumentasinya sebagai platform analitik yang disediakan sebagai <b>SaaS</b>. Kamu tidak memasang server; kamu membuat workspace (ruang kerja tim) dan item seperti lakehouse dan warehouse. Menurut dokumentasi Fabric, kamu tidak butuh akun Azure untuk memakai Fabric, tetapi kapasitas berbayarnya dibeli lewat Azure.</p>`,
-      examples: [],
+      title: "Di kota mana datanya disimpan?",
+      isi: [
+        `<p>Kamu membuat akun Azure dan mulai menyiapkan tempat penyimpanan. Sebelum apa pun jadi, ada kolom wajib bernama <b>Region</b>, berisi daftar nama wilayah.</p>
+<p>Cloud tetap berupa komputer sungguhan di gedung sungguhan. Kumpulan pusat data di satu wilayah, yang dihubungkan jaringan cepat, disebut <b>region</b>. Menurut dokumentasi Azure, ada lebih dari 70 region, dan setiap region masuk ke satu <i>geography</i> (kawasan seperti Amerika Serikat atau Eropa). Hampir setiap yang kamu sewa dibuat di region tertentu: penyimpanan, mesin virtual, kapasitas Fabric.</p>
+<p>Empat pertanyaan untuk memilihnya:</p>
+<div class="tw"><table class="t"><tr><th>Pertanyaan</th><th>Kenapa penting</th></tr>
+<tr><td>Di mana orang yang memakainya?</td><td>Region yang dekat memberi waktu tunggu jaringan (<i>latency</i>) lebih kecil.</td></tr>
+<tr><td>Bolehkah datanya keluar wilayah?</td><td>Ada aturan yang mewajibkan data tetap di wilayah tertentu (<i>data residency</i>). Pilih region di geography itu.</td></tr>
+<tr><td>Layanannya ada di sana, dan berapa harganya?</td><td>Tidak semua layanan ada di setiap region, dan harga kapasitas Fabric berbeda per region.</td></tr>
+<tr><td>Di mana mesin yang akan membacanya?</td><td>Data yang berpindah antarregion ditagih.</td></tr></table></div>
+<p>Pertanyaan terakhir paling sering terlewat. Kalau berkas pesanan disimpan di satu region lalu mesin pengolahnya disewa di region lain, setiap malam berkas itu menyeberang, dan setiap penyeberangan masuk tagihan.</p>
+<aside class="tips"><p>Tentukan region sebelum mengunggah berkas. Di AWS, region sebuah bucket S3 (wadah berkas) dipilih saat dibuat dan tidak bisa diganti.</p></aside>`,
+      ],
+      cek: {
+        q: "Penyimpanan TokoKita sudah ada di satu region. Rekanmu ingin menyewa mesin pengolah di region lain karena tarif mesinnya lebih murah. Apa yang harus dihitung dulu?",
+        opsi: [
+          { t: "Biaya data yang berpindah antarregion setiap kali mesin membaca", benar: true, kenapa: "Penghematan tarif mesin bisa habis, atau berbalik rugi, oleh tagihan pindah data yang muncul setiap malam." },
+          { t: "Tidak ada, asalkan kedua region itu masih milik penyedia yang sama", kenapa: "Satu penyedia tidak berarti gratis. Menurut halaman harga Azure, data antarregion tetap ditagih." },
+          { t: "Berapa kali berkas harus diubah formatnya supaya bisa dibaca", kenapa: "Format berkas tidak bergantung pada region. Mesin di region mana pun membaca CSV yang sama." },
+        ],
+      },
     },
     {
-      title: "Region: di mana data disimpan",
-      html: `<p><b>Region</b> adalah kumpulan pusat data di satu wilayah, dihubungkan jaringan cepat. Menurut dokumentasi Azure, Azure punya lebih dari 70 region. Setiap region termasuk ke satu <i>geography</i> (geografi), misalnya Amerika Serikat atau Eropa. Geografi ini adalah batas lokasi data (<i>data residency</i>). Hampir setiap sumber daya dibuat di region tertentu: akun penyimpanan, mesin virtual, kapasitas Fabric.</p>
-<p>Pertimbangan saat memilih region:</p>
-<ul><li><b>Jarak ke pengguna:</b> region dekat memberi waktu tunggu jaringan (<i>latency</i>) lebih kecil.</li>
-<li><b>Aturan lokasi data:</b> kalau data wajib tetap di satu wilayah, pilih region di geografi itu.</li>
-<li><b>Layanan dan harga:</b> tidak semua layanan ada di setiap region, dan harga kapasitas Fabric berbeda per region.</li>
-<li><b>Satu region untuk data dan mesinnya:</b> data yang berpindah antarregion ditagih.</li></ul>
-<p>Di AWS, region bucket S3 (wadah berkas) dipilih saat dibuat dan tidak bisa diganti.</p>`,
-      examples: [],
-    },
-    {
-      title: "Penyimpanan objek",
-      html: `<p><b>Penyimpanan objek</b> (<i>object storage</i>) menyimpan berkas apa pun, misalnya CSV, JSON, Parquet, atau gambar, sebagai <b>objek</b>: isi berkas ditambah metadata (keterangan seperti tanggal diubah dan jenis isi). Objek diakses lewat HTTPS oleh siapa pun yang punya hak akses. Di sinilah data lake biasanya disimpan.</p>
-<p>Susunannya mirip di ketiga penyedia:</p>
-<ul><li><b>Azure Blob Storage</b>: akun penyimpanan (<i>storage account</i>) berisi <i>container</i> (wadah), dan container berisi <i>blob</i> (objek). Alamat blob berbentuk <code>https://akun.blob.core.windows.net/container/nama-blob</code>.</li>
-<li><b>Amazon S3</b>: <i>bucket</i> berisi objek. Setiap objek punya <i>key</i> (nama unik di dalam bucket), misalnya <code>raw/orders/2025-10-31.csv</code>. Bucket dan objeknya privat sampai kamu memberi izin.</li>
-<li><b>Google Cloud Storage</b>: <i>bucket</i> berisi objek. Menurut dokumentasi Google, objek tidak bisa diubah sebagian setelah diunggah; yang bisa dilakukan adalah menggantinya utuh.</li></ul>
-<p>Di penyimpanan objek biasa, folder sebenarnya tidak ada. Garis miring hanyalah bagian dari nama objek, dan aplikasi menampilkannya seperti folder. Akibatnya, mengganti nama satu "folder" berarti menyalin lalu menghapus setiap objek di bawahnya, seperti di contoh.</p>
-<p>Azure punya jalan keluar: <b>hierarchical namespace</b>. Kalau pengaturan ini dinyalakan di akun penyimpanan, akun itu menjadi <b>Azure Data Lake Storage</b> (di sebagian dokumentasi disebut ADLS Gen2). Folder menjadi sungguhan, sehingga mengganti nama atau menghapus folder cukup satu operasi metadata. Hak akses juga bisa diatur per folder dan per berkas. Dokumentasi Azure menyarankannya untuk semua beban kerja analitik, dan pengaturan ini tidak bisa dimatikan lagi setelah dinyalakan. Menurut dokumentasi Fabric, penyimpanan Fabric dibangun di atas Azure Data Lake Storage.</p>
-<p>Bandingkan dengan dua jenis penyimpanan lain. <b>Disk</b> (di Azure: <i>managed disk</i>) adalah hard disk virtual yang dipasang ke satu mesin virtual, cocok untuk sistem operasi dan program, bukan untuk berbagi data. <b>Database</b> menyimpan tabel, menjalankan SQL, dan menjaga transaksi, cocok untuk data aplikasi yang berubah baris per baris, bukan untuk tumpukan berkas mentah.</p>
-<p>Blob Storage punya tingkat akses (<i>access tier</i>): <i>hot</i> untuk data yang sering dibaca, <i>cool</i> dan <i>cold</i> untuk yang jarang, dan <i>archive</i> untuk arsip yang harus dipulihkan dulu, sampai 15 jam, sebelum bisa dibaca. Makin dingin, makin murah biaya simpannya tetapi makin mahal biaya bacanya. Cool, cold, dan archive punya masa simpan minimum 30, 90, dan 180 hari.</p>`,
-      examples: [
+      title: "Berkas pesanan harian ditaruh di mana?",
+      isi: [
+        `<p>Ini isi laptop yang penuh tadi: satu berkas per hari. Berkas 21 September 2024 memuat 19 pesanan, termasuk delapan pesanan 104487 sampai 104494 yang kamu kenal.</p>`,
+        { tabel: "select 'raw/orders/' || order_ts::date || '.csv' as nama, count(*) as pesanan from app.orders where order_ts >= '2024-09-20' and order_ts < '2024-09-23' group by order_ts::date order by 1",
+          judul: "Tiga berkas harian", kolom: ["Nama berkas", "Isi (pesanan)"], sorot: [2] },
+        `<p>Untuk tumpukan berkas seperti ini, cloud punya <b>penyimpanan objek</b> (<i>object storage</i>). Setiap berkas disimpan sebagai satu <b>objek</b>: isinya ditambah keterangan seperti tanggal diubah. Siapa pun yang punya izin bisa mengambilnya lewat HTTPS, jalur yang sama dengan membuka situs web.</p>
+<div class="tw"><table class="t"><tr><th>Layanan</th><th>Wadahnya</th></tr>
+<tr><td>Azure Blob Storage</td><td>Akun penyimpanan (<i>storage account</i>) berisi <i>container</i>, container berisi <i>blob</i> (objek). Alamatnya <code>https://akun.blob.core.windows.net/container/nama-blob</code></td></tr>
+<tr><td>Amazon S3</td><td><i>Bucket</i> berisi objek. Nama objek disebut <i>key</i>. Privat sampai kamu memberi izin</td></tr>
+<tr><td>Google Cloud Storage</td><td><i>Bucket</i> berisi objek. Objek tidak bisa diubah sebagian, hanya diganti utuh</td></tr></table></div>
+<h3>Folder yang sebenarnya tidak ada</h3>
+<p>Di penyimpanan objek biasa, <code>raw/orders/</code> bukan folder. Itu hanya huruf-huruf di awal nama objek, dan aplikasi menampilkannya seperti folder. Akibatnya terasa saat seseorang minta "ganti nama folder <code>raw</code>".</p>`,
         { lang: "py", code: `import pandas as pd
 
 o = pd.read_csv("/data/app/orders.csv")
@@ -92,76 +116,134 @@ objek = [f"raw/orders/{t}.csv" for t in tanggal]
 print("jumlah objek:", len(objek))
 print(objek[0], "...", objek[-1])
 
-oktober = [k for k in objek if k.startswith("raw/orders/2025-10")]
-print('objek berawalan "raw/orders/2025-10":', len(oktober))
+september = [k for k in objek if k.startswith("raw/orders/2024-09")]
+print('objek berawalan "raw/orders/2024-09":', len(september))
 
 baru = [k.replace("raw/", "mentah/", 1) for k in objek]
 print("ganti nama folder raw/ menjadi mentah/ =", len(baru), "kali salin + hapus")`,
-          note: "Pesanan TokoKita tersebar di 670 tanggal, jadi ada 670 objek. \"Folder\" Oktober 2025 hanyalah 31 objek yang namanya berawalan sama. Di penyimpanan objek biasa, mengganti nama folder <code>raw/</code> berarti 670 kali salin dan 670 kali hapus. Dengan hierarchical namespace, cukup satu operasi pada folder induknya. Nama objek di sini buatan untuk contoh." },
+          note: "Pesanan TokoKita tersebar di 670 tanggal, jadi ada 670 objek. \"Folder\" September 2024 hanyalah 30 objek yang namanya berawalan sama. Mengganti nama <code>raw/</code> berarti setiap objek disalin ke nama baru lalu yang lama dihapus: 670 kali." },
+        `<p>Azure punya pengaturan bernama <b>hierarchical namespace</b>. Kalau dinyalakan, akun penyimpanan itu menjadi <b>Azure Data Lake Storage</b> (kadang ditulis ADLS Gen2). Foldernya sungguhan, sehingga ganti nama atau hapus folder cukup satu operasi, dan izin bisa diatur per folder dan per berkas. Dokumentasi Azure menyarankannya untuk pekerjaan analitik. Sekali dinyalakan, tidak bisa dimatikan. Penyimpanan Fabric dibangun di atas layanan ini.</p>
+<p>Dua tempat lain yang sering disangka cocok: <b>disk</b> (<i>managed disk</i> di Azure), yaitu hard disk virtual untuk satu mesin virtual, dan <b>database</b>, untuk data aplikasi yang berubah baris demi baris.</p>
+<details class="lanjut"><summary>Berkas lama yang jarang dibuka</summary><p>Blob Storage punya tingkat akses (<i>access tier</i>): <i>hot</i> untuk yang sering dibaca, <i>cool</i> dan <i>cold</i> untuk yang jarang, <i>archive</i> untuk arsip yang harus dipulihkan dulu, sampai 15 jam. Makin dingin, makin murah menyimpannya dan makin mahal membacanya. Cool, cold, dan archive punya masa simpan minimum 30, 90, dan 180 hari.</p></details>`,
       ],
+      cek: {
+        q: "Akun penyimpananmu belum memakai hierarchical namespace. Kamu diminta mengganti nama folder <code>2024/</code> yang berisi ribuan berkas. Apa yang terjadi di baliknya?",
+        opsi: [
+          { t: "Satu catatan folder diubah, selesai seketika", kenapa: "Itu perilaku dengan hierarchical namespace. Tanpa itu tidak ada catatan folder yang bisa diubah." },
+          { t: "Setiap berkas disalin ke nama baru, lalu yang lama dihapus", benar: true, kenapa: "Folder hanyalah awalan nama, jadi pekerjaannya sebanyak jumlah berkasnya, dan bisa berhenti di tengah." },
+          { t: "Ditolak, karena nama folder tidak pernah bisa diganti", kenapa: "Bisa dilakukan, hanya mahal dan lambat karena dikerjakan per berkas." },
+        ],
+      },
+      latihan: ["cloud-01-03", "cloud-01-04"],
     },
     {
-      title: "Pemisahan penyimpanan dan komputasi",
-      html: `<p>Di database di laptopmu, data dan mesin pengolahnya ada di satu komputer. Platform data cloud biasanya memisahkan keduanya: data disimpan sebagai berkas di penyimpanan objek, dan mesin pengolah (komputasi) dinyalakan hanya saat ada pekerjaan.</p>
-<p>Dokumentasi Fabric menyebut Fabric Data Warehouse memisahkan komputasi dari penyimpanan, sehingga keduanya bisa diperbesar sendiri-sendiri, dan menyimpan datanya dalam format Delta Lake. Akibatnya:</p>
-<ul><li>Data tetap ada walaupun mesin pengolah mati.</li>
-<li>Penyimpanan tumbuh tanpa harus membeli mesin lebih besar, dan sebaliknya.</li>
-<li>Beberapa mesin (SQL, Python, Power BI) bisa membaca berkas yang sama tanpa menyalinnya.</li>
-<li>Biaya dihitung terpisah: penyimpanan per GB, komputasi per waktu jalan.</li></ul>
-<p>Dokumentasi Azure Data Lake Storage menyebut komputasi bisa lebih dari 85% total biaya di banyak beban kerja. Jadi penghematan terbesar biasanya datang dari komputasi yang tidak terpakai dan data yang dibaca percuma.</p>`,
-      examples: [],
+      title: "Berkasnya sudah di cloud. Skripnya jalan di mana?",
+      isi: [
+        `<p>Dulu berkas dan skrip pembersihnya tinggal di laptop yang sama. Sekarang berkasnya ada di penyimpanan objek, yang hanya menyimpan. Untuk menjalankan skrip kamu menyewa tenaga hitungnya secara terpisah. Tenaga hitung itu disebut <b>komputasi</b>.</p>
+<p>Susunan ini disebut <b>pemisahan penyimpanan dan komputasi</b>. Mesinnya boleh mati semalaman, berkas 21 September tetap ada. Berkas boleh menumpuk tanpa memaksa mesinnya diperbesar. Beberapa alat (SQL, Python, Power BI) bisa membaca berkas yang sama tanpa menyalinnya. Fabric Data Warehouse (gudang data di Fabric) juga memakai susunan ini.</p>
+<p>Tiga bentuk komputasi yang akan kamu temui:</p>
+<div class="tw"><table class="t"><tr><th>Bentuk</th><th>Cara kerjanya</th><th>Cocok untuk</th></tr>
+<tr><td><b>Mesin virtual</b> (<i>virtual machine</i>, <b>VM</b>)</td><td>Komputer sewaan: kamu pilih ukurannya (CPU, memori), lalu mengatur sendiri dari sistem operasi ke atas</td><td>Program yang butuh dipasang dan diatur sesukamu</td></tr>
+<tr><td><b>Serverless</b>, misalnya Azure Functions</td><td>Kamu menyerahkan kode. Azure menjalankannya saat ada pemicu, misalnya berkas baru, atau sesuai jadwal. Paket Flex Consumption ditagih sesuai pemakaian</td><td>Skrip pendek yang jalan sesekali</td></tr>
+<tr><td><b>Cluster</b>, misalnya lewat Azure Batch</td><td>Banyak mesin yang membagi satu pekerjaan besar. Batch gratis, mesin dan penyimpanannya yang dibayar</td><td>Pekerjaan yang terlalu besar untuk satu mesin</td></tr></table></div>
+<p>Di Fabric kamu tidak memilih mesin satu per satu. Semua pekerjaan memakai satu kapasitas bersama.</p>
+<h3>"Sudah kumatikan, kok"</h3>
+<p>Rekanmu menyewa VM untuk skrip malam, dan setiap selesai ia menekan Shut down di dalam Windows-nya. VM ditagih per jam menurut ukuran dan sistem operasinya (per menit untuk jam yang tidak penuh). Apakah jamnya berhenti?</p>
+<div class="tw"><table class="t"><tr><th>Status VM</th><th>Cara sampai ke situ</th><th>Komputasi ditagih?</th></tr>
+<tr><td>Running</td><td>VM menyala</td><td>Ya</td></tr>
+<tr><td>Stopped</td><td>Shut down dari dalam Windows</td><td><b>Ya</b>, perangkat kerasnya masih dipesan untukmu</td></tr>
+<tr><td>Stopped (deallocated)</td><td>Dihentikan dari Azure sampai perangkat kerasnya dilepas</td><td>Tidak. Disk dan alamat jaringan tetap ditagih</td></tr></table></div>
+<p>Skripnya mungkin hanya butuh satu jam semalam, yaitu 30 jam sebulan. VM yang tertinggal di status Stopped ditagih 24 jam × 30 hari = 720 jam.</p>`,
+      ],
+      cek: {
+        q: "Skrip pembersih perlu jalan hanya saat berkas harian baru masuk, sekitar satu menit. Bentuk komputasi mana yang paling pas?",
+        opsi: [
+          { t: "VM yang dibiarkan menyala untuk menunggu berkas", kenapa: "Kamu membayar seharian penuh untuk pekerjaan satu menit, dan harus merawat sistem operasinya." },
+          { t: "Cluster berisi beberapa mesin supaya cepat selesai", kenapa: "Satu berkas berisi belasan pesanan tidak perlu dibagi. Mesin tambahan hanya menambah tagihan." },
+          { t: "Serverless yang dipicu oleh berkas baru", benar: true, kenapa: "Kodenya jalan saat berkas datang, dan tidak ada mesin yang harus kamu nyalakan atau matikan sendiri." },
+        ],
+      },
+      latihan: ["cloud-01-05", "cloud-01-13"],
     },
     {
-      title: "Komputasi: VM, serverless, cluster",
-      html: `<p>Ada tiga bentuk komputasi yang paling sering ditemui data engineer:</p>
-<ul><li><b>Mesin virtual</b> (<i>virtual machine</i>, VM). Komputer tiruan yang kamu atur sendiri: pilih ukuran (CPU, memori), pasang Python atau Docker, jalankan skrip. Ini IaaS, jadi <i>patch</i> sistem operasi tugasmu. Azure menagih VM per jam menurut ukuran dan sistem operasinya, per menit untuk jam yang tidak penuh; disk ditagih terpisah.</li>
-<li><b>Serverless</b>. Kamu menulis kode, penyedia menjalankannya saat ada pemicu. Contohnya Azure Functions: menjalankan kode saat berkas diunggah ke Blob Storage, atau sesuai jadwal, dan paket Flex Consumption-nya ditagih sesuai pemakaian.</li>
-<li><b>Cluster</b>. Sekumpulan mesin (<i>node</i>) yang dikelola bersama untuk mengerjakan satu pekerjaan besar secara paralel. Contohnya Azure Batch, yang mengelola kumpulan node berupa VM dan membagi tugas ke node itu. Batch sendiri gratis; kamu membayar VM, penyimpanan, dan jaringannya.</li></ul>
-<p>Kesalahan umum yang mahal: mematikan VM dari dalam Windows (menu Shut down). Menurut dokumentasi Azure, VM itu masuk status <i>Stopped</i>, masih menempati perangkat keras, dan <b>masih ditagih</b>. Tagihan komputasi berhenti hanya di status <i>Stopped (deallocated)</i>, yaitu saat VM melepas perangkat kerasnya. Disk dan alamat jaringan tetap ditagih.</p>
-<p>Di Fabric, kamu tidak memilih VM atau cluster satu per satu; semua pekerjaan memakai daya dari satu kapasitas bersama.</p>`,
-      examples: [],
+      title: "Siapa boleh membuka berkas itu?",
+      isi: [
+        `<p>Seorang analis baru minta akses: "Aku cuma perlu membaca berkas pesanan." Cara tercepat adalah memberinya akses penuh ke semua yang kamu sewa. Ia senang, dan sekarang ia juga bisa menghapus semuanya.</p>
+<p>Cloud memeriksa setiap permintaan dua kali. <b>Autentikasi</b>: siapa kamu? <b>Otorisasi</b>: apa yang boleh kamu lakukan? Di Azure dan Fabric, pemeriksaan pertama diurus <b>Microsoft Entra ID</b>, layanan akun milik Microsoft. Di tutorial lama namanya masih Azure Active Directory (Azure AD).</p>
+<p>Pemeriksaan kedua di Azure memakai <b>RBAC</b> (<i>role-based access control</i>): izin diberikan lewat peran. Satu pemberian peran (<i>role assignment</i>) menjawab tiga hal:</p>
+<div class="tw"><table class="t"><tr><th>Bagian</th><th>Untuk analis tadi</th></tr>
+<tr><td><b>Siapa</b>. Sebutannya <b>security principal</b>: pengguna, grup, atau identitas milik program</td><td>Grup "analis", yang berisi dia</td></tr>
+<tr><td><b>Peran apa</b>, yaitu sekumpulan izin</td><td><code>Storage Blob Data Reader</code>: membaca container dan blob. Peran <code>Storage Blob Data Contributor</code> juga bisa menulis dan menghapus</td></tr>
+<tr><td><b>Di mana</b>. Sebutannya <i>scope</i> (cakupan)</td><td>Satu container <code>raw</code></td></tr></table></div>
+<p>Cakupan bertingkat, dari yang terluas: <i>management group</i> (kumpulan langganan), <i>subscription</i> (langganan, tempat tagihan), <i>resource group</i> (kelompok barang sewaan), lalu satu barang saja. Peran di tingkat atas berlaku untuk semua yang ada di bawahnya.</p>
+<p>Aturan memilihnya disebut <b>prinsip hak akses minimum</b> (<i>least privilege</i>): izin sekecil yang dibutuhkan, di cakupan sesempit mungkin. Kalau akunnya dibobol, hanya itu yang terancam. Beri peran ke grup, supaya saat orangnya pindah tim kamu cukup mengeluarkannya dari grup.</p>
+<p>Fabric punya empat peran workspace sendiri: Admin, Member, Contributor, dan Viewer. Viewer bisa membaca data lewat SQL tetapi tidak bisa mengubah isi workspace. Contributor bisa membuat dan mengubah isinya serta menjalankan pipeline, tetapi tidak bisa menambah orang. Hak akses seperti ini termasuk materi DP-700.</p>`,
+      ],
+      cek: {
+        q: "Tim pemasaran (lima orang) perlu membaca berkas di satu container. Orangnya sering berganti. Cara mana yang paling mudah dirawat dan tetap sempit?",
+        opsi: [
+          { t: "Peran baca di container itu untuk satu grup pemasaran", benar: true, kenapa: "Izinnya hanya baca, hanya di satu container, dan pergantian orang cukup diurus di daftar anggota grup." },
+          { t: "Peran baca di tingkat subscription untuk satu grup pemasaran", kenapa: "Grupnya sudah tepat, tetapi cakupannya membuat mereka bisa membaca semua penyimpanan di langganan itu." },
+          { t: "Peran tulis di container itu untuk tiap orang satu per satu", kenapa: "Mereka hanya perlu membaca, dan izin per orang mudah tertinggal saat seseorang pindah tim." },
+        ],
+      },
+      latihan: ["cloud-01-06"],
     },
     {
-      title: "Identitas dan hak akses",
-      html: `<p>Setiap permintaan ke cloud melewati dua pemeriksaan. <b>Autentikasi</b> memastikan siapa yang meminta. <b>Otorisasi</b> menentukan apa yang boleh ia lakukan. Di Azure dan Fabric, autentikasi diurus <b>Microsoft Entra ID</b>, layanan identitas Microsoft yang dulu bernama Azure Active Directory (Azure AD). Nama lama ini masih sering muncul di tutorial.</p>
-<p>Otorisasi di Azure memakai <b>RBAC</b> (<i>role-based access control</i>, hak akses berbasis peran). Satu pemberian peran (<i>role assignment</i>) terdiri dari tiga bagian:</p>
-<ul><li><b>Siapa</b>: <i>security principal</i>, yaitu pengguna, grup, service principal, atau managed identity.</li>
-<li><b>Peran apa</b>: kumpulan izin. Contoh peran bawaan: <code>Storage Blob Data Reader</code> boleh membaca container dan blob; <code>Storage Blob Data Contributor</code> boleh membaca, menulis, dan menghapus.</li>
-<li><b>Di mana</b>: <i>scope</i> (cakupan), dari yang terluas: management group, subscription (langganan), resource group (kelompok sumber daya), sampai satu sumber daya. Peran di cakupan luas berlaku juga untuk semua yang ada di bawahnya.</li></ul>
-<p>Dokumentasi RBAC menganjurkan <b>prinsip hak akses minimum</b> (<i>least privilege</i>): izin sekecil yang dibutuhkan, di cakupan sesempit mungkin, supaya kalau akun itu dibobol, hanya cakupan itu yang terancam. Beri peran ke grup, bukan ke orang satu per satu.</p>
-<p>Fabric punya peran workspace sendiri: Admin, Member, Contributor, dan Viewer. Viewer bisa membaca data lewat SQL tetapi tidak bisa mengubah item. Contributor bisa membuat dan mengubah item serta menjalankan pipeline, tetapi tidak bisa menambah orang. Hak akses tingkat workspace dan item termasuk materi DP-700.</p>`,
-      examples: [],
+      title: "Jam 2 pagi tidak ada orang. Skripnya masuk pakai akun siapa?",
+      isi: [
+        `<p>Skrip pembersih sekarang berjalan terjadwal. Ia juga harus membuktikan siapa dirinya. Jalan pintas yang sering terjadi: menulis email dan kata sandimu di dalam kode. Begitu kamu ganti kata sandi, skripnya mati, dan siapa pun yang membaca repo bisa masuk sebagai kamu.</p>
+<p>Program perlu identitas sendiri. Ada dua macam:</p>
+<div class="tw"><table class="t"><tr><th>Identitas</th><th>Cara membuktikan diri</th><th>Dipakai saat</th></tr>
+<tr><td><b>Service principal</b>: akun untuk aplikasi di Entra ID</td><td>Dengan <i>client secret</i> (semacam kata sandi aplikasi) atau sertifikat, yang harus kamu simpan dengan aman</td><td>Programnya perlu akun yang kamu kelola sendiri, misalnya GitHub Actions yang mengakses Azure</td></tr>
+<tr><td><b>Managed identity</b>: service principal yang dikelola Azure</td><td>Azure mengurus kredensialnya. Kamu bahkan tidak bisa melihatnya, dan tidak ada biaya tambahan</td><td>Programnya berjalan di sumber daya Azure, misalnya VM atau Azure Functions</td></tr></table></div>
+<p>Masih ada satu masalah. Skripmu juga mengambil daftar harga dari database pemasok di luar Azure, yang hanya mengenal kata sandi. Di bab Git kamu menjauhkan berkas <code>.env</code> dari repo, dan di bab Python kamu membaca konfigurasi lewat <code>os.environ</code>. Di cloud, rahasia seperti itu disimpan di <b>Azure Key Vault</b>: brankas untuk kata sandi, token, kunci API, dan sertifikat. Izin membukanya diatur dengan Entra ID dan RBAC, dan setiap pembukaan bisa dicatat.</p>
+<ol class="alur"><li>Skrip bangun <small>jam 2 pagi</small></li><li>Managed identity <small>tanpa kata sandi</small></li><li>Key Vault <small>ambil kata sandi pemasok</small></li><li>Database pemasok <small>ambil harga</small></li></ol>
+<p>Jadi urutan memilihnya: kalau tujuan mendukung Entra ID, pakai managed identity, dan tidak ada rahasia sama sekali. Kalau tetap butuh kata sandi, taruh di Key Vault dan biarkan managed identity yang membacanya.</p>`,
+      ],
+      cek: {
+        q: "Azure Functions milikmu hanya perlu membaca berkas di penyimpanan Azure. Apa yang kamu siapkan?",
+        opsi: [
+          { t: "Kata sandi akunmu, disimpan di Key Vault", kenapa: "Skrip jadi bertindak sebagai kamu, dengan semua izinmu, dan berhenti begitu kata sandimu berubah." },
+          { t: "Managed identity dengan peran baca", benar: true, kenapa: "Tujuannya mendukung Entra ID, jadi tidak perlu rahasia apa pun. Izinnya cukup baca." },
+          { t: "Client secret yang ditulis di kode", kenapa: "Rahasia di kode ikut masuk riwayat Git, dan harus diganti sendiri kalau bocor atau kedaluwarsa." },
+        ],
+      },
+      latihan: ["cloud-01-07"],
     },
     {
-      title: "Identitas untuk program dan penyimpanan rahasia",
-      html: `<p>Pipeline yang berjalan terjadwal tidak boleh memakai akun pribadimu. Program butuh identitasnya sendiri:</p>
-<ul><li><b>Service principal</b>: identitas aplikasi di Entra ID. Aplikasi masuk dengan rahasia (<i>client secret</i>) atau sertifikat. Rahasia ini harus disimpan dengan aman. Contoh dari dokumentasi Entra: GitHub Actions butuh identitas seperti ini untuk mengakses langganan Azure.</li>
-<li><b>Managed identity</b>: service principal khusus yang dikelola Azure untuk sumber daya Azure, misalnya VM atau Azure Functions. Kode di sumber daya itu meminta token akses tanpa kata sandi apa pun; menurut dokumentasinya, kredensialnya bahkan tidak bisa kamu lihat, dan fitur ini tanpa biaya tambahan.</li></ul>
-<p>Di bab Git dan GitHub kamu menjauhkan berkas <code>.env</code> dari repo, dan di bab Berkas kamu membaca konfigurasi dengan <code>os.environ</code>. Di cloud, langkah berikutnya adalah <b>Azure Key Vault</b>: tempat menyimpan kata sandi, token, kunci API, dan sertifikat, misalnya alamat koneksi database, alih-alih menulisnya di kode. Akses ke Key Vault diautentikasi dengan Entra ID, diotorisasi dengan RBAC, dan bisa dicatat.</p>
-<p>Urutan yang aman: kalau layanan tujuan mendukung Entra ID, pakai managed identity, sehingga tidak ada rahasia sama sekali. Kalau tetap butuh kata sandi (misalnya database di luar Azure), simpan di Key Vault dan biarkan managed identity yang membacanya.</p>`,
-      examples: [],
+      title: "Tagihan pertama datang. Kenapa sebesar ini?",
+      isi: [
+        `<p>Sebulan berjalan. Tagihannya lebih besar dari yang direktur bayangkan, dan tim keuangan mengirim email:</p>
+<blockquote class="tiket" lang="en"><b>Finance team, email</b><p>Our first cloud bill is much higher than expected. Can you find out what we are paying for and cut it before next month?</p></blockquote>
+<p><i>What we are paying for</i> berarti mereka ingin rincian per jenis biaya, bukan hanya totalnya. <i>Cut it before next month</i> berarti ada yang harus berubah dalam bulan ini.</p>
+<p>Cloud memakai harga <i>pay-as-you-go</i>: tanpa biaya awal, tetapi setiap yang menyala atau tersimpan menambah tagihan. Harga berbeda per region dan berubah, jadi lihat halaman harga resmi. Yang perlu kamu hafal adalah <b>apa</b> yang dihitung:</p>
+<div class="tw"><table class="t"><tr><th>Jenis biaya</th><th>Dihitung dari</th><th>Kejadian di TokoKita</th></tr>
+<tr><td>Penyimpanan</td><td>GB per bulan, tergantung tingkat akses</td><td>Berkas harian menumpuk</td></tr>
+<tr><td>Operasi</td><td>Jumlah baca, tulis, dan daftar objek</td><td>Skrip membuka semua berkas setiap malam</td></tr>
+<tr><td>Komputasi</td><td>Lama menyala, menurut ukuran mesin</td><td>VM tertinggal di status Stopped</td></tr>
+<tr><td><b>Egress</b> (data keluar)</td><td>GB yang keluar dari region, misalnya diunduh ke internet</td><td>Seseorang mengunduh seluruh arsip ke laptopnya</td></tr></table></div>
+<p>Menurut halaman harga Azure, data yang masuk gratis, yang keluar ditagih per GB, dan yang berpindah antarregion juga ditagih.</p>
+<h3>Kalau yang disewa kapasitas Fabric</h3>
+<p><b>Kapasitas Fabric</b> dijual dalam ukuran (SKU) F2 sampai F8192. Angkanya adalah jumlah <b>capacity unit</b> (CU), satuan daya komputasi: F2 punya 2 CU, F64 punya 64 CU. Ditagih per detik, minimal satu menit, tanpa kontrak. Penyimpanannya ditagih terpisah per GB.</p>
+<p>Kapasitas bisa dijeda (<i>pause</i>). Selama dijeda tagihan kapasitas berhenti, isi workspace-nya tidak bisa dipakai, dan penyimpanan tetap ditagih. Fabric meratakan pemakaian CU ke waktu sesudahnya (<i>smoothing</i>), jadi saat dijeda, sisa yang belum tertagih langsung masuk tagihan.</p>
+<aside class="jebak"><p>Azure Cost Management bisa memasang <b>anggaran</b> (<i>budget</i>) yang mengirim email saat pengeluaran melewati batas. Anggaran tidak mematikan apa pun, dan data biayanya baru muncul sekitar 8–24 jam kemudian.</p></aside>`,
+      ],
+      cek: {
+        q: "Direktur berkata, \"Sudah kupasang budget, jadi tagihannya tidak mungkin lewat.\" Apa jawabanmu?",
+        opsi: [
+          { t: "Benar, Azure mematikan semua sumber daya di batas itu", kenapa: "Anggaran tidak menghentikan apa pun. VM yang tertinggal akan terus ditagih." },
+          { t: "Budget hanya memberi tahu, yang mematikan tetap kita", benar: true, kenapa: "Emailnya peringatan, bisa datang berjam-jam setelah biayanya terjadi. Harus ada orang atau jadwal yang bertindak." },
+          { t: "Budget hanya berlaku untuk biaya penyimpanan", kenapa: "Anggaran melihat pengeluaran, bukan satu jenis layanan. Masalahnya ia tidak bertindak." },
+        ],
+      },
+      latihan: ["cloud-01-08", "cloud-01-09", "cloud-01-10"],
     },
     {
-      title: "Biaya: apa yang ditagih",
-      html: `<p>Cloud memakai harga bayar sesuai pemakaian (<i>pay-as-you-go</i>): tanpa biaya awal, tetapi setiap sumber daya yang menyala menambah tagihan. Bab ini tidak menulis harga, karena harga berbeda per region dan berubah; lihat halaman harga resmi saat merancang. Yang perlu kamu hafal adalah <b>apa</b> yang ditagih:</p>
-<ul><li><b>Penyimpanan</b>: per GB per bulan, tergantung tingkat akses.</li>
-<li><b>Operasi</b>: setiap baca, tulis, dan daftar objek ditagih per sekian ribu operasi.</li>
-<li><b>Komputasi</b>: per waktu menyala, menurut ukuran mesin.</li>
-<li><b>Data keluar</b> (<i>egress</i>). Menurut halaman harga Azure, data masuk ke Azure gratis, data yang keluar ditagih per GB, dan data yang berpindah antarregion juga ditagih.</li></ul>
-<p><b>Kapasitas Fabric.</b> Daya komputasi Fabric dibeli sebagai kapasitas. Ukurannya disebut SKU, dari F2 sampai F8192. Angka di belakang huruf F adalah jumlah <b>capacity unit</b> (CU), satuan daya komputasi: F2 punya 2 CU, F64 punya 64 CU. Kapasitas F dibeli lewat Azure dan ditagih per detik, minimal satu menit, tanpa kontrak. Penyimpanan data Fabric ditagih terpisah per GB dan tidak memakai CU.</p>
-<p>Kapasitas F bisa dijeda (<i>pause</i>). Selama dijeda, tagihan kapasitas berhenti, tetapi konten di workspace kapasitas itu tidak bisa dipakai, dan penyimpanan tetap ditagih. Fabric juga meratakan pemakaian CU ke waktu sesudahnya (<i>smoothing</i>), jadi saat dijeda, sisa pemakaian yang belum ditagih langsung dimasukkan ke tagihan Azure.</p>
-<p>Pasang <b>anggaran</b> (<i>budget</i>) di Azure Cost Management. Anggaran mengirim email saat pengeluaran melewati batas, tetapi tidak menghentikan sumber daya apa pun, dan data biaya baru muncul sekitar 8–24 jam kemudian.</p>`,
-      examples: [],
-    },
-    {
-      title: "Kebiasaan menghemat: matikan, format kolom, partisi",
-      html: `<p>Tiga kebiasaan yang paling besar pengaruhnya:</p>
-<ol><li><b>Matikan yang tidak dipakai.</b> VM sampai status deallocated, kapasitas Fabric dijeda di luar jam kerja (bisa dijadwalkan), dan data lama dipindah ke tingkat akses yang lebih dingin.</li>
-<li><b>Simpan dalam format kolom.</b> Parquet (bab pandas 2) lebih kecil dari CSV dan bisa dibaca per kolom. Dokumentasi Amazon Athena (layanan query SQL di AWS) menyebut format kolom menghemat ruang simpan dan mengurangi data yang dibaca saat query.</li>
-<li><b>Partisi data.</b> Simpan berkas satu tabel di folder per nilai kolom, misalnya <code>bulan=2025-10/</code>. Dokumentasi Athena dan BigQuery (layanan gudang data Google) menyebut partisi membatasi data yang dibaca setiap query, sehingga lebih cepat dan lebih murah. Pola folder <code>kolom=nilai</code> disebut gaya Hive dan dipakai banyak alat.</li></ol>
-<p>Contoh pertama mengukur tiga tabel TokoKita dalam CSV dan Parquet. Contoh kedua menulis pesanan dengan partisi per bulan memakai <code>pq.write_to_dataset(tabel, folder, partition_cols=[...])</code> dari pyarrow, lalu membaca satu bulan dengan argumen <code>filters</code> di <code>pq.read_table</code>. Menurut dokumentasi pyarrow, folder partisi yang tidak cocok dengan filter tidak dibaca sama sekali.</p>
-<p>Kesalahan umum: partisi terlalu halus. Setiap berkas Parquet membawa metadatanya sendiri, jadi banyak berkas kecil memakan ruang lebih besar dan menambah operasi baca.</p>`,
-      examples: [
+      title: "Bulan depan bisa lebih kecil?",
+      isi: [
+        `<p>Balasan untuk tim keuangan berisi tiga kebiasaan. Yang pertama paling cepat terasa: <b>matikan yang tidak dipakai</b>. VM sampai status deallocated, kapasitas Fabric dijeda di luar jam kerja (bisa dijadwalkan), dan berkas lama dipindah ke tingkat akses yang lebih dingin. Dokumentasi Azure Data Lake Storage menyebut komputasi bisa lebih dari 85% total biaya di banyak pekerjaan, jadi periksa mesinnya dulu.</p>
+<p>Yang kedua: <b>simpan dalam format kolom</b>. Parquet, yang kamu kenal dari bab pandas, lebih kecil dari CSV dan bisa dibaca sebagian kolomnya saja:</p>`,
         { lang: "py", code: `import os
 import pandas as pd
 
@@ -172,7 +254,9 @@ for nama in ["app/orders", "app/order_items", "raw/web_events"]:
     csv = os.path.getsize(f"/data/{nama}.csv")
     pq_ = os.path.getsize(tujuan)
     print(f"{nama}: {len(df)} baris | CSV {csv} byte | Parquet {pq_} byte | {round(pq_ / csv * 100)}%")`,
-          note: "Di mesin Dojo, Parquet berukuran 39% (pesanan), 29% (isi pesanan), dan 35% (aktivitas web) dari CSV-nya. Kalau penyimpanan dan data yang dibaca ditagih per GB, angka ini langsung menjadi penghematan." },
+          note: "Angka persen di ujung baris adalah ukuran Parquet dibanding CSV-nya: 39% untuk pesanan, 29% untuk isi pesanan, 35% untuk aktivitas web. Berkas lebih kecil berarti lebih sedikit GB yang disimpan dan dibaca." },
+        `<p>Yang ketiga: <b>partisi data</b>, yaitu membagi berkas sebuah tabel ke folder menurut nilai kolom, misalnya <code>bulan=2024-09/</code>. Pertanyaan tentang September cukup membuka satu folder. Bentuk <code>kolom=nilai</code> ini disebut gaya Hive. Dokumentasi Amazon Athena dan BigQuery (layanan query data di AWS dan Google) menyebut partisi mengurangi data yang dibaca, sehingga lebih cepat dan lebih murah.</p>
+<p>Di kode berikut, <code>pq.write_to_dataset(..., partition_cols=[...])</code> dari pyarrow menulis folder per bulan. Lalu <code>pq.read_table</code> dengan <code>filters</code> membaca satu bulan. <code>.rglob("*.parquet")</code> mencari berkas di semua subfolder.</p>`,
         { lang: "py", code: `from pathlib import Path
 import pandas as pd
 import pyarrow as pa
@@ -186,13 +270,23 @@ folder = sorted(p.name for p in Path("/kerja/orders_part").iterdir())
 print(len(folder), "folder:", folder[0], "...", folder[-1])
 
 semua = sum(f.stat().st_size for f in Path("/kerja/orders_part").rglob("*.parquet"))
-okt = sum(f.stat().st_size for f in Path("/kerja/orders_part/bulan=2025-10").rglob("*.parquet"))
-print("semua berkas:", semua, "byte | bulan=2025-10:", okt, "byte")
+sep = sum(f.stat().st_size for f in Path("/kerja/orders_part/bulan=2024-09").rglob("*.parquet"))
+print("semua berkas:", semua, "byte | bulan=2024-09:", sep, "byte")
 
-hasil = pq.read_table("/kerja/orders_part", filters=[("bulan", "=", "2025-10")])
-print("baris Oktober 2025:", hasil.num_rows)`,
-          note: "Ada 22 folder, dari <code>bulan=2024-01</code> sampai <code>bulan=2025-10</code>. Query Oktober 2025 hanya membaca folder itu: 24.363 byte dari 505.808 byte (sekitar 5%), dan mengembalikan 590 pesanan, sama dengan <code>select count(*) from app.orders where order_ts &gt;= '2025-10-01'</code>. Perhatikan juga: 22 berkas kecil ini totalnya lebih besar dari satu berkas Parquet tanpa partisi (352.799 byte di contoh sebelumnya), karena setiap berkas membawa metadatanya sendiri. <code>.rglob(\"*.parquet\")</code> mencari berkas di folder dan semua subfoldernya." },
+hasil = pq.read_table("/kerja/orders_part", filters=[("bulan", "=", "2024-09")])
+print("baris September 2024:", hasil.num_rows)`,
+          note: "Ada 22 folder, dari <code>bulan=2024-01</code> sampai <code>bulan=2025-10</code>. Query September 2024 hanya membuka satu folder: 22.193 byte dari 505.808 byte (sekitar 4%), berisi 516 pesanan. Totalnya lebih besar dari satu berkas pesanan tanpa partisi di contoh sebelumnya (352.799 byte), karena 22 berkas masing-masing membawa metadatanya sendiri." },
+        `<aside class="jebak"><p>Jangan membagi terlalu halus. Setiap berkas Parquet membawa keterangan tentang dirinya sendiri (metadata), jadi banyak berkas kecil memakan tempat lebih besar dan menambah operasi baca.</p></aside>`,
       ],
+      cek: {
+        q: "Laporan TokoKita hampir selalu meminta satu bulan. Berkas pesanan sebaiknya dibagi menurut apa?",
+        opsi: [
+          { t: "Bulan pesanan", benar: true, kenapa: "Saringan laporannya per bulan, jadi satu folder dibuka dan sisanya dilewati." },
+          { t: "Nomor pesanan", kenapa: "Setiap nomor unik, jadi hasilnya satu folder per pesanan: ribuan berkas sangat kecil." },
+          { t: "Status pesanan", kenapa: "Laporan per bulan tetap harus membuka semua folder status, lalu menyaring tanggalnya." },
+        ],
+      },
+      latihan: ["cloud-01-11", "cloud-01-12"],
     },
   ],
   tsql: [],

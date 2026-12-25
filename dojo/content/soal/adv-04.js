@@ -26,12 +26,12 @@ export const drills = [
       prompt: "Tim analitik ingin menghitung jumlah pesanan per pelanggan dan menggabung app.orders dengan raw.web_events, tanpa tahu siapa pelanggannya. Cara mana yang paling tepat?",
       options: [
         "Masking email menjadi <code>si***@mail.example</code>",
-        "Pseudonimisasi customer_id dengan hash bergaram, garamnya disimpan di luar kode",
+        "Hash customer_id dengan garam rahasia",
         "Hash email tanpa garam",
         "Menghapus customer_id dari kedua tabel",
       ],
       answer: 1,
-      why: "Kode samaran dari customer_id selalu sama untuk pelanggan yang sama, jadi bisa dipakai untuk menghitung dan menggabung. Masking email tidak unik dan berubah kalau email berganti. Hash tanpa garam bisa dicocokkan siapa pun yang punya daftar email. Menghapus customer_id membuat penggabungan mustahil.",
+      why: "Ini pseudonimisasi: hash bergaram, dengan garam disimpan di luar kode. Kode samaran dari customer_id selalu sama untuk pelanggan yang sama, jadi bisa dipakai untuk menghitung dan menggabung. Masking email tidak unik dan berubah kalau email berganti. Hash tanpa garam bisa dicocokkan siapa pun yang punya daftar email. Menghapus customer_id membuat penggabungan mustahil.",
       hint: "Butuh kode yang sama untuk orang yang sama, tetapi tidak bisa dibuat ulang oleh orang luar.",
     },
     {
@@ -241,12 +241,12 @@ with open("/data/app/customers.csv", encoding="utf-8", newline="") as f:
       prompt: "Pewawancara bertanya: \"Pipeline harian kami selalu berstatus sukses, tetapi pagi ini dashboard aktivitas web kosong untuk kemarin. Pemeriksaan apa yang kurang?\"",
       options: [
         "Tidak ada; kalau status sukses, datanya pasti benar.",
-        "Pemeriksaan volume dan freshness: jumlah baris yang dimuat dibanding biasanya, dan umur data terakhir dibanding batasnya.",
+        "Pemeriksaan jumlah baris yang dimuat dan umur data terakhir.",
         "Menambah jumlah percobaan ulang (retry) pipeline.",
         "Memberi semua analis hak baca ke tabel mentah supaya mereka mengecek sendiri.",
       ],
       answer: 1,
-      why: "Status sukses hanya berarti pipeline berjalan tanpa error. Run muat_web_events tanggal 31 Oktober sukses dengan 0 baris. Pemeriksaan volume menangkap 0 dibanding ratusan baris biasanya, dan freshness menangkap data terakhir yang berumur 27 jam. Retry tidak menolong karena tidak ada error, dan membuka tabel mentah melanggar hak akses minimum.",
+      why: "Status sukses hanya berarti pipeline berjalan tanpa error. Run muat_web_events tanggal 31 Oktober sukses dengan 0 baris. Pemeriksaan volume membandingkan jumlah baris dengan biasanya (0 dibanding ratusan), dan freshness membandingkan umur data terakhir (27 jam) dengan batasnya. Retry tidak menolong karena tidak ada error, dan membuka tabel mentah melanggar hak akses minimum.",
       hint: "Ingat keadaan \"sukses tapi kosong\".",
     },
     {

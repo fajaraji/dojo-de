@@ -1,8 +1,23 @@
 // Bab 9 SQL: window function bagian 1 (OVER, PARTITION BY, ORDER BY di dalam OVER, ROW_NUMBER, RANK, DENSE_RANK, SUM/AVG/COUNT … OVER, LAG, LEAD).
+import { drills } from "./soal/sql-09.js";
+
+// Papan pesanan: delapan pesanan Sabtu, satu baris per pesanan, lengkap dengan nilai barangnya.
+const PAPAN = `with papan as (
+  select o.order_id, o.order_ts, o.channel, o.shipping_fee,
+         sum(i.qty * i.unit_price - i.discount) as nilai
+  from app.orders as o
+  join app.order_items as i on i.order_id = o.order_id
+  where o.order_id between 104487 and 104494
+  group by o.order_id, o.order_ts, o.channel, o.shipping_fee
+)
+`;
+
 export default {
   id: "sql-09",
   part: "sql",
   title: "Window function 1",
+  topik: "OVER, PARTITION BY, ROW_NUMBER, RANK, DENSE_RANK, total berjalan, LAG, dan LEAD",
+  lead: "Tim pemasaran minta papan peringkat: setiap pesanan tetap terlihat, lalu di sampingnya total channel, peringkat, dan jarak waktu dari pesanan sebelumnya. GROUP BY tidak bisa, karena barisnya diringkas. Di bab ini kamu menghitung semua itu tanpa kehilangan satu baris pun.",
   minutes: 80,
   goals: [
     "Menghitung angka ringkasan di samping setiap baris dengan <code>OVER</code>, tanpa meringkas baris seperti GROUP BY.",
@@ -23,94 +38,194 @@ export default {
   introduces: ["OVER", "PARTITION BY", "ROW_NUMBER()", "RANK()", "DENSE_RANK()", "LAG()", "LEAD()"],
   sections: [
     {
-      title: "Window function: menghitung tanpa meringkas baris",
-      html: `<p>Di bab 5, fungsi agregasi dengan GROUP BY meringkas banyak baris menjadi satu baris per kelompok. Kadang kamu butuh angka ringkasan itu <b>di samping</b> setiap baris aslinya, misalnya setiap pesanan beserta jumlah seluruh pesanan pelanggannya.</p>
-<p><b>Window function</b> adalah fungsi yang menghitung nilai untuk setiap baris dari sekumpulan baris yang berhubungan dengan baris itu. Kumpulan baris itu disebut <b>jendela</b> (<i>window</i>). Bedanya dengan GROUP BY: baris tidak diringkas. Setiap baris tetap tampil sendiri, dan hasil hitungannya ditambahkan sebagai kolom baru.</p>
-<p>Window function ditulis dengan kata <code>OVER</code> setelah fungsinya, misalnya <code>count(*) over ()</code>. Isi tanda kurung setelah OVER menentukan jendelanya. Kalau kosong, jendelanya adalah semua baris hasil query. Semua fungsi agregasi dari bab 5 (COUNT, SUM, AVG, MIN, MAX) bisa dipakai sebagai window function dengan menambahkan OVER.</p>
-<p>Window function dihitung setelah WHERE, GROUP BY, dan HAVING. Jadi jendelanya hanya berisi baris yang lolos WHERE. LIMIT tidak mengubah isi jendela: contoh pertama hanya menampilkan 5 baris, tetapi kolom jumlah_pesanan tetap 35.</p>`,
-      examples: [
-        { sql: "select order_id, order_ts, shipping_fee,\n       count(*) over () as jumlah_pesanan,\n       sum(shipping_fee) over () as total_ongkir\nfrom app.orders\nwhere customer_id = 655\norder by order_ts\nlimit 5;", note: "Pelanggan 655 punya 35 pesanan dengan total ongkos kirim 498.000. Setiap pesanan tetap tampil sebagai baris sendiri, dan kedua angka ringkasan diulang di setiap baris." },
-        { sql: "select customer_id,\n       count(*) as jumlah_pesanan,\n       sum(shipping_fee) as total_ongkir\nfrom app.orders\nwhere customer_id = 655\ngroup by customer_id;", note: "Angkanya sama, tetapi GROUP BY meringkas 35 baris menjadi satu baris. Kolom order_id tidak bisa ditampilkan lagi." },
+      title: "Total channelnya ada, pesanannya ke mana?",
+      isi: [
+        `<p>Tim pemasaran minta papan untuk delapan pesanan Sabtu, 21 September 2024: setiap pesanan, nilai barangnya, dan <b>di sampingnya</b> total nilai barang channel pesanan itu. Nilai barang berarti jumlah kali harga dikurangi potongan, tanpa ongkir.</p>
+<p>Semua contoh di bab ini dimulai dengan CTE yang sama, bernama <code>papan</code>. Isinya satu baris per pesanan, dengan kolom <code>nilai</code>. Yang perlu kamu perhatikan hanya bagian di bawahnya.</p>`,
+        { tabel: PAPAN + "select order_id, channel, nilai from papan order by order_id",
+          judul: "Isi papan", kolom: ["Nomor", "Channel", "Nilai barang"] },
+        `<p>Cara yang sudah kamu kenal adalah GROUP BY. Bandingkan dengan cara kedua:</p>`,
+        { judul: "Delapan baris masuk, berapa yang keluar?", banding: [
+          { nama: "GROUP BY", sql: PAPAN + "select channel, sum(nilai) as total_channel\nfrom papan\ngroup by channel\norder by channel;",
+            t: "<p>Totalnya benar, tetapi yang keluar 3 baris. Nomor dan nilai tiap pesanan hilang, karena satu kelompok diringkas menjadi satu baris.</p>" },
+          { nama: "OVER", sql: PAPAN + "select order_id, channel, nilai,\n       sum(nilai) over (partition by channel) as total_channel\nfrom papan\norder by channel, order_id;",
+            t: "<p>Tetap 8 baris. Ketiga pesanan android mendapat 426.600 (111.800 + 166.900 + 147.900), keempat pesanan web mendapat 1.400.100, dan satu-satunya pesanan ios mendapat 1.234.500.</p>" },
+        ] },
+        `<p>Fungsi yang diikuti <code>OVER</code> disebut <b>window function</b>. Untuk setiap baris, ia melihat sekumpulan baris yang berhubungan dengan baris itu, menghitung, lalu menaruh hasilnya di kolom baru. Barisnya tidak diringkas. Kumpulan yang dilihat itu disebut <b>jendela</b> (<i>window</i>).</p>
+<p>Isi kurung setelah OVER menentukan jendelanya. <code>partition by channel</code> berarti: jendelaku adalah semua baris yang channelnya sama dengan punyaku. Kumpulan seperti itu disebut <b>partisi</b>. Kalau kurungnya kosong, jendelanya semua baris hasil query:</p>`,
+        { sql: PAPAN + "select order_id, nilai,\n       count(*) over () as jumlah_pesanan,\n       sum(nilai) over () as total_semua\nfrom papan\norder by order_id\nlimit 3;",
+          note: "Hanya 3 baris yang tampil, tetapi <code>jumlah_pesanan</code> tetap 8 dan <code>total_semua</code> tetap 3.061.200. LIMIT memotong tampilan, bukan isi jendela. Yang membatasi isi jendela adalah WHERE: window function hanya melihat baris yang lolos." },
+        `<p>COUNT, SUM, AVG, MIN, dan MAX dari bab 5 semuanya bisa diberi OVER.</p>`,
       ],
+      cek: {
+        q: "Query <code>select order_id, sum(nilai) over () from papan</code> dijalankan pada delapan pesanan tadi. Seperti apa hasilnya?",
+        opsi: [
+          { t: "Satu baris berisi total 3.061.200", kenapa: "Itu hasil <code>sum(nilai)</code> tanpa OVER, dan order_id tidak bisa ikut ditampilkan di sana." },
+          { t: "Delapan baris, masing-masing berisi 3.061.200 di kolom kedua", benar: true, kenapa: "OVER membuat setiap baris tetap ada, dan jendela kosong berarti semua baris dijumlahkan untuk tiap baris." },
+          { t: "Delapan baris, kolom kedua berisi nilai pesanan itu sendiri", kenapa: "Jendelanya bukan cuma baris itu. Tanpa PARTITION BY, jendelanya semua baris." },
+        ],
+      },
+      latihan: ["sql-09-01"],
     },
     {
-      title: "PARTITION BY: jendela per kelompok",
-      html: `<p><code>PARTITION BY kolom</code> di dalam OVER membagi baris menjadi <b>partisi</b>, yaitu kumpulan baris yang nilainya sama di kolom itu. Jendela setiap baris adalah partisinya sendiri. Partisi mirip kelompok di GROUP BY, tetapi barisnya tidak diringkas.</p>
-<p>Pola yang sering dipakai adalah persentase setiap baris terhadap total kelompoknya. Contoh pertama menghitung nilai bersih setiap baris isi pesanan (<code>qty * unit_price - discount</code>), total pesanannya dengan <code>sum(…) over (partition by order_id)</code>, lalu persentasenya. Ingat jebakan pembagian bilangan bulat dari bab 3: kalikan dengan <code>100.0</code>, bukan <code>100</code>.</p>
-<p>Contoh kedua memakai AVG untuk membandingkan harga setiap produk dengan rata-rata harga di kategorinya.</p>`,
-      examples: [
-        { sql: "select order_id, line_no,\n       qty * unit_price - discount as nilai,\n       sum(qty * unit_price - discount) over (partition by order_id) as total_pesanan,\n       round(100.0 * (qty * unit_price - discount)\n             / sum(qty * unit_price - discount) over (partition by order_id), 1) as persen\nfrom app.order_items\nwhere order_id between 100001 and 100003\norder by order_id, line_no;", note: "Pesanan 100001 punya dua baris dengan total 328.800; baris ke-2 bernilai 296.900, atau 90,3% dari pesanan. Total dihitung ulang untuk setiap pesanan. Persen pesanan 100002 berjumlah 99,9 (6,9 + 34,8 + 58,2) karena pembulatan." },
-        { sql: "select product_id, product_name, list_price,\n       round(avg(list_price) over (partition by category_id), 2) as rata_kategori,\n       list_price - round(avg(list_price) over (partition by category_id), 2) as selisih\nfrom app.products\nwhere category_id = 3\norder by list_price desc;", note: "Rata-rata harga 12 produk Earphone adalah 267.233,33. Produk 8 paling mahal, 238.666,67 di atas rata-rata." },
+      title: "Berapa persen sumbangan tiap pesanan?",
+      isi: [
+        `<p>Balasan datang cepat: "Pesanan 104493 itu berapa persen dari penjualan web?" Kamu butuh nilai pesanan dibagi total channelnya, dan dua angka itu sekarang bisa berada di baris yang sama.</p>`,
+        { sql: PAPAN + "select order_id, channel, nilai,\n       round(100.0 * nilai\n             / sum(nilai) over (partition by channel), 1) as persen\nfrom papan\norder by channel, order_id;",
+          note: "104493 bernilai 727.100 dari 1.400.100, yaitu 51,9%. Pesanan ios 100%, karena ia sendirian di partisinya. Tulis <code>100.0</code>, bukan <code>100</code>: di bab 3 kamu melihat bilangan bulat dibagi bilangan bulat membuang angka di belakang koma." },
+        `<p>Total di bawah garis bagi dihitung ulang untuk setiap channel. Kalau <code>partition by channel</code> dihapus, pembaginya menjadi 3.061.200 dan persennya berarti "dari seluruh delapan pesanan". Dua angka itu sama-sama sah, jadi pastikan dulu yang mana yang diminta.</p>
+<h3>Di atas hasil GROUP BY</h3>
+<p>Window function dihitung setelah WHERE, GROUP BY, dan HAVING. Jadi ia boleh menghitung dari hasil ringkasan. Untuk seluruh tabel: berapa persen pesanan tiap status di dalam channelnya?</p>`,
+        { sql: "select channel, status, count(*) as jumlah,\n       sum(count(*)) over (partition by channel) as total_channel,\n       round(100.0 * count(*)\n             / sum(count(*)) over (partition by channel), 1) as persen\nfrom app.orders\ngroup by channel, status\norder by channel, status;",
+          note: "15 baris, satu per pasangan channel dan status. Di android, 4.904 dari 5.426 pesanan berstatus completed (90,4%). Di web 3.838 dari 4.220 (90,9%)." },
+        `<p>Baca <code>sum(count(*)) over (…)</code> dari dalam: <code>count(*)</code> dihitung GROUP BY untuk tiap pasangan, lalu SUM dengan OVER menjumlahkan angka-angka itu per channel tanpa meringkas lagi.</p>`,
       ],
+      cek: {
+        q: "Kamu ingin persentase harga tiap produk terhadap total harga di kategorinya, tetapi menulis <code>list_price * 100.0 / sum(list_price) over ()</code>. Apa yang kamu dapat?",
+        opsi: [
+          { t: "Error, karena OVER tidak boleh kosong", kenapa: "Kurung kosong sah. Artinya jendelanya semua baris hasil query." },
+          { t: "Persentase terhadap total semua produk, bukan per kategori", benar: true, kenapa: "Tanpa PARTITION BY, pembaginya sama untuk semua baris. Angkanya jauh lebih kecil dan tidak ada error yang memperingatkan." },
+          { t: "Persentase per kategori, karena database melihat kolom kategorinya", kenapa: "Database tidak menebak. Pembagian kelompok hanya terjadi kalau ditulis di PARTITION BY." },
+        ],
+      },
+      latihan: ["sql-09-05", "sql-09-06"],
     },
     {
-      title: "ORDER BY di dalam OVER dan ROW_NUMBER",
-      html: `<p>Beberapa window function butuh <b>urutan di dalam jendela</b>: baris mana yang pertama, kedua, dan seterusnya. Urutan ini ditulis dengan ORDER BY di dalam OVER, setelah PARTITION BY kalau ada.</p>
-<p><code>ROW_NUMBER()</code> memberi nomor urut 1, 2, 3, dan seterusnya untuk setiap baris di partisinya, mengikuti urutan itu. Nomornya mulai lagi dari 1 di setiap partisi. Tanda kurungnya selalu kosong, karena fungsi ini tidak butuh kolom: ia hanya menghitung posisi baris.</p>
-<p>ORDER BY di dalam OVER hanya mengatur cara window function menghitung. Urutan tampilan hasil tetap diatur ORDER BY di akhir query, dan keduanya boleh berbeda. Kalau ORDER BY di akhir query tidak ditulis, PostgreSQL mengembalikan baris dalam urutan apa pun yang paling cepat baginya.</p>`,
-      examples: [{ sql: "select customer_id, order_id, order_ts,\n       row_number() over (partition by customer_id order by order_ts) as pesanan_ke\nfrom app.orders\nwhere customer_id in (1, 2)\norder by customer_id, order_ts;", note: "Pelanggan 1 punya 3 pesanan, pelanggan 2 punya 5. Nomor pesanan_ke mulai lagi dari 1 saat pelanggan berganti, karena partisinya berganti." }],
-    },
-    {
-      title: "RANK dan DENSE_RANK: kalau ada nilai seri",
-      html: `<p>Baris disebut <b>seri</b> kalau nilainya sama persis di kolom ORDER BY jendela. Di kategori 11 (Wadah Makanan), produk 66 dan 67 sama-sama berharga 92.900. Tiga fungsi peringkat memperlakukan baris seri secara berbeda:</p>
-<ul><li><code>ROW_NUMBER()</code> tetap memberi nomor yang berbeda: 7 dan 8. Mana yang mendapat 7 tidak dijamin, karena kedua produk sama di kolom urutan dan query tidak punya aturan untuk memilih salah satunya.</li>
-<li><code>RANK()</code> memberi peringkat yang sama untuk baris seri, lalu melompati angka berikutnya: 6, 7, 7, 9. Peringkat sebuah baris sama dengan nomor baris pertama di kelompok serinya.</li>
-<li><code>DENSE_RANK()</code> memberi peringkat yang sama tanpa lompatan: 6, 7, 7, 8. Fungsi ini menghitung berapa banyak nilai berbeda yang ada di depannya, ditambah satu.</li></ul>
-<p>Kalau kamu butuh ROW_NUMBER yang hasilnya selalu sama setiap kali dijalankan, tambahkan kolom unik sebagai penentu urutan terakhir, misalnya <code>order by list_price desc, product_id</code>. Kolom nomor_pasti di contoh memakai cara ini.</p>`,
-      examples: [{ sql: "select product_id, product_name, list_price,\n       row_number() over (order by list_price desc) as nomor,\n       row_number() over (order by list_price desc, product_id) as nomor_pasti,\n       rank() over (order by list_price desc) as peringkat,\n       dense_rank() over (order by list_price desc) as peringkat_rapat\nfrom app.products\nwhere category_id = 11\norder by list_price desc, product_id;", note: "Lihat baris harga 92.900. Kolom peringkat berisi 7, 7, lalu 9; kolom peringkat_rapat berisi 7, 7, lalu 8. Kolom nomor_pasti selalu memberi 7 untuk produk 66 karena product_id-nya lebih kecil." }],
-    },
-    {
-      title: "Window function setelah GROUP BY",
-      html: `<p>Karena window function dihitung setelah GROUP BY, fungsinya dan isi OVER boleh memakai hasil agregasi.</p>
-<ul><li><code>rank() over (order by count(*) desc)</code> memberi peringkat setiap kelompok berdasarkan jumlah barisnya.</li>
-<li><code>sum(count(*)) over (partition by channel)</code> menjumlahkan hasil COUNT semua kelompok di channel yang sama. Bacanya dari dalam: count(*) dihitung untuk setiap kelompok oleh GROUP BY, lalu SUM … OVER menjumlahkan angka-angka itu tanpa meringkas baris.</li></ul>
-<p>Contoh pertama membuktikan perbedaan tiga fungsi peringkat dengan data yang memang punya nilai seri. Contoh kedua menghitung persentase setiap status terhadap total pesanan di channel-nya.</p>`,
-      examples: [
-        { sql: "select customer_id, count(*) as jumlah_pesanan,\n       row_number() over (order by count(*) desc) as nomor,\n       rank() over (order by count(*) desc) as peringkat,\n       dense_rank() over (order by count(*) desc) as peringkat_rapat\nfrom app.orders\ngroup by customer_id\norder by jumlah_pesanan desc, customer_id\nlimit 8;", note: "Pelanggan 841 dan 1156 seri dengan 31 pesanan. RANK memberi keduanya 2, lalu pelanggan 78 (30 pesanan) mendapat 4: angka 3 dilompati. DENSE_RANK memberi pelanggan 78 angka 3." },
-        { sql: "select channel, status, count(*) as jumlah,\n       sum(count(*)) over (partition by channel) as total_channel,\n       round(100.0 * count(*) / sum(count(*)) over (partition by channel), 1) as persen\nfrom app.orders\ngroup by channel, status\norder by channel, status;", note: "15 baris, satu per pasangan channel dan status. Di android, 4.904 dari 5.426 pesanan berstatus completed (90,4%); di web 3.838 dari 4.220 (90,9%)." },
+      title: "Siapa juara satu di tiap channel?",
+      isi: [
+        `<p>Papan peringkat butuh nomor urut: pesanan terbesar di setiap channel diberi 1, berikutnya 2. Nomor seperti ini hanya masuk akal kalau jelas urutannya, jadi kurung OVER perlu satu isian lagi.</p>`,
+        { judul: "Cara database memberi nomor", langkah: [
+          { t: "<p>Delapan baris dalam urutan nomor pesanan. Channelnya campur.</p>",
+            tabel: PAPAN + "select order_id, channel, nilai from papan order by order_id", kolom: ["Nomor", "Channel", "Nilai"] },
+          { t: "<p><code>partition by channel</code> memisahkan baris per channel: android (baris 1 sampai 3, disorot), ios (baris 4), web (sisanya).</p>",
+            tabel: PAPAN + "select order_id, channel, nilai from papan order by channel, order_id", kolom: ["Nomor", "Channel", "Nilai"], sorot: [1, 2, 3] },
+          { t: "<p><code>order by nilai desc</code> mengurutkan <i>di dalam</i> tiap partisi, dari nilai terbesar. Android: 166.900, 147.900, 111.800.</p>",
+            tabel: PAPAN + "select order_id, channel, nilai from papan order by channel, nilai desc", kolom: ["Nomor", "Channel", "Nilai"], sorot: [1, 2, 3] },
+          { t: "<p><code>row_number()</code> memberi 1, 2, 3 dari atas. Begitu channel berganti, hitungan mulai lagi dari 1. Baris bernomor 1 disorot.</p>",
+            tabel: PAPAN + "select order_id, channel, nilai, row_number() over (partition by channel order by nilai desc) from papan order by channel, nilai desc", kolom: ["Nomor", "Channel", "Nilai", "Urutan"], sorot: [1, 4, 5] },
+        ] },
+        `<p>ORDER BY yang ada di dalam OVER disebut <b>urutan di dalam jendela</b>. <code>ROW_NUMBER()</code> selalu ditulis dengan kurung kosong, karena ia tidak membaca kolom apa pun, hanya posisi baris.</p>`,
+        { sql: PAPAN + "select order_id, channel, nilai,\n       row_number() over (partition by channel\n                          order by nilai desc) as urutan\nfrom papan\norder by order_id;",
+          note: "Juaranya 104489 (android), 104490 (ios), dan 104493 (web). Hasilnya ditampilkan menurut nomor pesanan, padahal nomor urutnya dihitung menurut nilai." },
+        `<p>Itu dua ORDER BY dengan tugas berbeda. Yang di dalam OVER menentukan cara menghitung. Yang di akhir query menentukan urutan tampilan. Kalau yang di akhir tidak ditulis, PostgreSQL mengembalikan baris dalam urutan apa pun yang paling cepat baginya.</p>`,
       ],
+      cek: {
+        q: "Rekanmu menulis <code>row_number() over (order by nilai desc)</code> untuk mencari juara tiap channel. Apa yang terjadi?",
+        opsi: [
+          { t: "Tiap channel tetap punya nomor 1, karena channelnya ikut ditampilkan", kenapa: "Menampilkan kolom tidak membagi jendela. Hanya PARTITION BY yang membuat nomor mulai lagi." },
+          { t: "Nomornya berjalan 1 sampai 8 untuk semua pesanan, jadi hanya ada satu juara", benar: true, kenapa: "Tanpa PARTITION BY, seluruh hasil adalah satu partisi. Tambahkan <code>partition by channel</code>." },
+          { t: "Query gagal, karena ORDER BY hanya boleh di akhir query", kenapa: "ORDER BY di dalam OVER sah, dan justru diperlukan untuk memberi nomor yang bermakna." },
+        ],
+      },
+      latihan: ["sql-09-04"],
     },
     {
-      title: "Total berjalan: SUM … OVER (ORDER BY …)",
-      html: `<p>Kalau OVER berisi ORDER BY, fungsi agregasi tidak lagi menghitung seluruh partisi. Ia menghitung dari baris pertama partisi sampai baris sekarang. Hasilnya disebut <b>total berjalan</b> (<i>running total</i>): total yang terus bertambah dari baris ke baris.</p>
-<p>Contoh pertama memakai CTE. Ongkos kirim diringkas dulu per bulan, lalu dijumlahkan secara berjalan menurut bulan.</p>
-<p>Ada satu aturan yang sering mengejutkan. "Sampai baris sekarang" artinya sampai baris sekarang <b>ditambah semua baris yang nilai ORDER BY-nya sama</b> dengan baris sekarang. Baris yang seri dijumlahkan bersamaan, sehingga semuanya mendapat angka yang sama. Aturan ini tertulis di dokumentasi PostgreSQL 18 bagian <i>Window Function Calls</i>. Contoh kedua membuktikannya: ORDER BY jendelanya hanya tanggal, dan banyak pesanan dibuat di tanggal yang sama.</p>
-<p>Kalau kamu ingin angka yang naik satu per satu, tambahkan kolom unik di ORDER BY jendela, seperti kolom berjalan_per_baris. Pengaturan rinci tentang baris mana saja yang ikut dihitung disebut <i>frame</i> (bingkai jendela), dan dibahas di bab berikutnya.</p>
-<p>Tanpa ORDER BY di dalam OVER, semua baris di partisi dianggap seri. Itu sebabnya <code>sum(…) over (partition by order_id)</code> di bagian sebelumnya menjumlahkan seluruh pesanan.</p>`,
-      examples: [
-        { sql: "with bulanan as (\n  select date_trunc('month', order_ts)::date as bulan,\n         sum(shipping_fee) as ongkir\n  from app.orders\n  where order_ts >= '2025-01-01'\n  group by date_trunc('month', order_ts)::date\n)\nselect bulan, ongkir,\n       sum(ongkir) over (order by bulan) as ongkir_berjalan\nfrom bulanan\norder by bulan;", note: "Januari 2025: 6.852.000; Februari menambah 6.087.000 sehingga totalnya 12.939.000. Angka Oktober, 70.171.000, sama dengan total ongkos kirim Januari sampai Oktober 2025." },
-        { sql: "select order_id, order_ts::date as tanggal,\n       count(*) over (order by order_ts::date) as berjalan_per_tanggal,\n       count(*) over (order by order_ts::date, order_id) as berjalan_per_baris\nfrom app.orders\nwhere order_ts >= '2025-10-01' and order_ts < '2025-10-03'\norder by order_ts::date, order_id;", note: "Ada 16 pesanan tanggal 1 Oktober dan 18 pesanan tanggal 2 Oktober. Di kolom berjalan_per_tanggal, ke-16 pesanan tanggal 1 Oktober semuanya bernilai 16, dan ke-18 pesanan tanggal 2 Oktober bernilai 34 (16 + 18). Kolom berjalan_per_baris naik 1, 2, 3, sampai 34." },
+      title: "Ongkirnya sama, siapa peringkat tiga?",
+      isi: [
+        `<p>104487 dan 104494 sama-sama berongkir 12.000, dan tiga pesanan lain sama-sama 9.000. Kalau papannya diurutkan menurut ongkir termahal, siapa yang mendapat nomor berapa? Baris yang sama persis di kolom urutan jendela disebut <b>nilai seri</b> (dokumentasi PostgreSQL menyebutnya <i>peers</i>).</p>`,
+        { sql: PAPAN + "select order_id, shipping_fee,\n       row_number() over (order by shipping_fee desc, order_id) as nomor,\n       rank() over (order by shipping_fee desc) as peringkat,\n       dense_rank() over (order by shipping_fee desc) as peringkat_rapat\nfrom papan\norder by shipping_fee desc, order_id;",
+          note: "Lihat dua baris 12.000. ROW_NUMBER memberi 3 dan 4, RANK memberi 3 dan 3, DENSE_RANK juga 3 dan 3. Bedanya muncul di baris 9.000 sesudahnya: RANK melompat ke 5, DENSE_RANK lanjut ke 4." },
+        `<ul><li><code>ROW_NUMBER()</code> selalu memberi nomor berbeda. Di antara baris seri, siapa yang mendapat nomor kecil tidak dijamin, kecuali kamu menambah kolom unik sebagai penentu. Di sini penentunya <code>order_id</code>.</li>
+<li><code>RANK()</code> memberi angka sama, lalu melompat. Seperti lomba lari: dua orang juara 3, orang berikutnya juara 5.</li>
+<li><code>DENSE_RANK()</code> memberi angka sama tanpa lompatan. Ia menghitung berapa nilai berbeda yang ada di atasnya, ditambah satu.</li></ul>
+<h3>Peringkat dari hasil ringkasan</h3>
+<p>Urutannya juga boleh berupa hasil agregasi. Siapa pelanggan paling sering memesan?</p>`,
+        { sql: "select customer_id, count(*) as jumlah_pesanan,\n       rank() over (order by count(*) desc) as peringkat,\n       dense_rank() over (order by count(*) desc) as peringkat_rapat\nfrom app.orders\ngroup by customer_id\norder by jumlah_pesanan desc, customer_id\nlimit 4;",
+          note: "Pelanggan 655 punya 35 pesanan. Pelanggan 841 dan 1156 seri dengan 31, keduanya peringkat 2. Pelanggan 78 (30 pesanan) mendapat RANK 4 tetapi DENSE_RANK 3." },
       ],
+      cek: {
+        q: "Hadiah diberikan untuk ongkir di tiga tingkat harga termahal. Harganya 18.000, 15.000, dan 12.000 (dua pesanan). Fungsi mana yang membuat syarat <code>peringkat &lt;= 3</code> tepat berarti \"tiga tingkat harga\", juga ketika ada seri di tingkat pertama?",
+        opsi: [
+          { t: "ROW_NUMBER", kenapa: "Ia berhenti di tiga baris, sehingga salah satu pesanan 12.000 terbuang tanpa alasan." },
+          { t: "RANK", kenapa: "Di data ini hasilnya kebetulan sama. Kalau ada seri di tingkat pertama, lompatannya membuat tingkat ketiga bisa terlewat." },
+          { t: "DENSE_RANK", benar: true, kenapa: "Angkanya naik satu per nilai berbeda, jadi 1, 2, 3 selalu berarti tiga harga teratas." },
+        ],
+      },
+      latihan: ["sql-09-02", "sql-09-14"],
     },
     {
-      title: "LAG dan LEAD: melihat baris sebelum dan sesudahnya",
-      html: `<p><code>LAG(kolom)</code> mengambil nilai kolom dari baris sebelumnya di partisi yang sama, menurut urutan di dalam jendela. <code>LEAD(kolom)</code> mengambil nilai dari baris sesudahnya. Kalau baris itu tidak ada (baris pertama untuk LAG, baris terakhir untuk LEAD), hasilnya NULL. Baris "sebelumnya" dan "sesudahnya" ditentukan oleh ORDER BY di dalam OVER, jadi selalu tuliskan ORDER BY untuk LAG dan LEAD.</p>
-<p>Keduanya menerima dua isian tambahan: <code>lag(kolom, n, pengganti)</code>. Angka n adalah jarak baris, bawaannya 1. Pengganti adalah nilai yang dipakai kalau baris itu tidak ada, bawaannya NULL. Misalnya <code>lag(order_ts, 2)</code> mengambil pesanan dua langkah sebelumnya.</p>
-<p>Pemakaian paling umum adalah jarak antar-kejadian. Tanggal pesanan dikurangi tanggal pesanan sebelumnya memberi jarak dalam hari (bab 4). Contoh kedua menghitung selisih nilai barang dengan pesanan sebelumnya. Nilai per pesanan diringkas dulu di CTE, karena grain app.order_items adalah baris barang, bukan pesanan.</p>`,
-      examples: [
-        { sql: "select customer_id, order_id, order_ts::date as tanggal,\n       lag(order_ts::date) over (partition by customer_id order by order_ts) as tanggal_sebelumnya,\n       order_ts::date - lag(order_ts::date) over (partition by customer_id order by order_ts) as jarak_hari,\n       lead(order_id) over (partition by customer_id order by order_ts) as pesanan_berikutnya\nfrom app.orders\nwhere customer_id in (1, 2)\norder by customer_id, order_ts;", note: "Pesanan kedua pelanggan 1 dibuat 240 hari setelah pesanan pertamanya, lalu pesanan ketiga 8 hari kemudian. Pesanan pertama setiap pelanggan tidak punya tanggal_sebelumnya (NULL), dan pesanan terakhirnya tidak punya pesanan_berikutnya." },
-        { sql: "with nilai as (\n  select o.order_id, o.order_ts,\n         sum(oi.qty * oi.unit_price - oi.discount) as nilai_barang\n  from app.orders as o\n  join app.order_items as oi on oi.order_id = o.order_id\n  where o.customer_id = 2\n  group by o.order_id, o.order_ts\n)\nselect order_id, order_ts::date as tanggal, nilai_barang,\n       lag(nilai_barang) over (order by order_ts) as nilai_sebelumnya,\n       nilai_barang - lag(nilai_barang) over (order by order_ts) as selisih\nfrom nilai\norder by order_ts;", note: "Pesanan ketiga pelanggan 2 bernilai 1.298.600, naik 642.400 dari pesanan sebelumnya. Selisih pesanan pertama NULL. Kalau ditulis lag(nilai_barang, 1, 0), selisihnya menjadi 782.200, angka yang menyesatkan karena tidak ada pesanan sebelumnya." },
+      title: "Sudah berapa rupiah masuk sampai jam tiga sore?",
+      isi: [
+        `<p>Pukul 11.16 masuk pesanan 111.800, pukul 13.03 menyusul 314.500. Atasanmu ingin melihat angka seperti itu menumpuk sepanjang hari: setelah tiap pesanan, sudah berapa jumlahnya? Jendelanya sekarang harus berubah dari baris ke baris. Delapan pesanan ini termasuk yang batal dan diretur, jadi anggap angkanya nilai pesanan yang dibuat, bukan uang yang diterima.</p>`,
+        { judul: "Jendela yang makin panjang", langkah: [
+          { t: "<p>Pesanan pertama, pukul 11.16. Jendelanya hanya dirinya: <b>111.800</b>.</p>",
+            tabel: PAPAN + "select to_char(order_ts, 'HH24.MI'), order_id, nilai from papan order by order_ts", kolom: ["Jam", "Nomor", "Nilai"], sorot: [1] },
+          { t: "<p>Baris kedua. Jendelanya baris 1 dan 2: 111.800 + 314.500 = <b>426.300</b>.</p>",
+            tabel: PAPAN + "select to_char(order_ts, 'HH24.MI'), order_id, nilai from papan order by order_ts", kolom: ["Jam", "Nomor", "Nilai"], sorot: [1, 2] },
+          { t: "<p>Baris ketiga: 426.300 + 166.900 = <b>593.200</b>.</p>",
+            tabel: PAPAN + "select to_char(order_ts, 'HH24.MI'), order_id, nilai from papan order by order_ts", kolom: ["Jam", "Nomor", "Nilai"], sorot: [1, 2, 3] },
+          { t: "<p>Baris keempat, pukul 14.57: 593.200 + 1.234.500 = <b>1.827.700</b>. Itu jawaban untuk jam tiga sore.</p>",
+            tabel: PAPAN + "select to_char(order_ts, 'HH24.MI'), order_id, nilai from papan order by order_ts", kolom: ["Jam", "Nomor", "Nilai"], sorot: [1, 2, 3, 4] },
+        ] },
+        `<p>Jumlah yang terus bertambah seperti ini disebut <b>total berjalan</b> (<i>running total</i>). Cara menulisnya: SUM dengan ORDER BY di dalam OVER.</p>`,
+        { sql: PAPAN + "select order_id, nilai,\n       sum(nilai) over (order by order_ts) as berjalan\nfrom papan\norder by order_ts;",
+          note: "Baris terakhir 3.061.200, sama dengan total delapan pesanan." },
+        `<p>Ada kejutan kalau urutannya punya nilai seri. Ganti urutannya menjadi channel:</p>`,
+        { sql: PAPAN + "select order_id, channel, nilai,\n       sum(nilai) over (order by channel) as per_channel,\n       sum(nilai) over (order by channel, order_id) as per_baris\nfrom papan\norder by channel, order_id;",
+          tebak: "Apa isi per_channel di baris android pertama: 111.800 atau angka lain?",
+          note: "Ketiga baris android langsung berisi 426.600, lalu ios 1.661.100, lalu keempat baris web 3.061.200. Kolom <code>per_baris</code> naik satu baris demi satu." },
+        `<p>"Sampai baris sekarang" ternyata berarti sampai baris sekarang <b>ditambah semua baris yang seri dengannya</b>. Aturan ini tertulis di dokumentasi PostgreSQL 18 bagian <i>Window Function Calls</i>. Kalau mau angka yang naik satu per satu, tambahkan kolom unik di ORDER BY jendela. Tanpa ORDER BY sama sekali, semua baris dianggap seri, sebab itu <code>sum(nilai) over (partition by channel)</code> menjumlahkan seluruh partisi.</p>`,
       ],
+      cek: {
+        q: "Total berjalan ditulis <code>sum(nilai) over (order by order_ts::date)</code>. Kedelapan pesanan dibuat di tanggal yang sama. Apa isi kolomnya?",
+        opsi: [
+          { t: "Naik dari 111.800 sampai 3.061.200", kenapa: "Itu terjadi kalau tiap baris punya nilai urutan berbeda. Di sini semua tanggalnya sama." },
+          { t: "3.061.200 di semua baris", benar: true, kenapa: "Kedelapan baris seri, jadi semuanya dijumlahkan bersamaan." },
+          { t: "Nilai masing-masing pesanan, karena tanggalnya tidak bergerak", kenapa: "Baris seri tidak dipisah, malah digabung ke dalam jendela yang sama." },
+        ],
+      },
+      latihan: ["sql-09-03", "sql-09-07"],
     },
     {
-      title: "Window function tidak bisa dipakai di WHERE",
-      html: `<p>Query di bawah mencoba mengambil produk termahal di setiap kategori langsung di WHERE:</p>
-<pre class="sql"><code>select product_id, category_id, list_price
-from app.products
-where row_number() over (partition by category_id order by list_price desc) = 1;
-
-ERROR 42P20: window functions are not allowed in WHERE</code></pre>
-<p>Window function dihitung setelah WHERE, GROUP BY, dan HAVING, jadi ketiganya belum bisa melihat hasilnya. Di HAVING, PostgreSQL menolaknya dengan pesan serupa. Window function hanya boleh ditulis di SELECT dan ORDER BY. Alias dari SELECT juga tidak bisa dipakai di WHERE, seperti di bab 5.</p>
-<p>Caranya: hitung window function di dalam subquery atau CTE dan beri alias, lalu saring alias itu di query luar. Pola ini dipakai untuk tiga pertanyaan yang sangat sering muncul di wawancara kerja:</p>
-<ul><li><b>Top-N per kelompok</b>: N baris teratas di setiap kelompok, misalnya produk termahal per kategori. Saring <code>urutan &lt;= N</code>.</li>
-<li><b>Baris pertama atau terbaru per kunci</b>: misalnya potret pertama setiap pelanggan di <code>raw.customer_snapshot</code>. Urutkan menurut tanggal (menurun dengan DESC untuk yang terbaru), lalu ambil <code>urutan = 1</code>.</li>
-<li><b>Nilai tertinggi ke-N</b>: pakai DENSE_RANK, supaya nilai yang seri dihitung satu kali.</li></ul>
-<p>Pilih fungsinya dengan sadar. ROW_NUMBER selalu memberi tepat N baris per kelompok, walaupun ada nilai seri di batasnya; baris seri yang terpotong dipilih tanpa aturan, kecuali kamu menambahkan kolom penentu. RANK dan DENSE_RANK menyertakan semua baris seri, sehingga hasilnya bisa lebih dari N. Untuk nilai tertinggi ke-N, RANK bisa memberi hasil kosong: di contoh ketiga, tidak ada pelanggan dengan RANK 3, karena dua pelanggan seri di peringkat 2.</p>`,
-      examples: [
-        { sql: "select category_id, product_id, product_name, list_price\nfrom (\n  select category_id, product_id, product_name, list_price,\n         row_number() over (partition by category_id order by list_price desc, product_id) as urutan\n  from app.products\n) as p\nwhere urutan = 1\norder by category_id;", note: "13 baris, satu produk termahal untuk setiap kategori yang punya produk. Termahal di kategori 4 (Speaker) adalah produk 22 seharga 834.900." },
-        { sql: "with berurutan as (\n  select customer_id, snapshot_date, segment,\n         row_number() over (partition by customer_id order by snapshot_date) as urutan\n  from raw.customer_snapshot\n)\nselect customer_id, snapshot_date, segment\nfrom berurutan\nwhere urutan = 1\norder by customer_id\nlimit 10;", note: "Tanpa LIMIT, hasilnya 1.500 baris, satu per pelanggan. Sebanyak 1.230 pelanggan muncul pertama kali di potret 31 Januari 2025; sisanya di potret bulan-bulan berikutnya." },
-        { sql: "with per_pelanggan as (\n  select customer_id, count(*) as jumlah_pesanan\n  from app.orders\n  group by customer_id\n), berperingkat as (\n  select customer_id, jumlah_pesanan,\n         dense_rank() over (order by jumlah_pesanan desc) as peringkat\n  from per_pelanggan\n)\nselect customer_id, jumlah_pesanan\nfrom berperingkat\nwhere peringkat = 3;", note: "Jumlah pesanan terbanyak ketiga adalah 30, milik pelanggan 78. Kalau DENSE_RANK diganti RANK, hasilnya kosong, karena RANK melompat dari 2 ke 4." },
+      title: "Berapa menit sejak pesanan sebelumnya?",
+      isi: [
+        `<p>Tim gudang bertanya seberapa rapat pesanan masuk sore itu. Untuk menghitung jarak, tiap baris perlu mengintip jam milik baris di atasnya.</p>
+<p><code>LAG(kolom)</code> mengambil nilai dari baris sebelumnya menurut urutan di dalam jendela, dan <code>LEAD(kolom)</code> dari baris sesudahnya. Jam dipotong sampai menit dulu dengan <code>date_trunc</code> supaya selisihnya enak dibaca.</p>`,
+        { sql: PAPAN + "select order_id,\n       to_char(order_ts, 'HH24.MI') as jam,\n       date_trunc('minute', order_ts)\n         - lag(date_trunc('minute', order_ts)) over (order by order_ts) as jarak,\n       lead(order_id) over (order by order_ts) as berikutnya\nfrom papan\norder by order_ts;",
+          note: "Jarak ditulis jam:menit:detik. 104488 datang 1 jam 47 menit setelah 104487, sedangkan 104489 hanya 13 menit sesudahnya. Baris pertama NULL karena tidak punya sebelumnya, dan <code>berikutnya</code> di baris terakhir NULL karena tidak punya sesudahnya." },
+        `<p>Selalu tulis ORDER BY untuk LAG dan LEAD, karena tanpa urutan kata "sebelumnya" tidak punya arti. Keduanya juga menerima dua isian tambahan: <code>lag(kolom, n, pengganti)</code>. Angka <code>n</code> adalah jarak baris (bawaannya 1, jadi <code>lag(order_ts, 2)</code> mengambil pesanan dua baris di atasnya), dan <code>pengganti</code> dipakai kalau barisnya tidak ada (bawaannya NULL).</p>
+<p>Hati-hati dengan pengganti. <code>nilai - lag(nilai, 1, 0) over (…)</code> membuat pesanan pertama tampak naik 111.800, padahal tidak ada yang dibandingkan.</p>
+<h3>Per pelanggan</h3>
+<p>Dengan PARTITION BY, "sebelumnya" berarti pesanan sebelumnya <i>dari pelanggan yang sama</i>:</p>`,
+        { sql: "select customer_id, order_id, order_ts::date as tanggal,\n       order_ts::date - lag(order_ts::date)\n         over (partition by customer_id order by order_ts) as jarak_hari\nfrom app.orders\nwhere customer_id in (1, 2)\norder by customer_id, order_ts;",
+          note: "Pesanan kedua pelanggan 1 datang 240 hari setelah yang pertama, yang ketiga 8 hari kemudian. Pesanan pertama tiap pelanggan NULL: LAG tidak menyeberang ke pelanggan lain." },
       ],
+      cek: {
+        q: "Kamu menulis <code>lag(order_ts) over (order by order_ts)</code> pada pesanan semua pelanggan untuk mencari jarak antar-pesanan <b>tiap pelanggan</b>. Apa masalahnya?",
+        opsi: [
+          { t: "Baris sebelumnya bisa milik pelanggan lain", benar: true, kenapa: "Tanpa PARTITION BY customer_id, yang diambil adalah pesanan sebelumnya dari siapa pun. Angkanya terlihat wajar tetapi salah." },
+          { t: "LAG tidak bisa dipakai pada kolom tanggal", kenapa: "LAG bisa mengambil kolom bertipe apa pun, termasuk tanggal dan jam." },
+          { t: "Semua hasilnya NULL", kenapa: "Hanya baris paling awal yang NULL. Baris lain punya pendahulu, cuma belum tentu dari pelanggan yang sama." },
+        ],
+      },
+      latihan: ["sql-09-08", "sql-09-10"],
+    },
+    {
+      title: "Cuma juaranya saja, tolong",
+      isi: [
+        `<blockquote class="tiket" lang="en"><b>Marketing lead, chat</b><p>For those eight Saturday orders, just send me the biggest one in each channel. If two tie for first, include both.</p></blockquote>
+<p><i>Biggest one in each channel</i> berarti peringkat 1 per partisi channel. <i>Include both</i> berarti seri harus ikut, jadi pakai RANK, bukan ROW_NUMBER. Percobaan pertama biasanya menaruh syaratnya di WHERE:</p>`,
+        { sql: PAPAN + "select order_id, channel, nilai\nfrom papan\nwhere rank() over (partition by channel order by nilai desc) = 1;", galat: "42P20" },
+        `<p>WHERE dikerjakan sebelum window function, jadi peringkatnya belum ada. HAVING ditolak dengan alasan yang sama. Window function hanya boleh ditulis di SELECT dan ORDER BY. Caranya: hitung dulu di CTE atau subquery, beri nama, baru saring di luar.</p>`,
+        { sql: PAPAN + ", berperingkat as (\n  select order_id, channel, nilai,\n         rank() over (partition by channel order by nilai desc) as peringkat\n  from papan\n)\nselect order_id, channel, nilai\nfrom berperingkat\nwhere peringkat = 1\norder by channel;",
+          note: "Tiga baris: 104489 (android), 104490 (ios), 104493 (web). Itu yang dikirim ke tim pemasaran." },
+        `<p>Pola yang sama menjawab tiga pertanyaan wawancara yang sering muncul:</p>
+<ul><li><b>Top-N per kelompok</b> (N baris teratas di tiap kelompok): saring <code>peringkat &lt;= N</code>. ROW_NUMBER memberi tepat N baris, RANK dan DENSE_RANK menyertakan semua yang seri.</li>
+<li><b>Baris terbaru per kunci</b>: <code>raw.customer_snapshot</code> menyimpan salinan data pelanggan per tanggal (disebut potret). Untuk potret terbaru tiap pelanggan, urutkan tanggalnya dengan DESC lalu ambil ROW_NUMBER = 1.</li>
+<li><b>Nilai tertinggi ke-N</b>: pakai DENSE_RANK. Dengan RANK, mencari pelanggan peringkat 3 dalam jumlah pesanan hasilnya kosong, karena angkanya melompat dari 2 ke 4.</li></ul>
+<p>Contoh kedua pola, untuk produk termahal di tiap kategori:</p>`,
+        { sql: "select category_id, product_id, list_price\nfrom (\n  select category_id, product_id, list_price,\n         row_number() over (partition by category_id\n                            order by list_price desc, product_id) as urutan\n  from app.products\n) as p\nwhere urutan = 1\norder by category_id;",
+          note: "13 baris, satu per kategori yang punya produk. Di kategori 4 yang termahal produk 22 seharga 834.900." },
+      ],
+      cek: {
+        q: "Kamu ingin 2 pesanan terbesar tiap channel. Kamu menulis <code>order by nilai desc limit 2</code> tanpa window function. Apa hasilnya?",
+        opsi: [
+          { t: "2 pesanan terbesar di tiap channel, 5 baris", kenapa: "LIMIT tidak mengenal kelompok. Ia memotong hasil akhir secara keseluruhan." },
+          { t: "2 pesanan terbesar dari semua channel digabung", benar: true, kenapa: "Hasilnya hanya 2 baris. Untuk jatah per kelompok, beri nomor per partisi lalu saring di query luar." },
+          { t: "Error, karena LIMIT tidak boleh bersama ORDER BY", kenapa: "Keduanya sah dan sering dipakai bersama. Yang kurang adalah pembagian per channel." },
+        ],
+      },
+      latihan: ["sql-09-09", "sql-09-13", "sql-09-12"],
     },
   ],
   tsql: [
@@ -132,56 +247,5 @@ ERROR 42P20: window functions are not allowed in WHERE</code></pre>
     "<code>LAG</code> dan <code>LEAD</code> mengambil nilai dari baris sebelum dan sesudahnya; hasilnya NULL kalau baris itu tidak ada.",
     "Window function dihitung setelah WHERE, GROUP BY, dan HAVING, jadi tidak bisa dipakai di sana. Hitung di subquery atau CTE, lalu saring di query luar.",
   ],
-  drills: [
-    { id: "sql-09-01", kind: "choice", prompt: "Tabel <code>app.orders</code> berisi 12.007 baris. Berapa baris hasil <code>select order_id, count(*) over () from app.orders</code>?",
-      options: ["1", "12.007", "Error, karena order_id tidak ada di GROUP BY", "Tergantung jumlah pelanggan"], answer: 1,
-      why: "Window function tidak meringkas baris. Setiap pesanan tetap menjadi satu baris, dan kolom count berisi 12.007 di setiap baris. Error 42803 hanya muncul untuk fungsi agregasi tanpa OVER.", hint: "Apa beda window function dengan GROUP BY?" },
-    { id: "sql-09-02", kind: "choice", prompt: "Jumlah pesanan empat pelanggan, diurutkan dari terbanyak: 35, 31, 31, 30. Berapa <code>RANK()</code> dan <code>DENSE_RANK()</code> untuk pelanggan dengan 30 pesanan?",
-      options: ["RANK 3, DENSE_RANK 3", "RANK 4, DENSE_RANK 3", "RANK 4, DENSE_RANK 4", "RANK 3, DENSE_RANK 4"], answer: 1,
-      why: "Dua pelanggan seri di peringkat 2. RANK melompati angka 3, sehingga pelanggan berikutnya mendapat 4. DENSE_RANK tidak melompat, sehingga pelanggan itu mendapat 3. Ini persis data pelanggan 655, 841, 1156, dan 78.", hint: "RANK = nomor baris pertama di kelompok serinya." },
-    { id: "sql-09-03", kind: "choice", prompt: "Ada tiga pesanan tanggal 1 Oktober dan dua pesanan tanggal 2 Oktober, tanpa pesanan lain. Apa isi <code>count(*) over (order by tanggal)</code> untuk ketiga pesanan tanggal 1 Oktober?",
-      options: ["1, 2, 3", "3, 3, 3", "5, 5, 5", "1, 1, 1"], answer: 1,
-      why: "Dengan ORDER BY di dalam OVER, hitungannya sampai baris sekarang ditambah semua baris yang seri dengannya. Ketiga pesanan tanggal 1 Oktober seri, jadi semuanya mendapat 3. Pesanan tanggal 2 Oktober mendapat 5.", hint: "Baris yang nilai urutannya sama dihitung bersamaan." },
-    { id: "sql-09-04", kind: "sql", prompt: "Tampilkan semua pesanan pelanggan 655: <code>order_id</code>, <code>order_ts</code>, dan nomor urut pesanan itu bagi pelanggannya (pesanan paling awal = 1).",
-      solution: "select order_id, order_ts, row_number() over (order by order_ts) as pesanan_ke from app.orders where customer_id = 655",
-      why: "ROW_NUMBER dengan ORDER BY order_ts memberi nomor 1 untuk pesanan paling awal. PARTITION BY tidak wajib di sini karena WHERE sudah hanya menyisakan satu pelanggan; menulis partition by customer_id juga benar.", hint: "row_number() over (order by …)" },
-    { id: "sql-09-05", kind: "sql", prompt: "Untuk isi pesanan nomor 100001 sampai 100010, tampilkan <code>order_id</code>, <code>line_no</code>, nilai bersih baris (<code>qty * unit_price - discount</code>), dan persentase nilai baris itu terhadap total pesanannya, dibulatkan 1 digit di belakang koma.",
-      solution: "select order_id, line_no, qty * unit_price - discount as nilai, round(100.0 * (qty * unit_price - discount) / sum(qty * unit_price - discount) over (partition by order_id), 1) as persen from app.order_items where order_id between 100001 and 100010",
-      why: "SUM … OVER (PARTITION BY order_id) memberi total pesanan di setiap baris tanpa meringkas, sehingga nilai baris bisa dibagi totalnya. Hasilnya 20 baris.", hint: "Bagi nilai baris dengan sum(…) over (partition by order_id), dan kalikan 100.0." },
-    { id: "sql-09-06", kind: "sql", prompt: "Untuk semua produk, tampilkan <code>product_id</code>, <code>category_id</code>, <code>list_price</code>, dan rata-rata <code>list_price</code> di kategorinya, dibulatkan 2 digit di belakang koma.",
-      solution: "select product_id, category_id, list_price, round(avg(list_price) over (partition by category_id), 2) as rata_kategori from app.products",
-      why: "AVG … OVER (PARTITION BY category_id) menghitung rata-rata per kategori dan menaruhnya di setiap baris produk. Hasilnya tetap 150 baris, satu per produk.", hint: "avg(…) over (partition by …)" },
-    { id: "sql-09-07", kind: "sql", level: "menengah", prompt: "Untuk setiap bulan di tahun 2025, tampilkan bulan (bertipe date, tanggal 1 di bulan itu), jumlah pesanan bulan itu, dan jumlah pesanan berjalan sejak Januari 2025.",
-      solution: "with bulanan as (select date_trunc('month', order_ts)::date as bulan, count(*) as jumlah from app.orders where order_ts >= '2025-01-01' group by date_trunc('month', order_ts)::date) select bulan, jumlah, sum(jumlah) over (order by bulan) as jumlah_berjalan from bulanan",
-      why: "Ringkas dulu per bulan di CTE, lalu SUM … OVER (ORDER BY bulan) menjumlahkan dari bulan pertama sampai bulan sekarang. Setiap bulan hanya muncul sekali, jadi tidak ada baris seri. Angka Oktober adalah 5.620, jumlah seluruh pesanan 2025.",
-      hint: "CTE dengan GROUP BY per bulan, lalu sum(jumlah) over (order by bulan)." },
-    { id: "sql-09-08", kind: "sql", level: "menengah", prompt: "Untuk semua pesanan pelanggan nomor 1 sampai 10, tampilkan <code>customer_id</code>, <code>order_id</code>, tanggal pesanan (tanpa jam), dan jarak hari sejak pesanan sebelumnya dari pelanggan yang sama (NULL untuk pesanan pertama).",
-      solution: "select customer_id, order_id, order_ts::date as tanggal, order_ts::date - lag(order_ts::date) over (partition by customer_id order by order_ts) as jarak_hari from app.orders where customer_id <= 10",
-      why: "LAG mengambil tanggal pesanan sebelumnya di partisi pelanggan yang sama, menurut order_ts. Tanggal dikurangi tanggal menghasilkan jumlah hari. Untuk pesanan pertama, LAG menghasilkan NULL, sehingga selisihnya juga NULL.",
-      hint: "lag(order_ts::date) over (partition by customer_id order by order_ts)" },
-    { id: "sql-09-09", kind: "fix", prompt: "Query ini seharusnya menampilkan potret terbaru setiap pelanggan dari <code>raw.customer_snapshot</code>: <code>customer_id</code>, <code>snapshot_date</code>, dan <code>segment</code>. Ternyata query-nya error. Perbaiki tanpa menulis tanggal secara langsung.",
-      start: "select customer_id, snapshot_date, segment\nfrom raw.customer_snapshot\nwhere row_number() over (partition by customer_id order by snapshot_date desc) = 1;",
-      solution: "select customer_id, snapshot_date, segment from (select customer_id, snapshot_date, segment, row_number() over (partition by customer_id order by snapshot_date desc) as urutan from raw.customer_snapshot) as s where urutan = 1",
-      why: "Window function dihitung setelah WHERE, jadi tidak boleh ditulis di WHERE (error 42P20). Hitung ROW_NUMBER di subquery atau CTE dengan alias, lalu saring urutan = 1 di query luar. Hasilnya 1.500 baris; potret terbaru semua pelanggan ternyata 31 Oktober 2025.",
-      hint: "Pindahkan row_number() ke dalam subquery, beri alias, lalu saring alias itu di luar." },
-    { id: "sql-09-10", kind: "number", prompt: "Di <code>raw.customer_snapshot</code>, bandingkan segmen setiap potret dengan segmen potret sebelumnya untuk pelanggan yang sama. Berapa kali segmennya berbeda dari potret sebelumnya?",
-      answerSql: "select count(*) from (select segment, lag(segment) over (partition by customer_id order by snapshot_date) as segmen_sebelumnya from raw.customer_snapshot) as s where segmen_sebelumnya <> segment",
-      why: "LAG mengambil segmen potret sebelumnya di partisi pelanggan yang sama. Potret pertama setiap pelanggan menghasilkan NULL, dan NULL <> segment bernilai tidak diketahui, sehingga tidak ikut dihitung. Query-nya: select count(*) from (select segment, lag(segment) over (partition by customer_id order by snapshot_date) as segmen_sebelumnya from raw.customer_snapshot) as s where segmen_sebelumnya <> segment.",
-      hint: "Hitung LAG di subquery, lalu saring dan hitung di query luar." },
-    { id: "sql-09-11", kind: "sql", level: "wawancara", prompt: "Tampilkan 3 produk terlaris di setiap kategori. Terlaris = jumlah <code>qty</code> terbanyak dari <code>app.order_items</code>, tanpa pesanan berstatus <code>cancelled</code>. Kalau jumlahnya seri, pilih <code>product_id</code> yang lebih kecil. Tampilkan <code>category_id</code>, <code>product_id</code>, dan jumlah qty-nya.",
-      solution: "with terjual as (\n  select p.category_id, p.product_id, sum(oi.qty) as total_qty\n  from app.order_items as oi\n  join app.orders as o on o.order_id = oi.order_id\n  join app.products as p on p.product_id = oi.product_id\n  where o.status <> 'cancelled'\n  group by p.category_id, p.product_id\n), berperingkat as (\n  select category_id, product_id, total_qty,\n         row_number() over (partition by category_id order by total_qty desc, product_id) as urutan\n  from terjual\n)\nselect category_id, product_id, total_qty\nfrom berperingkat\nwhere urutan <= 3",
-      why: "Pola top-N per kelompok. CTE pertama meringkas qty per produk. CTE kedua memberi nomor di setiap kategori, dari qty terbanyak, dengan product_id sebagai penentu kalau seri. Query luar mengambil nomor 1 sampai 3. Hasilnya 39 baris: 13 kategori kali 3 produk.",
-      hint: "Ringkas dulu per produk, lalu row_number() over (partition by category_id order by …) di CTE kedua, lalu saring di luar." },
-    { id: "sql-09-12", kind: "sql", level: "wawancara", prompt: "Tampilkan <code>customer_id</code> dan jumlah pesanan untuk pelanggan dengan jumlah pesanan terbanyak <b>kedua</b>. Kalau beberapa pelanggan seri di posisi itu, tampilkan semuanya.",
-      solution: "with per_pelanggan as (\n  select customer_id, count(*) as jumlah_pesanan\n  from app.orders\n  group by customer_id\n), berperingkat as (\n  select customer_id, jumlah_pesanan,\n         dense_rank() over (order by jumlah_pesanan desc) as peringkat\n  from per_pelanggan\n)\nselect customer_id, jumlah_pesanan\nfrom berperingkat\nwhere peringkat = 2",
-      why: "Nilai tertinggi kedua adalah nilai berbeda kedua, jadi pakai DENSE_RANK. Hasilnya dua pelanggan, 841 dan 1156, masing-masing 31 pesanan. ROW_NUMBER = 2 hanya memberi salah satunya, dan pilihannya tanpa aturan. Di sini RANK = 2 kebetulan sama, tetapi untuk posisi ketiga RANK memberi hasil kosong.",
-      hint: "Ringkas per pelanggan dulu, lalu pilih fungsi peringkat yang tidak melompat dan tidak memisahkan nilai seri." },
-    { id: "sql-09-13", kind: "sql", level: "wawancara", prompt: "Tampilkan pesanan terakhir setiap pelanggan yang pernah memesan: <code>customer_id</code>, <code>order_id</code>, <code>order_ts</code>, dan <code>status</code>.",
-      solution: "select customer_id, order_id, order_ts, status\nfrom (\n  select customer_id, order_id, order_ts, status,\n         row_number() over (partition by customer_id order by order_ts desc) as urutan\n  from app.orders\n) as o\nwhere urutan = 1",
-      why: "Pola baris terbaru per kunci: partisi per pelanggan, urutkan order_ts menurun, ambil nomor 1. Hasilnya 1.410 baris, satu per pelanggan yang pernah memesan. Tidak ada pelanggan dengan dua pesanan di order_ts yang sama persis, jadi hasilnya pasti.",
-      hint: "row_number() over (partition by customer_id order by order_ts desc) di subquery, lalu saring urutan = 1." },
-    { id: "sql-09-14", kind: "explain", prompt: "Manajer meminta \"3 produk termahal di setiap kategori\". Di satu kategori, produk ke-3 dan ke-4 harganya sama persis. Jelaskan apa yang terjadi kalau kamu memakai ROW_NUMBER, RANK, atau DENSE_RANK, dan apa yang perlu kamu tanyakan ke manajer.",
-      model: "Dengan ROW_NUMBER, setiap kategori pasti mendapat tepat 3 produk, tetapi salah satu dari dua produk yang seri dibuang tanpa aturan, kecuali aku menambahkan kolom penentu seperti product_id. Dengan RANK, kedua produk seri mendapat peringkat 3, jadi kategori itu menampilkan 4 produk. Dengan DENSE_RANK, keduanya juga mendapat 3, dan kalau ada nilai seri di atasnya, produk dengan harga ketiga yang berbeda pun ikut, sehingga barisnya bisa lebih banyak lagi. Aku akan bertanya ke manajer: kalau ada harga yang sama, apakah semua produk seri ditampilkan, atau tepat 3 produk dengan aturan tertentu untuk memilih?",
-      hint: "Bandingkan jumlah baris yang dihasilkan setiap fungsi saat ada nilai seri di batas 3." },
-  ],
+  drills,
 };

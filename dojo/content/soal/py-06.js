@@ -13,14 +13,14 @@ bersih = pd.DataFrame({"row_no": u["row_no"], "sku": sku, "harga": harga, "berla
 
 export const drills = [
     { id: "py-06-01", kind: "choice", prompt: "Kenapa <code>pd.read_parquet(path, columns=[\"status\"])</code> bisa jauh lebih cepat daripada membaca CSV yang sama lalu memilih kolom <code>status</code>?",
-      options: ["Parquet menyimpan data per kolom, jadi kolom lain tidak perlu dibaca", "Parquet selalu berisi lebih sedikit baris", "CSV tidak bisa dibaca pandas tanpa pyarrow", "Parquet menyimpan data sebagai teks biasa"], answer: 0,
+      options: ["Data disimpan per kolom, kolom lain dilewati", "Parquet selalu berisi lebih sedikit baris", "CSV tidak bisa dibaca pandas tanpa pyarrow", "Parquet menyimpan data sebagai teks biasa"], answer: 0,
       why: "Di Parquet setiap kolom disimpan di column chunk sendiri, dan metadata di akhir berkas mencatat letaknya. Pembaca langsung melompat ke kolom yang diminta. CSV ditulis baris demi baris, sehingga semua baris harus dibaca utuh.", hint: "Ingat arti format kolumnar." },
     { id: "py-06-02", kind: "choice", prompt: "Apa hasil <code>pd.to_numeric(pd.Series([\"12\", \"abc\"]), errors=\"coerce\")</code>?",
       options: ["Error ValueError", "12.0 dan NaN, bertipe float64", "12 dan \"abc\", bertipe str", "Hanya satu baris: 12"], answer: 1,
       why: "Dengan <code>errors=\"coerce\"</code>, teks yang tidak bisa diubah menjadi NaN. Karena ada NaN, hasilnya bertipe float64. Jumlah baris tidak berubah.", hint: "coerce artinya memaksa: yang gagal diganti penanda kosong." },
     { id: "py-06-03", kind: "choice", prompt: "Kolom tanggal berisi '29/09/2025' dan '2025-09-02'. Kode <code>pd.to_datetime(kolom, format=\"mixed\", dayfirst=True)</code> dijalankan tanpa error. Bagaimana '2025-09-02' dibaca?",
       options: ["2 September 2025", "9 Februari 2025", "NaT", "Error"], answer: 1,
-      why: "<code>format=\"mixed\"</code> menebak setiap baris sendiri-sendiri, dan <code>dayfirst=True</code> mengutamakan hari di depan. Hasilnya '2025-09-02' dibaca 9 Februari, tanpa error. Di berkas pemasok, 17 tanggal salah baca dengan cara ini. Tulis format untuk setiap bentuk dengan <code>format=</code>.", hint: "Lihat contoh di subjudul tanggal." },
+      why: "<code>format=\"mixed\"</code> menebak setiap baris sendiri-sendiri, dan <code>dayfirst=True</code> mengutamakan hari di depan. Hasilnya '2025-09-02' dibaca 9 Februari, tanpa error. Di berkas pemasok, 17 tanggal salah baca dengan cara ini. Tulis format untuk setiap bentuk dengan <code>format=</code>.", hint: "Perhatikan apa yang diutamakan dayfirst saat format ditebak per baris." },
     { id: "py-06-04", kind: "py", prompt: "Dari <code>/data/raw/supplier_price_upload.csv</code>, rapikan <code>sku_text</code> ke bentuk <code>TK-12345</code> (buang spasi, huruf besar, buang tanda minus, ambil mulai posisi 2, pasang lagi <code>TK-</code>). Cetak dua baris: jumlah kode unik hasil perapian, lalu kode bersih baris pertama berkas (row_no 1).",
       start: `import pandas as pd
 

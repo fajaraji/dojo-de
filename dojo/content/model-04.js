@@ -1,14 +1,41 @@
 // Bab 4 Data Modeling: membangun tabel fakta (lookup surrogate key, point-in-time join SCD2, unknown member,
 // accumulating snapshot, mart ringkasan bulanan, rekonsiliasi ke sumber).
+// Kasus: delapan pesanan Sabtu 21 September 2024 masuk ke tabel fakta.
 // Setiap latihan dijalankan di transaksi yang dibatalkan, jadi dimensi dan fakta dibuat ulang di setup setiap contoh dan soal.
 
 // Dimensi dari bab model-03, disalin persis dari solusi soal build di sana (model-03-04, -07, -13).
-import { drills, DIM_DATE, DIM_PRODUCT, DIM_CUSTOMER, EXTRA_ROWS, DIMS, STALE_PRODUCT, FACT_ORDER_LINE, FUL_SELECT, FACT_FULFILLMENT, NEW_MILESTONES, MERGE_FULFILLMENT, MART, noFk, WITH_ORDER_LINE, WITH_FULFILLMENT } from "./soal/model-04.js";
+import { drills, DIMS, STALE_PRODUCT, FACT_ORDER_LINE, FACT_FULFILLMENT, NEW_MILESTONES, MERGE_FULFILLMENT, MART, WITH_ORDER_LINE, WITH_FULFILLMENT } from "./soal/model-04.js";
+
+const DELAPAN = "between 104487 and 104494";
+
+// Skenario bagian lookup: produk 71 seolah belum dimuat ke dimensi.
+const TANPA_71 = `${DIMS}\ndelete from dw.dim_product where product_id = 71;`;
+
+const HITUNG_8 = (join) => `select count(*) as baris,
+       count(*) filter (where p.product_sk is null) as tanpa_kunci,
+       sum(oi.qty * oi.unit_price - oi.discount) as nilai_barang
+from app.order_items as oi
+${join} dw.dim_product as p on p.product_id = oi.product_id
+where oi.order_id ${DELAPAN};`;
+
+const MV = `create schema mart;
+create materialized view mart.sales_monthly_mv as
+select d.year, d.month, count(distinct f.order_id) as order_count,
+       sum(f.net_amount) as net_amount
+from dw.fact_order_line as f
+join dw.dim_date as d on d.date_key = f.order_date_key
+group by d.year, d.month;`;
+
+const BARIS_BUATAN = `insert into dw.fact_order_line (order_id, line_no, order_date_key, customer_sk,
+       product_sk, qty, gross_amount, discount, net_amount)
+values (999001, 1, 20251031, -1, -1, 1, 100000, 0, 100000);`;
 
 export default {
   id: "model-04",
   part: "model",
   title: "Membangun tabel fakta",
+  topik: "lookup surrogate key, point-in-time join, accumulating snapshot, mart, dan rekonsiliasi",
+  lead: "Delapan pesanan hari Sabtu harus masuk ke gudang data, dan totalnya harus sama persis dengan aplikasi. Di bab ini kamu memuatnya ke tabel fakta, mencari kunci dimensi yang tepat, mencocokkan hasilnya dengan sumber, lalu menyusun ringkasan bulanan.",
   minutes: 110,
   goals: [
     "Menetapkan grain tabel fakta sebagai kalimat sebelum menulis SQL, lalu mempelajari data sumbernya dengan query.",
@@ -27,122 +54,178 @@ export default {
   introduces: [],
   sections: [
     {
-      title: "Dari dimensi ke tabel fakta",
-      html: `<p>Di bab dimensi kamu membangun <code>dw.dim_date</code>, <code>dw.dim_product</code>, dan <code>dw.dim_customer</code>. Bab ini membangun tabel fakta yang merujuk ke dimensi itu, lalu satu ringkasan bulanan untuk laporan di skema <code>mart</code>.</p>
-<p>Setiap contoh dan soal membuat ulang ketiga dimensi itu dengan SQL yang sama persis dengan bab dimensi, sebelum query-mu dijalankan. Ada dua baris tambahan yang dibuat bab ini:</p>
-<ul><li><code>dw.dim_date</code> mendapat baris <code>date_key</code> -1 dengan <code>month_name</code> dan <code>day_name</code> 'Belum terjadi'. Kolom <code>full_date</code> wajib diisi dan unik, jadi baris ini diberi tanggal 9999-12-31, tanggal jauh di depan yang sama dengan <code>valid_to</code> versi terbaru. Baris ini dipakai untuk tonggak yang belum terjadi.</li>
-<li><code>dw.dim_customer</code> mendapat unknown member <code>customer_sk</code> -1 ('Pelanggan tidak diketahui'). Kolom <code>customer_sk</code> memakai <code>generated always</code>, jadi nilai -1 hanya bisa diisi dengan <code>overriding system value</code>. <code>dw.dim_product</code> sudah punya baris -1 sejak bab dimensi.</li></ul>`,
-    },
-    {
-      title: "Pelajari sumber dengan query dulu",
-      html: `<p>Sebelum menulis tabel fakta, hitung isi sumbernya. Angka ini menjadi patokan saat memeriksa hasil, dan menunjukkan kasus yang harus ditangani:</p>
-<ul><li>12.007 pesanan, 28.495 baris isi pesanan, 11.715 pembayaran, 11.247 pengiriman, dan 370 pengembalian.</li>
-<li>760 pesanan tidak punya baris pengiriman: 747 berstatus cancelled dan 13 processing. Ada 49 pengiriman yang belum diterima, semuanya berstatus shipped.</li>
-<li>370 baris pengembalian milik 319 pesanan, semuanya berstatus returned. Semua barang dikembalikan 1 sampai 8 hari setelah diterima.</li>
-<li>227 pesanan punya dua pembayaran, 11.261 punya satu, dan 519 tidak punya pembayaran sama sekali. Alasan 519 pesanan itu tidak punya pembayaran tidak diketahui dari data.</li></ul>`,
-      examples: [
-        { sql: "select o.status,\n       count(*) as pesanan,\n       count(s.order_id) as sudah_dikirim,\n       count(s.delivered_ts) as sudah_diterima\nfrom app.orders as o\nleft join app.shipments as s on s.order_id = o.order_id\ngroup by o.status\norder by o.status;", note: "COUNT(kolom) tidak menghitung NULL, jadi tiga kolom angka langsung menunjukkan berapa pesanan yang sampai di setiap tahap." },
-        { sql: "select jumlah_pembayaran, count(*) as pesanan\nfrom (\n  select o.order_id, count(p.payment_id) as jumlah_pembayaran\n  from app.orders as o\n  left join app.payments as p on p.order_id = o.order_id\n  group by o.order_id\n) as x\ngroup by jumlah_pembayaran\norder by jumlah_pembayaran;", note: "Satu pesanan bisa punya 0, 1, atau 2 pembayaran. Karena itu pembayaran harus menjadi tabel fakta sendiri, bukan kolom di fakta pesanan." },
+      title: "Delapan pesanan, berapa baris?",
+      isi: [
+        `<blockquote class="tiket" lang="en"><b>Finance team, chat</b><p>Load Saturday's eight orders into the warehouse. We need sales by the city the customer lived in at the time, and the totals must match the app.</p></blockquote>
+<p><i>At the time</i> berarti kota saat memesan, bukan kota sekarang. <i>Must match</i> berarti angkamu akan dibandingkan dengan aplikasi. Inilah delapan pesanannya, Sabtu 21 September 2024:</p>`,
+        { tabel: `select o.order_id, c.full_name, o.status, count(*) as baris_isi,\n       sum(oi.qty * oi.unit_price - oi.discount) as nilai_barang\nfrom app.orders as o\njoin app.customers as c on c.customer_id = o.customer_id\njoin app.order_items as oi on oi.order_id = o.order_id\nwhere o.order_id ${DELAPAN}\ngroup by o.order_id, c.full_name, o.status\norder by o.order_id`, judul: "Delapan pesanan", kolom: ["Pesanan", "Pelanggan", "Status", "Baris isi", "Nilai barang"] },
+        `<p>Sebelum menulis SQL, jawab dulu: satu baris di tabel fakta mewakili apa? Jawaban berupa kalimat itu adalah <b>grain</b>. Keuangan bisa bertanya sampai ke produk, jadi grain-nya "1 baris = 1 produk di 1 pesanan". Delapan pesanan itu menjadi 14 baris, dengan total nilai barang 3.061.200. Dua angka ini kunci jawabanmu.</p>
+<p>Proses lain punya grain lain, jadi tabelnya juga lain:</p>
+<div class="tw"><table class="t"><tr><th>Tabel</th><th>1 baris mewakili</th><th>Sumber (seluruh data)</th></tr>
+<tr><td><code>dw.fact_order_line</code></td><td>1 produk di 1 pesanan</td><td><code>app.order_items</code>, 28.495 baris</td></tr>
+<tr><td><code>dw.fact_payment</code></td><td>1 transaksi pembayaran</td><td><code>app.payments</code>, 11.715 baris</td></tr>
+<tr><td><code>dw.fact_fulfillment</code></td><td>1 pesanan, dari dibuat sampai diterima</td><td><code>app.orders</code>, 12.007 baris</td></tr></table></div>
+<p>Dua yang pertama adalah <b>transaction fact table</b> (satu baris per kejadian), yang ketiga <b>accumulating snapshot</b> (satu baris yang dilengkapi seiring perjalanan). Kolom pembentuk grain, di sini <code>(order_id, line_no)</code>, dijadikan PRIMARY KEY, supaya database menolak baris dobel.</p>`,
       ],
+      cek: {
+        q: "Rekanmu membuat tabel fakta dengan grain 1 baris = 1 pesanan, lalu keuangan bertanya penjualan per merek. Apa masalahnya?",
+        opsi: [
+          { t: "Satu pesanan bisa berisi beberapa merek, jadi nilainya tidak bisa dipecah", benar: true, kenapa: "Rinciannya sudah hilang saat dimuat. Grain yang lebih rinci masih bisa diringkas, tetapi tidak sebaliknya." },
+          { t: "Tidak ada, merek tinggal ditambahkan sebagai kolom di fakta", kenapa: "Pesanan 104490 berisi tiga macam barang, jadi satu kolom merek tidak cukup." },
+          { t: "Tabelnya jadi terlalu besar, karena tiap pesanan punya baris sendiri", kenapa: "Grain per pesanan justru lebih sedikit barisnya. Masalahnya rincian yang hilang." },
+        ],
+      },
+      latihan: ["model-04-01"],
     },
     {
-      title: "Tetapkan grain sebelum menulis SQL",
-      html: `<p>Seperti di bab desain dimensional, tulis grain sebagai kalimat dulu. Kalimat itu menentukan tabel sumber utama dan kunci utama tabel fakta:</p>
-<div class="tw"><table class="t"><tr><th>Tabel</th><th>Grain</th><th>Sumber utama</th><th>Jenis</th></tr>
-<tr><td><code>dw.fact_order_line</code></td><td>1 baris = 1 produk di 1 pesanan</td><td><code>app.order_items</code> (28.495)</td><td>transaction fact table</td></tr>
-<tr><td><code>dw.fact_payment</code></td><td>1 baris = 1 transaksi pembayaran</td><td><code>app.payments</code> (11.715)</td><td>transaction fact table</td></tr>
-<tr><td><code>dw.fact_fulfillment</code></td><td>1 baris = 1 pesanan, dari dibuat sampai diterima</td><td><code>app.orders</code> (12.007)</td><td>accumulating snapshot</td></tr>
-<tr><td><code>mart.sales_monthly</code></td><td>1 baris = 1 bulan</td><td><code>dw.fact_order_line</code></td><td>ringkasan (agregat) per periode</td></tr></table></div>
-<p>Kunci utama tabel fakta adalah kolom yang membentuk grain: <code>(order_id, line_no)</code> untuk isi pesanan. Dengan PRIMARY KEY, database menolak baris dobel, sehingga kesalahan JOIN yang membuat baris berlipat langsung gagal, bukan diam-diam menggandakan total.</p>`,
+      title: "Sumber hanya tahu nomor produk",
+      isi: [
+        `<p>Tabel fakta menyimpan surrogate key, sedangkan <code>app.order_items</code> hanya punya <code>product_id</code>. Jadi setiap baris harus ditukar kuncinya lewat JOIN ke dimensi. Langkah ini disebut <b>lookup surrogate key</b> (<i>lookup</i> = mencari): <code>product_id</code> ke <code>dw.dim_product</code>, tanggal pesan ke <code>full_date</code> di <code>dw.dim_date</code>.</p>
+<p>Sekarang andaikan produk 71 belum masuk ke dimensi produk, padahal ada di dua pesanan kita. Bandingkan dua jenis JOIN:</p>`,
+        { judul: "Produk 71 belum ada di dimensi", banding: [
+          { nama: "JOIN biasa", setup: TANPA_71, sql: HITUNG_8("join"), t: "<p>Hanya 12 baris dengan nilai 2.469.600. Dua baris hilang tanpa pesan apa pun, dan total tidak lagi cocok dengan aplikasi.</p>" },
+          { nama: "LEFT JOIN", setup: TANPA_71, sql: HITUNG_8("left join"), t: "<p>Tetap 14 baris dan 3.061.200. Dua baris tidak punya kunci, dan itu terlihat.</p>" },
+        ] },
+        `<p>Kunci yang kosong diarahkan ke unknown member dengan <code>coalesce(p.product_sk, -1)</code>. Laporan menampilkannya sebagai "Produk tidak diketahui".</p>
+<p>Keadaan tadi punya nama: <b>late arriving dimension</b>, yaitu baris fakta sudah datang tetapi anggota dimensinya belum dimuat. Baris -1 hanya tempat menunggu: setelah dimensinya diperbarui, kuncinya diganti dengan yang benar. Dokumentasi Microsoft Fabric menyebut cara lain kalau nomornya pasti benar: langsung buat baris dimensi yang baru berisi natural key itu (<i>inferred member</i>, anggota yang diduga), lalu lengkapi belakangan.</p>
+<p>Di soal nanti skenarionya lebih besar: dimensi produk seolah terakhir dimuat 31 Mei 2025, sehingga 5 produk yang dijual mulai Juni belum ada, dan 216 baris fakta mendapat -1.</p>
+<details class="lanjut"><summary>Dimensi yang dipakai contoh bab ini</summary><p>Ketiga dimensi dari bab membangun dimensi dibuat ulang otomatis sebelum setiap contoh, dengan tambahan: <code>dw.dim_date</code> mendapat baris <code>date_key</code> -1 'Belum terjadi' (bertanggal 9999-12-31, karena <code>full_date</code> wajib diisi), dan <code>dw.dim_customer</code> mendapat baris <code>customer_sk</code> -1. Kolom <code>customer_sk</code> memakai <code>generated always</code>, jadi nilai -1 perlu <code>overriding system value</code>.</p></details>
+<p><code>date_key</code> bisa saja dihitung dengan <code>to_char(o.order_ts, 'YYYYMMDD')::integer</code>. JOIN ke dimensi tanggal lebih aman: tanggal di luar 2024–2025 mendapat -1, bukan kunci tanpa pasangan.</p>`,
+      ],
+      cek: {
+        q: "Muatan semalam berisi 40 baris berkunci -1 di <code>product_sk</code>. Pagi ini dimensi produk sudah diperbarui. Apa yang harus terjadi dengan baris itu?",
+        opsi: [
+          { t: "Kuncinya diganti dengan yang benar", benar: true, kenapa: "-1 hanya penampung sementara. Tanpa perbaikan, penjualan itu selamanya tercatat di produk tidak diketahui." },
+          { t: "Dibiarkan, karena totalnya sudah cocok", kenapa: "Total keseluruhan cocok, tetapi laporan per produk dan per merek tetap salah." },
+          { t: "Dihapus, lalu dianggap tidak pernah ada", kenapa: "Penjualannya nyata. Menghapusnya membuat total berbeda dari aplikasi." },
+        ],
+      },
+      latihan: ["model-04-04"],
     },
     {
-      title: "Lookup surrogate key dengan JOIN",
-      html: `<p>Tabel fakta menyimpan surrogate key, sedangkan sumber hanya punya natural key. <b>Lookup surrogate key</b> (<i>lookup</i> = mencari) adalah JOIN dari natural key di sumber ke natural key di dimensi, lalu mengambil surrogate key-nya: <code>product_id</code> ke <code>dw.dim_product</code> untuk <code>product_sk</code>, dan tanggal pesan ke <code>full_date</code> di <code>dw.dim_date</code> untuk <code>date_key</code>.</p>
-<p>Pakai LEFT JOIN, bukan JOIN biasa. JOIN biasa membuang baris fakta yang dimensinya tidak ditemukan, dan totalnya tidak lagi cocok dengan sumber. Dengan LEFT JOIN, baris itu tetap ada dengan kunci NULL, lalu <code>coalesce(…, -1)</code> mengarahkannya ke unknown member.</p>
-<p><code>date_key</code> sebenarnya bisa dihitung langsung dengan <code>to_char(o.order_ts, 'YYYYMMDD')::integer</code>. JOIN ke dimensi tanggal tetap lebih aman: tanggal di luar rentang dimensi (1 Januari 2024 sampai 31 Desember 2025) akan mendapat -1, bukan kunci yang tidak punya pasangan.</p>`,
-      examples: [{ setup: DIMS, sql: "select oi.order_id, oi.line_no, oi.product_id,\n       coalesce(p.product_sk, -1) as product_sk,\n       coalesce(d.date_key, -1) as order_date_key\nfrom app.order_items as oi\njoin app.orders as o on o.order_id = oi.order_id\nleft join dw.dim_product as p on p.product_id = oi.product_id\nleft join dw.dim_date as d on d.full_date = o.order_ts::date\nwhere oi.order_id between 100001 and 100003\norder by oi.order_id, oi.line_no;", note: "Di dimensi ini product_sk kebetulan sama dengan product_id, karena produk dimuat urut product_id. Jangan mengandalkannya; selalu ambil kuncinya lewat JOIN." }],
+      title: "Eko tercatat di kota mana?",
+      isi: [
+        `<p>Kunci pelanggan lebih rumit. Di bab membangun dimensi, Eko Harahap (nomor 1305) punya tiga baris di <code>dw.dim_customer</code>. Kalau pesanan 104487 digabung hanya lewat <code>customer_id</code>:</p>`,
+        { setup: DIMS, sql: "select o.order_id, c.customer_sk, c.city_name, c.segment,\n       c.valid_from, c.valid_to\nfrom app.orders as o\njoin dw.dim_customer as c on c.customer_id = o.customer_id\nwhere o.order_id = 104487\norder by c.valid_from;", note: "Satu pesanan menjadi tiga baris. Kalau ini masuk ke tabel fakta, nilai barang Eko terhitung tiga kali." },
+        `<p>Untuk delapan pesanan, cara yang sama menghasilkan 26 baris, bukan 14. Yang benar hanya versi yang berlaku pada tanggal pesanan, yaitu 21 September 2024. JOIN dengan syarat tanggal seperti ini disebut <b>point-in-time join</b>:</p>`,
+        { setup: DIMS, sql: "select o.order_id, c.customer_sk, c.city_name, c.segment\nfrom app.orders as o\nleft join dw.dim_customer as c\n  on c.customer_id = o.customer_id\n and o.order_ts::date between c.valid_from and c.valid_to\nwhere o.order_id between 104487 and 104494\norder by o.order_id;", note: "Delapan baris, satu per pesanan. Eko tercatat di Tangerang, Reguler." },
+        `<p>Rentang versi tidak tumpang tindih dan tidak bercelah, jadi setiap pesanan menemukan tepat satu versi.</p>
+<p>Godaan lain adalah memakai <code>is_current</code>. Eko akan tercatat di Banjarmasin, kota yang baru ia tempati lima bulan sesudahnya. Di seluruh data, 6.987 baris isi pesanan (milik 2.952 pesanan) jatuh di versi yang sekarang bukan versi terbaru.</p>
+<p>Dokumentasi Microsoft Fabric menyarankan mengambil versi terbaru saat memuat fakta. Saran itu cocok untuk muatan rutin yang dijalankan berkala, dengan dimensi diproses lebih dulu: fakta yang baru terjadi memang cocok dengan versi terbaru. Muatanmu memuat riwayat hampir dua tahun sekaligus, jadi syarat tanggal diperlukan.</p>
+<p>Setelah <code>customer_sk</code> yang benar tersimpan, laporan cukup JOIN lewat <code>customer_sk</code>.</p>`,
+      ],
+      cek: {
+        q: "Laporan per kota yang dibuat tahun lalu memakai <code>join … and c.is_current</code>. Hari ini banyak pelanggan pindah. Apa yang terjadi saat laporan itu dijalankan ulang?",
+        opsi: [
+          { t: "Penjualan lama ikut pindah ke kota baru", benar: true, kenapa: "is_current selalu menunjuk keadaan hari ini, jadi angka masa lalu berubah walaupun penjualannya tidak." },
+          { t: "Barisnya berlipat sebanyak jumlah versi", kenapa: "is_current menyisakan satu versi per pelanggan, jadi tidak ada yang berlipat." },
+          { t: "Angkanya tetap, karena penjualan lama sudah selesai", kenapa: "Kotanya dibaca dari dimensi saat query dijalankan, dan versi yang dipilih sudah berganti." },
+        ],
+      },
+      latihan: ["model-04-02", "model-04-05"],
     },
     {
-      title: "Point-in-time join untuk SCD tipe 2",
-      html: `<p><code>dw.dim_customer</code> menyimpan beberapa versi per pelanggan. Menyamakan <code>customer_id</code> saja akan mencocokkan setiap baris fakta dengan semua versi pelanggannya, sehingga barisnya berlipat. <b>Point-in-time join</b> menambahkan syarat tanggal, supaya yang terpilih hanya versi yang berlaku saat kejadian:</p>
-<pre class="sql"><code>left join dw.dim_customer as c
-  on c.customer_id = o.customer_id
- and o.order_ts::date between c.valid_from and c.valid_to</code></pre>
-<p>Rentang versi tidak tumpang-tindih dan tidak bercelah, jadi setiap pesanan menemukan tepat satu versi. Dari 28.495 baris isi pesanan, 6.987 baris (milik 2.952 pesanan) jatuh di versi yang sekarang bukan versi terbaru. Kalau kamu memakai <code>is_current</code>, baris-baris itu tercatat dengan kota dan segmen terbaru, bukan keadaan saat memesan.</p>
-<p>Dokumentasi Microsoft Fabric menyarankan mengambil versi terbaru saat memuat fakta dari dimensi SCD tipe 2. Saran itu cocok untuk muatan rutin yang dijalankan berkala: menurut dokumentasi yang sama, dimensi diproses lebih dulu, baru fakta, sehingga untuk fakta yang baru terjadi, versi terbaru memang versi yang berlaku saat kejadian. Bab ini memuat riwayat hampir dua tahun sekaligus, jadi versi terbaru belum tentu versi saat kejadian, dan syarat tanggal di atas diperlukan.</p>
-<p>Setelah <code>customer_sk</code> versi yang benar tersimpan di tabel fakta, laporan cukup JOIN lewat <code>customer_sk</code>; syarat tanggal tidak perlu ditulis ulang.</p>`,
-      examples: [{ setup: DIMS, sql: "select o.order_id, o.order_ts::date as tanggal_pesan,\n       c.customer_sk, c.segment, c.valid_from, c.valid_to\nfrom app.orders as o\nleft join dw.dim_customer as c\n  on c.customer_id = o.customer_id\n and o.order_ts::date between c.valid_from and c.valid_to\nwhere o.customer_id = 871\n  and o.order_ts >= '2025-02-01' and o.order_ts < '2025-03-01'\norder by o.order_ts;", note: "Pelanggan 871 memesan dua kali di Februari 2025. Pesanan 15 Februari jatuh di versi Reguler; pesanan 28 Februari jatuh di versi Silver, yang mulai berlaku pada potret 28 Februari." }],
-    },
-    {
-      title: "Unknown member di tabel fakta",
-      html: `<p>Di data TokoKita, setiap baris isi pesanan menemukan pasangannya di ketiga dimensi. Di gudang data sungguhan, keadaan itu tidak bisa diandalkan. Contohnya <b>late arriving dimension</b>: baris fakta sudah datang, tetapi anggota dimensinya belum dimuat.</p>
-<p>Contoh di bawah dan soal pertama tabel fakta memakai skenario ini: <code>dw.dim_product</code> dibuat seolah terakhir dimuat 31 Mei 2025, sehingga 5 produk yang mulai dijual Juni 2025 (<code>created_at</code> mulai 2025-06-01) belum ada di dimensi. Produk itu punya 216 baris isi pesanan. Dengan JOIN biasa, 216 baris hilang dari fakta. Dengan LEFT JOIN dan <code>coalesce(…, -1)</code>, semua 28.495 baris masuk, dan 216 di antaranya berkunci -1.</p>
-<p>Baris -1 bukan tempat permanen. Setelah dimensinya diperbarui, kunci baris-baris itu harus diganti dengan kunci yang benar. Dokumentasi Microsoft Fabric menyebut cara lain kalau natural key-nya pasti benar: langsung tambahkan baris dimensi baru yang baru berisi natural key itu (disebut <i>inferred member</i>, anggota yang diduga), pakai surrogate key-nya di fakta, lalu lengkapi barisnya saat keterangannya datang.</p>`,
-      examples: [{ setup: `${DIMS}\n${STALE_PRODUCT}`, sql: "select coalesce(p.product_sk, -1) = -1 as produk_tidak_ditemukan,\n       count(*) as baris,\n       sum(oi.qty * oi.unit_price - oi.discount) as nilai_bersih\nfrom app.order_items as oi\nleft join dw.dim_product as p on p.product_id = oi.product_id\ngroup by coalesce(p.product_sk, -1) = -1\norder by produk_tidak_ditemukan;", note: "Baris yang produknya tidak ditemukan tetap terhitung. Ganti LEFT JOIN dengan JOIN, dan kelompok true hilang." }],
-    },
-    {
-      title: "Degenerate dimension dan measure yang disimpan",
-      html: `<p><code>order_id</code> dan <code>line_no</code> disimpan langsung di tabel fakta tanpa tabel dimensi sendiri. Keduanya degenerate dimension: tidak punya keterangan lain, tetapi berguna untuk melacak baris fakta ke pesanan asalnya, dan bersama-sama membentuk grain.</p>
-<p>Measure di <code>dw.fact_order_line</code>:</p>
-<ul><li><code>qty</code>, <code>gross_amount</code> (qty × harga satuan), <code>discount</code>, dan <code>net_amount</code> (gross dikurangi potongan). Keempatnya additive.</li>
-<li><code>net_amount</code> sebenarnya bisa dihitung dari dua kolom lain. Kolom ini tetap disimpan supaya semua laporan memakai rumus yang sama, dihitung sekali saat dimuat.</li>
-<li>Harga satuan dan persen diskon tidak disimpan. Keduanya non-additive, jadi dihitung di laporan dari jumlahnya: <code>sum(gross_amount) / sum(qty)</code> dan <code>sum(discount) / sum(gross_amount)</code>.</li>
-<li>Ongkos kirim (<code>shipping_fee</code>) tidak masuk, karena grain-nya per pesanan. Kalau ditempel ke setiap baris produk, nilainya terulang.</li></ul>`,
-    },
-    {
-      title: "Membangun dw.fact_order_line",
-      html: `<p>Pola pemuatan tabel fakta selalu sama: CREATE TABLE dengan kunci utama sesuai grain dan REFERENCES ke setiap dimensi, lalu satu INSERT … SELECT dari tabel sumber dengan LEFT JOIN ke setiap dimensi. Contoh di bawah memakai dimensi lengkap.</p>
+      title: "Muat, lalu cocokkan dengan sumber",
+      isi: [
+        `<p>Semua bahan sudah ada: buat tabel dengan PRIMARY KEY sesuai grain dan REFERENCES ke setiap dimensi, lalu satu INSERT … SELECT.</p>
 <pre class="sql"><code>${FACT_ORDER_LINE.replace(/</g, "&lt;")}</code></pre>
-<p>Perhatikan bahwa JOIN ke <code>app.orders</code> tetap JOIN biasa. Tabel itu bukan dimensi, melainkan bagian sumber yang memberi tanggal pesan dan pelanggan, dan setiap baris isi pesanan pasti punya pesanan karena foreign key di <code>app.order_items</code>.</p>`,
-      examples: [{ setup: WITH_ORDER_LINE, sql: "select *\nfrom dw.fact_order_line\norder by order_id, line_no\nlimit 5;", note: "Isinya hanya kunci dan angka. Nama produk, kota pelanggan, dan nama bulan didapat lewat JOIN ke dimensi." }],
-    },
-    {
-      title: "Memeriksa hasil: rekonsiliasi ke sumber",
-      html: `<p>Setelah memuat, jangan langsung percaya. <b>Rekonsiliasi</b> berarti membandingkan hasil dengan sumber:</p>
-<ol><li>Jumlah baris fakta sama dengan jumlah baris sumber pada grain yang sama.</li>
-<li>Total setiap measure sama dengan total yang dihitung dari sumber.</li>
-<li>Tidak ada kunci dimensi yang NULL, dan jumlah baris -1 diketahui.</li>
-<li>Grain unik: tidak ada dua baris dengan <code>(order_id, line_no)</code> yang sama.</li></ol>
-<p>Kalau langkah 1 meleset ke atas, biasanya ada JOIN yang membuat baris berlipat, misalnya JOIN ke <code>dw.dim_customer</code> tanpa syarat tanggal. Kalau meleset ke bawah, ada JOIN biasa yang membuang baris.</p>`,
-      examples: [{ setup: WITH_ORDER_LINE, sql: "select 'fakta' as asal, count(*) as baris, sum(qty) as qty, sum(net_amount) as nilai_bersih\nfrom dw.fact_order_line\nunion all\nselect 'sumber', count(*), sum(qty), sum(qty * unit_price - discount)\nfrom app.order_items\nunion all\nselect 'kunci -1 atau kosong',\n       count(*) filter (where customer_sk = -1 or product_sk = -1 or order_date_key = -1\n                          or customer_sk is null or product_sk is null or order_date_key is null),\n       null, null\nfrom dw.fact_order_line;", note: "Dua baris pertama harus sama: 28.495 baris, 41.206 barang, nilai bersih Rp 5.782.717.000. Baris ketiga 0 karena dimensinya lengkap." }],
-    },
-    {
-      title: "dw.fact_payment: versi pelanggan pada tanggal bayar",
-      html: `<p>Grain-nya 1 baris = 1 transaksi pembayaran, kunci utamanya <code>payment_id</code>. Pelanggan diambil lewat <code>app.orders</code>, dan versinya dicari pada tanggal pembayaran (<code>paid_ts</code>), karena itulah tanggal kejadian di proses ini. Ada 2.228 pembayaran yang tanggalnya berbeda dengan tanggal pesanannya, paling jauh 10 hari. Untuk 6 pembayaran, perbedaan itu membuat versi pelanggannya berbeda dengan versi pada tanggal pesan.</p>
-<p>Kolom <code>method</code> (cara bayar) dan <code>status</code> disimpan langsung sebagai teks, supaya soalnya tetap pendek. Di gudang data yang lebih besar, keduanya cocok digabung menjadi satu junk dimension. <code>status</code> refunded berarti uang dikembalikan karena pesanan dibatalkan (menurut kamus data); di sini ada 234 pembayaran refunded dan 11.481 success.</p>`,
-    },
-    {
-      title: "Accumulating snapshot: dw.fact_fulfillment",
-      html: `<p>Accumulating snapshot mencatat perjalanan satu pesanan dalam satu baris, dengan satu kolom kunci tanggal untuk setiap <b>tonggak</b>: <code>order_date_key</code>, <code>shipped_date_key</code>, <code>delivered_date_key</code>, dan <code>returned_date_key</code> (tanggal pengembalian pertama). Ada 51 pesanan dengan lebih dari satu baris pengembalian. Di data ini semua baris pengembalian satu pesanan jatuh di tanggal yang sama, tetapi aturan "tanggal pertama" tetap ditulis supaya hasilnya pasti kalau kelak tanggalnya berbeda. Ini contoh role-playing dimension: empat kolom merujuk ke <code>dw.dim_date</code> yang sama.</p>
-<p>Tonggak yang belum terjadi mendapat kunci -1 ('Belum terjadi'). Measure-nya durasi dalam hari: <code>days_to_ship</code> (pesan ke kirim), <code>days_in_transit</code> (kirim ke terima), dan <code>days_to_deliver</code> (pesan ke terima), dihitung dengan mengurangi dua tanggal (<code>date - date</code> menghasilkan jumlah hari).</p>
-<p>Durasi tonggak yang belum terjadi dibiarkan NULL, bukan 0. AVG melewati NULL, sehingga rata-rata hari di jalan hanya dihitung dari 11.198 pesanan yang sudah diterima. Kalau 809 pesanan yang belum diterima diisi 0, rata-ratanya turun padahal tidak ada barang yang lebih cepat sampai.</p>`,
-      examples: [{ setup: WITH_FULFILLMENT, sql: "select f.order_id, f.order_date_key, f.shipped_date_key, f.delivered_date_key,\n       f.returned_date_key, f.days_to_ship, f.days_in_transit, f.days_to_deliver\nfrom dw.fact_fulfillment as f\nwhere f.order_id in (100001, 100005, 111920, 111983)\norder by f.order_id;", note: "100005 tidak punya pengiriman, jadi tiga tonggak terakhirnya -1. 111920 sudah dikirim tetapi belum diterima. 111983 masih processing." }],
-    },
-    {
-      title: "Memperbarui baris saat tonggak baru terjadi",
-      html: `<p>Baris transaction fact table ditulis sekali dan tidak diubah, kecuali untuk memperbaiki kesalahan. Baris accumulating snapshot justru <b>diperbarui</b> setiap kali tonggak berikutnya terjadi: kolom kunci tanggal yang tadinya -1 diganti tanggal sungguhan, dan durasinya terisi.</p>
-<p>Contoh di bawah mengubah sumber lebih dulu: pesanan 111920 diterima 1 November 2025, dan pesanan 111983 diserahkan ke kurir pada hari yang sama. Lalu MERGE menghitung ulang semua baris dari sumber. Baris yang sudah ada diperbarui (WHEN MATCHED), pesanan baru ditambahkan (WHEN NOT MATCHED). Karena isinya selalu dihitung dari sumber, MERGE ini idempoten: dijalankan dua kali, hasilnya sama.</p>
-<p>MERGE ini memperbarui 12.007 baris setiap kali, walaupun hanya dua yang berubah. Untuk tabel besar, tambahkan syarat di WHEN MATCHED supaya hanya baris yang tonggaknya berubah yang ditulis.</p>`,
-      examples: [{ setup: `${WITH_FULFILLMENT}\n${NEW_MILESTONES}`, sql: `${MERGE_FULFILLMENT}\n\nselect order_id, shipped_date_key, delivered_date_key, days_to_ship, days_in_transit, days_to_deliver\nfrom dw.fact_fulfillment\nwhere order_id in (111920, 111983)\norder by order_id;`, note: "111920 sekarang punya tanggal terima 20251101 dan 4 hari di jalan. 111983 punya tanggal kirim, tetapi tanggal terimanya masih -1." }],
-    },
-    {
-      title: "Mart ringkasan bulanan",
-      html: `<p><code>mart.sales_monthly</code> meringkas <code>dw.fact_order_line</code> per bulan untuk laporan: jumlah pesanan, jumlah pelanggan, barang, nilai kotor, potongan, dan nilai bersih. Bulan diambil dari <code>dw.dim_date</code> (<code>year</code> dan <code>month</code>), jadi tidak perlu rumus tanggal. Isinya semua pesanan yang dibuat, termasuk yang kemudian dibatalkan, sama seperti tabel faktanya; uang yang benar-benar diterima ada di <code>dw.fact_payment</code>.</p>
-<p>Dua jebakan di kolom jumlah pelanggan (<code>customer_count</code>):</p>
-<ul><li>Hitung <code>count(distinct c.customer_id)</code> dari dimensi, bukan <code>count(distinct f.customer_sk)</code>. Pelanggan yang berganti versi di tengah bulan punya dua <code>customer_sk</code> di bulan itu. Ini terjadi di Februari, April, dan September 2025, masing-masing satu pelanggan.</li>
-<li>Kolom ini non-additive. Jumlah 22 angka bulanannya 8.885, padahal pelanggan berbeda yang pernah memesan hanya 1.410.</li></ul>`,
-      examples: [{ setup: `${WITH_ORDER_LINE}\n${MART}`, sql: "select *\nfrom mart.sales_monthly\nwhere year = 2025\norder by year, month;", note: "Jumlah order_count semua bulan sama dengan 12.007 pesanan, karena setiap pesanan hanya punya satu tanggal pesan. Untuk customer_count, penjumlahan seperti itu tidak berlaku." }],
-    },
-    {
-      title: "Tabel atau materialized view untuk mart",
-      html: `<p>Mart bisa dibuat sebagai tabel (CREATE TABLE lalu INSERT … SELECT) atau sebagai materialized view (<code>create materialized view … as select …</code>) dari bab view dan index. Menurut dokumentasi PostgreSQL, materialized view mengingat query-nya dan diisi saat dibuat. Isinya tidak berubah saat tabel fakta berubah, sampai <code>refresh materialized view</code> dijalankan; perintah itu membuang isi lama dan menjalankan query-nya lagi.</p>
-<ul><li><b>Materialized view</b> cocok kalau ringkasan cukup dihitung ulang seluruhnya setelah setiap muatan, dan query-nya pendek.</li>
-<li><b>Tabel</b> cocok kalau butuh constraint (misalnya PRIMARY KEY di <code>(year, month)</code>), atau ingin memuat hanya bulan yang berubah dengan DELETE dan INSERT per bulan, tanpa menghitung ulang semua bulan.</li></ul>
-<p>Contoh di bawah menambah satu baris fakta buatan untuk 31 Oktober 2025 setelah materialized view dibuat. View biasa langsung menghitung ulang, jadi isinya 591 pesanan. Materialized view masih 590 sampai REFRESH dijalankan.</p>`,
-      examples: [
-        { setup: WITH_ORDER_LINE, sql: "create schema mart;\ncreate materialized view mart.sales_monthly_mv as\nselect d.year, d.month, count(distinct f.order_id) as order_count, sum(f.net_amount) as net_amount\nfrom dw.fact_order_line as f\njoin dw.dim_date as d on d.date_key = f.order_date_key\ngroup by d.year, d.month;\ncreate view mart.sales_monthly_v as\nselect d.year, d.month, count(distinct f.order_id) as order_count, sum(f.net_amount) as net_amount\nfrom dw.fact_order_line as f\njoin dw.dim_date as d on d.date_key = f.order_date_key\ngroup by d.year, d.month;\n\n-- baris fakta buatan untuk contoh ini\ninsert into dw.fact_order_line (order_id, line_no, order_date_key, customer_sk, product_sk, qty, gross_amount, discount, net_amount)\nvalues (999001, 1, 20251031, -1, -1, 1, 100000, 0, 100000);\n\nselect 'materialized view' as sumber, order_count, net_amount from mart.sales_monthly_mv where year = 2025 and month = 10\nunion all\nselect 'view', order_count, net_amount from mart.sales_monthly_v where year = 2025 and month = 10;", note: "Materialized view menyimpan hasil saat dibuat. View biasa menjalankan query-nya setiap kali dibaca." },
-        { setup: WITH_ORDER_LINE, sql: "create schema mart;\ncreate materialized view mart.sales_monthly_mv as\nselect d.year, d.month, count(distinct f.order_id) as order_count, sum(f.net_amount) as net_amount\nfrom dw.fact_order_line as f\njoin dw.dim_date as d on d.date_key = f.order_date_key\ngroup by d.year, d.month;\n\ninsert into dw.fact_order_line (order_id, line_no, order_date_key, customer_sk, product_sk, qty, gross_amount, discount, net_amount)\nvalues (999001, 1, 20251031, -1, -1, 1, 100000, 0, 100000);\nrefresh materialized view mart.sales_monthly_mv;\n\nselect order_count, net_amount\nfrom mart.sales_monthly_mv\nwhere year = 2025 and month = 10;", note: "Setelah REFRESH, isinya 591 pesanan dan nilai bersihnya bertambah Rp 100.000." },
+<p>JOIN ke <code>app.orders</code> tetap JOIN biasa. Tabel itu bukan dimensi, melainkan sumber tanggal dan pelanggan, dan foreign key menjamin setiap baris isi punya pesanan.</p>
+<p>Kolom <code>order_id</code> dan <code>line_no</code> adalah degenerate dimension: tanpa tabel dimensi, tetapi berguna untuk melacak baris ke pesanannya. Measure-nya <code>qty</code>, <code>gross_amount</code> (qty × harga satuan), <code>discount</code>, dan <code>net_amount</code> (gross dikurangi potongan), semuanya additive. <code>net_amount</code> disimpan supaya semua laporan memakai rumus yang sama. Harga satuan dan persen diskon tidak disimpan, karena non-additive: hitung di laporan dari jumlahnya, yaitu <code>sum(gross_amount) / sum(qty)</code> dan <code>sum(discount) / sum(gross_amount)</code>. Ongkos kirim juga tidak masuk, karena grain-nya per pesanan.</p>
+<p>Sekarang jangan langsung percaya. Bandingkan hasilnya dengan sumber:</p>`,
+        { setup: WITH_ORDER_LINE, sql: "select 'fakta' as asal, count(*) as baris,\n       sum(net_amount) as nilai_bersih\nfrom dw.fact_order_line\nwhere order_id between 104487 and 104494\nunion all\nselect 'sumber', count(*), sum(qty * unit_price - discount)\nfrom app.order_items\nwhere order_id between 104487 and 104494;", note: "Keduanya 14 baris dan 3.061.200." },
+        `<p>Pemeriksaan ini disebut <b>rekonsiliasi</b>. Yang diperiksa ada empat: jumlah baris, total setiap measure, tidak ada kunci NULL (dan jumlah baris -1 diketahui), serta grain yang unik. Baris lebih banyak dari sumber berarti ada JOIN yang melipatgandakan. Lebih sedikit berarti ada JOIN yang membuang.</p>
+<p>Setelah delapan pesanan cocok, jalankan tanpa <code>where</code>: 28.495 baris, 41.206 barang, nilai bersih Rp 5.782.717.000, sama di kedua sisi, dan tidak ada kunci -1 karena dimensinya lengkap.</p>`,
       ],
+      cek: {
+        q: "Total nilai bersih di fakta sama dengan sumber, tetapi jumlah barisnya 3 lebih banyak. Apa yang paling perlu dicurigai?",
+        opsi: [
+          { t: "Ada baris berlipat yang nilainya nol", benar: true, kenapa: "Total saja tidak cukup. Jumlah baris dan keunikan grain menangkap kesalahan yang tidak mengubah jumlah uang." },
+          { t: "Tidak apa-apa, yang penting uangnya cocok", kenapa: "Laporan jumlah baris atau jumlah barang bisa tetap salah. Cari asal ketiga baris itu." },
+          { t: "JOIN biasa membuang tiga baris", kenapa: "Membuang baris akan membuat jumlahnya lebih sedikit, bukan lebih banyak." },
+        ],
+      },
+      latihan: ["model-04-06", "model-04-12"],
+    },
+    {
+      title: "Uangnya masuk lewat berapa transaksi?",
+      isi: [
+        `<p>Keuangan lalu bertanya soal uang. Kolom pembayaran tidak bisa ditempel ke tabel tadi, karena satu pesanan bisa dibayar beberapa kali. Pesanan 104491 milik Hendra dibayar dua kali:</p>`,
+        { sql: "select order_id, method, amount, status\nfrom app.payments\nwhere order_id between 104487 and 104494\norder by order_id, payment_id;", note: "Sembilan baris untuk delapan pesanan. Delapan transaksi success senilai 2.988.300, dan satu refunded 156.900 (pesanan 104492 yang dibatalkan)." },
+        `<p>Di seluruh data, 11.261 pesanan punya satu pembayaran, 227 punya dua, dan 519 tidak punya sama sekali. Alasan 519 itu tidak diketahui dari data.</p>
+<p>Karena itu pembayaran menjadi tabel fakta sendiri, <code>dw.fact_payment</code>, dengan <code>payment_id</code> sebagai kunci utama. Pelanggannya diambil lewat <code>app.orders</code>, tetapi versinya dicari pada <code>paid_ts</code>, karena itulah tanggal kejadian di proses ini. Delapan pesanan kita dibayar di hari yang sama. Di seluruh data, 2.228 pembayaran terjadi di tanggal lain, paling jauh 10 hari, dan untuk 6 di antaranya versi pelanggannya jadi berbeda.</p>
+<p>Kolom <code>method</code> dan <code>status</code> disimpan sebagai teks supaya soalnya pendek. Di gudang data besar, keduanya cocok digabung menjadi junk dimension. Status refunded berarti uang dikembalikan karena pesanan dibatalkan (menurut kamus data): 234 baris, sedangkan success 11.481.</p>`,
+      ],
+      cek: {
+        q: "Rekanmu menggabungkan <code>app.order_items</code> dan <code>app.payments</code> lewat <code>order_id</code> menjadi satu tabel fakta. Apa yang terjadi pada pesanan 104491, yang berisi 2 baris barang dan 2 pembayaran?",
+        opsi: [
+          { t: "Muncul 4 baris, sehingga nilai barang dan uangnya berlipat", benar: true, kenapa: "Setiap baris barang cocok dengan setiap pembayaran. Dua proses dengan grain berbeda harus dipisah." },
+          { t: "Muncul 2 baris, barang dipasangkan dengan pembayaran secara berurutan", kenapa: "JOIN tidak memasangkan berurutan. Semua pasangan yang cocok dikeluarkan." },
+          { t: "Muncul 1 baris berisi totalnya", kenapa: "JOIN tidak menjumlahkan apa pun. Itu tugas GROUP BY." },
+        ],
+      },
+      latihan: ["model-04-13"],
+    },
+    {
+      title: "Sampai mana paketnya?",
+      isi: [
+        `<p>Tim gudang ingin tahu berapa hari dari pesan sampai diterima. Tanggalnya tersebar di tiga tabel. Untuk pertanyaan begini, accumulating snapshot mengumpulkan perjalanan satu pesanan di satu baris. Setiap tahap, atau <b>tonggak</b>, punya kolom kunci tanggal sendiri: pesan, kirim, terima, dan pengembalian pertama. Keempatnya merujuk ke <code>dw.dim_date</code> (role-playing).</p>`,
+        { setup: WITH_FULFILLMENT, sql: "select order_id, shipped_date_key, delivered_date_key,\n       returned_date_key, days_to_ship, days_in_transit, days_to_deliver\nfrom dw.fact_fulfillment\nwhere order_id between 104487 and 104494\norder by order_id;", note: "104492 dibatalkan, jadi tiga tonggaknya -1. Hanya 104488 dan 104494 yang punya tanggal pengembalian." },
+        `<p>Tonggak yang belum terjadi mendapat -1 ('Belum terjadi'), tetapi durasinya dibiarkan NULL. Durasi dihitung dengan mengurangi dua tanggal (<code>date - date</code> menghasilkan jumlah hari). Lihat <code>days_in_transit</code>: tujuh pesanan yang sampai berjumlah 16 hari, rata-rata 2,29. Kalau 104492 diisi 0, rata-ratanya turun menjadi 2, padahal tidak ada barang yang lebih cepat. AVG melewati NULL.</p>
+<p>Di seluruh data ada 11.247 pengiriman; 11.198 pesanan sudah diterima dan 809 belum. Ini asalnya:</p>`,
+        { sql: "select o.status,\n       count(*) as pesanan,\n       count(s.order_id) as sudah_dikirim,\n       count(s.delivered_ts) as sudah_diterima\nfrom app.orders as o\nleft join app.shipments as s on s.order_id = o.order_id\ngroup by o.status\norder by o.status;", note: "760 pesanan tanpa pengiriman (747 cancelled, 13 processing), ditambah 49 pesanan shipped yang masih di jalan." },
+        `<p>Data pengembalian punya 370 baris milik 319 pesanan, semuanya berstatus returned, 1 sampai 8 hari setelah diterima. Ada 51 pesanan dengan lebih dari satu baris pengembalian. Tanggalnya kebetulan sama, tetapi aturan "tanggal pertama" tetap ditulis supaya hasilnya pasti.</p>`,
+      ],
+      cek: {
+        q: "Laporan rata-rata hari di jalan dibuat dengan <code>coalesce(days_in_transit, 0)</code>. Apa dampaknya?",
+        opsi: [
+          { t: "Rata-ratanya terlalu kecil", benar: true, kenapa: "Pesanan yang belum sampai ikut dihitung sebagai 0 hari, seolah diterima pada hari yang sama." },
+          { t: "Rata-ratanya terlalu besar", kenapa: "Angka 0 lebih kecil dari durasi mana pun yang wajar, jadi rata-rata tertarik ke bawah." },
+          { t: "Sama saja, karena AVG mengabaikan nol", kenapa: "AVG mengabaikan NULL, bukan nol." },
+        ],
+      },
+      latihan: ["model-04-14", "model-04-11", "model-04-07"],
+    },
+    {
+      title: "Paketnya baru sampai, barisnya bagaimana?",
+      isi: [
+        `<p>Delapan pesanan kita sudah selesai semua, jadi pakai dua pesanan akhir Oktober 2025. Pada 1 November, pesanan 111920 diterima dan 111983 diserahkan ke kurir.</p>
+<p>Baris transaction fact table ditulis sekali, dan hanya diubah untuk memperbaiki kesalahan. Baris accumulating snapshot justru <b>diperbarui</b> saat tonggak berikutnya terjadi: kunci -1 diganti tanggal sungguhan, dan durasinya terisi.</p>
+<p>Perintah yang cocok adalah MERGE. Sumbernya query yang sama dengan muatan pertama, yang menghitung ulang semua pesanan dari tabel aplikasi:</p>`,
+        { setup: `${WITH_FULFILLMENT}\n${NEW_MILESTONES}`, sql: `${MERGE_FULFILLMENT}\n\nselect order_id, shipped_date_key, delivered_date_key,\n       days_to_ship, days_in_transit, days_to_deliver\nfrom dw.fact_fulfillment\nwhere order_id in (111920, 111983)\norder by order_id;`, note: "111920 sekarang punya tanggal terima 20251101 dan 4 hari di jalan. 111983 punya tanggal kirim, tetapi tanggal terimanya masih -1." },
+        `<p>Cara membacanya: kalau nomor pesanannya sudah ada (<code>when matched</code>), barisnya diperbarui. Kalau belum (<code>when not matched</code>), barisnya ditambahkan. Karena isinya selalu dihitung dari sumber, MERGE ini idempoten: dijalankan dua kali, hasilnya sama.</p>
+<p>Kelemahannya, ia menulis ulang 12.007 baris walaupun hanya dua yang berubah. Untuk tabel besar, tambahkan syarat di <code>when matched</code> supaya hanya baris yang tonggaknya berubah yang ditulis.</p>`,
+      ],
+      cek: {
+        q: "Rekanmu memperbarui snapshot dengan INSERT baris baru setiap kali ada tonggak, dan tabelnya tanpa PRIMARY KEY. Apa yang terjadi pada pesanan 111920?",
+        opsi: [
+          { t: "Ia punya dua baris dan terhitung dua kali", benar: true, kenapa: "Grain-nya 1 baris = 1 pesanan. Tahap baru harus mengisi kolom di baris yang sudah ada." },
+          { t: "Baris lamanya otomatis terganti", kenapa: "INSERT hanya menambah. Penggantian harus diminta lewat UPDATE atau MERGE." },
+          { t: "Tidak masalah, itu cara menyimpan riwayat", kenapa: "Accumulating snapshot menyimpan riwayat di kolom tanggalnya, bukan di baris tambahan." },
+        ],
+      },
+      latihan: ["model-04-15", "model-04-08"],
+    },
+    {
+      title: "Direktur minta angka per bulan",
+      isi: [
+        `<p>Direktur tidak mau 14 baris. Ia mau satu baris per bulan: jumlah pesanan, pelanggan, barang, nilai kotor, potongan, dan nilai bersih. Ringkasan seperti ini ditaruh di data mart, <code>mart.sales_monthly</code>, dengan bulan dari <code>dw.dim_date</code>. Delapan pesanan kita ada di dalam baris September 2024:</p>`,
+        { setup: `${WITH_ORDER_LINE}\n${MART}`, sql: "select *\nfrom mart.sales_monthly\nwhere year = 2024 and month = 9;", note: "516 pesanan bernilai bersih 252.576.500. Pesanan yang kemudian dibatalkan ikut, sama seperti di tabel fakta. Uang yang benar-benar diterima ada di dw.fact_payment." },
+        `<p>Hati-hati dengan <code>customer_count</code>. Hitung <code>count(distinct c.customer_id)</code> dari dimensi, bukan <code>customer_sk</code>: di Februari, April, dan September 2025 masing-masing satu pelanggan berganti versi di tengah bulan. Angka ini juga non-additive: 22 angka bulanan dijumlahkan menjadi 8.885, padahal pelanggan berbeda hanya 1.410.</p>
+<h3>Disimpan sebagai apa?</h3>
+<p>Selain tabel, mart bisa berupa materialized view (<code>create materialized view … as select …</code>). Coba tambah satu baris fakta buatan bertanggal 31 Oktober 2025 setelah mart dibuat, lalu bandingkan dengan view biasa:</p>`,
+        { setup: WITH_ORDER_LINE, sql: `${MV}\ncreate view mart.sales_monthly_v as\nselect d.year, d.month, count(distinct f.order_id) as order_count,\n       sum(f.net_amount) as net_amount\nfrom dw.fact_order_line as f\njoin dw.dim_date as d on d.date_key = f.order_date_key\ngroup by d.year, d.month;\n${BARIS_BUATAN}\nselect 'materialized view' as sumber, order_count, net_amount\nfrom mart.sales_monthly_mv where year = 2025 and month = 10\nunion all\nselect 'view', order_count, net_amount\nfrom mart.sales_monthly_v where year = 2025 and month = 10;`, note: "View sudah 591 pesanan, materialized view masih 590." },
+        { setup: WITH_ORDER_LINE, sql: `${MV}\n${BARIS_BUATAN}\nrefresh materialized view mart.sales_monthly_mv;\nselect order_count, net_amount\nfrom mart.sales_monthly_mv\nwhere year = 2025 and month = 10;`, note: "Sesudah REFRESH: 591 pesanan, dan nilai bersihnya bertambah Rp 100.000." },
+        `<p>Menurut dokumentasi PostgreSQL, materialized view diisi saat dibuat dan baru berubah setelah <code>refresh materialized view</code>, yang menghitung ulang semuanya. Pilih itu kalau hitung ulang penuh setelah setiap muatan sudah cukup. Pilih tabel kalau kamu butuh PRIMARY KEY di <code>(year, month)</code>, atau ingin mengganti hanya bulan yang berubah dengan DELETE dan INSERT.</p>`,
+      ],
+      cek: {
+        q: "Laporan tahunan menjumlahkan <code>customer_count</code> dari dua belas baris bulanan. Apa yang salah?",
+        opsi: [
+          { t: "Pelanggan yang sama terhitung lagi di bulan lain", benar: true, kenapa: "Jumlah pelanggan berbeda tidak bisa dijumlah antar bulan. Hitung ulang dari tabel fakta untuk setahun penuh." },
+          { t: "Tidak ada, setiap bulan sudah memakai count(distinct)", kenapa: "Distinct hanya berlaku di dalam satu bulan. Orang yang sama muncul lagi di bulan lain." },
+          { t: "Mart harus di-REFRESH dulu sebelum dijumlahkan", kenapa: "Data yang segar tetap memberi penjumlahan yang salah, karena masalahnya ada pada jenis angkanya." },
+        ],
+      },
+      latihan: ["model-04-16", "model-04-10", "model-04-03"],
     },
   ],
   tsql: [

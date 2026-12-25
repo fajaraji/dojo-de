@@ -48,8 +48,8 @@ export const drills = [
       prompt: "Kebutuhan mana yang paling membutuhkan streaming, bukan batch?",
       options: [
         "Laporan omzet bulanan untuk direksi",
-        "Menahan pembayaran yang mencurigakan sebelum pesanan dikirim",
-        "Memuat ulang data pelanggan setiap malam",
+        "Menahan pembayaran mencurigakan sebelum barang dikirim",
+        "Memuat ulang seluruh data pelanggan setiap malam",
         "Rekap stok gudang setiap Senin pagi",
       ],
       answer: 1,
@@ -61,7 +61,7 @@ export const drills = [
       prompt: "Topic <code>web-events</code> punya 3 partition dan memakai <code>customer_id</code> sebagai kunci. Pernyataan mana yang benar?",
       options: [
         "Consumer selalu membaca semua event topic itu persis sesuai urutan waktu kejadiannya.",
-        "Semua event satu pelanggan terbaca sesuai urutan penulisannya, tetapi urutan event antara dua partition tidak dijamin.",
+        "Event satu pelanggan terbaca urut, tetapi urutan antar partition tidak dijamin.",
         "Event satu pelanggan disebar rata ke ketiga partition supaya cepat.",
         "Offset adalah nomor unik event di seluruh topic.",
       ],
@@ -74,7 +74,7 @@ export const drills = [
       prompt: "Topic punya 3 partition. Kamu menjalankan 5 consumer dengan <code>--group laporan</code> yang sama. Apa yang terjadi?",
       options: [
         "Kelima consumer masing-masing membaca semua event.",
-        "Paling banyak 3 consumer yang mendapat partition, karena setiap partition dibaca tepat satu consumer di group itu.",
+        "Paling banyak 3 consumer yang mendapat partition.",
         "Kafka otomatis menambah partition menjadi 5.",
         "Setiap partition dibaca bergantian oleh kelima consumer.",
       ],

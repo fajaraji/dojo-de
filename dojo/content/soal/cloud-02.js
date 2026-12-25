@@ -5,7 +5,7 @@ export const drills = [
       prompt: "Tim penjualan dan tim gudang TokoKita masing-masing ingin \"OneLake sendiri\" di tenant perusahaan. Apa yang benar menurut dokumentasi Fabric?",
       options: [
         "Bisa, setiap workspace mendapat OneLake terpisah",
-        "Tidak bisa. Setiap tenant punya tepat satu OneLake; tim memisahkan data dan akses dengan workspace (dan domain)",
+        "Tidak bisa, satu tenant hanya punya satu OneLake",
         "Bisa, asalkan setiap tim membeli kapasitas sendiri",
         "Tidak perlu, karena OneLake hanya untuk Power BI",
       ],
@@ -17,8 +17,8 @@ export const drills = [
       id: "cloud-02-02", kind: "choice",
       prompt: "Kamu punya lisensi Power BI Pro, tetapi tombol untuk membuat lakehouse tidak bisa dipakai di workspace-mu. Apa penyebab paling mungkin?",
       options: [
-        "Lisensi Pro terlalu mahal untuk lakehouse",
-        "Workspace belum dipasangkan ke kapasitas Fabric (F) atau kapasitas trial; Pro tidak menyediakan kapasitas Fabric",
+        "Lisensi Pro hanya mengizinkan satu lakehouse per orang",
+        "Workspace-nya belum punya kapasitas Fabric (F) atau trial",
         "Lakehouse hanya bisa dibuat lewat Azure Portal",
         "Lakehouse hanya bisa dibuat di My workspace",
       ],
@@ -32,7 +32,7 @@ export const drills = [
       options: [
         "Tunggu satu jam; metadata endpoint selalu terlambat",
         "Jalankan CREATE TABLE di SQL analytics endpoint",
-        "Ubah berkas itu menjadi tabel Delta di folder Tables, misalnya dengan Load to tables",
+        "Muat berkas itu menjadi tabel Delta di folder Tables",
         "Ganti nama berkas menjadi orders.parquet",
       ],
       answer: 2,
@@ -44,9 +44,9 @@ export const drills = [
       prompt: "Analis menjalankan <code>UPDATE dbo.orders SET status = 'returned' WHERE order_id = 100005</code> di SQL analytics endpoint sebuah lakehouse, dan perintahnya gagal. Kenapa, dan apa jalan keluarnya?",
       options: [
         "Salah ketik; T-SQL memakai UPDATE TABLE",
-        "SQL analytics endpoint hanya membaca. Ubah data lewat Spark (notebook) di lakehouse, atau simpan tabelnya di Warehouse kalau timnya bekerja dengan T-SQL",
+        "SQL analytics endpoint hanya membaca; ubah datanya lewat Spark",
         "Tabel lakehouse harus di-refresh dulu",
-        "UPDATE hanya bisa dijalankan oleh Admin workspace",
+        "UPDATE hanya bisa dijalankan Admin; minta peran Admin workspace",
       ],
       answer: 1,
       why: "Endpoint ini tidak mendukung INSERT, UPDATE, atau DELETE. Dokumentasi menyarankan beralih ke lakehouse dan memakai Spark untuk mengubah data. Warehouse adalah pilihan untuk DML T-SQL.",
@@ -110,12 +110,12 @@ export const drills = [
       prompt: "Apa yang dikerjakan refresh pada model semantik Direct Lake?",
       options: [
         "Menyalin seluruh isi tabel Delta ke model, seperti Import",
-        "Menyalin metadata versi terbaru tabel Delta (framing), sehingga biasanya selesai dalam beberapa detik",
+        "Menyalin metadata versi terbaru tabel Delta (framing)",
         "Meneruskan setiap query visual ke database sumber",
         "Mengubah tabel Delta menjadi CSV",
       ],
       answer: 1,
-      why: "Refresh Direct Lake hanya menganalisis metadata versi terbaru tabel Delta dan memperbarui rujukan ke berkasnya di OneLake. Import menyalin seluruh data; DirectQuery meneruskan query ke sumber.",
+      why: "Refresh Direct Lake hanya menganalisis metadata versi terbaru tabel Delta dan memperbarui rujukan ke berkasnya di OneLake, jadi biasanya selesai dalam beberapa detik. Import menyalin seluruh data; DirectQuery meneruskan query ke sumber.",
       hint: "Ingat istilah framing.",
     },
     {
@@ -123,7 +123,7 @@ export const drills = [
       prompt: "Mana pernyataan yang benar tentang trial Fabric gratis menurut halaman resmi?",
       options: [
         "Berlaku 30 hari dan termasuk Copilot",
-        "Berlaku 60 hari, berupa kapasitas F4 atau F64, penyimpanan sampai 1 TB di OneLake, dan tidak termasuk Copilot",
+        "Berlaku 60 hari, kapasitas F4 atau F64, tanpa Copilot",
         "Berlaku selamanya selama datanya di bawah 1 TB",
         "Bisa langsung dipakai untuk beban kerja produksi",
       ],

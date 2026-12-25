@@ -1,6 +1,6 @@
 // Penghubung halaman dengan worker mesin: menyalakan, menjalankan query satu per satu, batas waktu, dan nyala ulang.
-export function createEngine({ base, dbUrl, timeoutMs = 8000, initTimeoutMs = 90000, onStatus = () => {} }) {
-  let worker = null, readyPromise = null, seq = 0, chain = Promise.resolve();
+export function createEngine({ base, dbUrl, timeoutMs = 15000, setupTimeoutMs = 60000, initTimeoutMs = 90000, onStatus = () => {} }) {
+  let worker = null, readyPromise = null, seq = 0, running = 0, chain = Promise.resolve();
   const pending = new Map();
 
   function spawn() {
@@ -8,6 +8,7 @@ export function createEngine({ base, dbUrl, timeoutMs = 8000, initTimeoutMs = 90
     worker.onmessage = (e) => {
       const p = pending.get(e.data.id);
       if (!p) return;
+      if (e.data.mulai) { p.mulai(); return; }
       pending.delete(e.data.id);
       clearTimeout(p.timer);
       p.resolve(e.data);
@@ -26,16 +27,33 @@ export function createEngine({ base, dbUrl, timeoutMs = 8000, initTimeoutMs = 90
     pending.clear();
   }
 
-  function call(msg, ms, timeoutMessage) {
+  // Batas waktu hanya menghitung kode pembaca. Selama persiapan (setup) berlaku batas `setupMs` yang longgar;
+  // begitu worker melapor { mulai: true }, hitungannya diulang dengan `ms`.
+  function call(msg, ms, timeoutMessage, setupMs = ms) {
     return new Promise((resolve) => {
-      const id = ++seq;
-      const timer = ms ? setTimeout(() => {
-        pending.delete(id);
-        resolve({ ok: false, timedOut: true, error: { message: timeoutMessage } });
-      }, ms) : null;
-      pending.set(id, { resolve, timer });
+      const id = ++seq, p = { resolve, timer: null };
+      const arm = (t) => {
+        clearTimeout(p.timer);
+        p.timer = setTimeout(() => {
+          pending.delete(id);
+          resolve({ ok: false, timedOut: true, error: { message: timeoutMessage } });
+        }, t);
+      };
+      p.mulai = () => arm(ms);
+      arm(setupMs);
+      pending.set(id, p);
+      if (msg.type === "run") running = id;
       worker.postMessage({ id, ...msg });
     });
+  }
+
+  /** Menghentikan kode yang sedang berjalan atas permintaan pembaca; run() lalu menyalakan ulang mesin. */
+  function cancel() {
+    const p = pending.get(running);
+    if (!p) return;
+    pending.delete(running);
+    clearTimeout(p.timer);
+    p.resolve({ ok: false, stopped: true, error: { message: "Kamu menghentikannya. Mesin dinyalakan ulang, lalu bisa dipakai lagi." } });
   }
 
   async function start() {
@@ -67,12 +85,12 @@ export function createEngine({ base, dbUrl, timeoutMs = 8000, initTimeoutMs = 90
     return ready();
   }
 
-  function run(sql, { setup = "", isolate = true } = {}) {
+  function run(sql, { setup = "", isolate = true, limitMs = timeoutMs } = {}) {
     const job = chain.then(async () => {
       try { await ready(); } catch (e) { return { ok: false, error: { message: "Mesin SQL belum siap: " + e.message } }; }
-      const r = await call({ type: "run", sql, setup, isolate }, timeoutMs,
-        `Query dihentikan karena berjalan lebih dari ${timeoutMs / 1000} detik. Mesin dinyalakan ulang. Periksa apakah query-mu punya batas, misalnya rekursi yang tidak pernah berhenti.`);
-      if (r.timedOut) {
+      const r = await call({ type: "run", sql, setup, isolate }, limitMs,
+        `Query dihentikan karena berjalan lebih dari ${Math.round(limitMs / 1000)} detik. Mesin dinyalakan ulang. Periksa apakah query-mu punya batas, misalnya rekursi yang tidak pernah berhenti atau JOIN tanpa syarat.`, setup ? Math.max(limitMs, setupTimeoutMs) : limitMs);
+      if (r.timedOut || r.stopped) {
         onStatus("Query dihentikan, mesin sedang dinyalakan ulang…");
         try { await restart(); } catch { /* status sudah diisi oleh start() */ }
       }
@@ -82,5 +100,5 @@ export function createEngine({ base, dbUrl, timeoutMs = 8000, initTimeoutMs = 90
     return job;
   }
 
-  return { ready, run, restart };
+  return { ready, run, restart, cancel, isRunning: () => pending.has(running) };
 }

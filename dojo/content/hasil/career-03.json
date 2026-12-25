@@ -1,4 +1,9 @@
 {
-"2-1": {"k":["product_id","product_name","list_price","nomor_baris","peringkat","peringkat_rapat"],"a":[1,0,1,1,1,1],"n":5,"r":[["78","Sikat Toilet Mekar","27900.00","1","1","1"],["74","Pel Putar Nusantara","31900.00","2","2","2"],["75","Sikat Toilet Satria","31900.00","3","2","2"],["81","Sikat Toilet Sinar","52900.00","4","4","3"],["73","Sapu Lantai Arunika Merah","54900.00","5","5","4"]]},
-"3-1": {"out":"baris barang: 1251 rata-rata per baris: 204398\npesanan: 557 rata-rata per pesanan: 459069"}
+"2-1": {"k":["order_id","channel","status","shipping_fee"],"a":[1,0,0,1],"n":8,"r":[["104490","ios","completed","0.00"],["104488","web","returned","9000.00"],["104491","web","completed","9000.00"],["104492","android","cancelled","9000.00"],["104487","android","completed","12000.00"],["104494","web","returned","12000.00"],["104489","android","completed","15000.00"],["104493","web","completed","18000.00"]]},
+"2-3": {"k":["order_id","shipping_fee","nomor_baris","peringkat","peringkat_rapat"],"a":[1,1,1,1,1],"n":8,"r":[["104490","0.00","1","1","1"],["104488","9000.00","2","2","2"],["104491","9000.00","3","2","2"],["104492","9000.00","4","2","2"],["104487","12000.00","5","5","3"],["104494","12000.00","6","5","3"],["104489","15000.00","7","7","4"],["104493","18000.00","8","8","5"]]},
+"2-5": {"galat":{"code":"42P20","message":"window functions are not allowed in WHERE"}},
+"2-7": {"k":["order_id","shipping_fee","peringkat_rapat"],"a":[1,1,1],"n":6,"r":[["104490","0.00","1"],["104488","9000.00","2"],["104491","9000.00","2"],["104492","9000.00","2"],["104487","12000.00","3"],["104494","12000.00","3"]]},
+"3-1-0": {"k":["order_id","dikembalikan"],"a":[1,1],"n":1,"r":[["104492","156900.00"]]},
+"3-1-1": {"k":["order_id","dikembalikan"],"a":[1,1],"n":8,"r":[["104487","0"],["104488","0"],["104489","0"],["104490","0"],["104491","0"],["104492","156900.00"],["104493","0"],["104494","0"]]},
+"4-1": {"out":"baris barang: 13 rata-rata per baris: 224100\npesanan: 7 rata-rata per pesanan: 416186"}
 }

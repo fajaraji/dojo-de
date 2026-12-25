@@ -15,8 +15,9 @@ self.onmessage = async (e) => {
     } else if (m.type === "prepare") {
       self.postMessage({ id: m.id, ...(await prepare(py, m.code)) });
     } else if (m.type === "run") {
-      const t0 = performance.now();
-      const r = await runCode(py, m.code, m.setup || "");
+      let t0 = performance.now();
+      const mulai = () => { self.postMessage({ id: m.id, mulai: true }); t0 = performance.now(); };
+      const r = await runCode(py, m.code, m.setup || "", mulai);
       self.postMessage({ id: m.id, ...r, ms: Math.round(performance.now() - t0) });
     }
   } catch (err) {

@@ -96,6 +96,13 @@ pre code{overflow-wrap:normal}
 /* kode, hasil, dan tabel */
 main pre,pre.sql,pre.py,pre.sh,pre.file,.prose pre{font-weight:400;background:var(--code-bg);color:var(--code-fg);font-family:var(--f-mono);font-size:13.5px;line-height:1.65;padding:14px 16px;border-radius:var(--r);overflow-x:auto;margin:12px 0;tab-size:2}
 pre code{background:none;padding:0;color:inherit;font-size:inherit}
+/* pembuka kode yang sama dengan contoh sebelumnya, dilipat */
+.lipat{background:var(--code-bg);color:var(--code-fg);border-radius:var(--r) var(--r) 0 0;margin-top:12px}
+.lipat summary{cursor:pointer;padding:9px 16px;font-size:13.5px;border-bottom:1px solid color-mix(in srgb,var(--code-fg) 18%,transparent)}
+.lipat summary code{background:none;color:inherit;padding:0;font-size:inherit}
+.lipat summary span{color:var(--code-com);margin-left:6px}
+main .lipat pre{margin:0;padding-bottom:0;border-radius:0}
+main .lipat+pre{margin-top:0;border-radius:0 0 var(--r) var(--r)}
 .hk{color:var(--code-key)} .hs{color:var(--code-str)} .hn{color:var(--code-num)} .hc{color:var(--code-com)}
 .prose pre.pyout,pre.pyout{background:var(--sunken);color:var(--ink);font-family:var(--f-mono);font-size:13px;line-height:1.55;padding:12px 14px;border-radius:var(--r);overflow-x:auto;white-space:pre;margin:8px 0}
 pre.pyout.pyerr{background:var(--warn-soft)}
@@ -187,6 +194,7 @@ button:hover{background:var(--sunken)}
 button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 button.pri:hover{filter:brightness(1.08)}
 button:disabled{opacity:.5;cursor:not-allowed}
+button.kecil{padding:3px 10px;font-size:13.5px;margin-left:8px}
 .fb{margin-top:12px;padding:10px 14px;border-radius:var(--r);font-size:15px;max-width:74ch}
 .fb.good{background:var(--accent-soft)}
 .fb.bad{background:var(--bad-soft)}

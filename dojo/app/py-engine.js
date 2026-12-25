@@ -1,7 +1,7 @@
 // Penghubung halaman dengan worker Python (Pyodide): menyalakan saat pertama dipakai, menjalankan kode
 // satu per satu, batas waktu, dan nyala ulang. Bentuknya sama dengan engine.js (mesin SQL).
-export function createPyEngine({ base, timeoutMs = 10000, initTimeoutMs = 120000, onStatus = () => {} }) {
-  let worker = null, readyPromise = null, seq = 0, chain = Promise.resolve();
+export function createPyEngine({ base, timeoutMs = 15000, setupTimeoutMs = 60000, initTimeoutMs = 120000, onStatus = () => {} }) {
+  let worker = null, readyPromise = null, seq = 0, running = 0, chain = Promise.resolve();
   const pending = new Map();
 
   function spawn() {
@@ -9,6 +9,7 @@ export function createPyEngine({ base, timeoutMs = 10000, initTimeoutMs = 120000
     worker.onmessage = (e) => {
       const p = pending.get(e.data.id);
       if (!p) return;
+      if (e.data.mulai) { p.mulai(); return; }
       pending.delete(e.data.id);
       clearTimeout(p.timer);
       p.resolve(e.data);
@@ -27,16 +28,33 @@ export function createPyEngine({ base, timeoutMs = 10000, initTimeoutMs = 120000
     pending.clear();
   }
 
-  function call(msg, ms, timeoutMessage) {
+  // Batas waktu hanya menghitung kode pembaca. Selama persiapan (setup) berlaku batas `setupMs` yang longgar;
+  // begitu worker melapor { mulai: true }, hitungannya diulang dengan `ms`.
+  function call(msg, ms, timeoutMessage, setupMs = ms) {
     return new Promise((resolve) => {
-      const id = ++seq;
-      const timer = ms ? setTimeout(() => {
-        pending.delete(id);
-        resolve({ ok: false, timedOut: true, error: { message: timeoutMessage } });
-      }, ms) : null;
-      pending.set(id, { resolve, timer });
+      const id = ++seq, p = { resolve, timer: null };
+      const arm = (t) => {
+        clearTimeout(p.timer);
+        p.timer = setTimeout(() => {
+          pending.delete(id);
+          resolve({ ok: false, timedOut: true, error: { message: timeoutMessage } });
+        }, t);
+      };
+      p.mulai = () => arm(ms);
+      arm(setupMs);
+      pending.set(id, p);
+      if (msg.type === "run") running = id;
       worker.postMessage({ id, ...msg });
     });
+  }
+
+  /** Menghentikan kode yang sedang berjalan atas permintaan pembaca; run() lalu menyalakan ulang mesin. */
+  function cancel() {
+    const p = pending.get(running);
+    if (!p) return;
+    pending.delete(running);
+    clearTimeout(p.timer);
+    p.resolve({ ok: false, stopped: true, error: { message: "Kamu menghentikannya. Mesin dinyalakan ulang, lalu bisa dipakai lagi." } });
   }
 
   async function start() {
@@ -68,7 +86,7 @@ export function createPyEngine({ base, timeoutMs = 10000, initTimeoutMs = 120000
     return ready();
   }
 
-  function run(code, { setup = "" } = {}) {
+  function run(code, { setup = "", limitMs = timeoutMs } = {}) {
     const job = chain.then(async () => {
       try { await ready(); } catch (e) { return { ok: false, error: { message: "Mesin Python belum siap: " + e.message } }; }
       const prepMsg = { type: "prepare", code: setup + "\n" + code };
@@ -84,9 +102,9 @@ export function createPyEngine({ base, timeoutMs = 10000, initTimeoutMs = 120000
         if (prep.timedOut) { stop(); readyPromise = null; }
         return { ok: false, error: { message: prep.error.message } };
       }
-      const r = await call({ type: "run", code, setup }, timeoutMs,
-        `Kode dihentikan karena berjalan lebih dari ${timeoutMs / 1000} detik. Mesin dinyalakan ulang. Periksa perulangan yang tidak pernah berhenti, misalnya while yang syaratnya selalu benar.`);
-      if (r.timedOut) {
+      const r = await call({ type: "run", code, setup }, limitMs,
+        `Kode dihentikan karena berjalan lebih dari ${Math.round(limitMs / 1000)} detik. Mesin dinyalakan ulang. Periksa perulangan yang tidak pernah berhenti, misalnya while yang syaratnya selalu benar.`, setup ? Math.max(limitMs, setupTimeoutMs) : limitMs);
+      if (r.timedOut || r.stopped) {
         onStatus("Kode dihentikan, mesin Python sedang dinyalakan ulang…");
         try { await restart(); } catch { /* status sudah diisi oleh start() */ }
       }
@@ -96,5 +114,5 @@ export function createPyEngine({ base, timeoutMs = 10000, initTimeoutMs = 120000
     return job;
   }
 
-  return { ready, run, restart };
+  return { ready, run, restart, cancel, isRunning: () => pending.has(running) };
 }

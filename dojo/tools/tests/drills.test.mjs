@@ -61,6 +61,18 @@ test("jawaban yang kena batas waktu tetap ditandai timedOut", async () => {
   assert.equal(r.ok, false);
   assert.equal(r.timedOut, true);
 });
+test("solusi rujukan mendapat batas longgar, jawaban pembaca mengikuti lamanya", async () => {
+  const limits = [];
+  const slowRun = async (sql, opt) => { limits.push(opt.limitMs); return { ...(await run(sql, opt)), ms: 4000 }; };
+  assert.equal((await checkDrill(slowRun, kotaJawa, kotaJawa.solution)).ok, true);
+  assert.deepEqual(limits, [60000, 24000]);
+});
+test("pemeriksaan yang dihentikan pembaca tidak dianggap jawaban salah", async () => {
+  const stopped = async () => ({ ok: false, stopped: true, error: { message: "dihentikan" } });
+  const r = await checkDrill(stopped, kotaJawa, kotaJawa.solution);
+  assert.equal(r.stopped, true);
+  assert.equal(r.reason, undefined);
+});
 test("parseNumber memahami format Indonesia dan Inggris", () => {
   assert.equal(parseNumber("12.007"), 12007);
   assert.equal(parseNumber("1.234,56"), 1234.56);

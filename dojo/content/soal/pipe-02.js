@@ -70,7 +70,7 @@ export const RATE_LIMIT_GITHUB = `respons = '{"resources": {"core": {"limit": 60
 
 export const drills = [
     { id: "pipe-02-01", kind: "choice", prompt: "Pipeline-mu memanggil API dan menerima empat jenis kegagalan. Mana yang <b>layak diulang</b> otomatis sesudah menunggu?",
-      options: ["404 Not Found", "401 Unauthorized", "503 Service Unavailable", "400 Bad Request"], answer: 2,
+      options: ["404", "401", "503", "400"], answer: 2,
       why: "503 berarti server sedang tidak siap, biasanya sementara. 404, 401, dan 400 menyatakan permintaanmu yang salah (data tidak ada, kunci salah, pilihan salah); mengulang permintaan yang sama akan gagal lagi.",
       hint: "Kelompok 4xx kesalahan siapa, kelompok 5xx kesalahan siapa?" },
     { id: "pipe-02-02", kind: "choice", prompt: "API membalas <code>429 Too Many Requests</code> dengan header <code>Retry-After: 30</code>. Apa yang sebaiknya dilakukan programmu?",
@@ -78,9 +78,9 @@ export const drills = [
       why: "Retry-After pada respons 429 menyatakan berapa lama harus menunggu sebelum mengirim permintaan baru. Dokumentasi GitHub juga meminta tidak mengulang sebelum sekian detik itu lewat; terus mengirim saat dibatasi bisa membuat programmu diblokir.",
       hint: "Baca lagi arti header Retry-After." },
     { id: "pipe-02-03", kind: "choice", level: "wawancara", prompt: "Pewawancara bertanya: \"Kamu mengambil pesanan dari API dengan <code>offset</code> dan <code>limit</code>, urut dari yang terbaru. Selama proses, pesanan baru terus masuk. Apa risikonya, dan apa solusinya?\"",
-      options: ["Tidak ada risiko, offset selalu konsisten", "Baris bergeser sehingga ada yang terambil dua kali atau terlewat; pakai cursor kalau API menyediakannya, atau urutan tetap menurut id lalu periksa id kembar", "API akan membalas 500 untuk setiap halaman", "Risikonya hanya kuota habis; cukup perbesar limit"], answer: 1,
-      why: "Offset menghitung posisi baris saat permintaan diterima. Baris baru di depan menggeser semua posisi satu langkah, sehingga satu baris terambil lagi di halaman berikutnya; baris yang dihapus membuat satu baris terlewat. Cursor menunjuk ke baris terakhir yang sudah diambil, sehingga tidak terpengaruh pergeseran posisi.",
-      hint: "Coba lagi contoh di bagian tentang offset: apa yang terjadi sesudah 112008 masuk?" },
+      options: ["Tidak ada risiko, karena offset selalu menunjuk baris yang sama di setiap permintaan", "Baris bergeser, bisa dobel atau terlewat; pakai cursor atau urutan tetap menurut id", "API akan membalas 500 untuk setiap halaman, karena datanya berubah di tengah jalan", "Risikonya hanya kuota permintaan habis, jadi cukup perbesar limit di setiap permintaan"], answer: 1,
+      why: "Offset menghitung posisi baris saat permintaan diterima. Baris baru di depan menggeser semua posisi satu langkah, sehingga satu baris terambil lagi di halaman berikutnya; baris yang dihapus membuat satu baris terlewat. Cursor menunjuk ke baris terakhir yang sudah diambil, sehingga tidak terpengaruh pergeseran posisi. Kalau hanya ada offset, pakai urutan tetap menurut id lalu periksa id kembar.",
+      hint: "Ingat peragaan offset: apa yang terjadi sesudah 112008 masuk?" },
     { id: "pipe-02-04", kind: "py", prompt: "Susun URL pencarian produk dengan <code>urllib.parse.urlencode</code>: alamat dasar <code>https://api.tokokita.example/v1/products/search</code>, lalu <code>?</code>, lalu query string dari dict <code>{\"q\": \"sapu lantai\", \"page\": 2, \"per_page\": 50}</code> dengan urutan kunci itu. Cetak URL lengkapnya.",
       start: `import urllib.parse
 
@@ -236,7 +236,7 @@ for pola in [[503, "putus", 502], [(429, 7), 500], [503, 503, 503, 503], [404]]:
     except urllib.error.HTTPError as err:
         print(pola, "menyerah", err.code, jeda)`,
       why: "Hasil yang benar: [503, 'putus', 502] berhasil dengan jeda [1, 2, 4]; [(429, 7), 500] berhasil dengan jeda [7, 2] (Retry-After 7 dipakai sekali, sedangkan hitungan backoff tetap berjalan 1 lalu 2); empat kali 503 menyerah dengan jeda [1, 2, 4] tanpa menunggu sesudah percobaan terakhir; 404 menyerah tanpa jeda. Di wawancara, sebut juga: hanya kegagalan sementara yang diulang, jumlah percobaan dibatasi, dan kegagalan akhir dilaporkan supaya pipeline berhenti dengan jelas.",
-      hint: "Tangkap <code>urllib.error.HTTPError</code> lebih dulu, baru <code>urllib.error.URLError</code>, karena HTTPError adalah turunan URLError. Contoh di bagian retry hampir sama; bedanya, di soal ini fungsi tidak mencetak apa pun." },
+      hint: "Tangkap <code>urllib.error.HTTPError</code> lebih dulu, baru <code>urllib.error.URLError</code>, karena HTTPError adalah turunan URLError. Contoh retry di atas hampir sama; bedanya, di soal ini fungsi tidak mencetak apa pun." },
     { id: "pipe-02-11", kind: "py", setup: API_TIRUAN, prompt: "Ambil semua halaman produk dengan <code>per_page=50</code> (berhenti sesudah halaman ke-<code>total_pages</code>). Untuk setiap halaman, tulis teks respons <b>apa adanya</b> ke <code>/kerja/raw/products/2025-10-31/page_N.json</code> (N = nomor halaman) sebelum diubah dengan <code>json.loads</code>. Buat foldernya kalau belum ada. Cetak <code>produk: N</code>. Kode pemeriksa lalu mencetak nama berkas di folder itu dan memeriksa apakah isinya sama persis dengan respons API.",
       start: `import json
 from pathlib import Path
@@ -300,7 +300,7 @@ Summary: Python HTTP for Humans.
 Requires: certifi, charset_normalizer, idna, urllib3`,
       why: "Baris Name dan Version membuktikan requests terpasang di Python yang dipakai perintah <code>py</code>. Baris Requires menunjukkan pustaka lain yang ikut terpasang, termasuk urllib3 yang dipakai requests untuk mengirim permintaan.",
       hint: "Kalau muncul <i>WARNING: Package(s) not found</i>, perintah pertama gagal. Baca pesan error-nya, lalu jalankan lagi." },
-    { id: "pipe-02-14", kind: "paste", prompt: "Simpan berkas <code>cek_repo.py</code> dari bagian urllib.request, jalankan, lalu tempel keluarannya. Script ini memanggil API GitHub sungguhan memakai pustaka standar.",
+    { id: "pipe-02-14", kind: "paste", prompt: "Simpan berkas <code>cek_repo.py</code> di atas, jalankan, lalu tempel keluarannya. Script ini memanggil API GitHub sungguhan memakai pustaka standar.",
       command: `py cek_repo.py`,
       expect: String.raw`^status:\s*200\s*$[\s\S]*^sisa kuota:\s*\d+\s*$[\s\S]*^python/cpython main \d+\s*$`,
       sampleOutput: `status: 200
@@ -308,7 +308,7 @@ sisa kuota: 46
 python/cpython main 78473`,
       why: "Status 200 berarti permintaan berhasil. Sisa kuota diambil dari header X-RateLimit-Remaining dan turun satu setiap kali script dijalankan. Baris terakhir berasal dari body JSON: full_name, default_branch, dan jumlah bintang.",
       hint: "Kalau muncul <code>ditolak server: 403</code> atau <code>429</code>, kuota alamat IP-mu sedang habis; tunggu sampai jam berikutnya. Kalau <code>jaringan bermasalah</code>, periksa koneksi internet atau pengaturan jaringan kantor." },
-    { id: "pipe-02-15", kind: "paste", prompt: "Simpan dan jalankan <code>cek_kuota.py</code> dari bagian requests. Tempel keluarannya.",
+    { id: "pipe-02-15", kind: "paste", prompt: "Simpan dan jalankan <code>cek_kuota.py</code> di atas. Tempel keluarannya.",
       command: `py cek_kuota.py`,
       expect: String.raw`^status:\s*200\s*$[\s\S]*^batas:\s*(60|5000)\s+sisa:\s*\d+\s+terpakai:\s*\d+\s*$[\s\S]*^header sisa:\s*\d+\s*$`,
       sampleOutput: `status: 200
@@ -316,7 +316,7 @@ batas: 60 sisa: 58 terpakai: 2
 header sisa: 58`,
       why: "Tanpa token, batasnya 60 permintaan per jam per alamat IP. Endpoint /rate_limit tidak mengurangi kuota, jadi kamu bisa memakainya untuk memeriksa sisa kuota sebelum menjalankan pipeline. Header ditulis dengan huruf kecil di kode, tetapi tetap ditemukan karena r.headers tidak membedakan huruf besar dan kecil.",
       hint: "Kalau muncul <code>ModuleNotFoundError: No module named 'requests'</code>, kerjakan dulu soal pemasangan requests." },
-    { id: "pipe-02-16", kind: "paste", prompt: "Simpan dan jalankan <code>tag_cpython.py</code> dari bagian paginasi. Script mengikuti header Link sampai 3 halaman. Tempel keluarannya.",
+    { id: "pipe-02-16", kind: "paste", prompt: "Simpan dan jalankan <code>tag_cpython.py</code> di atas. Script mengikuti header Link sampai 3 halaman. Tempel keluarannya.",
       command: `py tag_cpython.py`,
       expect: String.raw`^halaman 1 : 10 tag, pertama v\S+\s*$[\s\S]*^halaman 3 : 10 tag, pertama v\S+\s*$[\s\S]*^total tag:\s*30\s*$`,
       sampleOutput: `halaman 1 : 10 tag, pertama v3.16.0a2

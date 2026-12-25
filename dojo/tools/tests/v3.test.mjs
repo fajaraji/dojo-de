@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { blocksOf, examplesOf, itemByKey, itemsOf, pagesOf, shuffled } from "../../app/bagian.js";
+import { repeatedOpenings, openingLabel, blocksOf, examplesOf, itemByKey, itemsOf, pagesOf, shuffled } from "../../app/bagian.js";
 import { readable, resultHtml, smallTableHtml, toSnapshot } from "../../app/tabel.js";
 import { highlight } from "../../app/sorot.js";
 import { pgErrorHtml, pyErrorHtml, tracebackTail } from "../../app/galat.js";
@@ -140,4 +140,16 @@ test("semua halaman semua bab bisa dibuat, tanpa isi yang bolong", async () => {
   }
   bolong(homeHtml(daftar, state), "halaman depan");
   bolong(homeHtml(daftar, { ...state, posisi: "sql-05/99" }), "halaman depan dengan posisi lama");
+});
+
+test("pembuka kode yang sama dengan contoh sebelumnya dilipat, contoh pertama tetap utuh", () => {
+  const buka = "with papan as (\n  select order_id,\n         channel\n  from app.orders\n  where order_id < 100010\n  order by order_id\n)\n";
+  const a = { sql: buka + "select * from papan;" }, b = { sql: buka + "select channel\nfrom papan;" };
+  const c = { sql: buka.replace(/\)\n$/, "),\n") + "dua as (\n  select 1 as n\n)\nselect n from dua;" }, d = { sql: "select 1;" };
+  const fold = repeatedOpenings({ sections: [{ isi: ["<p>x</p>", a, { banding: [{ nama: "A", ...b, t: "" }] }] }, { isi: [c, d] }] });
+  assert.equal(fold.get(a), undefined);
+  assert.equal(fold.get(c), 7);
+  assert.equal(fold.size, 2);
+  assert.equal(openingLabel(buka), "with papan as ( … )");
+  assert.equal(openingLabel("with recursive pohon as (\n  select 1\n), jalur (a, b) as (\n  select 2\n)"), "with pohon, jalur as ( … )");
 });

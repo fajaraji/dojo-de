@@ -46,15 +46,16 @@ function shape(r) {
   return { columns: (r.fields || []).map(f => ({ name: f.name, typeId: f.dataTypeID })), rows: r.rows || [], affectedRows: r.affectedRows };
 }
 
-async function run({ sql, setup, isolate }) {
+async function run({ id, sql, setup, isolate }) {
   const tx = isolate ? transactionCommands(sql) : [];
   if (tx.length) {
     return { ok: false, error: { message: `Perintah transaksi (${tx.join(", ")}) tidak bisa dipakai di sini, karena setiap latihan otomatis dibatalkan setelah selesai supaya data tetap utuh.` } };
   }
-  const t0 = performance.now();
+  let t0 = performance.now();
   if (isolate) await db.exec("begin");
   try {
-    if (setup) await db.exec(setup);
+    // waktu persiapan tidak dihitung: batas waktu dan "Selesai dalam … ms" hanya mengukur query pembaca
+    if (setup) { await db.exec(setup); self.postMessage({ id, mulai: true }); t0 = performance.now(); }
     const res = await db.exec(sql, { rowMode: "array" });
     return { ok: true, results: res.map(shape), ms: Math.round(performance.now() - t0) };
   } catch (e) {

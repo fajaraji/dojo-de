@@ -1,13 +1,17 @@
 // Bab 4 Python: berkas teks dan encoding, with open(), modul csv, modul json, JSON Lines, pathlib, dan os.environ.
-// Fakta tentang Python dicek lewat Context7: /python/cpython (dokumentasi resmi Python: functions.rst, tutorial/inputoutput.rst,
-// tutorial/errors.rst, library/csv.rst, library/json.rst, library/pathlib.rst, library/os.rst, howto/unicode.rst, library/codecs.rst,
-// glossary.rst, whatsnew/3.15.rst). Angka data dihitung dengan tools/query.mjs dan dengan menjalankan kode di Pyodide.
+// Fakta tentang Python dipertahankan dari versi sebelumnya bab ini, yang dicek lewat Context7: /python/cpython
+// (functions.rst, tutorial/inputoutput.rst, tutorial/errors.rst, library/csv.rst, library/json.rst, library/pathlib.rst,
+// library/os.rst, howto/unicode.rst, library/codecs.rst, glossary.rst, whatsnew/3.15.rst).
+// Angka data dihitung dengan tools/query.mjs dan dengan menjalankan contoh di Pyodide.
+// Kasus: berkas yang masuk setiap pagi, dari pemasok (CSV) dan dari aplikasi (JSON).
 import { drills } from "./soal/py-04.js";
 
 export default {
   id: "py-04",
   part: "python",
   title: "Berkas: CSV, JSON, dan pathlib",
+  topik: "open, with, encoding, csv, json, JSON Lines, pathlib, os.environ",
+  lead: "Setiap pagi ada berkas yang masuk: daftar harga dari pemasok dalam bentuk CSV, dan data pesanan dari aplikasi dalam bentuk JSON. Di bab ini kamu membukanya, membacanya tanpa huruf rusak, membersihkannya, lalu menyimpan hasilnya.",
   minutes: 75,
   goals: [
     "Menjelaskan apa itu encoding, dan kenapa selalu menulis <code>encoding=\"utf-8\"</code> saat membuka berkas.",
@@ -30,137 +34,119 @@ export default {
   introduces: ["py:with","py:open()","py:import csv","py:import json","py:import pathlib","py:import os"],
   sections: [
     {
-      title: "Berkas teks dan encoding",
-      html: `<p>Sebagian besar data yang dikirim antarsistem berbentuk <b>berkas teks</b>: CSV dari aplikasi kasir, JSON dari API, log dari server. Di disk, berkas teks bukan disimpan sebagai huruf, melainkan sebagai deretan <b>byte</b> (angka 0 sampai 255). <b>Encoding</b> adalah aturan yang mengubah huruf menjadi byte saat menulis, dan byte menjadi huruf saat membaca.</p>
-<p>Salah satu encoding yang paling umum adalah <b>UTF-8</b>. Menurut dokumentasi Python, UTF-8 bisa menyimpan semua karakter Unicode. Karakter dengan kode di bawah 128 (huruf Latin tanpa tanda, angka, tanda baca biasa) disimpan sebagai 1 byte. Karakter lain disimpan sebagai 2, 3, atau 4 byte. Metode teks <code>.encode("utf-8")</code> menunjukkan byte-nya.</p>
-<p>Masalah muncul kalau berkas ditulis dengan satu encoding tetapi dibaca dengan encoding lain. Hasilnya huruf rusak, seperti contoh di bawah: tanda pound sterling (£) yang ditulis dalam UTF-8 lalu dibaca dengan encoding Windows lama <code>cp1252</code>.</p>
-<p>Kenapa ini penting di Windows: di Python 3.14, kalau <code>encoding</code> tidak ditulis, Python memakai <i>locale encoding</i> (encoding bawaan sistem). Di Windows, itu adalah ANSI code page, misalnya <code>cp1252</code>, bukan UTF-8. Mulai Python 3.15, bawaannya menjadi UTF-8. Dokumentasi Python menyarankan selalu menulis argumen <code>encoding</code> supaya kode berperilaku sama di semua versi. Di bab ini setiap <code>open()</code> menulis <code>encoding="utf-8"</code>.</p>
-<p>Satu hal lagi: beberapa program Windows menulis tiga byte penanda di awal berkas UTF-8, yang disebut <i>BOM</i> (<i>byte order mark</i>). Menurut dokumentasi Python, Notepad salah satunya. Kalau nama kolom pertama hasil bacaanmu diawali karakter aneh, buka berkas dengan <code>encoding="utf-8-sig"</code>, yang melewati penanda itu kalau ada.</p>`,
-      examples: [{ lang: "py", code: `print(len("Bandung"), len("Bandung".encode("utf-8")))
-print(len("£12,50"), len("£12,50".encode("utf-8")))
-
-with open("/kerja/contoh.txt", "w", encoding="utf-8") as f:
+      title: "Harganya kok jadi Â£?",
+      isi: [
+        `<p>Pagi ini ada catatan harga dari pemasok di Inggris, dan di layar tim pembelian muncul huruf aneh. Kejadiannya bisa kamu tiru (catatan ini contoh buatan): tulis berkasnya, lalu baca dengan cara yang salah.</p>`,
+        { lang: "py", code: `with open("/kerja/catatan_harga.txt", "w", encoding="utf-8") as f:
     f.write("Harga: £12,50\\n")
 
-with open("/kerja/contoh.txt", encoding="utf-8") as f:
+with open("/kerja/catatan_harga.txt", encoding="cp1252") as f:
     print(f.read().strip())
-with open("/kerja/contoh.txt", encoding="cp1252") as f:
-    print(f.read().strip())`, note: "\"Bandung\" berisi 7 karakter dan 7 byte. \"£12,50\" berisi 6 karakter tetapi 7 byte, karena £ memakai 2 byte di UTF-8. Dibaca dengan cp1252, kedua byte itu dianggap dua huruf terpisah, sehingga muncul <code>Â£</code>. Teks £12,50 hanya contoh buatan; data TokoKita sendiri tidak berisi karakter di luar ASCII." }],
+
+with open("/kerja/catatan_harga.txt", encoding="utf-8") as f:
+    print(f.read().strip())`, note: "Baris pertama keluaran rusak: <code>Â£12,50</code>. Baris kedua benar. Berkasnya sama, yang berbeda hanya cara membacanya." },
+        `<p><code>open()</code> membuka berkas, dan <code>f</code> sesudah <code>as</code> adalah nama untuk berkas yang terbuka itu. <code>f.write()</code> menulis teks, <code>f.read()</code> membaca seluruh isinya. <code>\\n</code> adalah tanda ganti baris.</p>
+<p>Di disk, teks tidak disimpan sebagai huruf, melainkan sebagai <b>byte</b>, angka 0 sampai 255. Aturan yang mengubah huruf menjadi byte dan sebaliknya disebut <b>encoding</b>. Berkas tadi ditulis dengan <b>UTF-8</b> lalu dibaca dengan <code>cp1252</code>, encoding Windows lama. Kenapa jadi dua huruf, bisa dihitung:</p>`,
+        { lang: "py", code: `print(len("Bandung"), len("Bandung".encode("utf-8")))
+print(len("£12,50"), len("£12,50".encode("utf-8")))`, note: "<code>.encode()</code> memperlihatkan byte-nya. \"Bandung\" 7 huruf dan 7 byte. \"£12,50\" 6 huruf tetapi 7 byte, karena £ memakai 2 byte. <code>cp1252</code> membaca dua byte itu sebagai dua huruf." },
+        `<p>UTF-8 bisa menyimpan semua karakter Unicode (standar penomoran huruf). Huruf Latin tanpa tanda, angka, dan tanda baca biasa memakai 1 byte, karakter lain 2 sampai 4 byte.</p>
+<p>Ini penting di Windows. Di Python 3.14, kalau <code>encoding</code> tidak ditulis, Python memakai <i>locale encoding</i>, yaitu bawaan sistem. Di Windows itu ANSI code page, misalnya <code>cp1252</code>. Mulai Python 3.15 bawaannya UTF-8. Dokumentasi Python menyarankan selalu menuliskannya, jadi di bab ini setiap <code>open()</code> teks memakai <code>encoding="utf-8"</code>.</p>
+<aside class="jebak"><p>Sebagian program Windows, misalnya Notepad menurut dokumentasi Python, menaruh tiga byte penanda di awal berkas UTF-8, disebut <i>BOM</i> (<i>byte order mark</i>). Kalau nama kolom pertama diawali karakter aneh, baca dengan <code>encoding="utf-8-sig"</code>, yang melewati penanda itu kalau ada.</p></aside>`,
+      ],
+      cek: {
+        q: "Berkas pemasok berisi <code>Kafé</code> dan terbaca <code>KafÃ©</code>. Rekanmu mengusulkan mengganti <code>Ã©</code> menjadi <code>é</code> dengan <code>.replace()</code>. Apa saranmu?",
+        opsi: [
+          { t: "Setuju, hasilnya langsung benar", kenapa: "Huruf lain yang juga rusak akan lolos, dan setiap huruf baru butuh satu baris tambalan." },
+          { t: "Baca ulang dengan encoding yang benar", benar: true, kenapa: "Kerusakan terjadi saat membaca. Dengan <code>encoding=\"utf-8\"</code>, semua huruf benar sekaligus." },
+          { t: "Buka dengan mode <code>\"w\"</code> lalu baca lagi", kenapa: "Mode itu menghapus isi berkas, sehingga datanya hilang." },
+        ],
+      },
+      latihan: ["py-04-03"],
     },
     {
-      title: "Membuka berkas dengan with open()",
-      html: `<p><code>open(alamat, mode, encoding=...)</code> membuka berkas dan mengembalikan <i>objek berkas</i>, yaitu nilai yang punya metode untuk membaca dan menulis. Argumen kedua adalah <b>mode berkas</b>:</p>
+      title: "Catatan penerimaan kemarin kok kosong?",
+      isi: [
+        `<p>Skripmu mencatat setiap berkas yang diterima. Pagi ini catatan itu tinggal satu baris. Penyebabnya ada di argumen kedua <code>open()</code>, yang disebut <b>mode berkas</b>:</p>
 <div class="tw"><table class="t"><tr><th>Mode</th><th>Arti</th><th>Kalau berkas sudah ada</th></tr>
-<tr><td><code>"r"</code></td><td>baca (bawaan kalau mode tidak ditulis)</td><td>dibaca dari awal; kalau tidak ada, error <code>FileNotFoundError</code></td></tr>
+<tr><td><code>"r"</code></td><td>baca (bawaan)</td><td>dibaca dari awal; kalau tidak ada, error <code>FileNotFoundError</code></td></tr>
 <tr><td><code>"w"</code></td><td>tulis</td><td><b>isi lama dihapus</b> lebih dulu</td></tr>
-<tr><td><code>"a"</code></td><td>tambah (<i>append</i>)</td><td>tulisan baru ditambahkan di akhir</td></tr></table></div>
-<p>Berkas yang dibuka harus ditutup. Objek berkas menampung tulisan di memori lebih dulu (disebut <i>buffer</i>), jadi sebelum berkas ditutup, tulisan bisa belum sampai ke disk. Pernyataan <code>with</code> mengurus penutupan: begitu blok yang menjorok di bawahnya selesai, berkas ditutup, <b>termasuk kalau terjadi error di tengah blok</b>. Itulah alasan <code>with open(...) as f:</code> menjadi cara baku. Nama <code>f</code> setelah <code>as</code> menunjuk ke objek berkas.</p>
-<p>Metode yang dipakai: <code>f.write(teks)</code> menulis teks apa adanya. Baris baru tidak ditambahkan otomatis, jadi akhiri dengan <code>\\n</code> (tanda ganti baris). <code>f.read()</code> membaca seluruh isi berkas menjadi satu teks.</p>
-<p>Kesalahan umum: membuka berkas hasil kerja kemarin dengan mode <code>"w"</code> padahal maksudnya menambah. Isinya langsung kosong sebelum satu huruf pun ditulis.</p>`,
-      examples: [{ lang: "py", code: `with open("/kerja/catatan.txt", "w", encoding="utf-8") as f:
-    f.write("pesanan 100001 diterima\\n")
-    f.write("pesanan 100002 diterima\\n")
+<tr><td><code>"a"</code></td><td>tambah (<i>append</i>)</td><td>tulisan baru masuk di akhir</td></tr></table></div>`,
+        { lang: "py", code: `with open("/kerja/terima.txt", "w", encoding="utf-8") as f:
+    f.write("harga_pemasok.csv\\n")
 
-with open("/kerja/catatan.txt", "a", encoding="utf-8") as f:
-    f.write("pesanan 100003 diterima\\n")
+with open("/kerja/terima.txt", "a", encoding="utf-8") as f:
+    f.write("pesanan_app.json\\n")
 
-with open("/kerja/catatan.txt", encoding="utf-8") as f:
-    isi = f.read()
-print(isi)
+with open("/kerja/terima.txt", encoding="utf-8") as f:
+    print(f.read())
 print("sudah ditutup:", f.closed)
 
-with open("/kerja/catatan.txt", "w", encoding="utf-8") as f:
+with open("/kerja/terima.txt", "w", encoding="utf-8") as f:
     f.write("mulai lagi\\n")
-with open("/kerja/catatan.txt", encoding="utf-8") as f:
-    print(f.read())`, note: "Mode <code>\"a\"</code> menambah baris ketiga. Setelah blok <code>with</code> selesai, <code>f.closed</code> bernilai True. Membuka lagi dengan <code>\"w\"</code> menghapus ketiga baris itu, sehingga tinggal \"mulai lagi\". Folder <code>/kerja</code> adalah satu-satunya folder yang boleh kamu tulisi di Dojo, dan sudah menjadi direktori kerja." }],
+with open("/kerja/terima.txt", encoding="utf-8") as f:
+    print(f.read())`, note: "Mode <code>\"a\"</code> menambah baris kedua. Membuka lagi dengan <code>\"w\"</code> menghapus keduanya, tinggal \"mulai lagi\"." },
+        `<p><code>f.write()</code> tidak menambah ganti baris sendiri, jadi tulis <code>\\n</code>. Tulisan juga ditampung dulu di memori (disebut <i>buffer</i>), sehingga bisa belum sampai ke disk sebelum berkas ditutup. <code>with</code> mengurusnya: begitu blok yang menjorok selesai, berkas ditutup, <b>termasuk kalau ada error di tengahnya</b>. Folder <code>/kerja</code> adalah satu-satunya yang boleh kamu tulisi di Dojo, dan sudah menjadi direktori kerja.</p>
+<h3>Membaca baris demi baris</h3>
+<p><code>f.read()</code> memuat seluruh berkas ke memori. Untuk berkas yang besar sekali, ulangi berkasnya dengan <code>for</code>: tiap putaran mengambil satu baris, dan baris sebelumnya tidak disimpan. Coba pada berkas pemasok pagi ini:</p>`,
+        { lang: "py", code: `jumlah = 0
+with open("/data/raw/supplier_price_upload.csv", encoding="utf-8") as f:
+    for baris in f:
+        if jumlah < 3:
+            print(baris.strip())
+        jumlah = jumlah + 1
+print("baris teks:", jumlah)`, note: "62 baris teks: 1 baris nama kolom (<i>header</i>) dan 61 baris data. Setiap baris masih membawa <code>\\n</code>, yang dibuang <code>.strip()</code>." },
+      ],
+      cek: {
+        q: "Skripmu jalan setiap pagi dan harus menambahkan satu baris ke log yang sama. Besok pagi log itu harus masih berisi catatan hari ini. Mode apa?",
+        opsi: [
+          { t: "<code>\"w\"</code>, karena kita sedang menulis", kenapa: "Setiap pagi catatan lama terhapus." },
+          { t: "<code>\"a\"</code>", benar: true, kenapa: "Isi lama dibiarkan, baris baru masuk di akhir." },
+          { t: "<code>\"r\"</code>, lalu <code>write</code>", kenapa: "Mode baca tidak mengizinkan menulis, jadi <code>write</code> memunculkan error." },
+        ],
+      },
+      latihan: ["py-04-01", "py-04-04"],
     },
     {
-      title: "Membaca baris demi baris",
-      html: `<p><code>f.read()</code> memuat seluruh berkas ke memori sekaligus. Untuk berkas besar, misalnya log berukuran beberapa gigabyte, cara itu bisa menghabiskan memori. Cara yang lebih hemat adalah mengulang objek berkas dengan <code>for</code>: setiap putaran mengambil satu baris, dan baris sebelumnya tidak disimpan. Dokumentasi Python menyebut cara ini hemat memori, cepat, dan sederhana.</p>
-<p>Setiap baris yang dibaca masih membawa tanda ganti baris <code>\\n</code> di ujungnya (kecuali baris terakhir berkas yang tidak diakhiri <code>\\n</code>). Buang dengan <code>.strip()</code> sebelum diolah. Metode teks <code>.startswith(awalan)</code> bernilai True kalau teks diawali <code>awalan</code>.</p>`,
-      examples: [{ lang: "py", code: `jumlah_baris = 0
-oktober_31 = 0
-with open("/data/app/orders.csv", encoding="utf-8") as f:
-    for nomor, baris in enumerate(f, start=1):
-        if nomor <= 2:
-            print(baris.endswith("\\n"), baris.strip())
-        jumlah_baris = jumlah_baris + 1
-        kolom = baris.strip().split(",")
-        if kolom[2].startswith("2025-10-31"):
-            oktober_31 = oktober_31 + 1
-
-print("baris:", jumlah_baris, "pesanan:", jumlah_baris - 1)
-print("pesanan 31 Okt 2025:", oktober_31)`, note: "Berkas punya 12.008 baris: 1 baris header dan 12.007 pesanan, sama dengan <code>select count(*) from app.orders</code>. Ada 17 pesanan pada 31 Oktober 2025, sama dengan hasil SQL <code>where order_ts::date = date '2025-10-31'</code>. Memecah dengan <code>.split(\",\")</code> aman di berkas ini karena tidak ada nilai yang berisi koma; bagian berikutnya menunjukkan kapan cara itu salah." }],
-    },
-    {
-      title: "Modul csv: reader dan writer",
-      html: `<p>Di CSV, nilai yang berisi koma dibungkus tanda kutip ganda, misalnya <code>"34,900"</code>. Tanda kutip di dalam nilai ditulis dua kali (<code>""</code>). Memecah baris dengan <code>.split(",")</code> tidak memahami aturan ini. Modul bawaan <code>csv</code> memahaminya. Muat dengan <code>import csv</code>.</p>
-<ul><li><code>csv.reader(f)</code> membaca baris demi baris. Setiap baris menjadi list berisi teks.</li>
-<li><code>next(pembaca)</code> mengambil satu baris berikutnya. Biasanya dipakai untuk mengambil header lebih dulu.</li>
-<li><code>csv.writer(f)</code> menulis; <code>.writerow(list)</code> menulis satu baris, dan memberi tanda kutip sendiri kalau nilainya berisi koma atau kutip.</li></ul>
-<p>Dokumentasi Python meminta berkas CSV dibuka dengan <code>newline=""</code>, baik untuk membaca maupun menulis. Alasannya: modul <code>csv</code> mengurus tanda ganti baris sendiri. Tanpa <code>newline=""</code>, nilai berkutip yang berisi ganti baris tidak terbaca benar, dan di Windows saat menulis ditambahkan karakter <code>\\r</code> ekstra di akhir setiap baris.</p>
-<p>Dua hal yang wajib diingat: <b>semua nilai dibaca sebagai teks</b>, termasuk angka. Modul <code>csv</code> tidak mengubah tipe; kamu yang mengubahnya dengan <code>int()</code> atau <code>float()</code>. Lalu, <b>sel kosong dibaca sebagai teks kosong <code>''</code>, bukan None</b>. Saat menulis, None ditulis sebagai sel kosong.</p>`,
-      examples: [
+      title: "Harga 34,900 terpotong jadi dua",
+      isi: [
+        `<p>Berkas pemasok ini <b>CSV</b>: tabel berbentuk teks, nilai antarkolom dipisah koma. Kalau begitu, pecah saja tiap baris di komanya? Coba pada baris 8:</p>`,
         { lang: "py", code: `import csv
 
 baris = '8,"TK10476 ","34,900",29/09/2025,CV Mekar Abadi'
 print(len(baris.split(",")), baris.split(","))
 for kolom in csv.reader([baris]):
-    print(len(kolom), kolom)`, note: "Ini baris 8 dari <code>/data/raw/supplier_price_upload.csv</code>. <code>.split(\",\")</code> menghasilkan 6 bagian karena memotong harga \"34,900\" menjadi dua, dan tanda kutipnya ikut terbawa. <code>csv.reader</code> menghasilkan 5 kolom yang benar. <code>csv.reader</code> menerima objek berkas atau list berisi teks." },
+    print(len(kolom), kolom)`, note: "<code>.split(\",\")</code> memberi 6 potong, padahal kolomnya 5: harga <code>34,900</code> terbelah dan tanda kutipnya ikut. <code>csv.reader</code> memberi 5 kolom yang benar." },
+        `<p>Di CSV, nilai yang berisi koma dibungkus kutip ganda, dan kutip di dalam nilai ditulis dua kali (<code>""</code>). Modul bawaan <code>csv</code> paham aturan itu. <code>csv.reader</code> menerima berkas atau list berisi teks, dan setiap barisnya menjadi list.</p>
+<p>Lebih enak lagi <code>csv.DictReader</code>: baris header dipakai sebagai nama kolom, dan setiap baris berikutnya menjadi dict. Kamu menulis <code>b["price_text"]</code>, bukan <code>b[2]</code>. Kalau sebuah baris lebih pendek dari header, kolom yang kurang diisi None.</p>`,
         { lang: "py", code: `import csv
 
-with open("/data/app/orders.csv", encoding="utf-8", newline="") as f:
-    pembaca = csv.reader(f)
-    header = next(pembaca)
-    pertama = next(pembaca)
-
-print(header)
-print(pertama)
-print(type(pertama[5]), pertama[5] + pertama[5], int(pertama[5]) + int(pertama[5]))
-print(pertama[6] == "", pertama[6] is None)
-
-with open("/kerja/dua_baris.csv", "w", encoding="utf-8", newline="") as f:
-    penulis = csv.writer(f)
-    penulis.writerow(["sku", "harga_teks", "catatan"])
-    penulis.writerow(["TK-10476", "34,900", None])
-with open("/kerja/dua_baris.csv", encoding="utf-8", newline="") as f:
-    print(f.read())`, note: "Ongkir <code>shipping_fee</code> pesanan 100001 dibaca sebagai teks \"15000\". Teks ditambah teks menjadi \"1500015000\", bukan 30000. <code>voucher_code</code> pesanan ini NULL di database, dan di CSV terbaca <code>''</code>, bukan None. Saat menulis, \"34,900\" otomatis dibungkus kutip dan None menjadi sel kosong." },
+with open("/data/raw/supplier_price_upload.csv", encoding="utf-8", newline="") as f:
+    for b in csv.DictReader(f):
+        if b["row_no"] == "2" or b["row_no"] == "8":
+            print(b["row_no"], [b["price_text"]], b["price_text"] == "", b["price_text"] is None)`, note: "Baris 2 harganya kosong: yang terbaca teks kosong <code>''</code>, bukan None. Nomor baris pun teks, jadi dibandingkan dengan <code>\"2\"</code>." },
+        `<p>Dua hal yang wajib diingat. <b>Semua nilai terbaca sebagai teks</b>, termasuk angka, jadi kamu sendiri yang memakai <code>int()</code> atau <code>float()</code>. Dan sel kosong menjadi <code>''</code>.</p>
+<p>Perhatikan juga <code>newline=""</code>. Dokumentasi Python memintanya untuk membaca dan menulis CSV, karena modul <code>csv</code> mengurus ganti baris sendiri. Tanpa itu, nilai berkutip yang berisi ganti baris tidak terbaca benar, dan di Windows hasil tulisan mendapat karakter <code>\\r</code> ekstra di tiap baris.</p>`,
       ],
+      cek: {
+        q: "Dari <code>DictReader</code>, baris 1 punya <code>row_no</code> \"1\" dan baris 8 \"8\". Kamu menulis <code>b[\"row_no\"] + b[\"row_no\"]</code> untuk baris 8. Apa hasilnya?",
+        opsi: [
+          { t: "16", kenapa: "Itu kalau nilainya angka. Modul <code>csv</code> tidak mengubah tipe." },
+          { t: "Teks \"88\"", benar: true, kenapa: "Teks ditambah teks disambung. Pakai <code>int()</code> dulu kalau mau menjumlah." },
+          { t: "<code>TypeError</code>", kenapa: "Menambah teks dengan teks sah. Error baru muncul kalau teks ditambah angka." },
+        ],
+      },
+      latihan: ["py-04-02", "py-04-07"],
     },
     {
-      title: "DictReader: menghitung pesanan per status",
-      html: `<p><code>csv.DictReader(f)</code> memakai baris pertama sebagai nama kolom, lalu mengembalikan setiap baris berikutnya sebagai dict. Kamu menulis <code>baris["status"]</code> alih-alih <code>baris[4]</code>, sehingga kode tetap benar walaupun urutan kolom berubah. Kalau sebuah baris lebih pendek dari header, kolom yang hilang diisi None.</p>
-<p><code>csv.DictWriter(f, fieldnames=[...])</code> kebalikannya: menulis dict sebagai baris, dengan urutan kolom dari <code>fieldnames</code>. <code>.writeheader()</code> menulis baris header.</p>
-<p>Contoh di bawah menghitung jumlah pesanan dan total ongkir per status, seperti GROUP BY di SQL. Metode dict <code>.get(kunci, 0)</code> mengambil nilai kunci, atau 0 kalau kunci itu belum ada. Hasilnya dibandingkan dengan query SQL di bawahnya.</p>`,
-      examples: [
+      title: "Bisa kirim berkas yang sudah bersih?",
+      isi: [
+        `<blockquote class="tiket" lang="en"><b>Buyer, chat</b><p>Can you turn this morning's supplier file into a clean CSV? Please keep every row, even the ones with a missing price.</p></blockquote>
+<p>Kata penentunya <i>keep every row</i>: tidak ada baris yang dibuang, termasuk yang harganya kosong. Isinya perlu dirapikan dulu:</p>`,
+        { tabel: "select row_no, sku_text, price_text, effective_date_text, supplier from raw.supplier_price_upload where row_no in (1, 2, 8, 9, 11) order by row_no",
+          judul: "Lima dari 61 baris", kolom: ["Baris", "Kode produk", "Harga", "Berlaku", "Pemasok"] },
+        `<p>Kode produk berspasi dan berhuruf kecil, harga punya beberapa gaya, tanggal ada dua format (27 baris <code>DD/MM/YYYY</code>, sisanya <code>YYYY-MM-DD</code>), dan nama pemasok tidak seragam. Titik dan koma di harga dianggap pemisah ribuan, dan <code>,00</code> di ujung dianggap sen nol. Keputusan ini sudah dicek ke data: pada 56 baris yang harganya terisi dan kodenya ada di <code>app.products</code>, hasilnya 94% sampai 112% dari harga daftar produk (<code>list_price</code>).</p>
+<p>Dua metode teks baru: <code>.removesuffix()</code> membuang akhiran kalau ada, <code>.removeprefix()</code> membuang awalan kalau ada. <code>.startswith()</code> memeriksa awalan. Untuk menulis, <code>csv.DictWriter</code> kebalikan dari DictReader: <code>fieldnames</code> menentukan urutan kolom, <code>.writeheader()</code> menulis header. Kalau datamu berbentuk list, ada <code>csv.writer</code> dengan <code>.writerow(list)</code>, yang memberi kutip sendiri pada nilai berisi koma.</p>`,
         { lang: "py", code: `import csv
-
-jumlah = {}
-ongkir = {}
-with open("/data/app/orders.csv", encoding="utf-8", newline="") as f:
-    for baris in csv.DictReader(f):
-        status = baris["status"]
-        jumlah[status] = jumlah.get(status, 0) + 1
-        ongkir[status] = ongkir.get(status, 0) + int(baris["shipping_fee"])
-
-for status in sorted(jumlah, key=lambda s: jumlah[s], reverse=True):
-    print(status, jumlah[status], ongkir[status])`, note: "Urutan dari jumlah terbanyak: completed 10.879, cancelled 747, returned 319, shipped 49, processing 13. <code>int(...)</code> wajib, karena tanpa itu ongkir berupa teks dan <code>0 + \"15000\"</code> menghasilkan TypeError." },
-        { sql: `select status, count(*) as jumlah, sum(shipping_fee) as ongkir
-from app.orders
-group by status
-order by jumlah desc`, note: "Angkanya sama persis dengan hasil Python. Di pekerjaan nyata, mencocokkan hitungan seperti ini adalah cara cepat membuktikan bahwa berkas yang kamu baca lengkap." },
-      ],
-    },
-    {
-      title: "Membersihkan berkas harga pemasok",
-      html: `<p><code>/data/raw/supplier_price_upload.csv</code> berisi 61 baris harga baru dari pemasok, dengan format yang tidak seragam:</p>
-<ul><li>SKU: <code>" tk-10931"</code>, <code>"TK10812 "</code>, <code>TK-10280</code>. Ada spasi di tepi, huruf kecil, dan tanda minus yang hilang.</li>
-<li>Harga: <code>Rp 63.900</code>, <code>229.900</code>, <code>"34,900"</code>, <code>"Rp141.900,00"</code>, <code>192900</code>, dan satu sel kosong (baris 2).</li>
-<li>Tanggal: 27 baris memakai DD/MM/YYYY (<code>29/09/2025</code>), sisanya YYYY-MM-DD.</li>
-<li>Nama pemasok: <code>" pt sumber elektronik"</code> dan <code>"CV MEKAR ABADI "</code> untuk pemasok yang sama.</li></ul>
-<p>Satu keputusan harus diambil: titik dan koma di harga dianggap pemisah ribuan, dan <code>,00</code> di akhir dianggap sen nol. Keputusan ini dicek ke data. Setelah dibersihkan, setiap harga yang SKU-nya ada di <code>app.products</code> (56 baris) berada di antara 94% dan 113% dari <code>list_price</code> produk itu. Kalau titik dianggap desimal, <code>229.900</code> akan menjadi 229,9 rupiah, jauh dari harga produknya.</p>
-<p>Dua metode teks baru: <code>.removesuffix(akhiran)</code> membuang akhiran kalau ada, dan <code>.removeprefix(awalan)</code> membuang awalan kalau ada. Kalau tidak ada, teks dikembalikan apa adanya.</p>`,
-      examples: [{ lang: "py", code: `import csv
 
 def bersihkan_sku(teks):
     sku = teks.strip().upper()
@@ -183,13 +169,13 @@ def bersihkan_tanggal(teks):
 
 hasil = []
 with open("/data/raw/supplier_price_upload.csv", encoding="utf-8", newline="") as f:
-    for baris in csv.DictReader(f):
+    for b in csv.DictReader(f):
         hasil.append({
-            "row_no": int(baris["row_no"]),
-            "sku": bersihkan_sku(baris["sku_text"]),
-            "harga": bersihkan_harga(baris["price_text"]),
-            "tanggal_berlaku": bersihkan_tanggal(baris["effective_date_text"]),
-            "pemasok": baris["supplier"].strip().upper(),
+            "row_no": int(b["row_no"]),
+            "sku": bersihkan_sku(b["sku_text"]),
+            "harga": bersihkan_harga(b["price_text"]),
+            "tanggal_berlaku": bersihkan_tanggal(b["effective_date_text"]),
+            "pemasok": b["supplier"].strip().upper(),
         })
 
 kolom = ["row_no", "sku", "harga", "tanggal_berlaku", "pemasok"]
@@ -203,92 +189,122 @@ print("ditulis:", len(hasil), "tanpa harga:", len([h for h in hasil if h["harga"
 with open("/kerja/harga_bersih.csv", encoding="utf-8", newline="") as f:
     for nomor, baris in enumerate(f):
         if nomor < 4:
-            print(baris.strip())`, note: "Semua 61 baris ditulis; satu baris (row_no 2) tanpa harga, dan None-nya ditulis sebagai sel kosong. Tidak ada baris bertanda N/A di berkas ini, tetapi pemeriksaannya tetap ada untuk kiriman berikutnya. Berkas ini juga berisi baris dobel; menghitungnya ada di soal." }],
+            print(baris.strip())`, note: "61 baris ditulis, satu tanpa harga (baris 2), dan None ditulis sebagai sel kosong. Tidak ada tanda N/A di berkas hari ini; pemeriksaannya disiapkan untuk kiriman berikutnya." },
+        `<p>Berkas ini juga berisi baris dobel. Menghitungnya ada di soal.</p>`,
+      ],
+      cek: {
+        q: "Untuk harga kosong, rekanmu mengusulkan menulis <code>0</code> supaya kolomnya selalu angka. Apa risikonya?",
+        opsi: [
+          { t: "Tidak ada, 0 dan kosong artinya sama", kenapa: "0 berarti harganya nol rupiah. Kosong berarti harganya belum diketahui." },
+          { t: "Produknya terlihat gratis di laporan", benar: true, kenapa: "Biarkan kosong dan laporkan barisnya, supaya pemasok bisa melengkapi." },
+          { t: "<code>DictWriter</code> menolak angka 0", kenapa: "Angka 0 bisa ditulis seperti angka lain." },
+        ],
+      },
+      latihan: ["py-04-13", "py-04-08"],
     },
     {
-      title: "JSON: dari teks ke dict dan sebaliknya",
-      html: `<p><b>JSON</b> adalah format teks untuk data bertingkat. Banyak API mengirim data sebagai JSON. Bentuknya mirip dict dan list Python, dengan beberapa perbedaan yang tercantum di tabel. Kunci objek JSON harus berupa teks berkutip ganda.</p>
-<div class="tw"><table class="t"><tr><th>JSON</th><th>Python</th></tr>
-<tr><td>objek <code>{"a": 1}</code></td><td>dict</td></tr>
-<tr><td>larik <code>[1, 2]</code></td><td>list (tuple juga ditulis sebagai larik)</td></tr>
-<tr><td>teks <code>"web"</code></td><td>str</td></tr>
-<tr><td>angka bulat / desimal</td><td>int / float</td></tr>
-<tr><td><code>true</code>, <code>false</code></td><td>True, False</td></tr>
-<tr><td><code>null</code></td><td>None</td></tr></table></div>
-<p>Modul <code>json</code> punya empat fungsi utama. Yang berakhiran <i>s</i> (<i>string</i>) bekerja dengan teks, yang tanpa <i>s</i> bekerja dengan berkas:</p>
-<ul><li><code>json.loads(teks)</code>: teks JSON menjadi nilai Python. <code>json.load(f)</code>: sama, dari berkas.</li>
-<li><code>json.dumps(nilai)</code>: nilai Python menjadi teks JSON. <code>json.dump(nilai, f)</code>: sama, ditulis ke berkas.</li></ul>
-<p>Dua argumen penting untuk <code>dumps</code>/<code>dump</code>: <code>indent=2</code> membuat teks rapi menjorok 2 spasi per tingkat. <code>ensure_ascii=False</code> menulis karakter non-ASCII apa adanya; bawaannya (True) mengubahnya menjadi kode seperti <code>\\u00a3</code>.</p>
-<p>Kesalahan umum: teks yang bukan JSON sah, misalnya memakai kutip tunggal, membuat <code>json.loads</code> gagal dengan <code>JSONDecodeError</code> (sejenis ValueError). Nilai yang tidak ada di tabel, misalnya tanggal dari modul datetime, membuat <code>dumps</code> gagal dengan TypeError. Ubah dulu menjadi teks dengan <code>str()</code>.</p>`,
-      examples: [{ lang: "py", code: `import json
-import datetime
+      title: "Apakah berkasnya lengkap?",
+      isi: [
+        `<p>Aplikasi juga mengirim ekspor semua pesanan, <code>orders.csv</code>. Sebelum dipakai, atasanmu ingin bukti bahwa isinya cocok dengan database. Caranya: hitung per status dari berkas, lalu bandingkan dengan SQL. Mulai dari delapan pesanan Sabtu yang kecil.</p>`,
+        { lang: "py", code: `import csv
 
-teks = '{"order_id": 100002, "channel": "web", "voucher_code": "HEMAT10", "handled_by": null, "shipping_fee": 18000}'
-pesanan = json.loads(teks)
-print(type(pesanan), pesanan["voucher_code"], pesanan["handled_by"])
-
-produk = json.loads('{"sku": "TK-10007", "is_active": true, "list_price": 450900.0}')
-print(produk["is_active"], type(produk["list_price"]))
-
-print(json.dumps(pesanan))
-print(json.dumps({"simbol": "£"}), json.dumps({"simbol": "£"}, ensure_ascii=False))
-
-try:
-    json.loads("{'order_id': 100002}")
-except ValueError as e:
-    print("bukan JSON:", e)
-try:
-    json.dumps({"tanggal": datetime.date(2025, 10, 31)})
-except TypeError as e:
-    print(e)
-print(json.dumps({"tanggal": str(datetime.date(2025, 10, 31))}))`, note: "Nilai pesanan 100002 dan produk TK-10007 sesuai isi <code>app.orders</code> dan <code>app.products</code>. <code>null</code> menjadi None, <code>true</code> menjadi True, dan kebalikannya saat <code>dumps</code>. Tanggal harus diubah menjadi teks \"2025-10-31\" sebelum ditulis." }],
-    },
-    {
-      title: "JSON bertingkat seperti respons API",
-      html: `<p>Respons API biasanya bertingkat: satu objek pesanan berisi list barang, dan setiap barang adalah objek lagi. Di tabel, data ini tersebar di <code>app.orders</code>, <code>app.order_items</code>, dan <code>app.products</code>. Contoh di bawah menyusun pesanan 100002 menjadi satu dokumen JSON dari ketiga berkas CSV, menyimpannya ke <code>/kerja</code>, lalu membacanya lagi.</p>
-<p>Untuk mengambil nilai di dalam dokumen bertingkat, rangkai kunci dan nomor urut: <code>dokumen["items"][1]["product_name"]</code> berarti "kunci items, barang kedua, kunci product_name". Ekspresi <code>pesanan["voucher_code"] or None</code> mengubah teks kosong dari CSV menjadi None, karena teks kosong dianggap False.</p>`,
-      examples: [{ lang: "py", code: `import csv
-import json
-
-nama_produk = {}
-with open("/data/app/products.csv", encoding="utf-8", newline="") as f:
-    for p in csv.DictReader(f):
-        nama_produk[p["product_id"]] = p["product_name"]
-
+jumlah = {}
+ongkir = {}
 with open("/data/app/orders.csv", encoding="utf-8", newline="") as f:
-    pesanan = [o for o in csv.DictReader(f) if o["order_id"] == "100002"][0]
-
-barang = []
-with open("/data/app/order_items.csv", encoding="utf-8", newline="") as f:
     for b in csv.DictReader(f):
-        if b["order_id"] == "100002":
-            barang.append({"line_no": int(b["line_no"]), "product_name": nama_produk[b["product_id"]],
-                           "qty": int(b["qty"]), "unit_price": int(b["unit_price"]), "discount": int(b["discount"])})
+        nomor = int(b["order_id"])
+        if nomor >= 104487 and nomor <= 104494:
+            s = b["status"]
+            jumlah[s] = jumlah.get(s, 0) + 1
+            ongkir[s] = ongkir.get(s, 0) + int(b["shipping_fee"])
 
-dokumen = {"order_id": int(pesanan["order_id"]), "status": pesanan["status"],
-           "voucher_code": pesanan["voucher_code"] or None, "handled_by": pesanan["handled_by"] or None,
-           "items": barang}
+for s in sorted(jumlah):
+    print(s, jumlah[s], ongkir[s])`, note: "Completed 5, returned 2, cancelled 1. Ongkirnya 54000, 21000, dan 9000, jumlahnya 84000." },
+        `<p><code>.get(s, 0) + 1</code> adalah cara menghitung per kelompok yang sudah kamu kenal, dan <code>int()</code> wajib karena ongkir terbaca sebagai teks. Angka kecilnya cocok, jadi buang syarat nomornya dan hitung seluruh berkas:</p>`,
+        { lang: "py", code: `import csv
 
-with open("/kerja/pesanan_100002.json", "w", encoding="utf-8") as f:
-    json.dump(dokumen, f, indent=2, ensure_ascii=False)
+jumlah = {}
+with open("/data/app/orders.csv", encoding="utf-8", newline="") as f:
+    for b in csv.DictReader(f):
+        jumlah[b["status"]] = jumlah.get(b["status"], 0) + 1
 
-with open("/kerja/pesanan_100002.json", encoding="utf-8") as f:
-    dibaca = json.load(f)
-print(dibaca["items"][1]["product_name"])
-print(sum(b["qty"] * b["unit_price"] - b["discount"] for b in dibaca["items"]))
-print(dibaca["voucher_code"], dibaca["handled_by"])`, note: "Pesanan 100002 punya 3 barang. Barang kedua adalah Sapu Lantai Sinar. Total barang setelah potongan adalah 415.500 rupiah. <code>handled_by</code> pesanan ini NULL di database, dan setelah ditulis lalu dibaca lagi dari JSON nilainya tetap None. Buka berkas <code>/kerja/pesanan_100002.json</code> dengan contoh <code>f.read()</code> di atas kalau ingin melihat teks JSON-nya." }],
+for s in sorted(jumlah, key=lambda s: jumlah[s], reverse=True):
+    print(s, jumlah[s])
+print(sum(jumlah.values()))`, note: "Diurutkan dari yang terbanyak: completed 10879, cancelled 747, returned 319, shipped 49, processing 13. Totalnya 12007." },
+        { sql: `select status, count(*) as jumlah
+from app.orders
+group by status
+order by jumlah desc`, note: "Lima angkanya sama persis. Itu bukti cepat bahwa berkas yang kamu baca tidak terpotong." },
+        `<aside class="kerja"><p>Mencocokkan hitungan berkas dengan sumbernya sebelum data dipakai adalah kebiasaan yang murah. Kalau beda, kamu tahu pagi itu juga, bukan setelah laporan dikirim.</p></aside>`,
+      ],
+      cek: {
+        q: "Hitunganmu dari berkas 11.000 pesanan, sedangkan database 12.007. Skripmu selesai tanpa error. Apa langkah pertamamu?",
+        opsi: [
+          { t: "Pakai saja, karena tidak ada error", kenapa: "Berkas yang terpotong tetap bisa dibaca tanpa error." },
+          { t: "Periksa dulu apakah ekspornya lengkap", benar: true, kenapa: "Selisih sebanyak itu harus dijelaskan dulu sebelum datanya dipakai." },
+          { t: "Tambahkan 1.007 pesanan ke hasil", kenapa: "Menambal angka menyembunyikan masalah. Kamu tidak tahu pesanan mana yang hilang." },
+        ],
+      },
+      latihan: ["py-04-05", "py-04-06"],
     },
     {
-      title: "JSON Lines: satu objek per baris",
-      html: `<p>Satu berkas JSON biasa berisi satu nilai utuh. Menurut dokumentasi Python, memanggil <code>json.dump</code> berkali-kali ke berkas yang sama menghasilkan berkas JSON yang tidak sah. Untuk data yang terus bertambah, misalnya catatan aktivitas pengguna, dipakai <b>JSON Lines</b>: setiap baris adalah satu objek JSON lengkap, biasanya dengan akhiran <code>.jsonl</code>. Baris baru cukup ditambahkan dengan mode <code>"a"</code>, dan pembacaan bisa baris demi baris dengan <code>json.loads</code>. Alat baris perintah <code>python -m json.tool</code> punya opsi <code>--json-lines</code> untuk memeriksa berkas seperti ini.</p>`,
-      examples: [{ lang: "py", code: `import csv
+      title: "Aplikasi mengirim pesanan dalam JSON",
+      isi: [
+        `<p>Kiriman dari aplikasi bentuknya lain. Satu pesanan berisi beberapa barang, dan itu sulit dimuat dalam satu baris tabel. Untuk data bertingkat seperti ini dipakai <b>JSON</b>, format teks yang banyak dipakai API (alamat web yang mengirim data ke program). Ini pesanan 104490:</p>`,
+        { lang: "py", code: `import json
+
+teks = """{"order_id": 104490, "status": "completed", "voucher_code": "GRATISONGKIR",
+ "handled_by": null, "shipping_fee": 0, "items": [
+   {"product_name": "Earphone Bluetooth Satria Biru", "qty": 1, "unit_price": 450900},
+   {"product_name": "Wajan Anti Lengket 26cm Cendana Hijau", "qty": 1, "unit_price": 339900},
+   {"product_name": "Toples Kaca 1L Lumbung", "qty": 3, "unit_price": 147900}]}"""
+
+pesanan = json.loads(teks)
+print(type(pesanan), pesanan["handled_by"])
+print(pesanan["items"][1]["product_name"])
+total = 0
+for b in pesanan["items"]:
+    total += b["qty"] * b["unit_price"]
+print(total)`, note: "Total barangnya 1234500. Teks bertanda kutip tiga boleh berbaris-baris." },
+        `<p><code>json.loads</code> mengubah teks JSON menjadi nilai Python. Objek <code>{…}</code> menjadi dict, larik <code>[…]</code> menjadi list, <code>null</code> menjadi None, <code>true</code> dan <code>false</code> menjadi True dan False, dan angka langsung menjadi int atau float. <code>pesanan["items"][1]["product_name"]</code> dibaca: kunci items, barang kedua, kunci product_name.</p>
+<h3>Menyimpan kembali</h3>
+<p>Arah sebaliknya <code>json.dumps</code>. Yang berakhiran <i>s</i> (<i>string</i>) bekerja dengan teks, yang tanpa <i>s</i> (<code>json.dump</code>, <code>json.load</code>) dengan berkas.</p>`,
+        { lang: "py", code: `import json
+
+data = {"order_id": 104490, "catatan": "Harga £12", "handled_by": None}
+print(json.dumps(data))
+
+with open("/kerja/pesanan.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2, ensure_ascii=False)
+with open("/kerja/pesanan.json", encoding="utf-8") as f:
+    print(f.read())
+with open("/kerja/pesanan.json", encoding="utf-8") as f:
+    print(json.load(f)["handled_by"])`, note: "Tanpa <code>ensure_ascii=False</code>, £ ditulis sebagai kode <code>\\u00a3</code>. <code>indent=2</code> membuatnya menjorok rapi. None menjadi <code>null</code> lalu kembali None." },
+        `<p>JSON hanya menerima kutip ganda. Teks berkutip tunggal membuat <code>loads</code> gagal dengan <code>JSONDecodeError</code> (sejenis ValueError). Tanggal dari <code>datetime</code> membuat <code>dumps</code> gagal dengan TypeError, jadi ubah dulu dengan <code>str()</code>.</p>`,
+      ],
+      cek: {
+        q: "Aplikasi mengirim <code>\"voucher_code\": null</code>, sedangkan ekspor CSV untuk pesanan yang sama punya sel kosong. Kamu memeriksa <code>if voucher is None</code>. Apa yang terjadi?",
+        opsi: [
+          { t: "Benar untuk keduanya", kenapa: "Sel kosong CSV terbaca <code>''</code>, yang bukan None." },
+          { t: "Benar untuk JSON, salah untuk CSV", benar: true, kenapa: "Samakan dulu, misalnya <code>voucher or None</code>, karena teks kosong dianggap False." },
+          { t: "Salah untuk keduanya", kenapa: "<code>json.loads</code> memang mengubah <code>null</code> menjadi None." },
+        ],
+      },
+      latihan: ["py-04-09", "py-04-10"],
+    },
+    {
+      title: "Pesanan hari ini terus bertambah",
+      isi: [
+        `<p>Sepanjang 31 Oktober 2025, aplikasi terus menambah pesanan. Satu berkas JSON biasa berisi satu nilai utuh, dan menurut dokumentasi Python, memanggil <code>json.dump</code> berkali-kali ke berkas yang sama menghasilkan berkas yang tidak sah.</p>
+<p>Jalan keluarnya <b>JSON Lines</b>: setiap baris satu objek JSON lengkap, biasanya dengan akhiran <code>.jsonl</code>. Menambah data cukup dengan mode <code>"a"</code>, dan membacanya baris demi baris dengan <code>json.loads</code>.</p>`,
+        { lang: "py", code: `import csv
 import json
 
 with open("/data/app/orders.csv", encoding="utf-8", newline="") as f_in, \\
      open("/kerja/pesanan_2025-10-31.jsonl", "w", encoding="utf-8") as f_out:
     for o in csv.DictReader(f_in):
         if o["order_ts"].startswith("2025-10-31"):
-            baris = {"order_id": int(o["order_id"]), "channel": o["channel"], "status": o["status"]}
+            baris = {"order_id": int(o["order_id"]), "status": o["status"]}
             f_out.write(json.dumps(baris) + "\\n")
 
 jumlah = 0
@@ -300,60 +316,68 @@ with open("/kerja/pesanan_2025-10-31.jsonl", encoding="utf-8") as f:
             print(baris.strip())
         jumlah = jumlah + 1
         per_status[objek["status"]] = per_status.get(objek["status"], 0) + 1
-print(jumlah, per_status)`, note: "Satu <code>with</code> boleh membuka dua berkas sekaligus, dipisah koma; garis miring terbalik di akhir baris pertama menyambung pernyataan ke baris berikutnya. Ada 17 pesanan pada 31 Oktober 2025: 11 processing, 3 shipped, dan 3 cancelled, sama dengan hasil <code>select status, count(*) from app.orders where order_ts::date = date '2025-10-31' group by status</code>." }],
+print(jumlah, per_status)`, note: "17 pesanan hari itu: 11 processing, 3 shipped, 3 cancelled." },
+        `<p>Dua hal baru di kodenya. Satu <code>with</code> boleh membuka dua berkas, dipisah koma. Garis miring terbalik di ujung baris menyambung pernyataan ke baris berikutnya.</p>
+<p>Pembacaannya hanya memegang satu baris pada satu waktu, jadi cara ini tetap jalan ketika berkasnya membesar. Kalau mau memeriksa berkas seperti ini dari terminal, <code>python -m json.tool</code> punya opsi <code>--json-lines</code>.</p>`,
+      ],
+      cek: {
+        q: "Rekanmu membaca berkas <code>.jsonl</code> berisi 17 baris dengan <code>json.load(f)</code>. Apa yang terjadi?",
+        opsi: [
+          { t: "Mendapat list berisi 17 dict", kenapa: "<code>json.load</code> mengharapkan satu nilai JSON di seluruh berkas." },
+          { t: "Error <code>JSONDecodeError</code>", benar: true, kenapa: "Setelah objek pertama masih ada teks. Ulangi per baris dengan <code>json.loads</code>." },
+          { t: "Hanya pesanan pertama yang terbaca", kenapa: "Sisanya tidak dibuang diam-diam; Python menolaknya dengan error." },
+        ],
+      },
+      latihan: ["py-04-11"],
     },
     {
-      title: "pathlib: alamat berkas sebagai objek",
-      html: `<p>Sejauh ini alamat berkas ditulis sebagai teks. Modul <code>pathlib</code> menyediakan <code>Path</code>, objek alamat yang lebih mudah diolah. Muat dengan <code>from pathlib import Path</code>.</p>
-<ul><li>Operator <code>/</code> menyambung bagian alamat: <code>Path("/data") / "app" / "orders.csv"</code>. Di Windows, Path menerima garis miring biasa <code>/</code> maupun garis miring terbalik <code>\\</code>.</li>
-<li><code>.name</code> nama berkas, <code>.stem</code> nama tanpa akhiran, <code>.suffix</code> akhiran (ekstensi) termasuk titiknya, <code>.parent</code> folder induknya.</li>
-<li><code>.exists()</code> bernilai True kalau berkas atau folder itu ada.</li>
-<li><code>.glob("*.csv")</code> mencari berkas yang cocok dengan pola; <code>*</code> berarti "teks apa pun". Urutan hasilnya tidak dijamin, jadi bungkus dengan <code>sorted()</code>.</li>
-<li><code>.mkdir(parents=True, exist_ok=True)</code> membuat folder beserta folder induk yang belum ada, dan tidak error kalau folder sudah ada, seperti <code>mkdir -p</code> di Linux. Tanpa <code>exist_ok=True</code>, folder yang sudah ada membuat <code>FileExistsError</code>.</li></ul>
-<p>Objek Path bisa langsung diberikan ke <code>open()</code>.</p>`,
-      examples: [{ lang: "py", code: `from pathlib import Path
+      title: "Skripnya jalan di laptopmu. Di server?",
+      isi: [
+        `<p>Besok skrip ini dipindah ke server, dengan folder dan database yang lain. Alamat berkas yang disusun dari potongan teks mudah salah, jadi pakai <code>Path</code> dari modul <code>pathlib</code>: <code>from pathlib import Path</code>.</p>`,
+        { lang: "py", code: `from pathlib import Path
 
-folder = Path("/data") / "app"
-berkas = folder / "orders.csv"
-print(berkas, berkas.name, berkas.stem, berkas.suffix, berkas.parent)
-print(berkas.exists(), (folder / "tidak_ada.csv").exists())
-
+berkas = Path("/data") / "raw" / "supplier_price_upload.csv"
+print(berkas.name, berkas.stem, berkas.suffix, berkas.parent)
+print(berkas.exists())
 for p in sorted(Path("/data/raw").glob("*.csv")):
     print(p.stem)
 
-keluaran = Path("/kerja") / "laporan" / "2025-10"
-keluaran.mkdir(parents=True, exist_ok=True)
+keluaran = Path("/kerja") / "bersih" / "2025-10-31"
 keluaran.mkdir(parents=True, exist_ok=True)
 with open(keluaran / "ringkas.txt", "w", encoding="utf-8") as f:
     f.write("selesai\\n")
-print(sorted(Path("/kerja/laporan").glob("*/*.txt")))`, note: "Folder <code>/data/raw</code> berisi 5 berkas CSV. <code>mkdir</code> kedua tidak error berkat <code>exist_ok=True</code>. Pola <code>*/*.txt</code> mencari berkas .txt di satu tingkat folder di bawah <code>/kerja/laporan</code>." }],
-    },
-    {
-      title: "os.environ dan rahasia di luar kode",
-      html: `<p>Di bab Terminal kamu sudah mengatur variabel lingkungan dengan <code>$env:NAMA = "nilai"</code> di PowerShell. Program Python membacanya lewat <code>os.environ</code>, dari modul bawaan <code>os</code> (<code>import os</code>). <code>os.environ</code> berperilaku seperti dict berisi teks. Menurut dokumentasi Python, isinya diambil saat modul <code>os</code> pertama kali dimuat, dan di Windows nama variabelnya diubah menjadi huruf besar.</p>
-<ul><li><code>os.environ.get("NAMA", "bawaan")</code> mengembalikan nilai, atau "bawaan" kalau variabel itu tidak ada.</li>
-<li><code>os.environ["NAMA"]</code> membuat KeyError kalau tidak ada. Cocok untuk nilai wajib, supaya program berhenti dengan jelas.</li>
-<li><code>os.getcwd()</code> mengembalikan direktori kerja saat ini.</li></ul>
-<p>Variabel lingkungan dipakai untuk <b>konfigurasi</b>: nilai yang berbeda di laptop, server uji, dan server produksi, seperti alamat database. Aturan pentingnya: <b>jangan menulis password, token, atau kunci API di kode</b>. Kode disimpan di Git dan dibaca banyak orang. Menurut dokumentasi GitHub, rahasia yang sudah di-commit menjadi bagian riwayat Git dan tetap bisa dibaca walaupun dihapus di commit berikutnya, sehingga rahasia itu harus dicabut dan diganti. Simpan rahasia di variabel lingkungan atau berkas <code>.env</code> yang dicantumkan di <code>.gitignore</code>.</p>`,
-      examples: [
+print(sorted(Path("/kerja/bersih").glob("*/*.txt")))`, note: "Tanda <code>/</code> menyambung bagian alamat. <code>.stem</code> nama tanpa akhiran, <code>.suffix</code> akhirannya. <code>/data/raw</code> berisi 5 berkas CSV." },
+        `<p><code>.glob("*.csv")</code> mencari berkas sesuai pola, <code>*</code> berarti "teks apa pun". Urutannya tidak dijamin, jadi bungkus dengan <code>sorted()</code>. <code>.mkdir(parents=True, exist_ok=True)</code> membuat folder beserta induknya dan diam kalau sudah ada, seperti <code>mkdir -p</code> di Linux. Tanpa <code>exist_ok=True</code>, folder yang sudah ada memunculkan <code>FileExistsError</code>. Di Windows, Path menerima <code>/</code> maupun <code>\\</code>.</p>
+<h3>Yang berbeda di tiap komputer</h3>
+<p>Alamat database dan password tidak boleh ditulis di kode. Nilai seperti itu disebut <b>konfigurasi</b>, dan biasanya disimpan di variabel lingkungan, yang di bab Terminal kamu atur dengan <code>$env:NAMA = "nilai"</code>. Python membacanya lewat <code>os.environ</code>, yang berperilaku seperti dict berisi teks. Menurut dokumentasi Python, isinya diambil saat modul <code>os</code> pertama kali dimuat, dan di Windows nama variabelnya menjadi huruf besar. <code>os.getcwd()</code> memberi direktori kerja saat ini.</p>`,
         { lang: "py", code: `import os
 
 host = os.environ.get("TOKOKITA_DB_HOST", "localhost")
 print("host:", host)
 print("password diatur?", "TOKOKITA_DB_PASSWORD" in os.environ)
-
 os.environ["TOKOKITA_DB_HOST"] = "db-uji"
 print("host:", os.environ.get("TOKOKITA_DB_HOST", "localhost"))
-print("direktori kerja:", os.getcwd())`, note: "Di Dojo variabel <code>TOKOKITA_DB_HOST</code> tidak ada, jadi baris pertama mencetak nilai bawaan <code>localhost</code>. Mengubah <code>os.environ</code> berlaku untuk program ini dan program lain yang dijalankannya sesudah itu, bukan untuk jendela PowerShell yang menjalankannya." },
+print("direktori kerja:", os.getcwd())`, note: "<code>.get()</code> memberi nilai bawaan kalau variabel tidak ada. Mengubah <code>os.environ</code> hanya berlaku untuk program ini dan program yang dijalankannya, bukan jendela PowerShell-mu." },
+        `<p>Untuk nilai yang wajib ada, pakai kurung siku, supaya program berhenti dengan <code>KeyError</code> yang jelas. Simpan sebagai berkas di laptopmu:</p>`,
         { lang: "file", filename: "muat_harga.py", code: `import os
 
 host = os.environ.get("TOKOKITA_DB_HOST", "localhost")
 password = os.environ["TOKOKITA_DB_PASSWORD"]  # KeyError kalau belum diatur
 
-print(f"Menyambung ke {host} dengan password {len(password)} karakter")`, note: "Password tidak tertulis di berkas ini, dan tidak pernah dicetak; yang dicetak hanya panjangnya." },
+print(f"Menyambung ke {host} dengan password {len(password)} karakter")`, note: "Password tidak tertulis di berkas ini dan tidak dicetak, hanya panjangnya." },
         { lang: "shell", code: `$env:TOKOKITA_DB_PASSWORD = "ganti-dengan-password-latihanmu"
-python muat_harga.py`, note: "Variabel diatur di jendela PowerShell itu saja, lalu dibaca program Python yang dijalankan dari sana. Di bash: <code>export TOKOKITA_DB_PASSWORD=...</code>." },
+python muat_harga.py`, note: "Variabel berlaku di jendela PowerShell itu saja. Di bash: <code>export TOKOKITA_DB_PASSWORD=...</code>." },
+        `<aside class="jebak"><p><b>Jangan menulis password, token, atau kunci API di kode.</b> Menurut dokumentasi GitHub, rahasia yang sudah di-commit menjadi bagian riwayat Git dan tetap bisa dibaca walaupun dihapus kemudian, sehingga harus dicabut dan diganti. Kalau memakai berkas <code>.env</code>, cantumkan di <code>.gitignore</code>.</p></aside>`,
       ],
+      cek: {
+        q: "Skripmu menulis <code>password = os.environ.get(\"TOKOKITA_DB_PASSWORD\", \"Rahasia123\")</code>. Apa masalahnya?",
+        opsi: [
+          { t: "Tidak ada, password diambil dari variabel lingkungan", kenapa: "Nilai bawaannya tetap password yang tertulis di kode dan masuk ke Git." },
+          { t: "Password aslinya tetap tertulis di kode", benar: true, kenapa: "Untuk nilai wajib, pakai <code>os.environ[\"…\"]</code> tanpa nilai bawaan." },
+          { t: "<code>os.environ.get</code> tidak menerima nilai bawaan", kenapa: "Menerima. Justru itu yang membuat rahasianya terselip di kode." },
+        ],
+      },
+      latihan: ["py-04-12", "py-04-14"],
     },
   ],
   tsql: [],

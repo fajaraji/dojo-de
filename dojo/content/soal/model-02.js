@@ -22,6 +22,12 @@ from app.payments pa
 join app.orders o on o.order_id = pa.order_id;`;
 
 export const drills = [
+    { id: "model-02-15", kind: "choice", prompt: "Di tabel fakta penjualan dengan grain \"1 baris = 1 produk di 1 pesanan\", kolom mana yang merupakan measure?",
+      options: ["<code>product_id</code>", "<code>order_date</code>", "<code>qty</code>", "<code>customer_id</code>"], answer: 2,
+      why: "Measure adalah angka hasil pengukuran kejadian: berapa barang dibeli. product_id, order_date, dan customer_id menunjuk ke keterangan (dimensi), walaupun sebagian berupa angka.", hint: "Mana yang masuk akal untuk dijumlah?" },
+    { id: "model-02-16", kind: "choice", prompt: "Tabel fakta pemesanan dan tabel fakta pembayaran ingin dibandingkan per pulau. Cara mana yang benar?",
+      options: ["JOIN kedua tabel fakta lewat <code>customer_id</code>, lalu SUM", "Ringkas masing-masing per pulau lewat dimensi pelanggan yang sama, lalu jajarkan hasilnya", "Buat dimensi pelanggan terpisah untuk setiap tabel fakta", "Rata-ratakan angka kedua tabel"], answer: 1,
+      why: "Menggabungkan dua tabel fakta langsung membuat baris berlipat. Ringkas dulu masing-masing dengan conformed dimension yang sama, baru bandingkan.", hint: "Apa yang terjadi kalau satu pelanggan punya banyak baris di kedua tabel?" },
     { id: "model-02-01", kind: "choice", prompt: "Tim penjualan ingin tahu jumlah barang terjual per produk per hari. Bulan depan mereka mungkin minta per kota dan per segmen pelanggan juga. Grain mana yang paling aman untuk tabel fakta pemesanan?",
       options: ["1 baris = 1 produk per hari", "1 baris = 1 produk di dalam 1 pesanan", "1 baris = 1 hari", "1 baris = 1 produk per bulan per kota"], answer: 1,
       why: "Grain paling rinci (1 produk di 1 pesanan) bisa diringkas menjadi per hari, per kota, atau per segmen. Grain yang sudah diringkas tidak bisa dipecah lagi.", hint: "Pilih grain yang bisa diringkas ke bentuk apa pun." },
@@ -61,7 +67,7 @@ export const drills = [
       why: "Ongkos kirim dicatat per pesanan. Setelah JOIN ke isi pesanan, setiap ongkir terulang sebanyak jumlah produk. Hitung di grain pesanan saja, tanpa JOIN.", hint: "Grain shipping_fee apa? Apakah JOIN-nya dibutuhkan?" },
     { id: "model-02-13", kind: "number", prompt: "Untuk pesanan Januari–Oktober 2025, berapa selisih antara jumlah pelanggan unik per bulan yang dijumlahkan dan jumlah pelanggan unik sebenarnya di periode itu?",
       answerSql: "select count(distinct customer_id::text || '-' || to_char(order_ts, 'YYYY-MM')) - count(distinct customer_id) from app.orders where order_ts >= '2025-01-01'",
-      why: "Pasangan pelanggan-bulan berjumlah 4.314, pelanggan unik 1.352, selisihnya 2.962. Query: select count(distinct customer_id::text || '-' || to_char(order_ts, 'YYYY-MM')) - count(distinct customer_id) from app.orders where order_ts >= '2025-01-01'.", hint: "Lihat contoh di bagian pelanggan unik." },
+      why: "Pasangan pelanggan-bulan berjumlah 4.314, pelanggan unik 1.352, selisihnya 2.962. Query: select count(distinct customer_id::text || '-' || to_char(order_ts, 'YYYY-MM')) - count(distinct customer_id) from app.orders where order_ts >= '2025-01-01'.", hint: "Hitung pasangan pelanggan dan bulan yang berbeda, lalu kurangi dengan jumlah pelanggan yang berbeda." },
     { id: "model-02-14", kind: "explain", prompt: "Rancang tabel fakta untuk proses pengembalian barang (<code>app.returns</code>) dengan empat langkah desain dari bab ini. Sebutkan grain, dimensi, measure, dan jenis tabel faktanya.",
       model: "Proses bisnis: pengembalian barang oleh pelanggan. Grain: 1 baris = 1 pengembalian untuk 1 baris pesanan, sama dengan app.returns. Dimensi: tanggal pengembalian (dari return_ts), produk (lewat order_id dan line_no ke app.order_items), dan pelanggan (lewat app.orders); alasan pengembalian (reason) juga bisa menjadi kolom penyaring. Measure: jumlah barang dikembalikan (qty, additive), dan bisa ditambah nilai barang yang dikembalikan (qty dikali harga satuan dari app.order_items). Jenisnya transaction fact table, karena setiap pengembalian adalah satu kejadian yang dicatat sekali.",
       hint: "Mulai dari grain app.returns di kamus data, lalu tanyakan: siapa, apa, kapan, dan angka apa yang diukur." },

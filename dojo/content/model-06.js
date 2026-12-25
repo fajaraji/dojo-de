@@ -101,6 +101,8 @@ export default {
   id: "model-06",
   part: "model",
   title: "Uji kualitas data & rekonsiliasi",
+  topik: "uji data (unique, not null, relasi, accepted values, freshness, volume) dan rekonsiliasi",
+  lead: "Tim keuangan bilang angka penjualanmu tidak cocok dengan catatan mereka. Di bab ini kamu memeriksa dulu apakah datamu rusak, satu dugaan per satu uji, lalu menjelaskan selisihnya sampai setiap rupiah punya asal.",
   minutes: 100,
   goals: [
     "Menulis uji data sebagai query yang mengembalikan baris pelanggar: 0 baris berarti lulus.",
@@ -122,103 +124,188 @@ export default {
   introduces: ["ABS()"],
   sections: [
     {
-      title: "Kualitas data dan uji data",
-      html: `<p><b>Kualitas data</b> adalah seberapa layak data dipercaya untuk dipakai: tidak ada baris dobel, kolom wajib terisi, setiap kunci punya pasangan di tabel rujukannya, nilainya masuk daftar yang sah, datanya baru, dan jumlahnya wajar. Data yang rusak tetap menghasilkan laporan. Hanya angkanya yang salah, dan kesalahan itu jarang terlihat dari laporannya sendiri.</p>
-<p><b>Uji data</b> (<i>data test</i>) adalah query yang mencari baris yang melanggar satu aturan. Hasil 0 baris berarti lulus. Kalau ada baris, uji gagal, dan baris itulah yang perlu diperiksa. Alat seperti dbt (alat untuk menulis dan menjalankan transformasi data dengan SQL, dibahas di Bagian 5) memakai pola yang sama: menurut dokumentasinya, setiap uji dbt adalah SELECT yang mencari baris gagal, dan lulus kalau hasilnya 0 baris. Empat uji bawaannya (unique, not_null, accepted_values, relationships) sama dengan empat uji pertama di bab ini.</p>
-<p>Constraint dari bab DDL juga menjaga kualitas, dengan cara menolak data buruk saat ditulis. Uji tetap dibutuhkan karena tiga hal: tabel di skema <code>raw</code> tidak punya constraint sama sekali, tabel gudang data tidak selalu dibuat dengan constraint, dan aturan seperti "data harus baru" tidak bisa ditulis sebagai constraint.</p>
-<p>Contoh di bawah membaca <code>information_schema.table_constraints</code>, view katalog standar SQL yang berisi satu baris per constraint. Menurut dokumentasi PostgreSQL, constraint NOT NULL juga dicatat di sini dengan jenis CHECK.</p>`,
-      examples: [{ sql: "select table_schema, constraint_type, count(*) as jumlah\nfrom information_schema.table_constraints\nwhere table_schema in ('app', 'raw')\ngroup by table_schema, constraint_type\norder by table_schema, constraint_type;", note: "Skema app punya 11 PRIMARY KEY, 12 FOREIGN KEY, 1 UNIQUE, dan 54 CHECK, yang semuanya constraint NOT NULL. Skema raw tidak muncul sama sekali karena tidak punya satu pun constraint." }],
+      title: "Finance bilang angkanya lain",
+      isi: [
+        `<p>Pagi ini pesan masuk dari tim keuangan:</p>
+<blockquote class="tiket" lang="en"><b>Finance team, chat</b><p>Your sales figure doesn't match our books. Can you account for the difference?</p></blockquote>
+<p><i>Our books</i> berarti catatan keuangan mereka. <i>Account for</i> berarti jelaskan asal setiap bagian selisihnya. Menjawab "angka saya yang benar" tidak menjawab permintaan itu.</p>
+<p>Perkecil dulu ke delapan pesanan Sabtu, 21 September 2024. Kolom barang adalah nilai isi pesanan setelah potongan. Kolom terakhir uang yang benar-benar diterima, yaitu pembayaran berstatus success:</p>`,
+        { tabel: "select o.order_id, o.status, i.n, o.shipping_fee, coalesce(p.m, 0) from app.orders as o join (select order_id, sum(qty * unit_price - discount) as n from app.order_items group by order_id) as i on i.order_id = o.order_id left join (select order_id, sum(amount) as m from app.payments where status = 'success' group by order_id) as p on p.order_id = o.order_id where o.order_id between 104487 and 104494 order by o.order_id",
+          judul: "Delapan pesanan: barang dan uang diterima", kolom: ["Nomor", "Status", "Barang", "Ongkir", "Uang diterima"], sorot: [6] },
+        `<p>Jumlah barangnya 3.061.200, uang diterima 2.988.300. Bedanya 72.900. Angka penjualanmu memakai kolom barang, angka keuangan memakai uang diterima.</p>
+<p>Sebelum membandingkan definisi, ada pertanyaan yang lebih dasar: apakah datamu sendiri sehat? Data yang rusak tetap menghasilkan laporan. Hanya angkanya yang salah, dan itu jarang terlihat dari laporannya. Seberapa layak data dipercaya disebut <b>kualitas data</b>: tidak ada baris dobel, kolom wajib terisi, setiap kunci punya pasangan, nilainya sah, datanya baru, jumlahnya wajar.</p>
+<p>Setiap dugaan diperiksa dengan sebuah <b>uji data</b> (<i>data test</i>): query yang mencari baris yang melanggar satu aturan. Hasil 0 baris berarti lulus. Kalau ada baris, itulah yang perlu diperiksa. Alat dbt (alat untuk menulis dan menjalankan transformasi data dengan SQL) memakai pola yang sama: menurut dokumentasinya, setiap ujinya adalah SELECT yang mencari baris gagal. Empat uji bawaannya (unique, not_null, accepted_values, relationships) sama dengan empat uji yang akan kamu tulis.</p>
+<h3>Bukankah database sudah menjaga?</h3>
+<p>Sebagian. Constraint dari bab DDL (perintah pembuat struktur tabel) menolak data buruk saat ditulis. Lihat apa yang terpasang di data TokoKita lewat <code>information_schema.table_constraints</code>, view katalog standar SQL berisi satu baris per constraint. Menurut dokumentasi PostgreSQL, NOT NULL juga dicatat di sana dengan jenis CHECK.</p>`,
+        { sql: "select table_schema, constraint_type, count(*) as jumlah\nfrom information_schema.table_constraints\nwhere table_schema in ('app', 'raw')\ngroup by table_schema, constraint_type\norder by table_schema, constraint_type;", note: "Skema app punya 11 PRIMARY KEY, 12 FOREIGN KEY, 1 UNIQUE, dan 54 CHECK (semuanya NOT NULL). Skema raw tidak muncul: tidak punya satu pun constraint." },
+        `<p>Uji tetap dibutuhkan karena <code>raw</code> tidak dijaga apa pun, tabel gudang data tidak selalu diberi constraint, dan aturan "data harus baru" tidak bisa ditulis sebagai constraint.</p>`,
+      ],
+      cek: {
+        q: "Uji \"tidak ada nomor pesanan dobel\" mengembalikan 3 baris. Apa artinya?",
+        opsi: [
+          { t: "Uji gagal, dan tiga baris itu yang harus diperiksa", benar: true, kenapa: "Uji ditulis untuk mengembalikan pelanggar, jadi setiap baris hasil adalah masalah." },
+          { t: "Uji lulus untuk tiga nomor pesanan", kenapa: "Uji tidak menampilkan yang lulus. Yang tampil justru yang melanggar aturan." },
+          { t: "Tabelnya hanya berisi tiga baris pesanan, dan ketiganya sehat", kenapa: "Hasil uji hanya berisi pelanggar, bukan seluruh isi tabel." },
+        ],
+      },
+      latihan: ["model-06-01"],
     },
     {
-      title: "Skenario latihan: data yang sengaja dirusak",
-      html: `<p>Tabel <code>app.*</code> dan tabel fakta dari bab tabel fakta dijaga constraint, sehingga uji pada data asli kebanyakan lulus. Supaya kamu bisa melihat uji yang gagal, sebagian contoh dan soal memakai skenario ini:</p>
-<ul><li>Dimensi dibuat dengan SQL yang sama persis dengan bab tabel fakta.</li>
-<li><code>dw.fact_order_line</code> punya kolom yang sama dan diisi dengan INSERT yang sama, tetapi tabelnya dibuat tanpa NOT NULL, PRIMARY KEY, dan REFERENCES.</li>
-<li>Kerusakan yang ditanam: 3 baris pesanan 111991 dimuat dua kali; <code>product_sk</code> 3 baris pesanan 111994 dikosongkan; <code>customer_sk</code> 5 baris pesanan 111992 diganti 99999, nomor yang tidak ada di <code>dw.dim_customer</code>.</li>
+      title: "Dugaan 1: ada yang terhitung dua kali",
+      isi: [
+        `<p>Tabel <code>app.*</code> dan tabel fakta dari bab tabel fakta dijaga constraint, jadi hampir semua uji lulus. Supaya kamu melihat uji yang gagal, sebagian contoh dan soal memakai <b>skenario data rusak</b>:</p>
+<ul><li>Dimensi dibuat sama persis dengan bab tabel fakta.</li>
+<li><code>dw.fact_order_line</code> diisi dengan INSERT yang sama, tetapi dibuat tanpa NOT NULL, PRIMARY KEY, dan REFERENCES.</li>
+<li>Kerusakan ditanam di tiga pesanan tanggal 31 Oktober 2025: 3 baris pesanan 111991 dimuat dua kali, <code>product_sk</code> 3 baris pesanan 111994 dikosongkan, <code>customer_sk</code> 5 baris pesanan 111992 diganti 99999.</li>
 <li>Di <code>raw.orders_batch2</code>, status pesanan 111445 diganti 'Completed', 111456 diganti 'complete', dan 111470 dikosongkan.</li></ul>
-<p>Soal yang memakai skenario ini menyebutnya di pertanyaan. Data mentah lain dipakai apa adanya, dan beberapa memang punya masalah.</p>`,
-      examples: [{ setup: RUSAK, sql: "select (select count(*) from dw.fact_order_line) as baris_fakta,\n       (select count(*) from app.order_items) as baris_sumber;", note: "Fakta punya 28.498 baris, sumber 28.495. Tiga baris lebihnya adalah pesanan 111991 yang termuat dua kali." }],
-    },
-    {
-      title: "Uji unique: grain tidak dobel",
-      html: `<p>Uji unique memeriksa bahwa kolom pembentuk grain tidak punya nilai kembar: GROUP BY kolom grain, lalu <code>having count(*) &gt; 1</code>. Setiap baris hasil adalah satu kunci yang muncul lebih dari sekali. Kalau baris dobel lolos, setiap total yang dihitung dari tabel fakta ikut berlipat.</p>
-<p>Uji yang sama berguna untuk data mentah. Di <code>raw.supplier_price_upload</code>, hanya 1 pasang baris yang sama persis (baris 24 dan 55). Setelah kode produk dirapikan seperti di bab teks dan tanggal, ada 7 kode produk yang muncul dua kali. Di 2 pasangan, nama pemasoknya berbeda walaupun hurufnya sudah diseragamkan. Jadi jalankan uji unique pada nilai yang sudah dirapikan, bukan teks mentahnya.</p>`,
-      examples: [
-        { setup: RUSAK, sql: "select order_id, line_no, count(*) as jumlah\nfrom dw.fact_order_line\ngroup by order_id, line_no\nhaving count(*) > 1\norder by order_id, line_no;", note: "Tiga kunci gagal, semuanya milik pesanan 111991." },
-        { sql: `select ${SKU_BERSIH} as sku_bersih,\n       count(*) as jumlah\nfrom raw.supplier_price_upload\ngroup by ${SKU_BERSIH}\nhaving count(*) > 1\norder by sku_bersih;`, note: "Tujuh kode produk muncul dua kali di berkas yang sama. Uji pada sku_text mentah hanya menemukan satu." },
+<p>Ini 14 baris fakta dari tiga pesanan itu. Coba temukan kerusakannya sebelum membaca uji mana pun:</p>`,
+        { setup: RUSAK, sql: "select order_id, line_no, customer_sk, product_sk, net_amount\nfrom dw.fact_order_line\nwhere order_id in (111991, 111992, 111994)\norder by order_id, line_no;", note: "Baris 111991 muncul berpasangan, customer_sk 111992 berisi 99999, dan product_sk 111994 kosong. Fakta utuh seluruhnya 28.498 baris, sedangkan sumbernya 28.495: tiga lebihnya adalah salinan 111991." },
+        `<p>Mata tidak sanggup memeriksa ribuan baris, jadi dugaan dobel dijadikan query. Grain tabel ini satu baris per (<code>order_id</code>, <code>line_no</code>). Uji <b>unique</b>: kelompokkan menurut grain, lalu <code>having count(*) &gt; 1</code>.</p>`,
+        { setup: RUSAK, sql: "select order_id, line_no, count(*) as jumlah\nfrom dw.fact_order_line\ngroup by order_id, line_no\nhaving count(*) > 1\norder by order_id, line_no;", note: "Tiga kunci gagal, semuanya pesanan 111991. Kalau lolos, setiap total dari tabel ini ikut berlipat." },
+        `<h3>Data mentah: rapikan dulu</h3>
+<p>Di <code>raw.supplier_price_upload</code> hanya 1 pasang baris yang sama persis (baris 24 dan 55). Setelah kode produk dirapikan seperti di bab teks dan tanggal, ternyata 7 kode muncul dua kali. Di 2 pasangan, nama pemasoknya berbeda walaupun hurufnya sudah diseragamkan.</p>`,
+        { sql: `select ${SKU_BERSIH} as sku_bersih,\n       count(*) as jumlah\nfrom raw.supplier_price_upload\ngroup by ${SKU_BERSIH}\nhaving count(*) > 1\norder by sku_bersih;`, note: "Tujuh kode kembar. Uji pada <code>sku_text</code> mentah hanya menemukan satu, karena tulisan yang beda huruf atau spasi dianggap nilai lain." },
       ],
+      cek: {
+        q: "Uji unique pada teks mentah nama pemasok lulus (0 baris). Apakah berarti tidak ada pemasok yang tercatat dua kali?",
+        opsi: [
+          { t: "Belum, karena beda huruf besar atau spasi membuat dua tulisan dianggap berbeda", benar: true, kenapa: "Rapikan dulu nilainya, baru diuji." },
+          { t: "Ya, karena GROUP BY mengabaikan perbedaan huruf besar dan spasi saat membuat kelompok", kenapa: "GROUP BY membandingkan teks apa adanya. 'A' dan 'a' adalah dua kelompok." },
+          { t: "Ya, karena 0 baris selalu berarti datanya benar", kenapa: "0 baris hanya berarti aturan yang kamu tulis terpenuhi, pada nilai yang kamu uji." },
+        ],
+      },
+      latihan: ["model-06-05", "model-06-06"],
     },
     {
-      title: "Uji not null",
-      html: `<p>Uji not null mencari baris yang kolom wajibnya kosong: <code>where kolom is null</code>. Di tabel fakta, kolom wajib minimal semua kunci dimensi dan semua measure. Beberapa kolom bisa diperiksa sekaligus dengan OR.</p>
-<p>Ingat bahwa teks kosong (<code>''</code>) bukan NULL. Untuk kolom teks di data mentah, periksa keduanya. Contohnya <code>price_text</code> di <code>raw.supplier_price_upload</code>: tidak ada NULL, tetapi 1 barisnya berisi teks kosong.</p>`,
-      examples: [{ setup: RUSAK, sql: "select order_id, line_no, order_date_key, customer_sk, product_sk\nfrom dw.fact_order_line\nwhere order_date_key is null\n   or customer_sk is null\n   or product_sk is null\norder by order_id, line_no;", note: "Tiga baris pesanan 111994 tanpa product_sk. Di laporan per merek, ketiganya akan hilang dari JOIN biasa." }],
-    },
-    {
-      title: "Uji relasi: mencari orphan",
-      html: `<p><b>Orphan</b> (baris yatim) adalah baris yang kuncinya merujuk ke baris yang tidak ada, misalnya baris fakta dengan <code>customer_sk</code> yang tidak ada di <code>dw.dim_customer</code>. Saat laporan memakai JOIN biasa ke dimensi, baris seperti ini hilang, dan totalnya mengecil tanpa pesan apa pun.</p>
-<p>Uji relasi adalah anti-join dari bab JOIN: LEFT JOIN ke tabel rujukan lalu ambil yang pasangannya NULL, atau NOT EXISTS. Tambahkan syarat <code>customer_sk is not null</code>. Kunci kosong sudah ditangkap uji not null; kalau ikut dihitung di sini, satu masalah terhitung dua kali dengan nama uji yang salah.</p>
-<p>Unknown member -1 bukan orphan, karena barisnya ada di dimensi. Jumlah baris -1 dipantau terpisah, seperti di bab tabel fakta.</p>`,
-      examples: [
-        { setup: RUSAK, sql: "select f.order_id, f.line_no, f.customer_sk\nfrom dw.fact_order_line as f\nleft join dw.dim_customer as c on c.customer_sk = f.customer_sk\nwhere f.customer_sk is not null\n  and c.customer_sk is null\norder by f.order_id, f.line_no;", note: "Lima baris pesanan 111992 merujuk ke customer_sk 99999." },
-        { sql: `select s.row_no, ${SKU_BERSIH.replace("sku_text", "s.sku_text")} as sku_bersih\nfrom raw.supplier_price_upload as s\nwhere not exists (\n  select 1 from app.products as p\n  where p.sku = ${SKU_BERSIH.replace("sku_text", "s.sku_text")}\n)\norder by s.row_no;`, note: "Data asli: 4 baris berkas pemasok (baris 51–54) memakai kode produk yang tidak ada di app.products." },
+      title: "Dugaan 2: ada baris yang hilang diam-diam",
+      isi: [
+        `<p>Angka bisa juga terlalu kecil. Laporan per merek yang memakai JOIN biasa membuang tiga baris 111994 tanpa pesan apa pun, karena <code>product_sk</code>-nya kosong. Uji <b>not null</b> mencari kolom wajib yang kosong. Di tabel fakta, wajib minimal semua kunci dimensi dan semua measure:</p>`,
+        { setup: RUSAK, sql: "select order_id, line_no, order_date_key, customer_sk, product_sk\nfrom dw.fact_order_line\nwhere order_date_key is null\n   or customer_sk is null\n   or product_sk is null\norder by order_id, line_no;", note: "Tiga baris pesanan 111994. Untuk kolom teks di data mentah, periksa juga teks kosong (<code>''</code>), yang bukan NULL: <code>price_text</code> di berkas pemasok tidak punya NULL, tetapi 1 barisnya teks kosong." },
+        `<p>111992 beda lagi. Kuncinya terisi, 99999, tetapi nomor itu tidak ada di <code>dw.dim_customer</code>. Baris yang kuncinya merujuk ke baris yang tidak ada disebut <b>orphan</b> (baris yatim). Di JOIN biasa ia juga hilang.</p>
+<p>Uji relasi adalah anti-join dari bab JOIN (LEFT JOIN lalu ambil yang pasangannya NULL, atau NOT EXISTS):</p>`,
+        { setup: RUSAK, sql: "select f.order_id, f.line_no, f.customer_sk\nfrom dw.fact_order_line as f\nleft join dw.dim_customer as c on c.customer_sk = f.customer_sk\nwhere f.customer_sk is not null\n  and c.customer_sk is null\norder by f.order_id, f.line_no;", note: "Lima baris 111992." },
+        `<p>Syarat <code>f.customer_sk is not null</code> sengaja ada: kunci kosong sudah ditangkap uji not null, jadi tidak dihitung dua kali dengan nama uji yang salah. Unknown member -1 bukan orphan, karena barisnya ada di dimensi; jumlahnya dipantau terpisah.</p>
+<p>Data mentah juga bisa yatim:</p>`,
+        { sql: `select s.row_no, ${SKU_BERSIH.replace("sku_text", "s.sku_text")} as sku_bersih\nfrom raw.supplier_price_upload as s\nwhere not exists (\n  select 1 from app.products as p\n  where p.sku = ${SKU_BERSIH.replace("sku_text", "s.sku_text")}\n)\norder by s.row_no;`, note: "Baris 51–54 berkas pemasok memakai kode produk yang tidak ada di app.products." },
       ],
+      cek: {
+        q: "Uji relasimu memakai <code>join</code> biasa lalu <code>where c.customer_sk is null</code>, dan selalu lulus. Kenapa?",
+        opsi: [
+          { t: "JOIN biasa sudah membuang baris tanpa pasangan sebelum WHERE bekerja", benar: true, kenapa: "Kolom dari dimensi tidak mungkin NULL di hasil JOIN biasa. Pakai LEFT JOIN." },
+          { t: "Karena memang tidak ada satu pun orphan di tabel fakta itu, jadi hasilnya benar", kenapa: "Query itu akan mengembalikan 0 baris walaupun orphan-nya ribuan, jadi tidak membuktikan apa pun." },
+          { t: "NULL tidak bisa dicek dengan <code>is null</code>", kenapa: "<code>is null</code> adalah cara yang benar. Masalahnya ada di jenis JOIN." },
+        ],
+      },
+      latihan: ["model-06-04", "model-06-07", "model-06-16"],
     },
     {
-      title: "Uji accepted values",
-      html: `<p><b>Accepted values</b> (nilai yang diizinkan) memeriksa bahwa kolom kategori hanya berisi nilai dari daftar yang sah. Daftarnya diambil dari kamus data: status di <code>app.orders</code> hanya processing, shipped, completed, cancelled, atau returned. <code>raw.orders_batch2</code> berisi status terbaru pesanan yang sama, jadi bab ini memakai daftar yang sama untuknya.</p>
-<p>Jebakannya NULL. Untuk status NULL, <code>status not in ('processing', …)</code> hasilnya tidak diketahui (logika tiga nilai), sehingga WHERE membuang baris itu. Tambahkan <code>or status is null</code> kalau kolomnya wajib diisi.</p>
-<p>Uji ini juga menangkap perbedaan huruf besar dan salah ketik, seperti 'Completed' dan 'complete'. Tanpa uji, keduanya menjadi kelompok sendiri di laporan per status.</p>`,
-      examples: [{ setup: RUSAK, sql: "select order_id, status\nfrom raw.orders_batch2\nwhere status not in ('processing', 'shipped', 'completed', 'cancelled', 'returned')\n   or status is null\norder by order_id;", note: "Tiga pelanggar. Hapus baris or status is null, dan pesanan 111470 lolos dari uji." }],
-    },
-    {
-      title: "Uji freshness",
-      html: `<p><b>Freshness</b> (kesegaran) memeriksa bahwa data terbaru tidak lebih tua dari batas yang disepakati. Umurnya dihitung dari "hari ini" (<code>date '2025-10-31'</code>) dikurangi tanggal data terakhir. Batasnya tergantung seberapa sering data datang: pesanan masuk setiap hari (670 dari 670 hari, 1 Januari 2024 sampai 31 Oktober 2025), jadi batasnya 0 hari; potret pelanggan diambil setiap akhir bulan, jadi batasnya 31 hari. Untuk data yang datang setiap jam, bandingkan dalam jam dengan <code>interval '6 hours'</code> dan sejenisnya.</p>
-<p>Hasil contoh: <code>raw.web_events</code> berhenti pada 30 Oktober 2025 pukul 20:46:27, padahal pesanan tercatat sampai 31 Oktober pukul 22:57:41. Tidak ada satu pun aktivitas pada 31 Oktober. Penyebabnya tidak diketahui dari data. Tugas uji adalah menandainya, supaya ditanyakan ke pemilik sumbernya.</p>`,
-      examples: [{ sql: "select tabel, data_terakhir, umur_hari, batas_hari\nfrom (\n  select 'app.orders' as tabel, max(order_ts) as data_terakhir,\n         date '2025-10-31' - max(order_ts)::date as umur_hari, 0 as batas_hari\n  from app.orders\n  union all\n  select 'raw.web_events', max(event_ts),\n         date '2025-10-31' - max(event_ts)::date, 0\n  from raw.web_events\n  union all\n  select 'raw.customer_snapshot', max(snapshot_date),\n         date '2025-10-31' - max(snapshot_date), 31\n  from raw.customer_snapshot\n) as t\nwhere umur_hari > batas_hari;", note: "Hanya raw.web_events yang gagal: umurnya 1 hari, batasnya 0. Hapus baris WHERE untuk melihat umur ketiga tabel." }],
-    },
-    {
-      title: "Uji volume",
-      html: `<p><b>Uji volume</b> memeriksa bahwa jumlah baris periode terbaru tidak turun drastis dibanding biasanya. Contoh di bawah membandingkan jumlah baris hari ini dengan rata-rata per hari selama 28 hari sebelumnya (3–30 Oktober), dan gagal kalau hari ini kurang dari separuh rata-rata. Angka separuh adalah pilihan; sesuaikan dengan naik-turun data harianmu.</p>
-<p>Hitung dengan <code>count(*) filter (where …)</code>, bukan GROUP BY per tanggal. Hari tanpa baris sama sekali tidak muncul di hasil GROUP BY, sehingga kasus terburuk (0 baris) tidak terlihat. COUNT dengan FILTER tetap mengembalikan 0.</p>
-<p>Hasilnya: <code>app.orders</code> punya 17 pesanan pada 31 Oktober, dengan rata-rata 19,25 per hari (lulus). <code>raw.web_events</code> punya 0 aktivitas, dengan rata-rata 393,71 (gagal). Uji freshness dan uji volume sering menunjuk masalah yang sama dari dua sisi.</p>`,
-      examples: [{ sql: "select tabel, hari_ini, round(rata_rata_28_hari, 2) as rata_rata_28_hari\nfrom (\n  select 'app.orders' as tabel,\n         count(*) filter (where order_ts >= date '2025-10-31') as hari_ini,\n         count(*) filter (where order_ts < date '2025-10-31') / 28.0 as rata_rata_28_hari\n  from app.orders\n  where order_ts >= date '2025-10-31' - interval '28 days'\n    and order_ts < date '2025-11-01'\n  union all\n  select 'raw.web_events',\n         count(*) filter (where event_ts >= date '2025-10-31'),\n         count(*) filter (where event_ts < date '2025-10-31') / 28.0\n  from raw.web_events\n  where event_ts >= date '2025-10-31' - interval '28 days'\n    and event_ts < date '2025-11-01'\n) as t\nwhere hari_ini < 0.5 * rata_rata_28_hari;", note: "Pembaginya 28.0, bukan 28, supaya hasilnya desimal. Hapus baris WHERE terakhir untuk melihat angka app.orders juga." }],
-    },
-    {
-      title: "Kumpulan uji dalam satu query",
-      html: `<p>Uji yang terpisah merepotkan dijalankan satu per satu. Gabungkan dengan UNION ALL: setiap bagian menghitung pelanggar satu uji dengan <code>count(*)</code>, lalu CASE memberi label lulus atau gagal. Hasilnya tabel ringkas yang bisa dibaca sekilas, disimpan ke tabel riwayat setiap kali muatan selesai, atau dipakai untuk menahan muatan berikutnya kalau ada yang gagal.</p>
-<p>Setiap bagian UNION ALL harus punya jumlah kolom yang sama, dan nama kolom diambil dari bagian pertama. Beri nama uji yang menyebut jenis uji, tabel, dan kolomnya, supaya baris gagal langsung menunjukkan tempat yang harus diperiksa.</p>`,
-      examples: [{ setup: RUSAK, sql: SUITE, note: "Lima uji gagal dan satu lulus (relasi product_sk). Baris -1 dan baris NULL tidak dihitung sebagai orphan." }],
-    },
-    {
-      title: "Rekonsiliasi: pahami dulu kedua angka",
-      html: `<p>Bab tabel fakta memakai <b>rekonsiliasi</b> untuk mencocokkan hasil muatan dengan sumbernya. Di bab ini artinya lebih luas: membandingkan dua angka yang seharusnya menceritakan hal yang sama, lalu menjelaskan setiap perbedaannya. Kasus yang paling sering: angka penjualan di dashboard (halaman laporan berisi angka dan grafik) berbeda dengan laporan tim keuangan.</p>
-<p>Langkah pertama adalah memahami definisi kedua angka dari data dan kamus data, bukan dari namanya:</p>
-<ul><li><code>mart.sales_monthly.net_amount</code> (bab tabel fakta): nilai barang setelah potongan (qty × unit_price - discount), per bulan <b>tanggal pesanan</b>, termasuk pesanan yang kemudian dibatalkan, tanpa ongkos kirim.</li>
-<li><code>raw.finance_monthly.gross_sales</code>: menurut kamus data, total uang yang benar-benar diterima (pembayaran berstatus success) per bulan <b>tanggal pembayaran</b>, termasuk ongkos kirim. Namanya gross_sales, tetapi isinya bukan <code>gross_amount</code> mart. Kolom lainnya hanya <code>bln</code>, tanggal 1 di bulan laporan.</li></ul>
-<p>Keterangan kamus data itu dibuktikan dengan contoh di bawah: total pembayaran success per bulan <code>paid_ts</code> sama persis dengan <code>gross_sales</code> di 22 dari 22 bulan.</p>`,
-      examples: [{ sql: "select f.bln, f.gross_sales, p.uang_masuk,\n       f.gross_sales - p.uang_masuk as beda\nfrom raw.finance_monthly as f\nleft join (\n  select date_trunc('month', paid_ts)::date as bln, sum(amount) as uang_masuk\n  from app.payments\n  where status = 'success'\n  group by date_trunc('month', paid_ts)::date\n) as p on p.bln = f.bln\norder by f.bln;", note: "Kolom beda bernilai 0 di semua bulan. LEFT JOIN dipakai supaya bulan finance yang tidak punya pasangan tetap terlihat (di sini tidak ada)." }],
-    },
-    {
-      title: "Laporan selisih per bulan dan toleransi",
-      html: `<p><b>Selisih</b> (<i>variance</i>) di bab ini adalah angka finance dikurangi angka mart. Negatif berarti mart lebih besar. Bulan dicocokkan dengan <code>extract(year from bln)</code> dan <code>extract(month from bln)</code>, karena mart menyimpan tahun dan bulan sebagai dua kolom angka.</p>
-<p>Untuk seluruh 22 bulan, mart berjumlah Rp 5.782.717.000 dan finance Rp 5.569.431.300, jadi selisihnya -Rp 213.285.700. Hanya Juni 2025 yang selisihnya positif (Rp 269.500).</p>
-<p><b>Toleransi</b> adalah batas selisih yang masih diterima tanpa penjelasan, misalnya Rp 1.000 karena pembulatan, atau 0,5% dari angka finance. Fungsi <code>ABS(x)</code> memberi nilai mutlak, yaitu angka tanpa tanda minus, sehingga selisih positif dan negatif bisa dibandingkan dengan satu batas: <code>abs(selisih) &gt; 0.005 * gross_sales</code>. Toleransi dipakai untuk sisa yang belum terjelaskan, bukan untuk menutupi selisih besar yang belum dicari penyebabnya.</p>`,
-      examples: [{ setup: WITH_MART, sql: MONTHLY + ";", note: "Setiap bulan mart lebih besar, kecuali Juni 2025. Langkah berikutnya mencari penyebabnya." }],
-    },
-    {
-      title: "Menjelaskan selisih per penyebab",
-      html: `<p>Penyebab dicari dari perbedaan definisi, satu per satu, dan setiap penyebab dihitung dengan query. Titik awalnya satu fakta: untuk setiap pesanan yang punya pembayaran success, total pembayarannya sama dengan nilai bersih barang ditambah ongkos kirim (11.254 dari 11.254 pesanan). Dari situ ada empat penyebab:</p>
-<ol><li><b>Ongkos kirim</b> (+): finance memasukkan <code>shipping_fee</code> pesanan yang dibayar, mart tidak. Seluruh periode: +Rp 141.943.000.</li>
-<li><b>Pesanan batal</b> (-): 747 pesanan cancelled ada di mart, tetapi tidak menghasilkan pembayaran success. 234 di antaranya punya pembayaran refunded, 513 tidak punya pembayaran. Nilai bersihnya -Rp 353.685.100.</li>
-<li><b>Pesanan belum dibayar</b> (-): 6 pesanan shipped atau processing tanggal 27–31 Oktober 2025 belum punya pembayaran, senilai -Rp 1.543.600, seluruhnya di Oktober 2025. Kenapa belum dibayar tidak diketahui dari data.</li>
-<li><b>Waktu pencatatan</b> (±): mart memakai bulan pesanan, finance memakai bulan bayar. 169 pembayaran success jatuh di bulan yang berbeda dengan pesanannya, senilai Rp 82.096.600. Uang itu hanya pindah bulan, jadi untuk seluruh periode jumlahnya 0.</li></ol>
-<p>Dua hal yang sering diduga ternyata bukan penyebab di data ini. <b>Diskon</b> sudah dikurangkan di kedua angka; diskon baru menjadi penyebab kalau yang dibandingkan adalah <code>gross_amount</code> (selisih Rp 75.356.400 untuk seluruh periode). <b>Retur</b>: 319 pesanan returned tetap punya pembayaran success senilai penuh dan tidak punya pembayaran refunded, jadi kedua angka sama-sama menghitungnya. Apakah uang barang yang dikembalikan diganti ke pelanggan, dan kapan, tidak diketahui dari data.</p>
-<p>Contoh Oktober 2025: selisih -Rp 10.142.700 terdiri dari ongkir +7.090.000, batal -18.627.500, belum dibayar -1.543.600, dan waktu +2.938.400. Sisa yang belum terjelaskan Rp 0 di 22 dari 22 bulan, jadi masih di dalam toleransi apa pun.</p>`,
-      examples: [
-        { sql: "select o.status,\n       count(*) as pesanan,\n       count(p.order_id) as punya_bayar_success,\n       count(*) filter (where p.uang_masuk = i.nilai_bersih + o.shipping_fee) as cocok\nfrom app.orders as o\njoin (select order_id, sum(qty * unit_price - discount) as nilai_bersih\n      from app.order_items group by order_id) as i on i.order_id = o.order_id\nleft join (select order_id, sum(amount) as uang_masuk\n           from app.payments where status = 'success' group by order_id) as p on p.order_id = o.order_id\ngroup by o.status\norder by o.status;", note: "Di setiap status, kolom cocok sama dengan punya_bayar_success. Pesanan cancelled tidak punya pembayaran success sama sekali." },
-        { setup: WITH_MART, sql: BRIDGE, note: "Setiap penyebab satu kolom. Kolom terakhir adalah sisa setelah semua penyebab dikurangkan: 0 di setiap bulan." },
+      title: "Dugaan 3: ada nilai yang tidak seharusnya ada",
+      isi: [
+        `<p>Laporan per status tiba-tiba punya kelompok 'Completed' dan 'complete' di samping 'completed'. Uji <b>accepted values</b> (nilai yang diizinkan) memeriksa bahwa kolom kategori hanya berisi nilai dari daftar sah. Daftarnya dari kamus data: status di <code>app.orders</code> hanya processing, shipped, completed, cancelled, atau returned. <code>raw.orders_batch2</code> berisi status terbaru pesanan yang sama, jadi daftar yang sama dipakai untuknya.</p>
+<p>Di skenario rusak ada tiga baris bermasalah. Perhatikan apa yang terjadi pada yang kosong:</p>`,
+        { judul: "Baris NULL ikut atau lolos?", banding: [
+          { nama: "Hanya NOT IN", sql: "select order_id, status\nfrom raw.orders_batch2\nwhere status not in ('processing', 'shipped', 'completed', 'cancelled', 'returned')\norder by order_id;", setup: RUSAK, t: "<p>Dua baris. 111470 yang statusnya kosong lolos.</p>" },
+          { nama: "Ditambah IS NULL", sql: "select order_id, status\nfrom raw.orders_batch2\nwhere status not in ('processing', 'shipped', 'completed', 'cancelled', 'returned')\n   or status is null\norder by order_id;", setup: RUSAK, t: "<p>Tiga baris, lengkap dengan 111470.</p>" },
+        ] },
+        `<p>Untuk status NULL, <code>status not in ('processing', …)</code> hasilnya tidak diketahui (logika tiga nilai), dan WHERE membuang baris itu. Tulis <code>or status is null</code> setiap kali kolomnya wajib diisi.</p>`,
       ],
+      cek: {
+        q: "Uji accepted values-mu lulus, tetapi laporan punya kelompok status kosong. Apa yang paling mungkin?",
+        opsi: [
+          { t: "Ujinya tidak memuat <code>or status is null</code>", benar: true, kenapa: "Untuk status kosong, NOT IN tidak menghasilkan benar, jadi baris itu tidak pernah tampil sebagai pelanggar." },
+          { t: "Daftar nilai sah di ujinya terlalu panjang", kenapa: "Daftar yang lebih panjang tidak membuat NULL lolos atau tertangkap." },
+          { t: "Laporan itu memakai data yang sudah lulus uji, jadi aman", kenapa: "Kelompok kosong itu bukti ada baris yang tidak pernah diperiksa uji." },
+        ],
+      },
+      latihan: ["model-06-02", "model-06-09"],
+    },
+    {
+      title: "Dugaan 4: datanya belum lengkap",
+      isi: [
+        `<p>Mungkin angkanya beda karena sebagian data belum datang. <b>Freshness</b> (kesegaran) memeriksa bahwa data terbaru tidak lebih tua dari batas yang disepakati. Umurnya dihitung dari "hari ini", <code>date '2025-10-31'</code>.</p>
+<p>Batasnya tergantung seberapa sering data datang. Pesanan masuk setiap hari (670 dari 670 hari, 1 Januari 2024 sampai 31 Oktober 2025), jadi batasnya 0 hari. Potret pelanggan diambil tiap akhir bulan, batasnya 31 hari. Data per jam dibandingkan dalam jam, misalnya dengan <code>interval '6 hours'</code>.</p>`,
+        { sql: "select tabel, data_terakhir, umur_hari, batas_hari\nfrom (\n  select 'app.orders' as tabel, max(order_ts) as data_terakhir,\n         date '2025-10-31' - max(order_ts)::date as umur_hari, 0 as batas_hari\n  from app.orders\n  union all\n  select 'raw.web_events', max(event_ts),\n         date '2025-10-31' - max(event_ts)::date, 0\n  from raw.web_events\n  union all\n  select 'raw.customer_snapshot', max(snapshot_date),\n         date '2025-10-31' - max(snapshot_date), 31\n  from raw.customer_snapshot\n) as t\nwhere umur_hari > batas_hari;", note: "Hanya raw.web_events yang gagal: data terakhirnya 30 Oktober 20:46:27, umur 1 hari. Pesanan tercatat sampai 31 Oktober 22:57:41, tetapi tidak ada satu pun aktivitas 31 Oktober. Penyebabnya tidak diketahui dari data; tugas uji hanya menandainya supaya ditanyakan ke pemilik sumber." },
+        `<p>Data bisa juga datang tetapi jauh lebih sedikit. <b>Uji volume</b> membandingkan jumlah baris hari ini dengan rata-rata per hari 28 hari sebelumnya (3–30 Oktober), dan gagal kalau kurang dari separuhnya. Angka separuh itu pilihan; sesuaikan dengan naik-turun datamu.</p>
+<p>Hitung dengan <code>count(*) filter (where …)</code>, bukan GROUP BY per tanggal. Hari tanpa baris tidak muncul di GROUP BY, jadi kasus terburuk tidak terlihat; COUNT dengan FILTER tetap mengembalikan 0.</p>`,
+        { sql: "select tabel, hari_ini, round(rata_rata_28_hari, 2) as rata_rata_28_hari\nfrom (\n  select 'app.orders' as tabel,\n         count(*) filter (where order_ts >= date '2025-10-31') as hari_ini,\n         count(*) filter (where order_ts < date '2025-10-31') / 28.0 as rata_rata_28_hari\n  from app.orders\n  where order_ts >= date '2025-10-31' - interval '28 days'\n    and order_ts < date '2025-11-01'\n  union all\n  select 'raw.web_events',\n         count(*) filter (where event_ts >= date '2025-10-31'),\n         count(*) filter (where event_ts < date '2025-10-31') / 28.0\n  from raw.web_events\n  where event_ts >= date '2025-10-31' - interval '28 days'\n    and event_ts < date '2025-11-01'\n) as t\nwhere hari_ini < 0.5 * rata_rata_28_hari;", note: "raw.web_events gagal: 0 aktivitas, rata-rata 393,71. <code>app.orders</code> lulus (17 pesanan, rata-rata 19,25). Pembaginya 28.0 supaya hasilnya desimal." },
+      ],
+      cek: {
+        q: "Uji volume-mu memakai GROUP BY tanggal lalu menyaring tanggal yang jumlahnya kecil. Malam ini tidak ada satu baris pun untuk hari ini. Apa hasil ujinya?",
+        opsi: [
+          { t: "Lulus, padahal ini kasus paling parah", benar: true, kenapa: "Tanggal tanpa baris tidak membentuk kelompok, jadi tidak ada yang tersaring." },
+          { t: "Gagal, karena hari ini muncul dengan jumlah 0", kenapa: "GROUP BY tidak bisa membuat kelompok dari baris yang tidak ada." },
+          { t: "Error, karena tanggalnya kosong", kenapa: "Query berjalan biasa dan hanya mengembalikan hari-hari yang punya baris." },
+        ],
+      },
+      latihan: ["model-06-10", "model-06-11"],
+    },
+    {
+      title: "Semua dugaan dalam satu tabel",
+      isi: [
+        `<p>Menjalankan uji satu per satu merepotkan, dan finance menunggu. Gabungkan dengan UNION ALL: tiap bagian menghitung pelanggar satu uji dengan <code>count(*)</code>, lalu CASE memberi label lulus atau gagal.</p>`,
+        { setup: RUSAK, sql: SUITE, note: "Enam uji pada data rusak: lima gagal, satu lulus (relasi product_sk). Baris NULL tidak dihitung sebagai orphan." },
+        `<p>Setiap bagian UNION ALL harus punya jumlah kolom yang sama, dan nama kolom diambil dari bagian pertama. Beri nama uji yang menyebut jenis, tabel, dan kolom, supaya baris gagal langsung menunjuk tempatnya.</p>
+<p>Tabel ringkas seperti ini bisa disimpan sebagai riwayat setiap kali muatan selesai, atau dipakai untuk menahan muatan berikutnya kalau ada yang gagal.</p>
+<aside class="kerja"><p>Jalankan uji sebelum angka dikirim ke siapa pun. Kalau ada yang gagal, perbaiki datanya dulu; membandingkan angka dari data rusak hanya membuang waktu.</p></aside>`,
+      ],
+      cek: {
+        q: "Uji relasi <code>customer_sk</code> gagal 5 baris dan uji not null <code>customer_sk</code> gagal 0 baris. Apa artinya?",
+        opsi: [
+          { t: "Kuncinya terisi, tetapi lima nilai itu tidak ada di dimensi pelanggan", benar: true, kenapa: "Itu orphan. Kolomnya tidak kosong, jadi uji not null tidak melihatnya." },
+          { t: "Lima baris itu sebenarnya kosong, dan salah satu dari kedua ujinya salah ditulis", kenapa: "Baris kosong akan tertangkap uji not null, dan dikeluarkan dari uji relasi." },
+          { t: "Lima baris itu memakai unknown member -1", kenapa: "Baris -1 ada di dimensi, jadi lulus uji relasi." },
+        ],
+      },
+      latihan: ["model-06-12"],
+    },
+    {
+      title: "Datanya sehat. Kenapa masih beda?",
+      isi: [
+        `<p>Pada data asli, penyebabnya harus dicari di definisi. Membandingkan dua angka yang seharusnya menceritakan hal yang sama, lalu menjelaskan setiap bedanya, disebut <b>rekonsiliasi</b>. Di bab tabel fakta artinya sempit (muatan cocok dengan sumber), di sini lebih luas. Kasus paling umum: angka di dashboard (halaman laporan berisi angka dan grafik) beda dengan laporan keuangan.</p>
+<p>Baca definisinya dari data dan kamus data, jangan dari nama kolom:</p>
+<ul><li><code>mart.sales_monthly.net_amount</code>, angkamu: nilai barang setelah potongan (qty × unit_price - discount), per bulan <b>tanggal pesanan</b>, termasuk pesanan yang kemudian dibatalkan, tanpa ongkir.</li>
+<li><code>raw.finance_monthly.gross_sales</code>, angka finance: menurut kamus data, total uang yang diterima (pembayaran success) per bulan <b>tanggal pembayaran</b>, termasuk ongkir. Namanya gross_sales, tetapi isinya bukan <code>gross_amount</code> mart. Kolom lainnya hanya <code>bln</code>, tanggal 1 bulan laporan.</li></ul>
+<p>Keterangan kamus data itu dibuktikan:</p>`,
+        { sql: "select f.bln, f.gross_sales, p.uang_masuk,\n       f.gross_sales - p.uang_masuk as beda\nfrom raw.finance_monthly as f\nleft join (\n  select date_trunc('month', paid_ts)::date as bln, sum(amount) as uang_masuk\n  from app.payments\n  where status = 'success'\n  group by date_trunc('month', paid_ts)::date\n) as p on p.bln = f.bln\norder by f.bln;", note: "Kolom beda bernilai 0 di 22 dari 22 bulan. LEFT JOIN menjaga bulan finance yang tidak punya pasangan (di sini tidak ada)." },
+        `<p>Beda antara dua angka itu disebut <b>selisih</b> (<i>variance</i>): di sini finance dikurangi mart, jadi negatif berarti mart lebih besar. Bulan dicocokkan dengan <code>extract(year from bln)</code> dan <code>extract(month from bln)</code>, karena mart menyimpan tahun dan bulan sebagai dua angka.</p>`,
+        { setup: WITH_MART, sql: MONTHLY + ";", note: "Setiap bulan mart lebih besar, kecuali Juni 2025 (+Rp 269.500). Seluruh 22 bulan: mart Rp 5.782.717.000, finance Rp 5.569.431.300, selisih -Rp 213.285.700." },
+        `<p>Tidak semua beda perlu dikejar. <b>Toleransi</b> adalah batas selisih yang diterima tanpa penjelasan, misalnya Rp 1.000 karena pembulatan atau 0,5% dari angka finance. <code>ABS(x)</code> memberi nilai tanpa tanda minus, sehingga selisih ke dua arah dibandingkan dengan satu batas: <code>abs(selisih) &gt; 0.005 * gross_sales</code>. Toleransi dipakai untuk sisa yang belum terjelaskan, bukan untuk menutupi selisih besar yang belum dicari.</p>`,
+      ],
+      cek: {
+        q: "Selisih suatu bulan Rp 10 juta. Atasanmu menyarankan menaikkan toleransi supaya uji lulus. Apa jawabanmu?",
+        opsi: [
+          { t: "Cari dulu penyebabnya; toleransi hanya untuk sisa kecil yang tersisa sesudahnya", benar: true, kenapa: "Menaikkan batas hanya menyembunyikan selisih yang belum dipahami." },
+          { t: "Setuju, karena catatan finance juga pasti punya salah ketik, jadi selisih sebesar itu wajar", kenapa: "Itu dugaan tanpa bukti, dan selisihnya tetap tidak terjelaskan." },
+          { t: "Ganti <code>abs</code> dengan selisih biasa supaya angka negatif lolos", kenapa: "Semua selisih negatif akan lolos berapa pun besarnya. Itu lebih parah." },
+        ],
+      },
+      latihan: ["model-06-15", "model-06-13", "model-06-14"],
+    },
+    {
+      title: "Setiap rupiah selisih punya asal",
+      isi: [
+        `<p>Kembali ke delapan pesanan. Uang diterima dikurangi nilai barang: -72.900. Lihat lagi tabelnya. Ongkir tujuh pesanan yang dibayar masuk ke uang tetapi tidak ke angkamu: +75.000. Pesanan 104492 batal, barangnya 147.900 ada di angkamu tetapi uangnya tidak dihitung finance: -147.900. Jumlahnya 75.000 - 147.900 = -72.900. Habis.</p>
+<p>Untuk seluruh data, titik awalnya satu fakta: pada pesanan yang punya pembayaran success, total bayarnya sama dengan nilai barang ditambah ongkir.</p>`,
+        { sql: "select o.status,\n       count(*) as pesanan,\n       count(p.order_id) as punya_bayar_success,\n       count(*) filter (where p.uang_masuk = i.nilai_bersih + o.shipping_fee) as cocok\nfrom app.orders as o\njoin (select order_id, sum(qty * unit_price - discount) as nilai_bersih\n      from app.order_items group by order_id) as i on i.order_id = o.order_id\nleft join (select order_id, sum(amount) as uang_masuk\n           from app.payments where status = 'success' group by order_id) as p on p.order_id = o.order_id\ngroup by o.status\norder by o.status;", note: "Di setiap status, kolom cocok sama dengan punya_bayar_success (11.254 dari 11.254 pesanan). Pesanan cancelled tidak punya pembayaran success." },
+        `<p>Dari situ ada empat penyebab:</p>
+<ol><li><b>Ongkir</b> (+). Seluruh periode +Rp 141.943.000.</li>
+<li><b>Pesanan batal</b> (-). 747 pesanan cancelled ada di mart tanpa pembayaran success (234 punya pembayaran refunded, 513 tanpa pembayaran). Nilai barangnya -Rp 353.685.100.</li>
+<li><b>Belum dibayar</b> (-). 6 pesanan shipped atau processing tanggal 27–31 Oktober 2025, -Rp 1.543.600. Kenapa belum dibayar tidak diketahui dari data.</li>
+<li><b>Waktu pencatatan</b> (±). 169 pembayaran success jatuh di bulan yang berbeda dengan pesanannya, Rp 82.096.600. Uangnya hanya pindah bulan, jadi untuk seluruh periode jumlahnya 0.</li></ol>`,
+        { setup: WITH_MART, sql: BRIDGE, note: "Setiap penyebab satu kolom, dan kolom terakhir sisanya: 0 di 22 dari 22 bulan, di dalam toleransi apa pun. Oktober 2025: -Rp 10.142.700 = ongkir 7.090.000 - batal 18.627.500 - belum dibayar 1.543.600 + waktu 2.938.400." },
+        `<h3>Dugaan yang ternyata salah</h3>
+<p><b>Diskon</b> sudah dikurangkan di kedua angka; ia baru menjadi penyebab kalau yang dibandingkan <code>gross_amount</code> (selisih Rp 75.356.400 seluruh periode). <b>Retur</b>: 319 pesanan returned tetap punya pembayaran success senilai penuh dan tidak punya refunded, jadi kedua angka sama-sama menghitungnya. Apakah uang barang yang dikembalikan diganti ke pelanggan, dan kapan, tidak diketahui dari data.</p>
+<p>Jawaban ke finance: kedua angka benar untuk pertanyaan berbeda. Angkamu menjawab berapa nilai pesanan yang dibuat, angka mereka berapa uang yang masuk, dan tabel per penyebab menghubungkan keduanya.</p>`,
+      ],
+      cek: {
+        q: "Manajer bilang, \"Sisa selisih pasti karena retur.\" Sebelum menulis itu di laporan, apa yang kamu lakukan?",
+        opsi: [
+          { t: "Hitung pengaruh retur dengan query, dan tulis hanya kalau angkanya terbukti", benar: true, kenapa: "Di data ini retur ternyata tidak membuat selisih sama sekali. Dugaan yang masuk akal tetap bisa salah." },
+          { t: "Langsung tulis, karena retur memang umum membuat angka penjualan dan keuangan berbeda", kenapa: "Pengetahuan umum bukan bukti tentang data ini." },
+          { t: "Kurangi angka mart dengan nilai retur sampai cocok", kenapa: "Mengubah angka supaya cocok menyembunyikan penyebab yang sebenarnya." },
+        ],
+      },
+      latihan: ["model-06-03", "model-06-17", "model-06-18"],
     },
   ],
   tsql: [

@@ -1,3 +1,3 @@
 {
-"12-1": {"out":"local_file.halo ['create']\nakan dibuat: 1"}
+"7-1": {"out":"docker_image.postgres ['no-op']\ndocker_container.postgres ['create']\nlocal_file.halo ['delete', 'create']\nakan dibuat: 2"}
 }

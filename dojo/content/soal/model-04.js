@@ -334,7 +334,7 @@ export const drills = [
       options: ["Versi terbaru (is_current = true)", "Versi yang berlaku pada 15 Februari 2025 (Reguler)", "Versi pertama pelanggan itu, apa pun tanggal pesanannya", "customer_id saja, tanpa surrogate key"], answer: 1,
       why: "Point-in-time join memilih versi yang rentang valid_from sampai valid_to-nya mencakup tanggal pesanan. Pada 15 Februari, versi yang berlaku adalah Reguler.", hint: "Tanggal pesanan berada di rentang versi yang mana?" },
     { id: "model-04-03", kind: "choice", prompt: "<code>mart.sales_monthly_mv</code> adalah materialized view dari <code>dw.fact_order_line</code>. Setelah fakta bulan ini dimuat ulang, apa isi materialized view itu kalau belum ada perintah lain?",
-      options: ["Langsung ikut berubah, sama seperti view biasa", "Masih isi lama, sampai REFRESH MATERIALIZED VIEW dijalankan", "Kosong, karena tabel dasarnya berubah", "Error setiap kali dibaca"], answer: 1,
+      options: ["Langsung ikut berubah, sama seperti view biasa", "Masih isi lama, sampai di-REFRESH", "Kosong, karena tabel dasarnya berubah", "Error setiap kali dibaca"], answer: 1,
       why: "Materialized view menyimpan hasil query saat dibuat atau saat REFRESH terakhir dijalankan. Perubahan tabel dasar baru terlihat setelah REFRESH MATERIALIZED VIEW.", hint: "Lihat contoh view biasa lawan materialized view." },
     { id: "model-04-04", kind: "sql", setup: DIMS, prompt: "Untuk pesanan nomor 111990 sampai 112007, tampilkan <code>order_id</code> dan <code>date_key</code> tanggal pesannya, diambil dari <code>dw.dim_date</code> lewat JOIN.",
       solution: "select o.order_id, d.date_key from app.orders as o join dw.dim_date as d on d.full_date = o.order_ts::date where o.order_id between 111990 and 112007",

@@ -4,15 +4,73 @@
 // Setiap pelanggan (1–25.000) punya tepat 4 pesanan karena 7919 dan 25000 tidak punya faktor bersama.
 import { drills, BESAR, VIEW_TOTALS } from "./soal/sql-13.js";
 
-
 const BULANAN = `select date_trunc('month', order_ts)::date as bulan, count(*) as jumlah_pesanan
 from app.orders
 group by date_trunc('month', order_ts)::date`;
+
+const DELAPAN = `select *
+from laporan.order_totals
+where order_id between 104487 and 104494
+order by order_id;`;
+
+const PESANAN_BARU = `create schema laporan;
+create view laporan.pesanan_bulanan_v as
+${BULANAN};
+create materialized view laporan.pesanan_bulanan_m as
+${BULANAN};
+
+insert into app.orders (order_id, customer_id, order_ts, channel, status, shipping_fee, voucher_code, handled_by, updated_at)
+values (112008, 151, timestamp '2025-10-31 20:00:00', 'web', 'processing', 15000, null, null, timestamp '2025-10-31 20:00:00');
+`;
+
+const BANDING_BULAN = `select v.bulan, v.jumlah_pesanan as dari_view, m.jumlah_pesanan as dari_materialized_view
+from laporan.pesanan_bulanan_v v
+join laporan.pesanan_bulanan_m m on m.bulan = v.bulan
+where v.bulan = date '2025-10-01';`;
+
+const CARI_4242 = `select *
+from latihan.pesanan_besar
+where customer_id = 4242;`;
+
+const IDX_PELANGGAN = `create index pesanan_besar_customer_idx
+  on latihan.pesanan_besar (customer_id);
+`;
+
+const IDX_STATUS = `create index pesanan_besar_status_idx
+  on latihan.pesanan_besar (status);
+`;
+
+const IDX_WAKTU = `create index pesanan_besar_order_ts_idx
+  on latihan.pesanan_besar (order_ts);
+`;
+
+const IDX_KOMPOSIT = `create index pesanan_besar_cust_ts_idx
+  on latihan.pesanan_besar (customer_id, order_ts);
+`;
+
+const IDX_EMAIL = `create index pesanan_besar_email_idx
+  on latihan.pesanan_besar (email);
+`;
+
+const MASUK_20000 = `explain analyze
+insert into latihan.pesanan_besar
+select 100000 + g, 1 + (g * 7919) % 25000,
+       timestamp '2025-10-29' + g * interval '4 seconds',
+       'web', 'processing', 100000,
+       'Pelanggan' || (1 + (g * 7919) % 25000) || '@mail.example'
+from generate_series(1, 20000) as g;`;
+
+const UKURAN = `select relname, relpages
+from pg_class
+where relname in ('pesanan_besar', 'pesanan_besar_pkey')
+order by relname;`;
 
 export default {
   id: "sql-13",
   part: "sql",
   title: "View, index, dan performa",
+  topik: "CREATE VIEW, materialized view, EXPLAIN, CREATE INDEX, ANALYZE",
+  lead: "Laporan tim keuangan lambat, rumusnya disalin di mana-mana, dan rekanmu mengusulkan memasang index di semua kolom. Di bab ini kamu merapikan rumusnya, membaca apa yang sebenarnya dikerjakan database, lalu mempercepat hanya yang memang bisa dipercepat.",
   minutes: 90,
   goals: [
     "Membuat, mengganti, dan menghapus view dengan <code>CREATE VIEW</code>, <code>CREATE OR REPLACE VIEW</code>, dan <code>DROP VIEW</code>.",
@@ -40,45 +98,73 @@ export default {
   introduces: ["CREATE VIEW", "DROP VIEW", "CREATE MATERIALIZED VIEW", "REFRESH MATERIALIZED VIEW", "CREATE INDEX", "EXPLAIN", "EXPLAIN ANALYZE", "ANALYZE", "MATERIALIZED"],
   sections: [
     {
-      title: "View: query yang diberi nama",
-      html: `<p><b>View</b> adalah query SELECT yang disimpan di database dengan sebuah nama. Setelah dibuat, view bisa dipakai di FROM seperti tabel. View tidak menyimpan data: setiap kali view dipakai, PostgreSQL menjalankan ulang query di dalamnya terhadap tabel asalnya.</p>
-<p>Perintahnya <code>CREATE VIEW nama AS SELECT …</code>. Nama view ditulis dengan skema, sama seperti tabel. Contoh di bawah membuat skema <code>laporan</code>, lalu view <code>laporan.order_totals</code>: satu baris per pesanan, dengan nilai barang (<code>items_amount</code>, yaitu jumlah × harga satuan − potongan) yang dihitung dari <code>app.order_items</code>.</p>
-<p>Kegunaan view: query panjang yang sering dipakai cukup ditulis sekali, dan semua orang memakai rumus yang sama. Kalau rumus nilai barang berubah, cukup view-nya yang diubah.</p>
-<p>Setiap contoh dijalankan dalam transaksi yang dibatalkan, jadi skema dan view-nya dibuat ulang di setiap contoh.</p>`,
-      examples: [
-        { sql: `${VIEW_TOTALS}\n\nselect *\nfrom laporan.order_totals\norder by order_id\nlimit 5;`, note: "Hasilnya terlihat seperti tabel biasa, padahal setiap baris dihitung saat itu juga dari app.orders dan app.order_items." },
-        { sql: `${VIEW_TOTALS}\n\nupdate app.orders set status = 'cancelled' where order_id = 100001;\n\nselect order_id, status, items_amount\nfrom laporan.order_totals\nwhere order_id = 100001;`, note: "Pesanan 100001 aslinya berstatus completed. View langsung menunjukkan status baru, karena view menjalankan ulang query-nya setiap kali dipakai." },
+      title: "Satu rumus, disalin di setiap laporan",
+      isi: [
+        `<p>Pesan ini masuk ke kanal tim data:</p>
+<blockquote class="tiket" lang="en"><b>Finance team, chat</b><p>Our order report is slow, and each of us calculates the order value differently. Can we have one trusted source?</p></blockquote>
+<p>Ada dua keluhan. <i>One trusted source</i> berarti satu sumber yang dipercaya semua orang, dengan satu rumus. <i>Slow</i> berarti lambat. Bereskan rumusnya dulu, karena laporan yang cepat tetapi angkanya beda-beda tidak berguna.</p>
+<p>Rumus nilai barang adalah jumlah × harga satuan − potongan, dijumlahkan per pesanan. Ini baris barang untuk tiga dari delapan pesanan Sabtu itu:</p>`,
+        { tabel: "select order_id, line_no, qty, unit_price, discount from app.order_items where order_id in (104487,104488,104489) order by order_id, line_no",
+          judul: "app.order_items, tiga pesanan", kolom: ["Nomor pesanan", "Baris", "Jumlah", "Harga satuan", "Potongan"],
+          catatan: "104488 punya dua baris, jadi nilainya harus dijumlahkan." },
+        `<p>Daripada setiap orang menulis rumus itu sendiri, simpan query-nya di database dengan sebuah nama. Itulah <b>view</b>. Perintahnya <code>CREATE VIEW nama AS SELECT …</code>, dan sesudahnya view dipakai di FROM seperti tabel. Contoh ini membuat skema <code>laporan</code>, lalu view <code>laporan.order_totals</code> (setiap contoh dijalankan dalam transaksi yang dibatalkan, jadi view-nya dibuat ulang di setiap contoh):</p>`,
+        { sql: `${VIEW_TOTALS}\n\n${DELAPAN}`, note: "Delapan baris, satu per pesanan. Kolom items_amount adalah nilai barang. Jumlah kedelapannya 3.061.200." },
+        `<p>View tidak menyimpan data. Setiap kali dipakai, query di dalamnya dijalankan ulang terhadap tabel asal. Buktinya, batalkan pesanan 104487 lalu baca view-nya:</p>`,
+        { sql: `${VIEW_TOTALS}\n\nupdate app.orders set status = 'cancelled' where order_id = 104487;\n\nselect order_id, status, items_amount\nfrom laporan.order_totals\nwhere order_id = 104487;`, note: "Status di view langsung cancelled, tanpa perintah tambahan." },
+        `<h3>Keuangan minta satu kolom lagi</h3>
+<p>Mereka ingin jumlah baris barang. <code>CREATE OR REPLACE VIEW</code> mengganti query view yang sudah ada, atau membuatnya kalau belum ada. Syaratnya, kolom lama tetap sama (nama, urutan, tipe data), dan kolom baru hanya boleh di akhir:</p>`,
+        { sql: `${VIEW_TOTALS}\n\ncreate or replace view laporan.order_totals as\nselect o.order_id, o.customer_id, o.order_ts, o.status,\n       sum(oi.qty * oi.unit_price - oi.discount) as items_amount,\n       count(*) as line_count\nfrom app.orders o\njoin app.order_items oi on oi.order_id = o.order_id\ngroup by o.order_id, o.customer_id, o.order_ts, o.status;\n\n${DELAPAN}`, note: "Kolom line_count muncul paling kanan." },
+        `<p>Kalau urutan kolom diubah, PostgreSQL menolak dengan pesan seperti <code>cannot change name of view column "order_id" to "status"</code>. Untuk perubahan seperti itu, hapus dulu dengan <code>DROP VIEW nama</code>, lalu buat lagi. Data di tabel asal tidak tersentuh. <code>DROP VIEW IF EXISTS</code> tidak error walaupun view-nya belum ada, cocok untuk skrip yang dijalankan berulang.</p>
+<p>Sebaliknya, tabel yang masih dipakai view tidak bisa dihapus begitu saja: <code>cannot drop table … because other objects depend on it</code>.</p>
+<p>Daftar view bisa dilihat di <code>pg_views</code>. Ini bagian dari <b>katalog</b>, yaitu tabel dan view bawaan PostgreSQL yang berisi keterangan tentang isi database. Kolom <code>definition</code> menyimpan query setiap view.</p>`,
+        { sql: `${VIEW_TOTALS}\n\ndrop view laporan.order_totals;\n\nselect count(*) as jumlah_view\nfrom pg_views\nwhere schemaname = 'laporan';`, note: "0: sesudah DROP VIEW, skema laporan tidak punya view lagi." },
       ],
+      cek: {
+        q: "Rumus potongan berubah. Lima laporan membaca view <code>laporan.order_totals</code>. Apa yang perlu kamu kerjakan?",
+        opsi: [
+          { t: "Ganti query view-nya saja", benar: true, kenapa: "Kelima laporan menjalankan query view setiap kali dibuka, jadi semuanya langsung memakai rumus baru." },
+          { t: "Ubah rumus di kelima laporan", kenapa: "Rumusnya ada di view, bukan di laporan. Menulisnya lagi di laporan mengembalikan masalah rumus yang berbeda-beda." },
+          { t: "Ganti view, lalu salin ulang datanya", kenapa: "View tidak menyimpan data, jadi tidak ada salinan yang perlu diisi ulang." },
+        ],
+      },
+      latihan: ["sql-13-08", "sql-13-09", "sql-13-05"],
     },
     {
-      title: "Mengganti dan menghapus view",
-      html: `<p><code>CREATE OR REPLACE VIEW</code> mengganti query sebuah view yang sudah ada, atau membuatnya kalau belum ada. Aturannya: query baru harus menghasilkan kolom yang sama (nama, urutan, dan tipe data sama), tetapi boleh menambah kolom baru di akhir. Kalau urutan kolom diubah, PostgreSQL menolak dengan pesan seperti <code>cannot change name of view column "order_id" to "status"</code>. Untuk perubahan seperti itu, hapus dulu view-nya, lalu buat lagi.</p>
-<p><code>DROP VIEW nama</code> menghapus view. Data di tabel asalnya tidak tersentuh, karena view memang tidak menyimpan data. <code>DROP VIEW IF EXISTS nama</code> tidak menghasilkan error kalau view-nya belum ada, sehingga cocok untuk skrip yang dijalankan berulang. Sebaliknya, tabel yang masih dipakai view tidak bisa dihapus begitu saja: PostgreSQL menolak dengan pesan <code>cannot drop table … because other objects depend on it</code>.</p>
-<p>Daftar view tersimpan di <b>katalog</b> <code>pg_views</code>. Katalog adalah tabel dan view bawaan PostgreSQL yang berisi keterangan tentang objek di database. Kolom <code>definition</code> di <code>pg_views</code> berisi query view tersebut.</p>`,
-      examples: [
-        { sql: `${VIEW_TOTALS}\n\ncreate or replace view laporan.order_totals as\nselect o.order_id, o.customer_id, o.order_ts, o.status,\n       sum(oi.qty * oi.unit_price - oi.discount) as items_amount,\n       count(*) as line_count\nfrom app.orders o\njoin app.order_items oi on oi.order_id = o.order_id\ngroup by o.order_id, o.customer_id, o.order_ts, o.status;\n\nselect *\nfrom laporan.order_totals\norder by order_id\nlimit 5;`, note: "Kolom line_count (jumlah baris pesanan) ditambahkan di akhir, jadi CREATE OR REPLACE VIEW diterima." },
-        { sql: `${VIEW_TOTALS}\n\ndrop view laporan.order_totals;\n\nselect count(*) as jumlah_view\nfrom pg_views\nwhere schemaname = 'laporan';`, note: "Setelah DROP VIEW, tidak ada lagi view di skema laporan." },
+      title: "Rumusnya sudah satu, kenapa masih lambat?",
+      isi: [
+        `<p>Keuangan membuka ringkasan jumlah pesanan per bulan berkali-kali sehari. View tidak menolong soal kecepatan: setiap kali dibuka, semua pesanan dihitung lagi.</p>
+<p>Untuk kasus ini ada <b>materialized view</b> (<i>materialized</i> berarti diwujudkan). Query-nya dijalankan saat dibuat, lalu hasilnya disimpan seperti tabel. Membacanya cepat karena tidak dihitung ulang. Kekurangannya terlihat begitu ada pesanan baru. Di bawah ini view dan materialized view memakai query yang sama, lalu satu pesanan Oktober 2025 dimasukkan:</p>`,
+        { judul: "Satu pesanan baru sudah masuk", banding: [
+          { nama: "Langsung dibaca", sql: `${PESANAN_BARU}\n${BANDING_BULAN}`,
+            t: "<p>View menunjukkan 591, materialized view masih 590. Ia menyimpan angka dari saat dibuat.</p>" },
+          { nama: "Sesudah REFRESH", sql: `${PESANAN_BARU}\nrefresh materialized view laporan.pesanan_bulanan_m;\n\n${BANDING_BULAN}`,
+            t: "<p>Keduanya 591. <code>REFRESH MATERIALIZED VIEW</code> membuang seluruh isi lama dan menggantinya dengan hasil query yang baru.</p>" },
+        ] },
+        `<p>Pilih view kalau data harus selalu terbaru dan query-nya cukup cepat. Pilih materialized view kalau query-nya berat, dibaca berkali-kali, dan data yang sedikit tertinggal masih diterima, misalnya ringkasan penjualan yang di-REFRESH setiap malam oleh program penjadwal.</p>
+<details class="lanjut"><summary>Aturan lain materialized view</summary><ul><li><code>WITH NO DATA</code> di akhir CREATE MATERIALIZED VIEW membuatnya tanpa isi. Membacanya gagal dengan <code>has not been populated</code> sampai dijalankan REFRESH.</li>
+<li>INSERT dan UPDATE tidak bisa dipakai padanya. Isinya hanya berasal dari query-nya.</li>
+<li>Selama REFRESH biasa berjalan, query yang membacanya bisa tertahan. <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> tidak menahan pembaca, dengan syarat ia sudah terisi dan punya UNIQUE index pada kolom biasa (penjaga keunikan, seperti UNIQUE yang kamu pakai di bab mengubah data).</li>
+<li>Menghapusnya dengan <code>DROP MATERIALIZED VIEW</code>, bukan DROP VIEW.</li></ul></details>`,
       ],
+      cek: {
+        q: "Dashboard stok gudang harus menunjukkan angka saat ini. Query-nya selesai dalam sekejap. Mana yang kamu pakai?",
+        opsi: [
+          { t: "View biasa", benar: true, kenapa: "Angkanya selalu terbaru, dan query-nya sudah cukup cepat sehingga tidak perlu disimpan." },
+          { t: "Materialized view, REFRESH tiap malam", kenapa: "Sepanjang hari gudang akan melihat angka tadi malam." },
+          { t: "Materialized view tanpa REFRESH", kenapa: "Isinya berhenti di saat ia dibuat dan tidak pernah berubah lagi." },
+        ],
+      },
+      latihan: ["sql-13-01", "sql-13-10", "sql-13-11"],
     },
     {
-      title: "Materialized view: hasil query yang disimpan",
-      html: `<p><b>Materialized view</b> menjalankan query-nya saat dibuat, lalu menyimpan hasilnya seperti tabel. Membacanya cepat karena tidak dihitung ulang, tetapi isinya tidak ikut berubah saat tabel asal berubah. Untuk memperbarui isinya, jalankan <code>REFRESH MATERIALIZED VIEW nama</code>: seluruh isi lama dibuang dan diganti hasil query yang baru.</p>
-<p>Kedua contoh di bawah membuat view dan materialized view dengan query yang sama (jumlah pesanan per bulan), lalu memasukkan satu pesanan baru. Contoh kedua menjalankan REFRESH sebelum membaca.</p>
-<p>Hal lain yang perlu diketahui:</p>
-<ul><li><code>WITH NO DATA</code> di akhir CREATE MATERIALIZED VIEW membuat materialized view yang belum terisi. Membacanya menghasilkan error <code>has not been populated</code> sampai dijalankan REFRESH.</li>
-<li>Materialized view tidak bisa diubah langsung dengan INSERT atau UPDATE. Isinya hanya berasal dari query-nya.</li>
-<li>Selama REFRESH biasa berjalan, query lain yang membaca materialized view itu bisa tertahan. <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> tidak menahan pembaca, tetapi syaratnya materialized view sudah terisi dan punya UNIQUE index pada kolom biasa (index dijelaskan di bagian-bagian berikutnya).</li>
-<li>Menghapusnya memakai <code>DROP MATERIALIZED VIEW</code>, bukan DROP VIEW.</li></ul>
-<p>Kapan memakai yang mana: view kalau data harus selalu terbaru dan query-nya cukup cepat. Materialized view kalau query-nya berat, dibaca berkali-kali, dan data yang sedikit tertinggal masih bisa diterima, misalnya ringkasan penjualan yang di-REFRESH setiap malam oleh program penjadwal.</p>`,
-      examples: [
-        { sql: `create schema laporan;\ncreate view laporan.pesanan_bulanan_v as\n${BULANAN};\ncreate materialized view laporan.pesanan_bulanan_m as\n${BULANAN};\n\ninsert into app.orders (order_id, customer_id, order_ts, channel, status, shipping_fee, voucher_code, handled_by, updated_at)\nvalues (112008, 151, timestamp '2025-10-31 20:00:00', 'web', 'processing', 15000, null, null, timestamp '2025-10-31 20:00:00');\n\nselect v.bulan, v.jumlah_pesanan as dari_view, m.jumlah_pesanan as dari_materialized_view\nfrom laporan.pesanan_bulanan_v v\njoin laporan.pesanan_bulanan_m m on m.bulan = v.bulan\nwhere v.bulan = date '2025-10-01';`, note: "Oktober 2025 punya 590 pesanan. Setelah satu pesanan baru masuk, view menunjukkan 591, sedangkan materialized view masih 590." },
-        { sql: `create schema laporan;\ncreate view laporan.pesanan_bulanan_v as\n${BULANAN};\ncreate materialized view laporan.pesanan_bulanan_m as\n${BULANAN};\n\ninsert into app.orders (order_id, customer_id, order_ts, channel, status, shipping_fee, voucher_code, handled_by, updated_at)\nvalues (112008, 151, timestamp '2025-10-31 20:00:00', 'web', 'processing', 15000, null, null, timestamp '2025-10-31 20:00:00');\n\nrefresh materialized view laporan.pesanan_bulanan_m;\n\nselect v.bulan, v.jumlah_pesanan as dari_view, m.jumlah_pesanan as dari_materialized_view\nfrom laporan.pesanan_bulanan_v v\njoin laporan.pesanan_bulanan_m m on m.bulan = v.bulan\nwhere v.bulan = date '2025-10-01';`, note: "Setelah REFRESH, keduanya menunjukkan 591." },
-      ],
-    },
-    {
-      title: "Tabel latihan besar",
-      html: `<p>Efek index baru terasa pada tabel yang besar. Tabel TokoKita terbesar, <code>app.order_items</code>, hanya berisi 28.495 baris. Karena itu bagian-bagian berikutnya memakai tabel buatan <code>latihan.pesanan_besar</code> berisi 100.000 pesanan fiktif. Tabel ini bukan data TokoKita. Tabel ini dibuat otomatis sebelum setiap contoh dan soal yang memakainya, dengan perintah berikut:</p>
-<pre class="sql"><code>create table latihan.pesanan_besar (
+      title: "Satu pelanggan, empat pesanan: apa yang dikerjakan database?",
+      isi: [
+        `<p>Layanan pelanggan juga mengeluh: membuka riwayat satu pelanggan butuh waktu. Tabel TokoKita yang terbesar, <code>app.order_items</code>, hanya 28.495 baris, terlalu kecil untuk memperlihatkan masalahnya. Data engineer senior memberimu tabel latihan <code>latihan.pesanan_besar</code>: 100.000 pesanan buatan, bukan data TokoKita. Yang dicari hanya empat baris ini, milik pelanggan 4242:</p>`,
+        { setup: BESAR, tabel: "select order_id, order_ts, status, total_amount from latihan.pesanan_besar where customer_id = 4242 order by order_ts",
+          judul: "latihan.pesanan_besar, pelanggan 4242", kolom: ["Nomor pesanan", "Waktu", "Status", "Nilai"] },
+        `<p>Isi seluruh tabelnya: 25.000 pelanggan, masing-masing tepat 4 pesanan. Satu pesanan setiap 9 menit 36 detik dari 1 Januari 2024 00:09:36 sampai 28 Oktober 2025 16:00:00, jadi sekitar 150 sehari. Statusnya tidak rata:</p>`,
+        { setup: BESAR, sql: "select status, count(*) as jumlah\nfrom latihan.pesanan_besar\ngroup by status\norder by jumlah desc;", note: "completed 80.572, processing 13.428, returned 4.000, cancelled 2.000." },
+        `<details class="lanjut"><summary>Cara tabel ini dibuat</summary><pre class="sql"><code>create table latihan.pesanan_besar (
   order_id int primary key, customer_id int not null, order_ts timestamp not null,
   channel text not null, status text not null, total_amount numeric(12,2) not null, email text not null
 );
@@ -92,108 +178,171 @@ select g,
        50000 + (g * 37 % 950) * 1000,                             -- total_amount
        'Pelanggan' || (1 + (g * 7919) % 25000) || '@mail.example' -- email
 from generate_series(1, 100000) as g;
-analyze latihan.pesanan_besar;</code></pre>
-<p>Isinya: 25.000 pelanggan, masing-masing tepat 4 pesanan. Pesanan dibuat setiap 9 menit 36 detik, dari 1 Januari 2024 00:09:36 sampai 28 Oktober 2025 16:00:00, sehingga satu hari berisi sekitar 150 pesanan. Email ditulis dengan huruf P besar, misalnya <code>Pelanggan4242@mail.example</code>. Perintah <code>ANALYZE</code> di akhir dijelaskan di bagian statistik tabel.</p>`,
-      examples: [{ setup: BESAR, sql: "select status, count(*) as jumlah\nfrom latihan.pesanan_besar\ngroup by status\norder by jumlah desc;", note: "completed 80.572 baris, processing 13.428, returned 4.000, dan cancelled 2.000. Pembagian yang tidak rata ini dipakai di bagian selektivitas." }],
-    },
-    {
-      title: "Rencana eksekusi dan EXPLAIN",
-      html: `<p>Sebelum menjalankan query, PostgreSQL menyusun <b>rencana eksekusi</b> (<i>execution plan</i>): langkah-langkah untuk mengambil datanya. Bagian yang menyusunnya disebut <b>planner</b> (perencana). Planner membandingkan beberapa cara dan memilih yang perkiraan biayanya paling kecil. Tulis <code>EXPLAIN</code> di depan query untuk melihat rencananya. Query-nya sendiri tidak dijalankan.</p>
-<p>Cara membaca hasil contoh di bawah:</p>
-<ul><li><code>Seq Scan on pesanan_besar</code>: <b>seq scan</b> (<i>sequential scan</i>), membaca seluruh tabel dari awal sampai akhir.</li>
-<li><code>Filter: (customer_id = 4242)</code>: syarat WHERE dicek pada setiap baris yang dibaca, dan hanya baris yang lolos yang diteruskan.</li>
-<li><code>cost=0.00..2455.00</code>: perkiraan biaya. Angka pertama adalah biaya sebelum baris pertama bisa dikeluarkan, angka kedua biaya sampai semua baris selesai. Satuannya bebas, bukan milidetik; gunanya untuk membandingkan rencana yang satu dengan yang lain.</li>
-<li><code>rows=4</code>: perkiraan jumlah baris yang dihasilkan. <code>width</code>: perkiraan rata-rata lebar satu baris, dalam byte.</li></ul>
-<p>Semua angka di EXPLAIN adalah perkiraan, dan bisa sedikit berbeda di komputermu. Kesalahan umum: membaca cost sebagai waktu.</p>`,
-      examples: [{ setup: BESAR, sql: "explain\nselect *\nfrom latihan.pesanan_besar\nwhere customer_id = 4242;", note: "Belum ada index pada customer_id, jadi satu-satunya cara adalah membaca seluruh tabel." }],
-    },
-    {
-      title: "Index: mencari tanpa membaca seluruh tabel",
-      html: `<p><b>Index</b> adalah struktur data terpisah dari tabel. Isinya nilai satu kolom (atau lebih) beserta letak baris asalnya di tabel. Pada jenis index bawaan PostgreSQL, nilai itu disimpan dalam keadaan terurut, sehingga PostgreSQL bisa langsung menemukan nilai 4242 tanpa membaca 100.000 baris.</p>
-<p>Perintahnya <code>CREATE INDEX nama ON tabel (kolom)</code>. Kalau nama tidak ditulis, PostgreSQL memilih nama dari nama tabel dan kolomnya, misalnya <code>pesanan_besar_customer_id_idx</code>. Jenis bawaannya <b>B-tree</b>. Index B-tree bisa dipakai untuk syarat <code>=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, BETWEEN, IN, dan IS NULL, juga untuk ORDER BY.</p>
-<p>Setelah index dibuat, rencananya berubah. Ada tiga bentuk yang sering muncul:</p>
-<ul><li><b>Seq Scan</b>: membaca seluruh tabel.</li>
-<li><b>Index Scan</b>: menelusuri index, lalu mengambil baris dari tabel satu per satu menurut urutan index. Biasanya dipilih untuk sangat sedikit baris, misalnya satu baris.</li>
-<li><b>Bitmap Index Scan</b> lalu <b>Bitmap Heap Scan</b>: dua langkah. Langkah dalam (baris yang menjorok ke kanan, ditandai <code>-&gt;</code>) mengumpulkan letak semua baris yang cocok dari index. Langkah luar mengurutkan letak itu menurut posisinya di tabel, lalu membaca halaman tabel (blok berukuran tetap tempat baris disimpan) sekali jalan. <code>Recheck Cond</code> adalah syarat yang dicek ulang pada baris yang diambil.</li></ul>
-<p>Istilah <b>index scan</b> di bab ini mencakup Index Scan dan pasangan Bitmap: keduanya memakai index. <code>Index Cond</code> adalah syarat yang dikerjakan lewat index; <code>Filter</code> adalah syarat yang dicek setelah baris diambil.</p>
-<p>Membuat index pada tabel besar bisa lama. Selama index dibuat dengan CREATE INDEX biasa, tabel tetap bisa dibaca, tetapi INSERT, UPDATE, dan DELETE ditahan sampai selesai.</p>`,
-      examples: [{ setup: BESAR, sql: "create index pesanan_besar_customer_idx\n  on latihan.pesanan_besar (customer_id);\n\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere customer_id = 4242;", note: "Rencananya sekarang Bitmap Heap Scan di atas Bitmap Index Scan memakai pesanan_besar_customer_idx. Perkiraan cost turun dari ribuan menjadi puluhan." }],
-    },
-    {
-      title: "EXPLAIN ANALYZE: waktu yang sebenarnya",
-      html: `<p><code>EXPLAIN ANALYZE</code> benar-benar menjalankan query, lalu menampilkan rencananya beserta angka nyata:</p>
-<ul><li><code>actual time=awal..akhir</code>: waktu nyata dalam milidetik sampai baris pertama dan sampai baris terakhir. <code>rows</code> di bagian ini adalah jumlah baris yang benar-benar dihasilkan (PostgreSQL 18 menulisnya dengan dua angka desimal, misalnya 4.00). <code>loops</code>: berapa kali langkah itu dijalankan.</li>
-<li><code>Rows Removed by Filter</code>: jumlah baris yang dibaca tetapi dibuang karena tidak lolos syarat.</li>
-<li><code>Buffers: shared hit=…</code>: jumlah halaman data yang ditemukan di memori PostgreSQL (<i>cache</i>); <code>read</code> berarti halaman harus dibaca dari penyimpanan. Sejak PostgreSQL 18, baris Buffers otomatis muncul di EXPLAIN ANALYZE.</li>
-<li><code>Planning Time</code>: waktu menyusun rencana. <code>Execution Time</code>: waktu menjalankannya.</li></ul>
-<p>Bandingkan dua contoh di bawah. Tanpa index, Seq Scan membaca seluruh 1.205 halaman tabel dan membuang 99.996 baris. Dengan index, hanya beberapa halaman yang dibaca. Di percobaan penulis, Execution Time tanpa index sekitar 6–33 milidetik, dengan index di bawah 2 milidetik. Angkamu akan berbeda dan berubah setiap kali dijalankan, jadi bandingkan besarnya saja.</p>
-<p>Karena query benar-benar dijalankan, EXPLAIN ANALYZE pada INSERT, UPDATE, atau DELETE benar-benar mengubah data. Di server sungguhan, bungkus dalam transaksi lalu batalkan:</p>
+analyze latihan.pesanan_besar;</code></pre></details>
+<p>Sebelum menjalankan query, PostgreSQL menyusun <b>rencana eksekusi</b>: urutan langkah untuk mengambil datanya. Penyusunnya disebut <b>planner</b>. Ia membandingkan beberapa cara dan memilih yang perkiraan biayanya paling kecil. Tulis <code>EXPLAIN</code> di depan query untuk melihat rencananya tanpa menjalankannya:</p>`,
+        { setup: BESAR, sql: `explain\n${CARI_4242}` },
+        { judul: "Baca rencananya baris demi baris", langkah: [
+          { t: "<p><code>Seq Scan on pesanan_besar</code>. <b>Seq scan</b> (<i>sequential scan</i>) berarti membaca seluruh tabel dari awal sampai akhir.</p>" },
+          { t: "<p><code>Filter: (customer_id = 4242)</code>. Baris ini menjorok, milik langkah di atasnya. Syarat WHERE dicek pada setiap baris yang dibaca, dan hanya yang lolos diteruskan.</p>" },
+          { t: "<p><code>rows=4</code> adalah perkiraan jumlah baris hasil. <code>width</code> adalah perkiraan lebar satu baris dalam byte.</p>" },
+          { t: "<p><code>cost=awal..akhir</code> adalah perkiraan biaya: sampai baris pertama keluar, lalu sampai semua selesai. Satuannya bebas, <b>bukan</b> milidetik. Gunanya untuk membandingkan satu rencana dengan rencana lain.</p>" },
+        ] },
+        `<p>Angka di EXPLAIN semuanya perkiraan. Untuk angka nyata, pakai <code>EXPLAIN ANALYZE</code>, yang benar-benar menjalankan query:</p>`,
+        { setup: BESAR, sql: `explain analyze\n${CARI_4242}`, note: "Rows Removed by Filter: 99996. Seratus ribu baris dibaca untuk mendapat 4." },
+        `<p>Yang tambahan di situ:</p>
+<ul><li><code>actual time=awal..akhir</code> dalam milidetik (sampai baris pertama, lalu sampai baris terakhir), <code>rows</code> yang benar-benar keluar (PostgreSQL 18 menulisnya 4.00), dan <code>loops</code>, berapa kali langkah dijalankan.</li>
+<li><code>Buffers: shared hit=…</code>: berapa <b>halaman</b> (blok berukuran tetap tempat baris disimpan) yang disentuh. <code>hit</code> ditemukan di memori PostgreSQL, <code>read</code> diambil dari penyimpanan. Sejak PostgreSQL 18 baris ini muncul otomatis.</li>
+<li><code>Planning Time</code> untuk menyusun rencana, <code>Execution Time</code> untuk menjalankannya. Waktunya berubah di setiap percobaan.</li></ul>
+<aside class="jebak"><p>EXPLAIN ANALYZE pada INSERT, UPDATE, atau DELETE sungguh mengubah data. Di server asli, bungkus dalam transaksi lalu batalkan. Di Dojo tidak perlu, karena setiap query sudah dibatalkan otomatis dan perintah transaksi ditolak.</p></aside>
 <pre class="sql"><code>begin;
 explain analyze update app.orders set status = 'cancelled' where order_id = 100001;
-rollback;</code></pre>
-<p>Di mesin latihan ini, perintah transaksi tidak bisa dipakai karena setiap jawaban sudah otomatis dibungkus transaksi yang dibatalkan.</p>`,
-      examples: [
-        { setup: BESAR, sql: "explain analyze\nselect *\nfrom latihan.pesanan_besar\nwhere customer_id = 4242;", note: "Lihat Rows Removed by Filter dan Buffers: seluruh tabel dibaca untuk mendapat 4 baris." },
-        { setup: BESAR, sql: "create index pesanan_besar_customer_idx\n  on latihan.pesanan_besar (customer_id);\n\nexplain analyze\nselect *\nfrom latihan.pesanan_besar\nwhere customer_id = 4242;", note: "Hasilnya tetap 4 baris, tetapi jumlah halaman yang dibaca dan Execution Time jauh lebih kecil." },
+rollback;</code></pre>`,
       ],
+      cek: {
+        q: "Rencana menunjukkan <code>cost=0.00..2455.00</code>. Rekanmu menyimpulkan query itu butuh 2455 milidetik. Benarkah?",
+        opsi: [
+          { t: "Tidak, cost bukan satuan waktu", benar: true, kenapa: "Cost hanya angka pembanding antar rencana. Waktu nyata ada di Execution Time milik EXPLAIN ANALYZE." },
+          { t: "Benar, cost ditulis dalam milidetik", kenapa: "Yang dalam milidetik adalah actual time dan Execution Time, dan keduanya hanya muncul di EXPLAIN ANALYZE." },
+          { t: "Benar, asalkan statistiknya masih baru", kenapa: "Statistik baru memperbaiki perkiraan, tetapi cost tetap bukan waktu." },
+        ],
+      },
+      latihan: ["sql-13-15"],
     },
     {
-      title: "PRIMARY KEY dan UNIQUE otomatis membuat index",
-      html: `<p>PostgreSQL otomatis membuat index unik setiap kali tabel diberi PRIMARY KEY atau UNIQUE. Index unik menolak dua baris dengan nilai yang sama, dan sekaligus mempercepat pencarian. Daftar index ada di katalog <code>pg_indexes</code>, dengan kolom <code>indexname</code> (nama index) dan <code>indexdef</code> (perintah pembuatnya).</p>
-<p>Di skema <code>app</code>, setiap tabel punya satu index dari primary key-nya. <code>app.products</code> punya satu index lagi dari UNIQUE pada <code>sku</code>. Tabel di skema <code>raw</code> tidak punya primary key, sehingga tidak punya index sama sekali.</p>`,
-      examples: [
-        { sql: "select indexname, indexdef\nfrom pg_indexes\nwhere schemaname = 'app' and tablename = 'products';", note: "products_pkey dibuat dari primary key product_id, products_sku_key dari UNIQUE pada sku. Keduanya tidak pernah dibuat dengan CREATE INDEX." },
-        { setup: BESAR, sql: "explain\nselect *\nfrom latihan.pesanan_besar\nwhere order_id = 54321;", note: "Index Scan memakai pesanan_besar_pkey, index dari primary key order_id. Karena hasilnya satu baris, planner memilih Index Scan, bukan Bitmap." },
+      title: "Daftar di belakang buku",
+      isi: [
+        `<p>Coba cari satu kata di buku tebal yang tidak punya daftar di belakangnya. Kamu terpaksa membalik semua halaman, persis yang baru saja dilakukan database. Obatnya juga sama: <b>index</b>, struktur terpisah dari tabel yang menyimpan nilai satu kolom (atau lebih) beserta letak barisnya.</p>
+<p>Perintahnya <code>CREATE INDEX nama ON tabel (kolom)</code>. Jenis bawaannya <b>B-tree</b>, yang menyimpan nilai dalam keadaan terurut, jadi 4242 bisa langsung dituju. Jalankan query yang sama, sebelum dan sesudah:</p>`,
+        { judul: "Riwayat pelanggan 4242", banding: [
+          { nama: "Tanpa index", setup: BESAR, sql: `explain analyze\n${CARI_4242}`, t: "<p>Seq Scan. Lihat <code>Rows Removed by Filter</code> dan <code>Buffers</code>: seluruh tabel disentuh.</p>" },
+          { nama: "Dengan index", setup: BESAR, sql: `${IDX_PELANGGAN}\nexplain analyze\n${CARI_4242}`, t: "<p>Hasilnya tetap 4 baris, tetapi halaman yang disentuh dan Execution Time jauh lebih kecil. Perkiraan cost turun dari ribuan menjadi puluhan.</p>" },
+        ] },
+        `<p>Rencananya sekarang dua lapis. Baca yang paling dalam, yang bertanda <code>-&gt;</code>:</p>
+<ol><li><code>Bitmap Index Scan</code> mencatat letak semua baris yang cocok dari index. <code>Index Cond</code> adalah syarat yang dikerjakan lewat index.</li>
+<li><code>Bitmap Heap Scan</code> mengurutkan letak itu menurut posisinya di tabel, lalu mengambil halamannya sekali jalan. <code>Recheck Cond</code> adalah syarat yang dicek ulang pada baris yang diambil.</li></ol>
+<p>Kalau yang dicari sangat sedikit, misalnya satu baris, yang muncul biasanya <b>Index Scan</b>: telusuri index, lalu ambil baris satu per satu. Di bab ini istilah <b>index scan</b> mencakup Index Scan maupun pasangan Bitmap, karena keduanya memakai index.</p>
+<h3>Sebagian index sudah ada</h3>
+<p>PRIMARY KEY dan UNIQUE otomatis membuat index unik, yang menolak nilai kembar sekaligus mempercepat pencarian. Jadi mencari lewat <code>order_id</code> sudah cepat tanpa kamu berbuat apa-apa:</p>`,
+        { setup: BESAR, sql: "explain\nselect *\nfrom latihan.pesanan_besar\nwhere order_id = 54321;", note: "Index Scan memakai pesanan_besar_pkey, index dari primary key." },
+        `<p>Daftar index ada di katalog <code>pg_indexes</code>, dengan nama (<code>indexname</code>) dan perintah pembuatnya (<code>indexdef</code>):</p>`,
+        { sql: "select indexname, indexdef\nfrom pg_indexes\nwhere schemaname = 'app' and tablename = 'products';", note: "products_pkey dari primary key product_id, products_sku_key dari UNIQUE pada sku. Tidak ada yang dibuat dengan CREATE INDEX." },
+        `<p>Setiap tabel di skema <code>app</code> punya index dari primary key-nya. Tabel di skema <code>raw</code> tidak punya primary key, jadi tidak punya index sama sekali.</p>
+<aside class="kerja"><p>Di tabel besar, membuat index bisa lama. Selama CREATE INDEX biasa berjalan, tabel tetap bisa dibaca, tetapi INSERT, UPDATE, dan DELETE ditahan sampai selesai. Jadwalkan di jam sepi. Kalau nama index tidak ditulis, PostgreSQL membuatnya sendiri, misalnya <code>pesanan_besar_customer_id_idx</code>.</p></aside>`,
       ],
+      cek: {
+        q: "Tabel punya <code>order_id</code> sebagai PRIMARY KEY. Rekanmu mau menambah <code>CREATE INDEX</code> pada <code>order_id</code> supaya pencarian lebih cepat. Jawabanmu?",
+        opsi: [
+          { t: "Tidak perlu, index-nya sudah ada", benar: true, kenapa: "PRIMARY KEY otomatis membuat index unik. Index kedua hanya menambah ruang dan pekerjaan saat data berubah." },
+          { t: "Perlu, primary key hanya menjaga keunikan", kenapa: "Penjagaan keunikan itu justru dikerjakan dengan index, yang juga dipakai untuk mencari." },
+          { t: "Perlu, supaya Seq Scan hilang", kenapa: "Pencarian lewat order_id sudah memakai Index Scan tanpa index tambahan." },
+        ],
+      },
+      latihan: ["sql-13-12", "sql-13-03", "sql-13-04"],
     },
     {
-      title: "Statistik tabel, ANALYZE, dan selektivitas",
-      html: `<p>Planner menebak jumlah baris (angka <code>rows</code> di EXPLAIN) dari <b>statistik tabel</b>: ringkasan isi tabel yang dikumpulkan perintah <code>ANALYZE</code>. Statistik itu antara lain jumlah baris dan halaman (kolom <code>reltuples</code> dan <code>relpages</code> di katalog <code>pg_class</code>), lalu per kolom di katalog <code>pg_stats</code>: <code>null_frac</code> (proporsi NULL), <code>n_distinct</code> (jumlah nilai berbeda; angka negatif berarti perbandingan terhadap jumlah baris, -1 artinya semua nilai berbeda), <code>most_common_vals</code> (nilai yang paling sering), dan <code>most_common_freqs</code> (proporsi setiap nilai itu).</p>
-<p>Untuk tabel besar, ANALYZE hanya membaca contoh acak, sehingga angkanya perkiraan dan sedikit berubah setiap kali ANALYZE dijalankan. Di server biasa, proses latar belakang bernama autovacuum menjalankan ANALYZE secara otomatis. Setelah memuat banyak data sekaligus, jalankan ANALYZE sendiri; tanpa statistik yang baru, planner bisa memilih rencana yang buruk. Itulah sebabnya tabel latihan ditutup dengan <code>analyze latihan.pesanan_besar</code>.</p>
-<p>Dari statistik, planner memperkirakan <b>selektivitas</b>: proporsi baris yang lolos sebuah syarat WHERE. Syarat <code>status = 'cancelled'</code> meloloskan 2% baris, jadi sangat selektif, dan index layak dipakai. Syarat <code>status = 'completed'</code> meloloskan sekitar 80% baris. Mengambil sebanyak itu lewat index berarti melompat ke hampir semua halaman tabel, ditambah membaca index-nya. Membaca tabel lurus dari awal lebih murah, sehingga planner memilih Seq Scan walaupun index-nya ada. Index tidak dipakai bukan berarti index-nya rusak.</p>`,
-      examples: [
-        { setup: BESAR, sql: "select attname, n_distinct, most_common_vals, most_common_freqs\nfrom pg_stats\nwhere schemaname = 'latihan' and tablename = 'pesanan_besar'\n  and attname in ('status', 'channel');", note: "Proporsi status mendekati angka sebenarnya (0,81; 0,13; 0,04; 0,02), tetapi tidak persis sama, dan berubah sedikit setiap kali contoh ini dijalankan karena ANALYZE memakai contoh acak." },
-        { setup: BESAR, sql: "create index pesanan_besar_status_idx\n  on latihan.pesanan_besar (status);\n\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere status = 'cancelled';", note: "2% baris: planner memakai index (Bitmap Index Scan)." },
-        { setup: BESAR, sql: "create index pesanan_besar_status_idx\n  on latihan.pesanan_besar (status);\n\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere status = 'completed';", note: "Sekitar 80% baris: index yang sama diabaikan, planner memilih Seq Scan." },
+      title: "Index dipasang, tetapi tidak dipakai",
+      isi: [
+        `<p>Senang dengan hasilnya, kamu memasang index pada <code>status</code> juga. Untuk satu status ia dipakai, untuk status lain database mengabaikannya:</p>`,
+        { judul: "Index yang sama, dua status", banding: [
+          { nama: "cancelled", setup: BESAR, sql: `${IDX_STATUS}\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere status = 'cancelled';`, t: "<p>2% baris. Planner memakai index (Bitmap Index Scan).</p>" },
+          { nama: "completed", setup: BESAR, sql: `${IDX_STATUS}\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere status = 'completed';`, t: "<p>Sekitar 80% baris. Planner memilih Seq Scan.</p>" },
+        ] },
+        `<p>Kalau 8 dari 10 baris harus diambil, lewat index berarti melompat ke hampir semua halaman tabel, ditambah membaca index-nya. Membaca tabel lurus dari awal lebih murah. Index tidak dipakai bukan berarti index-nya rusak.</p>
+<p>Proporsi baris yang lolos sebuah syarat WHERE disebut <b>selektivitas</b>. Syarat yang meloloskan sedikit baris disebut selektif, dan di situlah index berguna.</p>
+<h3>Dari mana planner tahu 2% atau 80%?</h3>
+<p>Dari <b>statistik tabel</b>, ringkasan isi tabel yang dikumpulkan perintah <code>ANALYZE</code>. Jumlah baris dan halaman tersimpan di katalog <code>pg_class</code> (<code>reltuples</code>, <code>relpages</code>). Keterangan per kolom ada di <code>pg_stats</code>:</p>`,
+        { setup: BESAR, sql: "select attname, n_distinct, most_common_vals, most_common_freqs\nfrom pg_stats\nwhere schemaname = 'latihan' and tablename = 'pesanan_besar'\n  and attname in ('status', 'channel');", note: "most_common_vals berisi nilai yang paling sering, most_common_freqs proporsinya, n_distinct jumlah nilai berbeda." },
+        `<p>Angka di <code>most_common_freqs</code> mendekati proporsi asli (0,81; 0,13; 0,04; 0,02) tetapi tidak persis, dan bisa berubah setiap dijalankan, karena ANALYZE hanya membaca contoh acak dari tabel besar. Ada juga <code>null_frac</code> (proporsi NULL). Kalau <code>n_distinct</code> negatif, artinya perbandingan terhadap jumlah baris: -1 berarti semua nilai berbeda.</p>
+<aside class="kerja"><p>Di server biasa, proses latar bernama autovacuum menjalankan ANALYZE otomatis. Sesudah memuat banyak data sekaligus, jalankan sendiri. Dengan statistik lama, planner bisa memilih rencana yang buruk.</p></aside>`,
       ],
+      cek: {
+        q: "Sesudah memuat jutaan baris, query yang tadinya cepat jadi lambat, dan perkiraan <code>rows</code> di EXPLAIN jauh meleset. Apa yang pertama kamu coba?",
+        opsi: [
+          { t: "Jalankan <code>ANALYZE</code> pada tabelnya", benar: true, kenapa: "Perkiraan rows berasal dari statistik. Statistik lama menggambarkan isi tabel sebelum dimuat." },
+          { t: "Hapus semua index-nya lalu buat lagi", kenapa: "Perkiraan yang meleset menunjuk ke statistik, bukan ke index yang rusak." },
+          { t: "Pasang index di setiap kolom tabel", kenapa: "Planner tetap menebak dari statistik lama, dan setiap index memperlambat pemuatan berikutnya." },
+        ],
+      },
+      latihan: ["sql-13-07"],
     },
     {
-      title: "Syarat yang SARGable",
-      html: `<p>Syarat WHERE yang bisa memakai index disebut <b>SARGable</b>. Syaratnya: kolom yang di-index berdiri sendiri di satu sisi perbandingan. Index pada <code>order_ts</code> menyimpan nilai <code>order_ts</code> apa adanya, bukan hasil <code>date_trunc('day', order_ts)</code> atau <code>order_ts::date</code>. Kalau kolomnya dibungkus fungsi atau diubah tipenya, PostgreSQL harus menghitung fungsi itu untuk setiap baris, jadi index pada kolom itu tidak bisa dipakai.</p>
-<p>Ada dua cara memperbaikinya:</p>
-<ol><li><b>Tulis ulang syaratnya</b> supaya kolomnya berdiri sendiri. "Pesanan tanggal 3 Maret 2025" ditulis sebagai rentang setengah terbuka: <code>order_ts &gt;= '2025-03-03' and order_ts &lt; '2025-03-04'</code>. Hasilnya sama, dan index bisa dipakai.</li>
-<li><b>Buat index pada ekspresinya</b>, kalau ekspresi itu memang selalu dipakai. Untuk mencari email tanpa membedakan huruf besar dan kecil, query memakai <code>lower(email) = '…'</code>; buat index <code>on latihan.pesanan_besar (lower(email))</code>. Ekspresi yang berupa panggilan fungsi, seperti <code>lower(email)</code>, cukup ditulis di dalam tanda kurung daftar kolom. Ekspresi lain perlu tanda kurung sendiri, misalnya <code>((city_name || ', ' || province))</code>. Index seperti ini lebih mahal dirawat, karena ekspresinya dihitung ulang saat baris dimasukkan atau diubah.</li></ol>
-<p>LIKE juga begitu. <code>email like 'Pelanggan4242@%'</code> (awalan tetap) bisa memakai index B-tree, karena semua nilai dengan awalan itu letaknya berdekatan di index. <code>email like '%4242@mail.example'</code> (diawali %) tidak bisa, karena awalannya tidak diketahui. Catatan: database di mesin latihan ini memakai aturan urutan teks "C", sehingga index biasa sudah cukup untuk LIKE dengan awalan. Di server yang memakai aturan urutan bahasa lain, index untuk LIKE perlu dibuat dengan kelas operator khusus: <code>create index … (email text_pattern_ops)</code>.</p>`,
-      examples: [
-        { setup: BESAR, sql: "create index pesanan_besar_order_ts_idx\n  on latihan.pesanan_besar (order_ts);\n\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere date_trunc('day', order_ts) = timestamp '2025-03-03';", note: "Seq Scan, walaupun ada index pada order_ts. Perkiraan rows=500 juga meleset jauh dari 150, karena statistik hanya ada untuk kolom order_ts, bukan untuk hasil date_trunc." },
-        { setup: BESAR, sql: "create index pesanan_besar_order_ts_idx\n  on latihan.pesanan_besar (order_ts);\n\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere order_ts >= timestamp '2025-03-03'\n  and order_ts <  timestamp '2025-03-04';", note: "Syarat yang sama ditulis sebagai rentang: Index Scan memakai pesanan_besar_order_ts_idx, dan perkiraan rows mendekati 150." },
-        { setup: BESAR, sql: "create index pesanan_besar_email_lower_idx\n  on latihan.pesanan_besar (lower(email));\n\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere lower(email) = 'pelanggan4242@mail.example';", note: "Index dibuat pada lower(email), jadi syarat lower(email) = … bisa memakai index." },
-        { setup: BESAR, sql: "create index pesanan_besar_email_idx\n  on latihan.pesanan_besar (email);\n\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere email like 'Pelanggan4242@%';", note: "Awalan tetap: Index Scan. Lihat Index Cond: PostgreSQL mengubah LIKE menjadi rentang email >= 'Pelanggan4242@' and email < 'Pelanggan4242A'." },
-        { setup: BESAR, sql: "create index pesanan_besar_email_idx\n  on latihan.pesanan_besar (email);\n\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere email like '%4242@mail.example';", note: "Diawali %: Seq Scan." },
+      title: "Pesanan 3 Maret tetap dibaca semuanya",
+      isi: [
+        `<p>Tim gudang minta daftar pesanan 3 Maret 2025. Kamu membuat index pada <code>order_ts</code>, menulis syarat yang terlihat wajar, dan rencananya tetap Seq Scan:</p>`,
+        { judul: "Dua cara menulis satu tanggal", banding: [
+          { nama: "date_trunc", setup: BESAR, sql: `${IDX_WAKTU}\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere date_trunc('day', order_ts) = timestamp '2025-03-03';`, t: "<p>Seq Scan. Perkiraan <code>rows=500</code> juga jauh dari kenyataan (150), karena statistik ada untuk <code>order_ts</code>, bukan untuk hasil <code>date_trunc</code>.</p>" },
+          { nama: "Rentang", setup: BESAR, sql: `${IDX_WAKTU}\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere order_ts >= timestamp '2025-03-03'\n  and order_ts <  timestamp '2025-03-04';`, t: "<p>Index Scan memakai <code>pesanan_besar_order_ts_idx</code>, dan perkiraan rows mendekati 150.</p>" },
+        ] },
+        `<p>Kedua query meminta baris yang sama. Bedanya, syarat <code>order_ts &gt;= '2025-03-03' and order_ts &lt; '2025-03-04'</code> membiarkan kolomnya utuh.</p>
+<p>Index menyimpan <code>order_ts</code> apa adanya. Ia tidak menyimpan hasil <code>date_trunc('day', order_ts)</code> atau <code>order_ts::date</code>. Kalau kolomnya dibungkus fungsi atau diubah tipenya, database harus menghitung itu untuk setiap baris.</p>
+<p>Syarat yang bisa memakai index disebut <b>SARGable</b>: kolomnya berdiri sendiri di satu sisi perbandingan.</p>
+<h3>Kalau fungsinya memang dibutuhkan</h3>
+<p>Aplikasi mencari email tanpa membedakan huruf besar dan kecil, dengan <code>lower(email) = '…'</code>. Kali ini buat index pada ekspresinya:</p>`,
+        { setup: BESAR, sql: "create index pesanan_besar_email_lower_idx\n  on latihan.pesanan_besar (lower(email));\n\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere lower(email) = 'pelanggan4242@mail.example';", note: "Index Cond memuat lower(email), jadi index dipakai. Email aslinya ditulis dengan P besar." },
+        `<p>Panggilan fungsi cukup ditulis di dalam kurung daftar kolom. Ekspresi lain perlu kurungnya sendiri, misalnya <code>((city_name || ', ' || province))</code>. Index ekspresi lebih mahal dirawat, karena dihitung ulang setiap baris masuk atau berubah.</p>
+<h3>LIKE: tergantung letak %</h3>`,
+        { judul: "Mencari email dengan LIKE", banding: [
+          { nama: "Awalan tetap", setup: BESAR, sql: `${IDX_EMAIL}\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere email like 'Pelanggan4242@%';`, t: "<p>Index Scan. Lihat <code>Index Cond</code>: LIKE diubah menjadi rentang dari <code>Pelanggan4242@</code> sampai sebelum <code>Pelanggan4242A</code>, karena semua nilai berawalan itu berdekatan di index.</p>" },
+          { nama: "Diawali %", setup: BESAR, sql: `${IDX_EMAIL}\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere email like '%4242@mail.example';`, t: "<p>Seq Scan. Tanpa awalan, database tidak tahu harus mulai di mana.</p>" },
+        ] },
+        `<details class="lanjut"><summary>LIKE di server sungguhan</summary><p>Database latihan ini mengurutkan teks dengan aturan "C", jadi index biasa cukup untuk LIKE berawalan tetap. Di server dengan aturan urutan bahasa lain, index-nya perlu dibuat dengan <code>(email text_pattern_ops)</code>.</p></details>`,
       ],
+      cek: {
+        q: "Kolom <code>order_ts</code> sudah di-index. Kamu mau semua pesanan bulan Maret 2025 memakai index itu. Syarat mana?",
+        opsi: [
+          { t: "<code>order_ts &gt;= '2025-03-01' and order_ts &lt; '2025-04-01'</code>", benar: true, kenapa: "Kolomnya berdiri sendiri, dan rentangnya mencakup seluruh 31 Maret." },
+          { t: "<code>date_trunc('month', order_ts) = '2025-03-01'</code>", kenapa: "Hasilnya benar, tetapi kolomnya terbungkus fungsi sehingga index pada order_ts tidak terpakai." },
+          { t: "<code>order_ts::date between '2025-03-01' and '2025-03-31'</code>", kenapa: "Mengubah tipe kolom sama saja dengan membungkusnya, jadi index pada order_ts tidak terpakai." },
+        ],
+      },
+      latihan: ["sql-13-02", "sql-13-14"],
     },
     {
-      title: "Index komposit dan urutan kolom",
-      html: `<p><b>Index komposit</b> adalah index atas beberapa kolom, misalnya <code>(customer_id, order_ts)</code>. Isinya diurutkan menurut kolom pertama, lalu di dalam nilai kolom pertama yang sama, menurut kolom kedua. Index seperti ini paling efektif kalau WHERE membatasi kolom paling kiri: syarat <code>=</code> pada kolom-kolom depan, ditambah syarat rentang pada kolom berikutnya. Contohnya "pesanan pelanggan 4242 sejak 1 Januari 2025".</p>
-<p>Kalau WHERE hanya membatasi kolom kedua (<code>order_ts</code>), nilai yang dicari tersebar di seluruh index, satu kelompok untuk setiap customer_id. Di contoh kedua, planner memilih Seq Scan. Jadi urutan kolom penting: taruh di depan kolom yang paling sering dipakai dengan <code>=</code>.</p>
-<p>Sejak PostgreSQL 18 ada <i>skip scan</i>: index komposit tetap bisa dipakai tanpa syarat pada kolom pertama, tetapi biasanya hanya kalau kolom pertama punya sedikit nilai berbeda. Dokumentasi PostgreSQL juga menyarankan index komposit dipakai seperlunya; index lebih dari tiga kolom jarang membantu.</p>`,
-      examples: [
-        { setup: BESAR, sql: "create index pesanan_besar_cust_ts_idx\n  on latihan.pesanan_besar (customer_id, order_ts);\n\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere customer_id = 4242\n  and order_ts >= timestamp '2025-01-01';", note: "Kedua syarat masuk Index Cond: index langsung menuju customer_id 4242, lalu ke order_ts mulai 1 Januari 2025." },
-        { setup: BESAR, sql: "create index pesanan_besar_cust_ts_idx\n  on latihan.pesanan_besar (customer_id, order_ts);\n\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere order_ts >= timestamp '2025-03-03'\n  and order_ts <  timestamp '2025-03-04';", note: "Tanpa syarat pada customer_id, index komposit ini tidak dipakai. Index pada order_ts saja (bagian sebelumnya) cocok untuk query ini." },
+      title: "Pelanggan 4242, hanya sejak 2025",
+      isi: [
+        `<p>Layanan pelanggan kembali: riwayatnya cukup mulai 1 Januari 2025. Dua kolom disaring sekaligus, jadi satu index bisa memuat keduanya, misalnya <code>(customer_id, order_ts)</code>. Ini disebut <b>index komposit</b>. Isinya diurutkan menurut kolom pertama, lalu di dalam nilai yang sama menurut kolom kedua. Kira-kira begini potongannya:</p>`,
+        { setup: BESAR, tabel: "select customer_id, order_ts from latihan.pesanan_besar where customer_id in (4241,4242,4243) order by customer_id, order_ts",
+          judul: "Urutan isi index (customer_id, order_ts)", kolom: ["Nomor pelanggan", "Waktu pesanan"], sorot: [5, 6, 7, 8],
+          catatan: "Baris 4242 berkumpul. Waktu pesanan hanya urut di dalam tiap pelanggan." },
+        { judul: "Syarat mana yang tertolong?", banding: [
+          { nama: "Pelanggan dan waktu", setup: BESAR, sql: `${IDX_KOMPOSIT}\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere customer_id = 4242\n  and order_ts >= timestamp '2025-01-01';`, t: "<p>Kedua syarat masuk <code>Index Cond</code>: langsung ke 4242, lalu ke waktu mulai 1 Januari 2025.</p>" },
+          { nama: "Waktu saja", setup: BESAR, sql: `${IDX_KOMPOSIT}\nexplain\nselect *\nfrom latihan.pesanan_besar\nwhere order_ts >= timestamp '2025-03-03'\n  and order_ts <  timestamp '2025-03-04';`, t: "<p>Seq Scan. Tanggal 3 Maret tersebar di seluruh index, sedikit di setiap pelanggan. Index pada <code>order_ts</code> saja yang cocok untuk query ini.</p>" },
+        ] },
+        `<p>Index komposit paling berguna kalau WHERE membatasi kolom paling kiri: <code>=</code> pada kolom depan, lalu rentang pada kolom berikutnya. Taruh di depan kolom yang paling sering dipakai dengan <code>=</code>.</p>
+<p>Sejak PostgreSQL 18 ada <i>skip scan</i>: index komposit tetap bisa dipakai tanpa syarat pada kolom pertama, tetapi biasanya hanya kalau kolom pertama punya sedikit nilai berbeda. Dokumentasi PostgreSQL menyarankan index komposit dipakai seperlunya, dan lebih dari tiga kolom jarang membantu.</p>`,
       ],
+      cek: {
+        q: "Laporan selalu menyaring <code>status = …</code> dan rentang <code>order_ts</code>. Urutan kolom mana yang lebih masuk akal?",
+        opsi: [
+          { t: "<code>(status, order_ts)</code>", benar: true, kenapa: "Kolom yang dipakai dengan = di depan, sehingga rentang waktunya berkumpul di dalam satu status." },
+          { t: "<code>(order_ts, status)</code>", kenapa: "Rentang waktu di depan membuat baris dengan status yang dicari tersebar di sepanjang rentang itu." },
+          { t: "Urutannya tidak berpengaruh", kenapa: "Isi index diurutkan mulai dari kolom pertama, jadi urutan menentukan baris mana yang letaknya berdekatan." },
+        ],
+      },
     },
     {
-      title: "Harga sebuah index",
-      html: `<p>Index tidak gratis. Setiap kali data berubah, misalnya saat INSERT atau UPDATE, PostgreSQL juga harus memperbarui setiap index di tabel itu. Index juga memakan ruang penyimpanan: index primary key <code>pesanan_besar_pkey</code> saja berisi 276 halaman, dibandingkan 1.205 halaman tabelnya.</p>
-<p>Contoh di bawah memasukkan 20.000 pesanan baru dan mengukur waktunya dengan EXPLAIN ANALYZE, sekali hanya dengan index primary key, sekali dengan tiga index tambahan. Di percobaan penulis, yang pertama sekitar 45–120 milidetik dan yang kedua sekitar 385–440 milidetik.</p>
-<p>Pegangan praktis:</p>
+      title: "Kenapa tidak di-index saja semuanya?",
+      isi: [
+        `<p>Rekanmu melihat hasilmu dan bertanya persis itu. Jawabannya: setiap index harus ikut diperbarui setiap kali ada baris masuk atau berubah. Masukkan 20.000 pesanan baru, sekali dengan satu index dan sekali dengan empat:</p>`,
+        { judul: "Memasukkan 20.000 pesanan", banding: [
+          { nama: "Primary key saja", setup: BESAR, sql: MASUK_20000, t: "<p>Hanya satu index yang diperbarui. Catat <code>Execution Time</code> dan <code>Buffers</code>.</p>" },
+          { nama: "Tambah tiga index", setup: BESAR, sql: `create index on latihan.pesanan_besar (customer_id);\ncreate index on latihan.pesanan_besar (order_ts);\ncreate index on latihan.pesanan_besar (lower(email));\n\n${MASUK_20000}`, t: "<p>Baris yang masuk sama banyaknya, tetapi halaman yang disentuh dan waktunya jauh lebih besar.</p>" },
+        ] },
+        `<p>Index juga makan tempat. Bandingkan jumlah halaman tabel dengan satu index-nya:</p>`,
+        { setup: BESAR, sql: UKURAN, note: "Index primary key saja 276 halaman, tabelnya 1.205 halaman." },
+        `<p>Jadi balasanmu untuk rekanmu:</p>
 <ul><li>Buat index untuk query yang sering dan penting, lalu buktikan dengan EXPLAIN bahwa index itu dipakai. Index yang tidak dipakai hanya memperlambat perubahan data.</li>
-<li>Saat mengisi tabel baru dengan banyak data, cara tercepat adalah mengisi datanya dulu, baru membuat index, lalu menjalankan ANALYZE. </li>
-<li>Kalau query lambat padahal ada index, periksa dulu: apakah syaratnya SARGable, apakah syaratnya cukup selektif, dan apakah statistiknya baru.</li></ul>`,
-      examples: [
-        { setup: BESAR, sql: "explain analyze\ninsert into latihan.pesanan_besar\nselect 100000 + g, 1 + (g * 7919) % 25000,\n       timestamp '2025-10-29' + g * interval '4 seconds',\n       'web', 'processing', 100000,\n       'Pelanggan' || (1 + (g * 7919) % 25000) || '@mail.example'\nfrom generate_series(1, 20000) as g;", note: "Hanya index primary key yang perlu diperbarui." },
-        { setup: BESAR, sql: "create index on latihan.pesanan_besar (customer_id);\ncreate index on latihan.pesanan_besar (order_ts);\ncreate index on latihan.pesanan_besar (lower(email));\n\nexplain analyze\ninsert into latihan.pesanan_besar\nselect 100000 + g, 1 + (g * 7919) % 25000,\n       timestamp '2025-10-29' + g * interval '4 seconds',\n       'web', 'processing', 100000,\n       'Pelanggan' || (1 + (g * 7919) % 25000) || '@mail.example'\nfrom generate_series(1, 20000) as g;", note: "Bandingkan Execution Time dan Buffers dengan contoh sebelumnya: empat index harus diperbarui untuk setiap baris baru." },
+<li>Saat mengisi tabel baru dengan banyak data, isi dulu, baru buat index, lalu jalankan ANALYZE.</li>
+<li>Kalau query lambat padahal ada index, periksa: syaratnya SARGable? Cukup selektif? Statistiknya baru?</li></ul>`,
       ],
+      cek: {
+        q: "Tabel log menerima ribuan baris per menit dan hanya sesekali dibaca. Ada delapan index, lima tidak pernah dipakai query mana pun. Apa yang kamu usulkan?",
+        opsi: [
+          { t: "Hapus index yang tidak dipakai", benar: true, kenapa: "Setiap baris baru ikut memperbarui semuanya. Index yang tidak dipakai hanya menambah biaya itu dan memakan ruang." },
+          { t: "Biarkan, siapa tahu nanti dibutuhkan", kenapa: "Biayanya dibayar pada setiap baris yang masuk, sekarang juga, tanpa manfaat." },
+          { t: "Tambah index komposit untuk mengimbanginya", kenapa: "Index tambahan memperlambat pemasukan data lebih jauh." },
+        ],
+      },
     },
   ],
   tsql: [

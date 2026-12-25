@@ -1,5 +1,5 @@
 // Membuat HTML halaman bab: satu bagian per layar, contoh dengan hasilnya, cek pemahaman, latihan, dan rangkuman.
-import { PART, blocksOf, pagesOf, shuffled } from "./bagian.js";
+import { PART, blocksOf, openingLabel, pagesOf, repeatedOpenings, shuffled } from "./bagian.js";
 import { esc, resultHtml, smallTableHtml } from "./tabel.js";
 import { highlight } from "./sorot.js";
 import { pgErrorHtml, pyErrorHtml } from "./galat.js";
@@ -17,13 +17,18 @@ export function exampleResultHtml(snap, ex) {
   return py ? printed : resultHtml(snap);
 }
 
-function codeHtml(ex) {
+function codeHtml(ex, fold) {
   const lang = ex.lang || "sql", css = { sql: "sql", py: "py", shell: "sh", file: "file" }[lang];
   const color = lang === "shell" ? "sh" : lang === "file" ? ({ py: "py", sql: "sql" }[(ex.filename || "").split(".").pop()] || "") : lang;
-  return `<pre class="${css}"><code>${highlight(ex.lang ? ex.code : ex.sql, color)}</code></pre>`;
+  const code = ex.lang ? ex.code : ex.sql, lines = code.split("\n"), n = fold.get(ex) || 0;
+  const block = (text) => `<pre class="${css}"><code>${highlight(text, color)}</code></pre>`;
+  if (!n) return `<div class="kode">${block(code)}</div>`;
+  const opening = lines.slice(0, n).join("\n");
+  return `<div class="kode"><details class="lipat"><summary><code>${esc(openingLabel(opening))}</code> <span>sama seperti contoh sebelumnya</span></summary>${block(opening)}</details>${block(lines.slice(n).join("\n"))}</div>`;
 }
 
-function exampleHtml(ex, key, snap) {
+function exampleHtml(ex, key, { snaps, fold }) {
+  const snap = snaps[key];
   const lang = ex.lang || "sql";
   const runnable = lang === "sql" || lang === "py";
   const bar = runnable
@@ -34,39 +39,39 @@ function exampleHtml(ex, key, snap) {
   if (runnable && snap) result = exampleResultHtml(snap, ex);
   if (!runnable && ex.keluaran) result = `<p class="meta">Contoh keluaran:</p>${pyOut(ex.keluaran)}`;
   const body = `<div class="out" id="out-${key}">${result}</div>${ex.note ? `<p class="note">${ex.note}</p>` : ""}`;
-  return `<div class="ex" id="ex-${key}">${head}${codeHtml(ex)}
+  return `<div class="ex" id="ex-${key}">${head}${codeHtml(ex, fold)}
 <div id="fb-${key}"></div>${ex.tebak
     ? `<div class="tebak"><p><b>Tebak dulu.</b> ${ex.tebak}</p><button data-act="tebak">Lihat hasilnya</button></div><div hidden>${body}</div>`
     : body}</div>`;
 }
 
 // isi satu langkah peragaan atau satu pilihan pembanding: teks, lalu tabel kecil atau kode dengan hasilnya
-function panelHtml(l, key, snaps) {
+function panelHtml(l, key, { snaps, fold }) {
   if (l.tabel) return l.t + smallTableHtml(l, snaps[key]);
-  if (l.sql || l.lang) return `${codeHtml(l)}<div class="out">${snaps[key] ? exampleResultHtml(snaps[key], l) : ""}</div>${l.t}`;
+  if (l.sql || l.lang) return `${codeHtml(l, fold)}<div class="out">${snaps[key] ? exampleResultHtml(snaps[key], l) : ""}</div>${l.t}`;
   return l.t;
 }
 
-function compareHtml(block, key, snaps) {
+function compareHtml(block, key, ctx) {
   return `<div class="peraga banding">${block.judul ? `<div class="peraga-h"><b>${block.judul}</b></div>` : ""}
 <div class="row" role="group" aria-label="Pilih yang ingin dilihat">${block.banding.map((l, i) => `<button data-act="banding" data-i="${i}" aria-pressed="${i === 0}">${l.nama}</button>`).join("")}</div>
-${block.banding.map((l, i) => `<div class="banding-l"${i ? " hidden" : ""}>${panelHtml(l, `${key}-${i}`, snaps)}</div>`).join("")}</div>`;
+${block.banding.map((l, i) => `<div class="banding-l"${i ? " hidden" : ""}>${panelHtml(l, `${key}-${i}`, ctx)}</div>`).join("")}</div>`;
 }
 
-function stepsHtml(block, key, snaps) {
+function stepsHtml(block, key, ctx) {
   const n = block.langkah.length;
   return `<div class="peraga" data-at="0">
 <div class="peraga-h"><b>${block.judul || "Langkah demi langkah"}</b><span class="kbd" data-hitung>Langkah 1 dari ${n}</span></div>
-${block.langkah.map((l, i) => `<div class="peraga-l"${i ? " hidden" : ""}>${panelHtml(l, `${key}-${i}`, snaps)}</div>`).join("")}
+${block.langkah.map((l, i) => `<div class="peraga-l"${i ? " hidden" : ""}>${panelHtml(l, `${key}-${i}`, ctx)}</div>`).join("")}
 <div class="row"><button data-act="langkah" data-d="-1" disabled>Mundur</button><button class="pri" data-act="langkah" data-d="1">Langkah berikutnya</button></div></div>`;
 }
 
-function blockHtml(b, key, snaps) {
+function blockHtml(b, key, ctx) {
   if (typeof b === "string") return b;
-  if (b.langkah) return stepsHtml(b, key, snaps);
-  if (b.banding) return compareHtml(b, key, snaps);
-  if (b.tabel) return smallTableHtml(b, snaps[key]);
-  return exampleHtml(b, key, snaps[key]);
+  if (b.langkah) return stepsHtml(b, key, ctx);
+  if (b.banding) return compareHtml(b, key, ctx);
+  if (b.tabel) return smallTableHtml(b, ctx.snaps[key]);
+  return exampleHtml(b, key, ctx);
 }
 
 function checkHtml(cek, si) {
@@ -140,18 +145,18 @@ function drillNumbers(pages) {
   return no;
 }
 
-function pageBody(L, page, no, state, snaps) {
+function pageBody(L, page, no, state, ctx) {
   const drills = page.drills.map(d => drillHtml(d, no.get(d.id), state, !!L.exam)).join("");
   if (page.type === "rangkuman") return summaryHtml(L);
   if (page.type === "latihan") return `${L.exam ? examHtml(L) : `<p class="prose">Soal di halaman ini mencampur semua isi bab. Tombol "Lihat solusi" aktif setelah dua kali cek. Kalau kamu membukanya, tutup lagi lalu ketik ulang jawabannya dari ingatan.</p>`}${drills}`;
   const s = L.sections[page.si];
-  return `<div class="prose">${blocksOf(s).map((b, bi) => blockHtml(b, `${page.si}-${bi}`, snaps)).join("")}</div>
+  return `<div class="prose">${blocksOf(s).map((b, bi) => blockHtml(b, `${page.si}-${bi}`, ctx)).join("")}</div>
 ${s.cek ? checkHtml(s.cek, page.si) : ""}${drills ? `<h2 class="coba">Coba sendiri</h2>${drills}` : ""}`;
 }
 
 /** Halaman bab. at: nomor halaman (mulai 1) atau "semua" untuk membaca seluruh bab sekaligus. */
 export function lessonHtml(L, { index, total, prev, next, at, state, snaps = {} }) {
-  const pages = pagesOf(L), no = drillNumbers(pages), all = at === "semua";
+  const pages = pagesOf(L), no = drillNumbers(pages), all = at === "semua", ctx = { snaps, fold: repeatedOpenings(L) };
   const read = new Set((state.baca[L.id] && state.baca[L.id].selesai) || []);
   const p = all ? null : pages[at - 1];
   const nav = `<nav class="bagian-bab" aria-label="Bagian di bab ini">
@@ -164,8 +169,8 @@ export function lessonHtml(L, { index, total, prev, next, at, state, snaps = {} 
 <h1 tabindex="-1">${esc(L.title)}</h1>${L.topik ? `<p class="topik">${esc(L.topik)}</p>` : ""}${L.lead ? `<p class="lede">${L.lead}</p>` : ""}${nav}${all ? "" : `<h2 class="judul-bagian">${esc(p.title)}</h2>`}`
     : `<div class="eyebrow">Bab ${index + 1} · ${esc(L.title)}</div><h1 class="kecilan" tabindex="-1">${esc(p.title)}</h1>${nav}`;
   const body = all
-    ? pages.map((x, i) => `<section class="utuh-b"><h2 class="judul-bagian">${i + 1}. ${esc(x.title)}</h2>${pageBody(L, x, no, state, snaps)}</section>`).join("")
-    : pageBody(L, p, no, state, snaps);
+    ? pages.map((x, i) => `<section class="utuh-b"><h2 class="judul-bagian">${i + 1}. ${esc(x.title)}</h2>${pageBody(L, x, no, state, ctx)}</section>`).join("")
+    : pageBody(L, p, no, state, ctx);
   const last = all || at === pages.length;
   const back = all || at === 1
     ? (prev ? `<a href="#${prev.id}">← ${esc(prev.title)}</a>` : '<a href="#mulai">← Halaman depan</a>')

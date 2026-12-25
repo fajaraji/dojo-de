@@ -118,6 +118,10 @@ create table gudang_raw.masuk_ulang as
 select ${KOLOM_O} from app.orders
 where updated_at >= '2025-10-31' and updated_at < '2025-11-01';`;
 
+// run 31 Oktober gagal: pesanan yang terakhir berubah hari itu belum ada di gudang
+const GRAW_BOLONG = `${GRAW}
+delete from gudang_raw.orders where updated_at >= '2025-10-31' and updated_at < '2025-11-01';`;
+
 const upsertFrom = (src) => `insert into gudang_raw.orders (${KOLOM_O})
 select ${KOLOM_O} from gudang_raw.${src}
 on conflict (order_id) do update
@@ -132,7 +136,7 @@ where gudang_raw.orders.updated_at < excluded.updated_at;`;
 
 const UPSERT_SOLUTION = `${upsertFrom("masuk_berkas")}\n\n${upsertFrom("masuk_ulang")}`;
 
-const UPSERT_START = upsertFrom("masuk_berkas").replace("\nwhere gudang_raw.orders.updated_at < excluded.updated_at;", ";\n\n-- lanjutkan: upsert yang sama dari gudang_raw.masuk_ulang\n");
+const UPSERT_START = UPSERT_SOLUTION.replace(/\nwhere gudang_raw\.orders\.updated_at < excluded\.updated_at;/g, ";");
 
 const VERIFY_UPSERT = `select count(*) as pesanan,
        count(*) filter (where status = 'returned') as returned,
@@ -274,8 +278,8 @@ print("watermark baru:", max(run["created_at"] for run in runs.values()))`;
 export const drills = [
     { id: "career-01-01", kind: "choice",
       prompt: "Riset kursus menilai repo hanya dari keberadaan berkas. Untuk rubrik Capstone B, bukti mana yang paling kuat bahwa unsur CI benar-benar dipenuhi?",
-      options: ["Ada berkas <code>.github/workflows/ci.yml</code>", "README menulis \"proyek ini memakai CI\"", "Run terakhir di tab Actions berhasil untuk commit terbaru, dan log-nya menunjukkan pytest dan dbt build berjalan", "pytest lulus di laptop"], answer: 2,
-      why: "Berkas workflow bisa ada tanpa pernah berjalan, atau selalu gagal. README hanya klaim. pytest di laptop bukan CI. Bukti yang bisa diperiksa orang lain adalah hasil run di GitHub untuk commit terbaru beserta log langkahnya.",
+      options: ["Ada berkas <code>.github/workflows/ci.yml</code>", "README menulis \"proyek ini memakai CI\"", "Run hijau commit terbaru di tab Actions", "pytest lulus di laptop"], answer: 2,
+      why: "Run itu harus berhasil untuk commit terbaru, dan log-nya menunjukkan pytest dan dbt build berjalan. Berkas workflow bisa ada tanpa pernah berjalan, atau selalu gagal. README hanya klaim. pytest di laptop bukan CI. Bukti yang bisa diperiksa orang lain adalah hasil run di GitHub untuk commit terbaru beserta log langkahnya.",
       hint: "Riset itu sendiri menyebut keterbatasannya: yang dicek hanya keberadaan berkas." },
     { id: "career-01-02", kind: "paste",
       prompt: "M0. Buat repo <code>tokokita-pipeline</code> dengan struktur folder, <code>.gitignore</code>, <code>.env.example</code>, <code>.env</code> berisi password contoh, dan README kerangka. Commit dengan pesan <code>Add project skeleton</code>. Tempel keluaran kedua perintah di bawah.",
@@ -349,10 +353,10 @@ order by order_id;`, ordered: true,
       answerSql: "select count(*) from app.order_items as i join app.orders as o on o.order_id = i.order_id where o.updated_at >= '2025-10-31' and o.updated_at < '2025-11-01'",
       why: "56 pesanan berubah pada 31 Oktober, dengan total 137 baris isi pesanan. Isi pesanan diganti per order_id (delete-insert), sehingga pesanan lama yang berubah status tidak membuat baris dobel.",
       hint: "JOIN app.order_items ke app.orders, saring updated_at pesanan di interval itu, lalu hitung barisnya." },
-    { id: "career-01-08", kind: "build", level: "menengah", setup: GRAW,
-      prompt: "Tabel <code>gudang_raw.orders</code> (meniru <code>raw.orders</code> di database gudang; kunci utama <code>order_id</code>) sudah berisi 12.007 pesanan dari database sumber. Ada dua tabel bantu: <code>gudang_raw.masuk_berkas</code> berisi 365 baris berkas <code>orders_batch2.csv</code>, dan <code>gudang_raw.masuk_ulang</code> berisi 56 baris hasil ekstrak ulang 31 Oktober saat backfill (versi lama dari database sumber). Tulis upsert dari <code>masuk_berkas</code>, lalu upsert yang sama dari <code>masuk_ulang</code>. Semua kolom diperbarui, tetapi hanya kalau <code>updated_at</code> yang masuk lebih baru dari yang tersimpan.",
+    { id: "career-01-08", kind: "build", level: "menengah", setup: GRAW_BOLONG,
+      prompt: "Tabel <code>gudang_raw.orders</code> (meniru <code>raw.orders</code> di database gudang; kunci utama <code>order_id</code>) baru berisi 11.951 pesanan, karena run 31 Oktober gagal. Ada dua tabel bantu: <code>gudang_raw.masuk_berkas</code> berisi 365 baris berkas <code>orders_batch2.csv</code>, dan <code>gudang_raw.masuk_ulang</code> berisi 56 baris hasil backfill 31 Oktober dari database sumber. Kode awal memuat keduanya berurutan, tetapi backfill menimpa koreksi dari berkas dengan versi yang lebih lama. Perbaiki kedua upsert: semua kolom diperbarui, tetapi hanya kalau <code>updated_at</code> yang masuk lebih baru dari yang tersimpan.",
       start: UPSERT_START, solution: UPSERT_SOLUTION, verify: VERIFY_UPSERT,
-      why: "Tanpa syarat where, ekstrak ulang mengembalikan 30 pesanan yang dikoreksi berkas ke versi lamanya, sehingga hanya 335 baris yang masih sama dengan versi berkas. Dengan syarat itu hasilnya 12.297 pesanan, 334 returned, dan 365 baris persis sama dengan versi berkas. Urutan muat tidak lagi menentukan hasil.",
+      why: "Backfill menambah 26 pesanan yang belum ada, dan melewati 30 pesanan yang sudah punya versi lebih baru dari berkas. Tanpa syarat where, 30 pesanan itu kembali ke versi lamanya, sehingga hanya 335 baris yang masih sama dengan versi berkas. Dengan syarat itu hasilnya 12.297 pesanan, 334 returned, dan 365 baris persis sama dengan versi berkas. Urutan muat tidak lagi menentukan hasil.",
       hint: "on conflict (order_id) do update set … where gudang_raw.orders.updated_at < excluded.updated_at" },
     { id: "career-01-09", kind: "sql", setup: GRAW_FINAL,
       prompt: "Tabel <code>gudang_raw.orders</code> sudah berisi hasil upsert soal sebelumnya, dan <code>gudang_raw.order_items</code> berisi isi pesanan. Tulis query tes singular yang mengembalikan baris gagal: pesanan yang tidak punya satu pun baris isi pesanan. Kolom: <code>order_id</code>, <code>order_date</code> (tanggal dari <code>order_ts</code>), <code>status</code>, urut menurut <code>order_id</code>.",
@@ -428,8 +432,8 @@ Success! The configuration is valid.`,
       hint: "Kalau langkah dbt build gagal tersambung, periksa secret GUDANG_PASSWORD dan port 5433 di bagian services dan env." },
     { id: "career-01-17", kind: "choice", level: "wawancara",
       prompt: "Pewawancara bertanya: \"Kamu menjalankan ulang backfill 1–31 Oktober dengan <code>--reprocess-behavior completed</code>. Kalau pipeline-mu idempoten, apa yang berubah dan apa yang tetap?\"",
-      options: ["Semua tabel bertambah barisnya, karena setiap run memuat data lagi", "Jumlah baris raw.orders dan total fakta tetap; ops.pipeline_runs bertambah 31 baris per task karena setiap run dicatat", "Tidak ada yang berubah sama sekali, termasuk ops.pipeline_runs", "Airflow menolak menjalankan tanggal yang sudah sukses"], answer: 1,
-      why: "Idempoten berarti isi data sama setelah diulang: upsert dengan syarat versi lebih baru dan delete-insert per pesanan tidak membuat baris dobel. Catatan run memang harus bertambah, karena setiap run benar-benar terjadi. Dengan reprocess-behavior completed, tanggal yang sudah sukses dijalankan lagi.",
+      options: ["Semua tabel bertambah barisnya, karena setiap run memuat data lagi", "Isi data tetap; catatan run bertambah", "Tidak ada yang berubah sama sekali, termasuk ops.pipeline_runs", "Airflow menolak menjalankan tanggal yang sudah sukses"], answer: 1,
+      why: "Idempoten berarti isi data sama setelah diulang: upsert dengan syarat versi lebih baru dan delete-insert per pesanan tidak membuat baris dobel. Jumlah baris raw.orders dan total fakta tetap. Catatan run di ops.pipeline_runs memang harus bertambah, 31 baris per task, karena setiap run benar-benar terjadi. Dengan reprocess-behavior completed, tanggal yang sudah sukses dijalankan lagi.",
       hint: "Bedakan data bisnis dengan catatan tentang jalannya pipeline." },
     { id: "career-01-18", kind: "explain",
       prompt: "Tulis bagian <b>Architecture</b> README Capstone B-mu dalam bahasa Indonesia (nanti bisa diterjemahkan): alur data dari ketiga sumber sampai mart, alat di setiap langkah, dan di mana bukti tiap unsur bisa ditemukan.",

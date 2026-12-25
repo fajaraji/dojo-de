@@ -1,14 +1,22 @@
 // Bab 5 Python: pandas 1. DataFrame dan Series, membaca CSV, memilih kolom, filter baris, loc/iloc, kolom baru,
-// urutan, groupby + agg, merge (inner, left, validate, indicator), baris berlipat, drop_duplicates, NaN.
+// urutan, groupby + agg, NaN, merge (validate, indicator), baris berlipat, drop_duplicates.
 // Fakta tentang pandas dicek di dokumentasi resmi pandas 3.0 (pandas.pydata.org/pandas-docs/version/3.0/), NumPy di
 // numpy.org/doc/2.4, dan Python di docs.python.org/3.14. Daftar klaim dan URL: docs/riset/2026-11-27-sumber-py-05.md.
-// Setiap angka di teks dicocokkan dengan query SQL (tools/query.mjs) dan dengan kode yang dijalankan di Pyodide.
+// Kasus: hitungan SQL untuk delapan pesanan Sabtu, 21 September 2024 (104487–104494) dikerjakan ulang dengan pandas.
 import { drills } from "./soal/py-05.js";
+
+const SABTU = `import pandas as pd
+
+orders = pd.read_csv("/data/app/orders.csv")
+sabtu = orders[orders["order_id"].between(104487, 104494)]
+`;
 
 export default {
   id: "py-05",
   part: "python",
   title: "pandas 1: DataFrame, filter, kelompok, gabung",
+  topik: "read_csv, filter, loc, iloc, sort_values, groupby, agg, isna, fillna, merge",
+  lead: "Data engineer senior memintamu mengulang hitungan hari Sabtu yang dulu kamu kerjakan dengan SQL, kali ini dari berkas CSV dengan Python. Di bab ini kamu membaca, menyaring, mengelompokkan, dan menggabung tabel dengan pandas, lalu mencocokkan setiap angka dengan jawaban SQL-nya.",
   minutes: 75,
   goals: [
     "Membaca CSV menjadi DataFrame dengan <code>pd.read_csv</code>, lalu memeriksa ukuran, nama kolom, dan tipe kolomnya.",
@@ -30,229 +38,287 @@ export default {
   introduces: ["py:import pandas","py:import numpy"],
   sections: [
     {
-      title: "Kenapa pandas",
-      html: `<p>Di bab sebelumnya kamu menghitung pesanan per status dengan modul csv dan dict. Caranya benar, tetapi panjang: setiap baris dibaca satu per satu, lalu dijumlahkan sendiri. <b>pandas</b> adalah pustaka pihak ketiga untuk data berbentuk tabel. Dengan pandas, pekerjaan seperti WHERE, GROUP BY, dan JOIN di SQL cukup ditulis satu baris.</p>
-<p>Dua struktur data utamanya:</p>
-<ul><li><b>DataFrame</b>: menurut dokumentasi pandas, struktur dua dimensi berlabel yang kolomnya boleh bertipe berbeda, mirip tabel SQL.</li>
-<li><b>Series</b>: deretan nilai satu dimensi berlabel. Satu kolom DataFrame adalah satu Series.</li></ul>
-<p>Label baris disebut <i>index</i>. Ini berbeda dengan index database di bab SQL: di pandas, index hanya nama atau nomor baris. Kalau tidak ditentukan, isinya 0, 1, 2, dan seterusnya.</p>
-<p>Dokumentasi pandas menulis import dengan nama pendek <code>pd</code>, dan NumPy (pustaka hitung angka yang dipakai pandas di dalamnya) dengan <code>np</code>. Semua kode di bab ini mengikuti kebiasaan itu. <code>pd.read_csv()</code> membaca berkas CSV menjadi DataFrame.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
+      title: "Bisakah pesanan dibuka tanpa database?",
+      isi: [
+        `<p>Data engineer senior mengirim pesan: "Skrip laporan kita nanti membaca berkas CSV, bukan database. Coba ulang angka Sabtu kemarin dari berkasnya." Di bab sebelumnya kamu membaca CSV baris demi baris dengan modul <code>csv</code> dan menjumlah sendiri dengan dict. Ada alat yang lebih ringkas.</p>
+<p><b>pandas</b> adalah pustaka pihak ketiga untuk data berbentuk tabel. Kebiasaan yang dipakai dokumentasinya: <code>import pandas as pd</code>. Lalu <code>pd.read_csv()</code> membaca satu berkas sekaligus.</p>`,
+        { lang: "py", code: `import pandas as pd
 
 orders = pd.read_csv("/data/app/orders.csv")
 print(orders.shape)
 print(list(orders.columns))
-print(orders[["order_id", "channel", "status", "shipping_fee"]].head(3))`, note: "<code>shape</code> berisi (jumlah baris, jumlah kolom): 12007 pesanan dan 9 kolom, sama dengan <code>select count(*) from app.orders</code>. <code>head(3)</code> mengambil 3 baris pertama, seperti LIMIT 3. Tanpa angka, <code>head()</code> mengambil 5 baris. Angka 0, 1, 2 di kiri adalah index." }],
-    },
-    {
-      title: "Melihat isi: dtypes, info, describe",
-      html: `<p>Setiap kolom punya <b>dtype</b> (tipe data kolom). <code>read_csv</code> menebaknya dari isi berkas:</p>
-<ul><li><code>int64</code>: bilangan bulat; <code>float64</code>: angka desimal; <code>bool</code>: True/False.</li>
-<li><code>str</code>: teks. Ini tipe teks baru di pandas 3.0. Versi sebelumnya memakai <code>object</code>, jadi kode lama yang memeriksa <code>dtype == object</code> tidak cocok lagi.</li></ul>
-<p>Sel kosong di CSV dibaca sebagai <b>NaN</b>, penanda nilai kosong di pandas. Kolom bilangan bulat yang punya NaN berubah menjadi float64. Itu sebabnya <code>handled_by</code> (nomor karyawan) bertipe float64.</p>
-<p>Akibat tebakan tipe bisa lebih parah. Kolom <code>phone</code> di <code>app.customers</code> berisi teks seperti <code>087883032573</code>. Karena isinya hanya angka (dan 65 sel kosong), pandas membacanya sebagai float64, dan angka 0 di depan hilang. Cara memaksa tipe kolom dibahas di bab berikutnya. Untuk sekarang, biasakan memeriksa dtype setiap kali membaca berkas.</p>
-<p><code>info()</code> mencetak ringkasan: jumlah baris, dtype, dan jumlah nilai yang tidak kosong per kolom. <code>describe()</code> menghitung statistik kolom angka: jumlah nilai, rata-rata, simpangan baku (ukuran sebaran nilai), minimum, kuartil (nilai batas seperempat, setengah, dan tiga perempat dari data yang diurutkan), dan maksimum. Menurut dokumentasi, kolom teks tidak ikut secara bawaan.</p>`,
-      examples: [
+print(orders[["order_id", "channel", "status", "shipping_fee"]].head(3))`, note: "<code>shape</code> berisi (jumlah baris, jumlah kolom): 12007 pesanan dan 9 kolom. <code>head(3)</code> mengambil 3 baris pertama, seperti LIMIT 3. Tanpa angka, <code>head()</code> mengambil 5. Angka 0, 1, 2 di kiri adalah label baris." },
+        `<p>Hasil <code>read_csv</code> disebut <b>DataFrame</b>: tabel dengan baris dan kolom berlabel, dan setiap kolom boleh beda jenis. Label barisnya disebut <i>index</i>. Ini bukan index database: di pandas ia hanya nama atau nomor baris, dan kalau tidak ditentukan isinya 0, 1, 2, dan seterusnya.</p>
+<p>Satu kolom dari DataFrame disebut <b>Series</b>, deretan nilai dengan label yang sama. <code>orders["status"]</code> memberi Series. <code>orders[["status"]]</code>, dengan list nama kolom di dalam kurung siku, memberi DataFrame, walaupun isinya satu kolom. Series punya metode hitung seperti <code>.sum()</code>, <code>.mean()</code> (rata-rata), <code>.min()</code>, <code>.max()</code>, dan <code>.count()</code> (jumlah nilai yang tidak kosong).</p>
+<h3>Periksa tipe kolomnya</h3>
+<p>Jenis isi setiap kolom disebut <b>dtype</b>. <code>read_csv</code> menebaknya dari isi berkas.</p>`,
         { lang: "py", code: `import pandas as pd
 
 orders = pd.read_csv("/data/app/orders.csv")
-orders.info()`, note: "<code>voucher_code</code> hanya 2040 non-null: 9967 pesanan tanpa voucher, sama dengan <code>count(*) filter (where voucher_code is null)</code> di SQL. <code>handled_by</code> 1418 non-null dan bertipe float64." },
-        { lang: "py", code: `import pandas as pd
-
+print(orders.dtypes)
 customers = pd.read_csv("/data/app/customers.csv")
-print(customers["phone"].dtype)
 print(customers["phone"].head(3).tolist())
-print(customers["phone"].isna().sum())`, note: "Di database, telepon pelanggan 1 tertulis <code>087883032573</code>. Di sini menjadi <code>87883032573.0</code>. <code>.tolist()</code> mengubah Series menjadi list biasa." },
+print(customers["phone"].isna().sum())`, note: "<code>int64</code> bilangan bulat, <code>float64</code> angka desimal, <code>str</code> teks. <code>.tolist()</code> mengubah Series menjadi list biasa." },
+        `<p>Dua hal janggal. Pertama, <code>handled_by</code> (nomor karyawan) bertipe <code>float64</code>. Sel CSV yang kosong dibaca sebagai <b>NaN</b>, penanda "kosong" di pandas, dan kolom bilangan bulat yang punya NaN berubah menjadi desimal. Kedua, telepon pelanggan 1 di database tertulis <code>087883032573</code>, di sini menjadi <code>87883032573.0</code>. Isinya hanya angka (dan 65 sel kosong), jadi pandas menganggapnya angka dan 0 di depan hilang. Biasakan memeriksa dtype setiap selesai membaca berkas.</p>
+<details class="lanjut"><summary>Alat periksa lain</summary><p><code>orders.info()</code> mencetak jumlah baris, dtype, dan jumlah nilai tidak kosong per kolom. <code>orders.describe()</code> menghitung statistik kolom angka: jumlah, rata-rata, ukuran sebaran (simpangan baku), minimum, kuartil (batas seperempat, setengah, tiga perempat data yang diurutkan), dan maksimum. Kolom teks tidak ikut secara bawaan.</p>
+<p>Di pandas 3.0, tipe teks bernama <code>str</code>. Versi sebelumnya memakai <code>object</code>, jadi kode lama yang memeriksa <code>dtype == object</code> tidak cocok lagi. Kalau tabelnya lebih dari 60 baris atau lebar, <code>print(df)</code> memotongnya dengan "...". <code>print(df.to_string(index=False))</code> mencetak teks tanpa label baris, dan di mesin Dojo mencetak semua baris.</p></details>`,
       ],
+      cek: {
+        q: "Berkas pemasok punya kolom kode barang seperti <code>00125</code>, semuanya angka. Setelah <code>read_csv</code> biasa, apa yang patut kamu curigai?",
+        opsi: [
+          { t: "Kodenya terbaca sebagai angka, sehingga nol depan hilang", benar: true, kenapa: "Ini kejadian yang sama dengan nomor telepon tadi. Cek dtype-nya sebelum memakai kolom itu." },
+          { t: "Kodenya terbaca sebagai teks, sehingga tidak bisa diurutkan", kenapa: "Kalau isinya hanya angka, pandas menebaknya sebagai angka, dan teks pun tetap bisa diurutkan." },
+          { t: "Berkasnya ditolak karena ada angka yang diawali nol", kenapa: "Tidak ada penolakan. Berkas terbaca tanpa peringatan, dan itu yang membuatnya berbahaya." },
+        ],
+      },
+      latihan: ["py-05-03", "py-05-01"],
     },
     {
-      title: "Memilih kolom",
-      html: `<p><code>df["status"]</code> (satu nama di dalam kurung siku) memberi satu kolom sebagai <b>Series</b>. <code>df[["order_id", "status"]]</code> (list nama kolom di dalam kurung siku) memberi <b>DataFrame</b> berisi kolom-kolom itu, seperti <code>SELECT order_id, status</code>. Bedanya penting, karena Series dan DataFrame punya metode yang berbeda.</p>
-<p>Series punya metode hitung yang dipanggil dengan titik: <code>.sum()</code>, <code>.mean()</code> (rata-rata), <code>.min()</code>, <code>.max()</code>, <code>.count()</code> (jumlah nilai tidak kosong). Ini metode pandas, bukan fungsi bawaan <code>sum()</code> Python.</p>
-<p><code>print(df)</code> memotong tabel yang panjang (lebih dari 60 baris, batas bawaan pandas) atau lebar, dan bagian yang dipotong diganti "...". Untuk mencetak tabel sebagai teks, pakai <code>print(df.to_string(index=False))</code>. <code>index=False</code> berarti label baris tidak ikut dicetak. Di mesin Dojo, <code>to_string</code> mencetak semua baris dan kolom.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-orders = pd.read_csv("/data/app/orders.csv")
-print(type(orders["status"]))
-print(type(orders[["status"]]))
-print(orders["shipping_fee"].sum(), orders["shipping_fee"].max())
-print(orders[["order_id", "status"]].head(3).to_string(index=False))`, note: "Total ongkir 151.132.000 dan ongkir terbesar 35.000, sama dengan <code>select sum(shipping_fee), max(shipping_fee) from app.orders</code>." }],
+      title: "Mana delapan pesanan hari Sabtu?",
+      isi: [
+        `<p>Dua belas ribu baris terlalu banyak untuk dicek dengan tangan. Yang kamu perlukan hanya nomor 104487 sampai 104494. Di SQL itu satu WHERE. Bandingkan:</p>`,
+        { judul: "Syarat yang sama, dua cara", banding: [
+          { nama: "SQL", sql: `select order_id, channel, status, shipping_fee
+from app.orders
+where order_id between 104487 and 104494
+order by order_id`, t: "<p>WHERE memilih baris, SELECT memilih kolom.</p>" },
+          { nama: "pandas", lang: "py", code: `${SABTU}
+kolom = ["order_id", "channel", "status", "shipping_fee"]
+print(sabtu[kolom].to_string(index=False))`, t: "<p><code>between</code> menghasilkan syarat, <code>orders[syarat]</code> mengambil barisnya.</p>" },
+        ] },
+        `<p><code>orders["order_id"].between(104487, 104494)</code> tidak memberi satu True atau False. Ia memberi satu Series berisi True/False untuk <b>setiap</b> baris. Series seperti ini disebut <b>mask boolean</b>, dan <code>orders[mask]</code> mengambil baris yang True. Kedua batas <code>between</code> ikut, sama dengan BETWEEN. Untuk daftar nilai ada <code>.isin([...])</code>, padanan IN.</p>
+<p>Syarat digabung dengan <code>&amp;</code> (dan), <code>|</code> (atau), <code>~</code> (bukan), dan setiap syarat <b>wajib</b> dikurung.</p>`,
+        { lang: "py", code: `${SABTU}
+web_selesai = sabtu[(sabtu["channel"] == "web") & (sabtu["status"] == "completed")]
+print(web_selesai["order_id"].tolist())
+print(sabtu["status"].isin(["cancelled", "returned"]).sum())
+print((~(sabtu["status"] == "completed")).sum())`, note: "Web yang selesai: 104491 dan 104493. Batal atau retur: 3 pesanan. <code>.sum()</code> pada mask menghitung True, karena True dihitung 1." },
+        `<p>Kalau kamu menulis <code>and</code> seperti di Python biasa:</p>`,
+        { lang: "py", code: `${SABTU}
+print(sabtu[(sabtu["channel"] == "web") and (sabtu["status"] == "completed")])`, galat: "ValueError" },
+        `<p><code>and</code> meminta satu jawaban benar atau salah dari tiap sisi, padahal Series berisi delapan jawaban. Lupa kurung juga bermasalah: Python menghitung <code>&amp;</code> sebelum <code>==</code>, jadi artinya berubah.</p>
+<p>Ada juga <code>df.query("status == 'completed' and channel == 'web'")</code> yang menulis syarat sebagai teks. Di dalamnya <code>and</code> boleh, dan variabel Python diawali <code>@</code>, misalnya <code>"shipping_fee &gt; @batas"</code>.</p>`,
+      ],
+      cek: {
+        q: "Kamu menulis <code>sabtu[sabtu[\"shipping_fee\"].between(9000, 12000)]</code>. Pesanan berongkir tepat 12000 bagaimana?",
+        opsi: [
+          { t: "Ikut terambil, karena batas atas termasuk", benar: true, kenapa: "between menyertakan kedua batas, sama seperti BETWEEN di SQL." },
+          { t: "Tidak ikut, karena batas atas tidak termasuk", kenapa: "Itu aturan slicing list dan range, bukan between." },
+          { t: "Error, karena 12000 sudah ada di dalam data", kenapa: "Batas yang sama dengan nilai data adalah hal biasa." },
+        ],
+      },
+      latihan: ["py-05-02", "py-05-04", "py-05-05"],
     },
     {
-      title: "Menyaring baris dengan syarat",
-      html: `<p><code>orders["status"] == "completed"</code> tidak menghasilkan satu True/False, tetapi satu Series berisi True/False untuk setiap baris. Series ini disebut <b>mask boolean</b>. <code>orders[mask]</code> mengambil baris yang bernilai True, seperti WHERE.</p>
-<p>Syarat digabung dengan <code>&amp;</code> (dan), <code>|</code> (atau), dan <code>~</code> (bukan), bukan dengan <code>and</code>, <code>or</code>, <code>not</code>. Menurut dokumentasi pandas, setiap syarat <b>wajib</b> diberi kurung: <code>(a == 1) &amp; (b == 2)</code>. Tanpa kurung, Python menghitung <code>&amp;</code> lebih dulu daripada <code>==</code>, jadi <code>a == 1 &amp; b == 2</code> dibaca sebagai <code>a == (1 &amp; b) == 2</code>, bukan yang dimaksud. Pada data pesanan, versi tanpa kurung langsung error. Memakai <code>and</code> juga error, dengan pesan <code>The truth value of a Series is ambiguous</code>: Python tidak tahu apakah satu Series berisi banyak nilai harus dianggap True atau False.</p>
-<p>Dua metode lain:</p>
-<ul><li><code>.isin([...])</code>: sama dengan IN.</li>
-<li><code>.between(a, b)</code>: sama dengan BETWEEN, kedua batas ikut. Contoh di bawah membuktikannya: pesanan dengan ongkir tepat 15000 ikut terhitung.</li></ul>
-<p><code>df.query("...")</code> adalah cara lain yang menulis syarat sebagai teks, misalnya <code>orders.query("status == 'completed' and channel == 'web'")</code>. Di dalam teks query, <code>and</code> boleh dipakai. Variabel Python di dalamnya diawali <code>@</code>, misalnya <code>"shipping_fee &gt; @batas"</code>.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-orders = pd.read_csv("/data/app/orders.csv")
-web_selesai = orders[(orders["status"] == "completed") & (orders["channel"] == "web")]
-print(len(web_selesai))
-print(orders["status"].isin(["cancelled", "returned"]).sum())
-print(orders["shipping_fee"].between(10000, 15000).sum())
-print((~(orders["status"] == "completed")).sum())
-print(len(orders.query("status == 'completed' and channel == 'web'")))`, note: "Hasilnya 3838, 1066, 4865, 1128, dan 3838. Kelimanya sama dengan query SQL padanannya. <code>.sum()</code> pada mask menghitung jumlah True, karena True dihitung 1 dan False 0. Ongkir di rentang itu hanya 12000 (3875 pesanan) dan 15000 (990 pesanan); 3875 + 990 = 4865." }],
-    },
-    {
-      title: "loc dan iloc",
-      html: `<p>Ada dua cara memilih baris dan kolom sekaligus:</p>
-<ul><li><code>df.loc[baris, kolom]</code> memilih berdasarkan <b>label</b> index dan nama kolom. Bagian baris boleh berupa mask boolean. Kalau dipotong dengan <code>loc[2:4]</code>, label akhir <b>ikut</b>, berbeda dengan slicing list.</li>
-<li><code>df.iloc[baris, kolom]</code> memilih berdasarkan <b>posisi</b> (0, 1, 2, ...). <code>iloc[2:4]</code> mengambil posisi 2 dan 3, seperti slicing list.</li></ul>
-<p>Setelah difilter, index tidak dinomori ulang. Pesanan batal pertama ada di label 4, jadi pada hasil filter <code>loc[4]</code> dan <code>iloc[0]</code> menunjuk baris yang sama.</p>
-<p>Perubahan penting di pandas 3.0: <i>Copy-on-Write</i> menjadi satu-satunya mode. Artinya, hasil setiap pemilihan baris atau kolom selalu berperilaku sebagai salinan. Mengubah hasil itu tidak mengubah DataFrame asalnya. Akibatnya, penulisan bertingkat seperti <code>df[mask]["kolom"] = 0</code> tidak pernah mengubah <code>df</code> (pandas memberi peringatan <code>ChainedAssignmentError</code>). Ubah dalam satu langkah dengan <code>df.loc[mask, "kolom"] = 0</code>.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-orders = pd.read_csv("/data/app/orders.csv")
-batal = orders[orders["status"] == "cancelled"]
-print(batal.index[:3].tolist())
-print(batal.loc[4, "order_id"], batal.iloc[0]["order_id"])
-print(orders.loc[2:4, "order_id"].tolist(), orders.iloc[2:4]["order_id"].tolist())
-
+      title: "Ongkir pesanan batal mau dinolkan",
+      isi: [
+        `<p>Tim keuangan bilang ongkir pesanan batal jangan masuk laporan. Kamu ambil pesanan batalnya, lalu menulis nol ke kolomnya. Apakah tabel aslinya ikut berubah?</p>`,
+        { lang: "py", code: `${SABTU}
+batal = sabtu[sabtu["status"] == "cancelled"]
 batal["shipping_fee"] = 0
-print(batal["shipping_fee"].sum(), orders.loc[orders["status"] == "cancelled", "shipping_fee"].sum())`, note: "<code>loc[2:4]</code> memberi 3 pesanan, <code>iloc[2:4]</code> memberi 2. Baris terakhir: <code>batal</code> berubah menjadi 0, sedangkan ongkir pesanan batal di <code>orders</code> tetap 9.108.000." }],
+print(batal["shipping_fee"].sum())
+print(sabtu["shipping_fee"].sum())`, tebak: "Angka kedua 84000 atau 75000?", note: "<code>batal</code> berubah menjadi 0, tetapi <code>sabtu</code> tetap 84000. Di pandas 3.0, hasil pemilihan baris selalu berperilaku sebagai salinan. Aturan ini bernama <i>Copy-on-Write</i>." },
+        `<p>Menulis bertingkat seperti <code>sabtu[mask]["shipping_fee"] = 0</code> juga tidak pernah mengubah <code>sabtu</code> (pandas memberi peringatan <code>ChainedAssignmentError</code>). Kalau memang mau mengubah, lakukan dalam satu langkah dengan <code>loc</code>: <code>df.loc[baris, kolom] = nilai</code>.</p>`,
+        { lang: "py", code: `${SABTU}
+sabtu = sabtu.copy()
+sabtu.loc[sabtu["status"] == "cancelled", "shipping_fee"] = 0
+print(sabtu["shipping_fee"].sum())`, note: "Sekarang 75000. <code>.copy()</code> menyatakan terang-terangan bahwa <code>sabtu</code> tabel sendiri." },
+        `<h3>loc memakai label, iloc memakai posisi</h3>
+<p>Setelah disaring, baris tidak dinomori ulang. Pesanan batal masih membawa label lamanya dari <code>orders</code>. <code>df.loc[baris, kolom]</code> mencari <b>label</b>, sedangkan <code>df.iloc[baris, kolom]</code> mencari <b>posisi</b> 0, 1, 2.</p>`,
+        { lang: "py", code: `${SABTU}
+label = sabtu.index.tolist()
+print(label[:3])
+print(sabtu.iloc[0]["order_id"], sabtu.loc[label[0], "order_id"])
+print(sabtu.loc[label[0]:label[2], "order_id"].tolist())
+print(sabtu.iloc[0:2]["order_id"].tolist())`, note: "Label pertama bukan 0. <code>iloc[0]</code> dan <code>loc[label pertama]</code> menunjuk 104487. Potongan <code>loc</code> menyertakan label akhir (3 pesanan), sedangkan <code>iloc[0:2]</code> tidak menyertakan posisi 2 (2 pesanan), seperti slicing list." },
+      ],
+      cek: {
+        q: "Setelah menyaring, kamu menulis <code>web = sabtu[sabtu[\"channel\"] == \"web\"]</code> lalu <code>web.loc[0]</code>. Label 0 tidak ada di hasil saringan. Apa yang terjadi?",
+        opsi: [
+          { t: "Error, karena loc mencari label, bukan urutan", benar: true, kenapa: "Label baris tetap yang lama. Untuk baris pertama, pakai iloc[0]." },
+          { t: "Baris web pertama keluar, seperti list", kenapa: "Itu perilaku iloc. loc tidak menghitung posisi." },
+          { t: "Baris paling atas dari orders yang keluar", kenapa: "Saringan sudah membuang baris itu; loc tidak kembali ke tabel asal." },
+        ],
+      },
     },
     {
-      title: "Kolom baru dengan operasi vektor",
-      html: `<p><code>df["baru"] = ...</code> membuat kolom baru. Ekspresi di kanan dihitung untuk seluruh kolom sekaligus. Cara ini disebut <b>operasi vektor</b>. Tidak perlu <code>for</code> per baris. Menurut dokumentasi pandas, perulangan per baris umumnya lambat, dan banyak operasi bisa dikerjakan dengan cara vektor memakai metode bawaan pandas atau fungsi NumPy.</p>
-<p>Nilai satu baris <code>app.order_items</code> adalah <code>qty * unit_price - discount</code> (diskon dalam rupiah, bukan persen).</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
+      title: "Barang apa yang paling besar nilainya?",
+      isi: [
+        `<p>Direktur ingin tahu baris belanja terbesar hari itu. Nilai satu baris tidak tersimpan di <code>app.order_items</code>, harus dihitung: <code>qty * unit_price - discount</code>. Diskonnya dalam rupiah, bukan persen.</p>`,
+        { lang: "py", code: `import pandas as pd
 
 items = pd.read_csv("/data/app/order_items.csv")
 items["line_total"] = items["qty"] * items["unit_price"] - items["discount"]
-print(items[["order_id", "qty", "unit_price", "discount", "line_total"]].head(3).to_string(index=False))
-print(items["line_total"].sum())`, note: "Total 5.782.717.000, sama dengan <code>select sum(qty * unit_price - discount) from app.order_items</code>." }],
+sabtu = items[items["order_id"].between(104487, 104494)]
+
+teratas = sabtu.sort_values("line_total", ascending=False).head(3)
+print(teratas[["order_id", "product_id", "qty", "line_total"]].to_string(index=False))
+print(len(sabtu), sabtu["line_total"].sum())`, note: "Baris teratas milik 104493: 520400. Hari itu ada 14 baris isi pesanan senilai 3061200, sama dengan hitungan SQL." },
+        `<p><code>items["line_total"] = …</code> membuat kolom baru, dan ruas kanannya dihitung untuk semua baris sekaligus. Cara ini disebut <b>operasi vektor</b>. Kamu tidak perlu <code>for</code>. Menurut dokumentasi pandas, mengulang baris satu per satu umumnya lambat.</p>
+<p><code>sort_values("line_total", ascending=False)</code> mengurutkan dari besar ke kecil, seperti ORDER BY … DESC. Tanpa <code>ascending=False</code>, urutannya kecil ke besar. <code>head(3)</code> mengambil tiga teratas, seperti LIMIT 3. Beberapa kolom ditulis sebagai list, misalnya <code>sort_values(["brand", "list_price"])</code>.</p>
+<aside class="jebak"><p>Nilai yang sama besar tidak punya urutan pasti. Produk 8 dan 20 sama-sama berharga 505900, dan urutan bawaan <code>sort_values</code> tidak <i>stabil</i>, artinya urutan asal baris yang seri tidak dijaga (hanya <code>kind="mergesort"</code> dan <code>kind="stable"</code> yang menjaganya). Tambahkan kolom kedua sebagai penentu.</p></aside>
+<p>Untuk seluruh tabel, <code>items["line_total"].sum()</code> memberi 5782717000.</p>`,
+      ],
+      cek: {
+        q: "Kamu mau 5 produk termahal dari daftar harga, dan dua produk di urutan 5 dan 6 harganya persis sama. Apa yang paling aman?",
+        opsi: [
+          { t: "Urutkan juga menurut nomor produk sebagai penentu", benar: true, kenapa: "Hasilnya jadi pasti: siapa yang masuk lima besar tidak bergantung pada kebetulan." },
+          { t: "Percaya bahwa urutan berkas selalu dipertahankan", kenapa: "Urutan bawaan sort_values tidak menjamin itu." },
+          { t: "Pakai head(6) lalu hapus baris terakhir", kenapa: "Baris mana yang terakhir di antara yang seri tetap tidak pasti." },
+        ],
+      },
+      latihan: ["py-05-06"],
     },
     {
-      title: "Mengurutkan dan mengambil n teratas",
-      html: `<p><code>sort_values("kolom")</code> mengurutkan dari kecil ke besar, seperti ORDER BY. <code>ascending=False</code> membalik urutannya. Untuk beberapa kolom, beri list: <code>sort_values(["brand", "list_price"])</code>. Lalu <code>head(n)</code> mengambil n baris pertama, seperti LIMIT.</p>
-<p>Hati-hati dengan nilai seri (sama besar). Produk 8 dan 20 sama-sama berharga 505.900. Cara urut bawaan <code>sort_values</code> tidak <i>stabil</i>: menurut dokumentasi, hanya <code>kind="mergesort"</code> dan <code>kind="stable"</code> yang menjaga urutan asal baris bernilai sama. Jadi kalau batas n jatuh di antara keduanya, jangan mengandalkan produk mana yang terambil. Tambahkan kolom kedua sebagai penentu, seperti di SQL.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-products = pd.read_csv("/data/app/products.csv")
-termahal = products.sort_values("list_price", ascending=False).head(3)
-print(termahal[["product_id", "product_name", "list_price"]].to_string(index=False))`, note: "Padanannya <code>select product_id, product_name, list_price from app.products order by list_price desc limit 3</code>." }],
-    },
-    {
-      title: "Mengelompokkan: groupby dan agg",
-      html: `<p><code>df.groupby("kolom")</code> membagi baris per nilai kolom itu, seperti GROUP BY. Setelahnya, <code>.agg()</code> menghitung ringkasan per kelompok. Bab ini memakai bentuk yang disebut dokumentasi pandas <i>named aggregation</i> (agregasi bernama), yaitu bentuk untuk mengatur nama kolom hasil: <code>nama_hasil=("kolom", "fungsi")</code>. Nama di kiri menjadi nama kolom hasil. Fungsi yang sering dipakai: <code>"sum"</code>, <code>"mean"</code>, <code>"min"</code>, <code>"max"</code>, <code>"count"</code> (nilai tidak kosong), <code>"size"</code> (semua baris, termasuk yang kosong), dan <code>"nunique"</code> (jumlah nilai unik, seperti COUNT DISTINCT).</p>
-<p>Kunci kelompok menjadi index hasil. <code>.reset_index()</code> mengubahnya kembali menjadi kolom biasa.</p>
-<p>Dua jalan pintas: <code>s.value_counts()</code> menghitung baris per nilai, urut dari yang terbanyak. <code>s.nunique()</code> menghitung jumlah nilai unik.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-orders = pd.read_csv("/data/app/orders.csv")
-selesai = orders[orders["status"] == "completed"]
-per_kanal = selesai.groupby("channel").agg(
+      title: "Berapa ongkir setiap channel?",
+      isi: [
+        `<p>Pertanyaan yang dulu dijawab GROUP BY: berapa pesanan dan total ongkir per channel pada hari itu?</p>`,
+        { judul: "GROUP BY berdampingan dengan groupby", banding: [
+          { nama: "SQL", sql: `select channel, count(*) as jumlah, sum(shipping_fee) as total_ongkir
+from app.orders
+where order_id between 104487 and 104494
+group by channel
+order by channel`, t: "<p>Satu baris per channel.</p>" },
+          { nama: "pandas", lang: "py", code: `${SABTU}
+per_channel = sabtu.groupby("channel").agg(
     jumlah=("order_id", "size"),
     total_ongkir=("shipping_fee", "sum"),
-    rata_ongkir=("shipping_fee", "mean"),
 ).reset_index()
-print(per_kanal.round(2).to_string(index=False))
-print(orders["customer_id"].nunique())`, note: "Sama dengan <code>select channel, count(*), sum(shipping_fee), round(avg(shipping_fee), 2) from app.orders where status = 'completed' group by channel</code>: android 4904, ios 2137, web 3838. Ada 1410 pelanggan yang pernah memesan." }],
+print(per_channel.to_string(index=False))`, t: "<p>android 3, ios 1, web 4. Ongkirnya 36000, 0, dan 48000.</p>" },
+        ] },
+        `<p><code>groupby("channel")</code> membagi baris per nilai channel. <code>.agg()</code> lalu meringkas tiap kelompok. Bentuk <code>nama_hasil=("kolom", "fungsi")</code> disebut <i>named aggregation</i>: nama di kiri menjadi nama kolom hasil. Fungsi yang sering dipakai: <code>"sum"</code>, <code>"mean"</code>, <code>"min"</code>, <code>"max"</code>, <code>"count"</code> (nilai tidak kosong), <code>"size"</code> (semua baris), dan <code>"nunique"</code> (jumlah nilai berbeda).</p>
+<p>Setelah digroup, channel menjadi label baris. <code>.reset_index()</code> mengembalikannya menjadi kolom biasa.</p>
+<p>Ada dua jalan pintas. <code>s.value_counts()</code> menghitung baris per nilai, dari yang terbanyak. <code>s.nunique()</code> menghitung nilai berbeda, seperti COUNT DISTINCT.</p>`,
+        { lang: "py", code: `${SABTU}
+for channel, n in sabtu["channel"].value_counts().items():
+    print(channel, n)
+print(sabtu["channel"].nunique())
+print(orders["customer_id"].nunique())`, note: "<code>.items()</code> memberi pasangan (nilai, jumlah). Hari itu ada 3 channel. Di seluruh tabel ada 1410 pelanggan yang pernah memesan." },
+      ],
+      cek: {
+        q: "Kamu ingin tahu berapa pelanggan berbeda yang memesan di tiap channel. Fungsi mana di dalam <code>agg</code>?",
+        opsi: [
+          { t: "<code>\"nunique\"</code> pada <code>customer_id</code>", benar: true, kenapa: "Pelanggan yang memesan dua kali tetap dihitung satu." },
+          { t: "<code>\"size\"</code> pada <code>customer_id</code>", kenapa: "Itu menghitung baris pesanan, sehingga pelanggan berulang terhitung berkali-kali." },
+          { t: "<code>\"count\"</code> pada <code>customer_id</code>", kenapa: "count hanya membuang yang kosong. Kembarannya tetap dihitung." },
+        ],
+      },
+      latihan: ["py-05-07", "py-05-08", "py-05-12"],
     },
     {
-      title: "Kelompok kosong: groupby membuang NaN",
-      html: `<p>Ini perbedaan penting dengan SQL. Di SQL, GROUP BY membuat satu kelompok untuk NULL. Menurut dokumentasi pandas, <code>groupby</code> secara bawaan <b>membuang</b> kunci NaN (<code>dropna=True</code>). <code>value_counts()</code> juga membuang NaN secara bawaan. Kalau kelompok kosong perlu dihitung, beri <code>dropna=False</code>.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-orders = pd.read_csv("/data/app/orders.csv")
-print(orders.groupby("voucher_code").size())
-print(orders.groupby("voucher_code", dropna=False).size())`, note: "Hasil pertama hanya 3 kelompok voucher. Hasil kedua punya kelompok NaN berisi 9967 pesanan, sama dengan baris NULL di <code>select voucher_code, count(*) from app.orders group by voucher_code</code>." }],
-    },
-    {
-      title: "Menggabung tabel: merge",
-      html: `<p><code>kiri.merge(kanan, on="kolom", how="...")</code> menggabung dua DataFrame, seperti JOIN. <code>on</code> adalah kolom kunci yang sama di kedua tabel. <code>how</code> bawaannya <code>"inner"</code> (INNER JOIN); <code>"left"</code> sama dengan LEFT JOIN. Kolom bernama sama yang bukan kunci diberi akhiran <code>_x</code> dan <code>_y</code>.</p>
-<p><code>validate=</code> memeriksa keunikan kunci <b>sebelum</b> merge. <code>"many_to_one"</code> berarti kunci di tabel kanan harus unik; <code>"one_to_one"</code> berarti unik di kedua tabel. Kalau syaratnya dilanggar, merge berhenti dengan error <code>MergeError</code>. Ini cara murah untuk memastikan grain hasil tidak berubah tanpa disadari.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-items = pd.read_csv("/data/app/order_items.csv")
-products = pd.read_csv("/data/app/products.csv")
-items["line_total"] = items["qty"] * items["unit_price"] - items["discount"]
-
-gabung = items.merge(products[["product_id", "brand"]], on="product_id", how="inner", validate="many_to_one")
-print(len(gabung))
-per_merek = gabung.groupby("brand").agg(baris=("line_total", "size"), omzet=("line_total", "sum")).reset_index()
-print(per_merek.sort_values("omzet", ascending=False).head(3).to_string(index=False))`, note: "Jumlah baris tetap 28495, sama dengan <code>app.order_items</code>: setiap produk hanya muncul sekali di <code>app.products</code>. Tiga merek teratas (Lumbung, Cendana, Kirana) sama dengan query JOIN + GROUP BY + ORDER BY + LIMIT 3." }],
-    },
-    {
-      title: "Anti-join dengan indicator",
-      html: `<p><code>indicator=True</code> menambah kolom <code>_merge</code> yang menunjukkan asal setiap baris: <code>both</code> (kunci ada di kedua tabel), <code>left_only</code> (hanya di kiri), atau <code>right_only</code> (hanya di kanan). Left merge lalu ambil <code>left_only</code> adalah <b>anti-join</b>, padanan NOT EXISTS. Sejak pandas 3.0, <code>merge</code> juga punya <code>how="left_anti"</code> yang langsung memberi baris kiri tanpa pasangan. Bab ini memakai <code>indicator</code> karena kolom <code>_merge</code> sekaligus menunjukkan asal setiap baris.</p>
-<p>Kunci di tabel kanan dibuat unik dulu dengan <code>drop_duplicates()</code> (dibahas di bawah), supaya tidak ada baris berlipat.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-orders = pd.read_csv("/data/app/orders.csv")
-payments = pd.read_csv("/data/app/payments.csv")
-dibayar = payments[["order_id"]].drop_duplicates()
-cek = orders.merge(dibayar, on="order_id", how="left", indicator=True)
-belum = cek[cek["_merge"] == "left_only"]
-print(len(belum))
-for status, n in belum["status"].value_counts().items():
-    print(status, n)`, note: "519 pesanan tanpa pembayaran: 513 dibatalkan, 4 dikirim, 2 diproses. Sama dengan <code>select count(*) from app.orders o where not exists (select 1 from app.payments p where p.order_id = o.order_id)</code>." }],
-    },
-    {
-      title: "Baris berlipat saat merge",
-      html: `<p>Jebakan yang sama dengan bab JOIN SQL. Menurut kamus data, satu pesanan bisa punya dua pembayaran. Di <code>app.payments</code> ada 227 pesanan seperti itu. Kalau <code>orders</code> di-merge dengan <code>payments</code>, pesanan itu muncul dua kali, dan ongkirnya ikut terjumlah dua kali. Merge tidak error; angkanya saja yang salah.</p>
-<p>Cara mencegahnya:</p>
-<ul><li>Pasang <code>validate="one_to_one"</code> kalau kamu mengira kuncinya unik. Merge langsung gagal kalau dugaanmu salah.</li>
-<li>Ringkas tabel "banyak" dulu, atau saring dengan <code>isin</code> tanpa merge.</li></ul>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-orders = pd.read_csv("/data/app/orders.csv")
-payments = pd.read_csv("/data/app/payments.csv")
-
-salah = orders.merge(payments, on="order_id")
-print(len(salah), salah["shipping_fee"].sum())
-
-benar = orders[orders["order_id"].isin(payments["order_id"])]
-print(len(benar), benar["shipping_fee"].sum())
-
-try:
-    orders.merge(payments, on="order_id", validate="one_to_one")
-except Exception as e:
-    print(type(e).__name__)`, note: "Merge memberi 11715 baris dan ongkir 147.559.000. Yang benar 11488 pesanan dengan ongkir 144.809.000; selisihnya 2.750.000. Kedua angka sama dengan SQL: JOIN biasa memberi 147.559.000, dan <code>where exists</code> memberi 144.809.000." }],
-    },
-    {
-      title: "Membuang baris kembar: drop_duplicates",
-      html: `<p><code>df.drop_duplicates()</code> membuang baris yang sama persis di semua kolom. <code>subset=</code> membatasi kolom yang dibandingkan. <code>keep="first"</code> (bawaan) menyimpan kemunculan pertama, <code>"last"</code> yang terakhir, dan <code>False</code> membuang semuanya. Hasilnya DataFrame baru; yang asli tidak berubah.</p>
-<p>Karena "pertama" mengikuti urutan baris, urutkan dulu. Contoh di bawah mengambil pesanan pertama setiap pelanggan, padanan <code>row_number() over (partition by customer_id order by order_ts, order_id) = 1</code>.</p>`,
-      examples: [{ lang: "py", code: `import pandas as pd
-
-orders = pd.read_csv("/data/app/orders.csv")
-pertama = orders.sort_values(["order_ts", "order_id"]).drop_duplicates(subset="customer_id")
-print(len(pertama))
-for kanal, n in pertama["channel"].value_counts().items():
-    print(kanal, n)`, note: "1410 baris, satu per pelanggan: android 664, web 476, ios 270. Angkanya sama dengan query <code>row_number()</code> di atas. <code>order_ts</code> bertipe teks berformat <code>YYYY-MM-DD HH:MM:SS</code>, jadi urutan teksnya sama dengan urutan waktu." }],
-    },
-    {
-      title: "NaN, None, isna, dan fillna",
-      html: `<p>pandas memakai NaN untuk nilai kosong. Menurut panduan migrasi pandas 3.0, None di kolom teks juga diubah menjadi NaN. Jadi jangan memeriksa nilai kosong dengan <code>is None</code>.</p>
-<p>NaN juga tidak sama dengan dirinya sendiri. Dokumentasi NumPy menulis <code>np.nan == np.nan</code> selalu False. Akibatnya, <code>df["voucher_code"] == np.nan</code> tidak menemukan satu baris pun, seperti <code>= NULL</code> di SQL. Pakai <code>.isna()</code> (seperti IS NULL) atau <code>.notna()</code> (IS NOT NULL).</p>
-<p><code>.fillna(nilai)</code> mengganti NaN dengan nilai lain, seperti COALESCE. Fungsi hitung seperti <code>.sum()</code> dan <code>.mean()</code> melewati NaN secara bawaan, seperti SUM dan AVG di SQL.</p>`,
-      examples: [{ lang: "py", code: `import numpy as np
+      title: "Tujuh pesanan hilang dari laporan voucher",
+      isi: [
+        `<p>Tim pemasaran minta jumlah pesanan per voucher untuk hari Sabtu. Kamu pakai <code>groupby</code> seperti tadi, dan hasilnya hanya satu baris berisi satu pesanan. Delapan pesanan masuk, ke mana tujuh lainnya?</p>`,
+        { lang: "py", code: `${SABTU}
+print(sabtu.groupby("voucher_code").size())
+print()
+print(sabtu.groupby("voucher_code", dropna=False).size())`, note: "Hasil pertama hanya GRATISONGKIR. Hasil kedua menambah kelompok NaN berisi 7." },
+        `<p>Tujuh pesanan itu tidak memakai voucher, jadi selnya NaN. Di SQL, GROUP BY membuat satu kelompok untuk NULL. <code>groupby</code> di pandas <b>membuang</b> kunci kosong secara bawaan, dan <code>value_counts()</code> juga. Beri <code>dropna=False</code> kalau yang kosong perlu dihitung. Di seluruh tabel, kelompok yang hilang berisi 9967 pesanan.</p>
+<h3>Mencari yang kosong</h3>
+<p>Kamu mungkin tergoda menulis <code>== np.nan</code>. <code>np</code> adalah nama pendek untuk NumPy, pustaka hitung angka yang dipakai pandas di dalamnya.</p>`,
+        { lang: "py", code: `import numpy as np
 import pandas as pd
 
 orders = pd.read_csv("/data/app/orders.csv")
 v = orders["voucher_code"]
 print(np.nan == np.nan, (v == np.nan).sum(), v.isna().sum())
-print(v.iloc[0], v.iloc[0] is None)
-for kode, n in v.fillna("TANPA VOUCHER").value_counts().items():
-    print(kode, n)`, note: "<code>(v == np.nan).sum()</code> memberi 0, sedangkan <code>isna()</code> menemukan 9967. Voucher pesanan pertama tercetak <code>nan</code>, dan <code>is None</code> memberi False." }],
+print(v.iloc[0], v.iloc[0] is None)`, note: "Perbandingan dengan NaN selalu False, jadi <code>== np.nan</code> menemukan 0 baris, sedangkan <code>isna()</code> menemukan 9967. <code>is None</code> juga False." },
+        `<p><code>.isna()</code> adalah padanan IS NULL, <code>.notna()</code> padanan IS NOT NULL. Di pandas 3.0, None di kolom teks pun diubah menjadi NaN. Untuk mengganti yang kosong dengan teks yang jelas, pakai <code>.fillna()</code>, padanan COALESCE.</p>`,
+        { lang: "py", code: `${SABTU}
+isi = sabtu["voucher_code"].fillna("TANPA VOUCHER")
+for kode, n in isi.value_counts().items():
+    print(kode, n)`, note: "Sekarang jumlahnya 7 + 1 = 8, sama dengan jumlah pesanan. <code>.sum()</code> dan <code>.mean()</code> melewati NaN, seperti SUM dan AVG." },
+      ],
+      cek: {
+        q: "Kamu menjumlah hasil <code>groupby(\"handled_by\").size()</code> untuk delapan pesanan dan mendapat 2, bukan 8. Pesanan yang tidak dibantu agen kosong di kolom itu. Penjelasannya?",
+        opsi: [
+          { t: "Baris berkolom kosong dibuang oleh groupby", benar: true, kenapa: "Hanya dua pesanan yang punya nomor agen. Tambahkan dropna=False kalau yang lain perlu muncul." },
+          { t: "Enam pesanan itu belum selesai dibaca", kenapa: "Berkas sudah terbaca penuh; yang hilang terjadi saat mengelompokkan." },
+          { t: "Kolom desimal tidak bisa dikelompokkan", kenapa: "groupby bisa memakai kolom angka, termasuk desimal." },
+        ],
+      },
+      latihan: ["py-05-14", "py-05-16"],
     },
     {
-      title: "Padanan SQL",
-      html: `<div class="tw"><table class="t"><tr><th>SQL</th><th>pandas</th></tr>
+      title: "Totalnya cocok, tetapi salah",
+      isi: [
+        `<p>Tim keuangan hanya mau ongkir dari pesanan yang pembayarannya berhasil (<code>status</code> <code>success</code> di <code>app.payments</code>). Kamu menggabungkan dua tabel dengan <code>merge</code>, padanan JOIN, lalu menjumlah. Hasilnya 84000, persis total ongkir delapan pesanan. Padahal 104492 batal dan uangnya dikembalikan.</p>`,
+        { lang: "py", code: `${SABTU}
+payments = pd.read_csv("/data/app/payments.csv")
+sukses = payments[payments["status"] == "success"]
+
+gabung = sabtu.merge(sukses, on="order_id")
+print(len(sabtu), len(gabung))
+print(gabung["shipping_fee"].sum())
+print(gabung[gabung["order_id"] == 104491][["order_id", "method", "shipping_fee"]].to_string(index=False))`, note: "Barisnya 8 dan totalnya 84000, seolah tidak ada yang berubah. Padahal 104491 dibayar dua kali (ewallet dan transfer_va), jadi ongkirnya 9000 terjumlah dua kali, sementara 9000 milik 104492 memang hilang. Keduanya saling menutupi." },
+        `<p><code>kiri.merge(kanan, on="kolom")</code> menggabung dua DataFrame lewat kolom kunci. Bawaannya <code>how="inner"</code> (INNER JOIN), dan <code>how="left"</code> sama dengan LEFT JOIN. Kolom lain yang namanya sama di kedua tabel diberi akhiran <code>_x</code> dan <code>_y</code>, seperti <code>status_x</code> dan <code>status_y</code> di sini.</p>
+<p>Merge tidak error saat baris berlipat. Kalau kamu yakin satu pesanan hanya punya satu pembayaran, katakan itu dengan <code>validate=</code> supaya dugaanmu diperiksa sebelum digabung:</p>`,
+        { lang: "py", code: `${SABTU}
+payments = pd.read_csv("/data/app/payments.csv")
+
+try:
+    sabtu.merge(payments, on="order_id", validate="one_to_one")
+except Exception as e:
+    print(type(e).__name__)`, note: "Merge berhenti dengan <code>MergeError</code>, karena 104491 muncul dua kali di <code>payments</code>. Kamu tahu dugaanmu salah sebelum angkanya sempat dipakai." },
+        `<p><code>"one_to_one"</code> berarti kunci harus unik di kedua tabel, <code>"many_to_one"</code> berarti unik di tabel kanan (misalnya isi pesanan digabung ke <code>app.products</code>). Di seluruh data ada 227 pesanan dengan dua pembayaran.</p>
+<p>Kalau yang dibutuhkan hanya "punya pembayaran atau tidak", saring saja, jangan digabung:</p>`,
+        { lang: "py", code: `${SABTU}
+payments = pd.read_csv("/data/app/payments.csv")
+sukses = payments[payments["status"] == "success"]
+dibayar = sabtu[sabtu["order_id"].isin(sukses["order_id"])]
+print(len(dibayar), dibayar["shipping_fee"].sum())`, note: "Tujuh pesanan, ongkir 75000. Ini padanan WHERE EXISTS." },
+        `<h3>Membuang kembaran</h3>
+<p><code>df.drop_duplicates()</code> membuang baris yang sama persis. <code>subset="kolom"</code> membandingkan kolom itu saja. <code>keep="first"</code> (bawaan) menyimpan kemunculan pertama, <code>"last"</code> yang terakhir, dan <code>False</code> membuang semuanya. Hasilnya tabel baru. Karena "pertama" mengikuti urutan baris, urutkan dulu kalau urutannya penting. Kolom <code>order_ts</code> berupa teks berbentuk <code>YYYY-MM-DD HH:MM:SS</code> (tahun, bulan, hari, jam, menit, detik), jadi urutan teksnya sama dengan urutan waktu.</p>`,
+      ],
+      cek: {
+        q: "Rekanmu menggabung <code>orders</code> dengan <code>order_items</code> lalu menjumlah <code>shipping_fee</code>. Angkanya terlalu besar. Apa penyebabnya?",
+        opsi: [
+          { t: "Ongkir terulang di setiap baris barang pesanannya", benar: true, kenapa: "Pesanan berisi tiga barang menjadi tiga baris, dan ongkirnya ikut tiga kali." },
+          { t: "merge membulatkan angka ongkir ke atas", kenapa: "Merge tidak mengubah nilai, hanya menyusun baris." },
+          { t: "Kolom ongkir berubah menjadi teks", kenapa: "Teks akan menggabung huruf, bukan memberi angka yang sedikit lebih besar." },
+        ],
+      },
+      latihan: ["py-05-13", "py-05-10", "py-05-15"],
+    },
+    {
+      title: "Laporan untuk tim keuangan",
+      isi: [
+        `<blockquote class="tiket" lang="en"><b>Finance team, chat</b><p>Please send the shipping fee per channel for Saturday, 21 Sept. Count each order once and only if it has a successful payment. Also list the orders without one.</p></blockquote>
+<p>Tiga kata menentukan. <i>Once</i>: jangan sampai berlipat. <i>Successful</i>: pembayaran yang dikembalikan tidak dihitung. <i>Without</i>: pesanan yang tidak punya pasangan, padanan NOT EXISTS.</p>
+<p>Untuk yang terakhir, gabungkan dengan <code>how="left"</code> dan <code>indicator=True</code>. pandas menambah kolom <code>_merge</code> berisi asal setiap baris: <code>both</code> (ada di kedua tabel), <code>left_only</code> (hanya di kiri), atau <code>right_only</code> (hanya di kanan). Mengambil <code>left_only</code> disebut <b>anti-join</b>. Kunci di kanan dibuat unik dulu supaya tidak berlipat.</p>`,
+        { lang: "py", code: `${SABTU}
+payments = pd.read_csv("/data/app/payments.csv")
+sukses = payments[payments["status"] == "success"]
+dibayar = sukses[["order_id"]].drop_duplicates()
+
+cek = sabtu.merge(dibayar, on="order_id", how="left",
+                  indicator=True, validate="one_to_one")
+lunas = cek[cek["_merge"] == "both"]
+laporan = lunas.groupby("channel").agg(ongkir=("shipping_fee", "sum")).reset_index()
+print(laporan.to_string(index=False))
+print(cek.loc[cek["_merge"] == "left_only", "order_id"].tolist())`, note: "android 27000, ios 0, web 48000: jumlahnya 75000. Pesanan tanpa pembayaran berhasil hanya 104492." },
+        `<p>Sejak pandas 3.0 ada juga <code>how="left_anti"</code> yang langsung memberi baris kiri tanpa pasangan. <code>indicator</code> berguna karena kolom <code>_merge</code> menunjukkan asal setiap baris.</p>
+<p>Sebelum mengirim, cocokkan 75000 dengan SQL: <code>sum(shipping_fee)</code> untuk delapan pesanan dengan syarat <code>exists</code> pembayaran <code>success</code>. Kamus padanannya:</p>
+<div class="tw"><table class="t"><tr><th>SQL</th><th>pandas</th></tr>
 <tr><td><code>SELECT a, b</code></td><td><code>df[["a", "b"]]</code></td></tr>
-<tr><td><code>WHERE a = 1 AND b IN (...)</code></td><td><code>df[(df["a"] == 1) &amp; df["b"].isin([...])]</code></td></tr>
-<tr><td><code>BETWEEN</code>, <code>NOT</code></td><td><code>.between(x, y)</code>, <code>~</code></td></tr>
+<tr><td><code>WHERE … AND …</code></td><td><code>df[(…) &amp; (…)]</code></td></tr>
 <tr><td><code>IS NULL</code>, <code>COALESCE</code></td><td><code>.isna()</code>, <code>.fillna()</code></td></tr>
 <tr><td><code>ORDER BY a DESC LIMIT n</code></td><td><code>.sort_values("a", ascending=False).head(n)</code></td></tr>
-<tr><td><code>GROUP BY</code> + agregasi</td><td><code>.groupby("a").agg(nama=("kolom", "fungsi"))</code>; NULL ikut hanya dengan <code>dropna=False</code></td></tr>
+<tr><td><code>GROUP BY</code></td><td><code>.groupby("a").agg(…)</code>; NULL ikut hanya dengan <code>dropna=False</code></td></tr>
 <tr><td><code>COUNT(DISTINCT a)</code></td><td><code>df["a"].nunique()</code></td></tr>
-<tr><td><code>JOIN</code>, <code>LEFT JOIN</code></td><td><code>.merge(..., on=..., how="inner")</code>, <code>how="left"</code></td></tr>
-<tr><td><code>NOT EXISTS</code></td><td><code>how="left", indicator=True</code>, lalu <code>_merge == "left_only"</code></td></tr>
+<tr><td><code>JOIN</code>, <code>LEFT JOIN</code></td><td><code>.merge(on=…)</code>, <code>how="left"</code></td></tr>
+<tr><td><code>NOT EXISTS</code></td><td><code>indicator=True</code>, lalu <code>left_only</code></td></tr>
 <tr><td><code>DISTINCT</code></td><td><code>.drop_duplicates()</code></td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Keuangan meminta daftar pelanggan yang belum pernah memesan. Setelah <code>customers.merge(pesanan, how=\"left\", indicator=True)</code>, baris mana yang kamu ambil?",
+        opsi: [
+          { t: "Yang <code>_merge</code>-nya <code>left_only</code>", benar: true, kenapa: "Pelanggan ada di kiri, tetapi tidak punya pasangan di tabel pesanan." },
+          { t: "Yang <code>_merge</code>-nya <code>both</code>", kenapa: "Itu justru pelanggan yang sudah pernah memesan." },
+          { t: "Yang <code>_merge</code>-nya <code>right_only</code>", kenapa: "Itu pesanan tanpa pelanggan, dan left merge tidak menghasilkannya." },
+        ],
+      },
+      latihan: ["py-05-09"],
     },
   ],
   tsql: [],

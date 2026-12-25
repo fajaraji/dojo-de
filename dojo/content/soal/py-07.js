@@ -5,7 +5,7 @@ export const drills = [
       why: "Level INFO (20) berarti catatan INFO ke atas yang dicatat: INFO, WARNING (30), dan ERROR (40). DEBUG (10) di bawahnya, jadi dibuang. Tanpa <code>level</code>, bawaannya WARNING, dan hanya c dan d yang dicatat.",
       hint: "Urutkan levelnya dari angka terkecil." },
     { id: "py-07-02", kind: "choice", prompt: "Berkas <code>muat_harga.py</code> diakhiri <code>if __name__ == \"__main__\": main()</code>. Berkas tes menulis <code>from muat_harga import baca_harga</code>. Apa yang terjadi saat berkas tes di-import?",
-      options: ["main() ikut dijalankan, karena seluruh berkas dibaca", "main() tidak dijalankan, karena saat di-import __name__ berisi \"muat_harga\", bukan \"__main__\"", "Error, karena berkas yang punya main() tidak bisa di-import", "baca_harga tidak bisa dipakai sebelum main() dijalankan"], answer: 1,
+      options: ["main() ikut dijalankan, karena seluruh berkas dibaca", "main() tidak dijalankan, karena __name__ berisi nama modul", "Error, karena berkas yang punya main() tidak bisa di-import", "baca_harga tidak bisa dipakai sebelum main() dijalankan"], answer: 1,
       why: "Python mengisi <code>__name__</code> dengan \"__main__\" hanya untuk berkas yang dijalankan langsung. Saat di-import, isinya nama modul, jadi syaratnya salah dan <code>main()</code> tidak dipanggil. Fungsi-fungsinya tetap terdefinisi dan bisa dipakai tes.",
       hint: "Apa isi <code>__name__</code> sebuah modul yang di-import?" },
     { id: "py-07-03", kind: "choice", prompt: "Penjadwal menjalankan <code>py muat_harian.py</code> setiap malam. Di dalam skrip, semua error ditangkap dengan <code>except Exception as e: print(\"gagal:\", e)</code>, lalu skrip selesai normal. Semalam berkas sumber tidak ada. Apa yang dicatat penjadwal?",
@@ -460,7 +460,7 @@ py -m pytest --version`,
       sampleOutput: "pytest 9.0.2",
       why: "Keluaran <code>pytest</code> diikuti nomor versi berarti pytest terpasang untuk Python yang dipanggil <code>py</code>. Versi di laptopmu boleh lebih baru dari versi di Dojo.",
       hint: "Kalau muncul pesan <code>No module named pytest</code>, perintah pertama belum berhasil. Baca pesan errornya, lalu jalankan lagi." },
-    { id: "py-07-16", kind: "paste", prompt: "Buat folder <code>latihan-pytest</code> di folder pengguna, simpan <code>rapikan.py</code> dan <code>test_rapikan.py</code> dari bagian \"pytest di laptop\" ke sana, lalu jalankan tes. Tempel seluruh keluarannya.",
+    { id: "py-07-16", kind: "paste", prompt: "Buat folder <code>latihan-pytest</code> di folder pengguna, simpan <code>rapikan.py</code> dan <code>test_rapikan.py</code> dari bagian terakhir bab ini ke sana, lalu jalankan tes. Tempel seluruh keluarannya.",
       command: `cd $HOME\\latihan-pytest
 py -m pytest -q
 $LASTEXITCODE`,
@@ -470,7 +470,7 @@ $LASTEXITCODE`,
 0`,
       why: "Empat titik berarti empat tes lulus: tiga dari parametrize dan satu untuk SKU rusak. Kode keluar 0 berarti semua tes terkumpul dan lulus.",
       hint: "Kalau muncul <code>no tests ran</code> dan kode 5, pytest tidak menemukan berkas tes. Pastikan nama berkasnya <code>test_rapikan.py</code> dan kamu berada di folder yang benar." },
-    { id: "py-07-17", kind: "paste", prompt: "Simpan <code>hitung_baris.py</code> dari bagian sys.argv ke sebuah folder, lalu jalankan dengan tiga cara di bawah dari folder itu. Tempel seluruh keluarannya.",
+    { id: "py-07-17", kind: "paste", prompt: "Simpan <code>hitung_baris.py</code> dari bagian tentang kode keluar ke sebuah folder, lalu jalankan dengan tiga cara di bawah dari folder itu. Tempel seluruh keluarannya.",
       command: `py hitung_baris.py hitung_baris.py
 $LASTEXITCODE
 py hitung_baris.py tidak_ada.csv

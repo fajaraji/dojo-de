@@ -195,7 +195,7 @@ left join harapan as h
 export const drills = [
     { id: "model-03-01", kind: "choice", prompt: "Di <code>dw.dim_customer</code> yang memakai SCD tipe 2, kenapa <code>customer_id</code> tidak bisa dipakai sebagai kunci utama?",
       options: ["Karena customer_id bertipe integer", "Karena satu pelanggan bisa punya beberapa baris, satu per versi", "Karena customer_id bisa NULL", "Karena tabel dimensi tidak boleh punya kunci utama"], answer: 1,
-      why: "Setiap perubahan kota atau segmen menambah baris baru untuk pelanggan yang sama, jadi customer_id terulang. Setiap baris butuh surrogate key sendiri.", hint: "Berapa baris yang dimiliki pelanggan 127?" },
+      why: "Setiap perubahan kota atau segmen menambah baris baru untuk pelanggan yang sama, jadi customer_id terulang. Setiap baris butuh surrogate key sendiri.", hint: "Berapa baris yang dimiliki Eko Harahap setelah ia pindah?" },
     { id: "model-03-02", kind: "choice", prompt: "Nama produk ternyata salah ketik sejak awal, dan tim ingin semua laporan, termasuk laporan lama, memakai nama yang benar. SCD tipe berapa yang cocok untuk kolom nama produk?",
       options: ["Tipe 0", "Tipe 1", "Tipe 2", "Tipe 3"], answer: 1,
       why: "Koreksi salah ketik tidak perlu riwayat. SCD tipe 1 menimpa nilai lama, sehingga semua fakta lama ikut menunjuk ke nama yang benar.", hint: "Apakah nama yang salah perlu disimpan?" },

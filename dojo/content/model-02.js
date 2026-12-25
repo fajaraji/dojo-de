@@ -14,6 +14,8 @@ export default {
   id: "model-02",
   part: "model",
   title: "Desain dimensional (Kimball)",
+  topik: "Grain, tabel fakta dan dimensi, star schema, sifat measure, jenis tabel fakta, bus matrix",
+  lead: "Direktur ingin satu tabel penjualan yang bisa menjawab tiga pertanyaannya sekaligus. Di bab ini kamu merancangnya dari delapan pesanan, mulai dari arti satu baris sampai angka mana yang boleh dijumlah.",
   minutes: 90,
   goals: [
     "Menjalankan empat langkah desain dimensional: pilih proses bisnis, tentukan grain, tentukan dimensi, tentukan fakta.",
@@ -45,127 +47,211 @@ export default {
   introduces: [],
   sections: [
     {
-      title: "Desain dimensional dan empat langkahnya",
-      html: `<p>Di bab sebelumnya kamu melihat bahwa tabel aplikasi (OLTP) dinormalisasi supaya penyimpanan dan perubahan data aman. Untuk analisis (OLAP), susunan itu merepotkan: satu pertanyaan sederhana bisa butuh lima JOIN. <b>Desain dimensional</b> adalah cara menyusun tabel di gudang data atau data mart supaya mudah ditanya dan diringkas. Rujukan yang banyak dipakai adalah buku <i>The Data Warehouse Toolkit</i> karya Ralph Kimball; dokumentasi desain dimensional Microsoft Fabric juga merujuk ke buku ini.</p>
-<p>Desain dimensional hanya memakai dua jenis tabel:</p>
-<ul><li><b>Tabel fakta</b>: mencatat kejadian beserta angkanya, misalnya "pesanan 100001 berisi 1 buah produk nomor 74 senilai Rp 31.900".</li>
-<li><b>Tabel dimensi</b>: berisi keterangan kejadian itu, misalnya nama produk, kategori, kota pelanggan.</li></ul>
-<p>Bab ini menyusun desain dalam empat langkah, selalu dengan urutan ini:</p>
-<ol><li>Pilih <b>proses bisnis</b> yang mau dianalisis.</li>
-<li>Tentukan <b>grain</b>: satu baris tabel fakta mewakili apa.</li>
-<li>Tentukan <b>dimensi</b>: keterangan apa yang menempel pada setiap baris.</li>
-<li>Tentukan <b>fakta</b>: angka apa yang diukur di setiap baris.</li></ol>`,
-    },
-    {
-      title: "Proses bisnis",
-      html: `<p><b>Proses bisnis</b> adalah kegiatan rutin organisasi yang menghasilkan kejadian yang bisa diukur. Desain dimulai dari proses, bukan dari laporan yang diminta atau dari tabel yang tersedia. Satu proses bisnis biasanya menjadi satu tabel fakta.</p>
-<p>Proses bisnis TokoKita dan tabel aplikasi yang mencatatnya:</p>
+      title: "Tiga pertanyaan, berapa JOIN?",
+      isi: [
+        `<p>Pesan dari direktur masuk pagi ini:</p>
+<blockquote class="tiket" lang="en"><b>Director, chat</b><p>I want net sales by product category, net sales by the customer's island, and our average discount rate. One sales table please, not five.</p></blockquote>
+<p><i>Net sales</i> berarti nilai penjualan sesudah potongan, <i>by</i> berarti dikelompokkan menurut, dan <i>discount rate</i> berarti persentase potongan. Coba jawab pertanyaan pertama dan kedua untuk delapan pesanan Sabtu itu, langsung dari tabel aplikasi:</p>`,
+        { sql: "select pk.category_name as kategori_induk, ci.island,\n       sum(oi.qty * oi.unit_price - oi.discount) as nilai_bersih\nfrom app.order_items oi\njoin app.orders o on o.order_id = oi.order_id\njoin app.customers cu on cu.customer_id = o.customer_id\njoin app.cities ci on ci.city_id = cu.city_id\njoin app.products p on p.product_id = oi.product_id\njoin app.categories k on k.category_id = p.category_id\njoin app.categories pk on pk.category_id = k.parent_id\nwhere oi.order_id between 104487 and 104494\ngroup by pk.category_name, ci.island\norder by nilai_bersih desc;",
+          note: "Enam JOIN untuk satu angka per kategori induk dan pulau. Setiap analis harus menulisnya sama persis." },
+        `<p>Tabel aplikasi dinormalisasi supaya penyimpanan aman, dan akibatnya pertanyaan sederhana jadi panjang. <b>Desain dimensional</b> adalah cara menyusun tabel di gudang data atau data mart supaya mudah ditanya dan diringkas. Rujukan yang banyak dipakai adalah buku <i>The Data Warehouse Toolkit</i> karya Ralph Kimball, yang juga dirujuk dokumentasi Microsoft Fabric.</p>
+<p>Urutannya empat langkah:</p>
+<ol class="alur"><li>Proses bisnis <small>apa yang dianalisis</small></li><li>Grain <small>arti satu baris</small></li><li>Dimensi <small>keterangannya</small></li><li>Fakta <small>angkanya</small></li></ol>
+<p>Langkah pertama: <b>proses bisnis</b>, kegiatan rutin yang menghasilkan kejadian yang bisa diukur. Mulai dari prosesnya, bukan dari bentuk laporan yang diminta. Satu proses biasanya menjadi satu tabel.</p>
 <div class="tw"><table class="t"><tr><th>Proses bisnis</th><th>Kejadian</th><th>Tabel sumber</th></tr>
 <tr><td>Pemesanan</td><td>pelanggan memesan produk</td><td><code>app.orders</code>, <code>app.order_items</code></td></tr>
 <tr><td>Pembayaran</td><td>uang diterima atau dikembalikan</td><td><code>app.payments</code></td></tr>
 <tr><td>Pengiriman</td><td>barang diserahkan ke kurir, lalu diterima</td><td><code>app.shipments</code></td></tr>
 <tr><td>Pengembalian</td><td>pelanggan mengembalikan barang</td><td><code>app.returns</code></td></tr>
-<tr><td>Aktivitas di situs</td><td>pelanggan melihat halaman, mencari, memasukkan barang ke keranjang, <i>checkout</i> (mulai menyelesaikan belanja), dan membeli</td><td><code>raw.web_events</code></td></tr></table></div>`,
-    },
-    {
-      title: "Grain: tetapkan sebelum memilih kolom",
-      html: `<p>Kamu sudah mengenal <b>grain</b> di bab agregasi: arti tepat satu baris. Di bab ini, grain tabel fakta ditulis sebagai kalimat <i>sebelum</i> kolom apa pun dipilih, misalnya "1 baris = 1 produk di dalam 1 pesanan". Semua kolom yang masuk harus cocok dengan kalimat itu.</p>
-<p>Pilih grain paling rinci yang dicatat sistem sumber. Dokumentasi Microsoft Fabric menyebut tabel fakta transaksi biasanya menyimpan fakta pada tingkat paling rinci yang mungkin. Dari data yang rinci, ringkasan apa pun bisa dibuat: per hari, per kota, per merek. Dari data yang sudah diringkas per bulan, rincian per hari tidak bisa dikembalikan.</p>
-<p>Kesalahan umum adalah mencampur dua grain di satu tabel. Ongkos kirim (<code>shipping_fee</code>) dicatat per pesanan, sedangkan isi pesanan dicatat per produk. Kalau ongkos kirim ditempel ke setiap baris produk, nilainya terulang sebanyak jumlah produk di pesanan itu, persis seperti baris berlipat di bab JOIN.</p>`,
-      examples: [
-        { sql: "select sum(shipping_fee) as ongkir_grain_pesanan\nfrom app.orders;", note: "Total ongkos kirim yang benar: Rp 151.132.000, dihitung di grain pesanan." },
-        { sql: "select sum(o.shipping_fee) as ongkir_grain_produk\nfrom app.orders o\njoin app.order_items oi on oi.order_id = o.order_id;", note: "Setelah digabung dengan isi pesanan, hasilnya Rp 358.691.000, lebih dari dua kali lipat. Ongkos kirim tidak cocok dengan grain \"1 baris = 1 produk di 1 pesanan\"." },
+<tr><td>Aktivitas di situs</td><td>melihat halaman, mencari, memasukkan ke keranjang, <i>checkout</i> (mulai menyelesaikan belanja), membeli</td><td><code>raw.web_events</code></td></tr></table></div>
+<p>Pertanyaan direktur soal penjualan, jadi prosesnya pemesanan.</p>`,
       ],
+      cek: {
+        q: "Kepala gudang minta laporan \"berapa lama paket sampai ke pembeli\". Proses bisnis mana yang kamu pilih?",
+        opsi: [
+          { t: "Pengiriman", benar: true, kenapa: "Kejadian yang diukur adalah paket berangkat dan diterima, dan itu dicatat di proses pengiriman." },
+          { t: "Pemesanan, karena semua berawal dari pesanan", kenapa: "Pemesanan mencatat apa yang dibeli, bukan kapan paket berangkat dan sampai." },
+          { t: "Belum bisa dipilih sebelum bentuk laporannya jadi", kenapa: "Proses bisnis dipilih dari kegiatan yang diukur. Bentuk laporan bisa berubah, kegiatannya tidak." },
+        ],
+      },
     },
     {
-      title: "Tabel fakta dan measure",
-      html: `<p><b>Tabel fakta</b> mencatat kejadian satu proses bisnis pada satu grain. Kolomnya dua macam: kunci yang merujuk ke tabel dimensi, dan <b>measure</b> (disebut juga fakta), yaitu angka hasil pengukuran kejadian.</p>
-<p>Contoh di bab ini memakai tabel buatan di skema <code>contoh</code>, dibuat dari data <code>app.*</code> sebelum query-mu dijalankan. Awalan nama <code>fact_</code> menandai tabel fakta dan <code>dim_</code> menandai tabel dimensi; ini kebiasaan umum, bukan aturan PostgreSQL.</p>
-<p><code>contoh.fact_sales</code> berisi proses pemesanan dengan grain "1 baris = 1 produk di 1 pesanan", 28.495 baris, sama dengan <code>app.order_items</code>. Kolomnya:</p>
-<ul><li>Kunci dimensi: <code>customer_id</code> dan <code>product_id</code>, ditambah <code>order_date</code> (tanggal pesanan).</li>
-<li><code>order_id</code> dan <code>line_no</code>: nomor pesanan dan nomor baris, supaya setiap baris bisa dilacak ke pesanan asalnya.</li>
-<li>Measure: <code>qty</code> (jumlah barang), <code>gross_amount</code> (nilai kotor, qty × harga satuan), <code>discount</code> (potongan), dan <code>net_amount</code> (nilai bersih, nilai kotor dikurangi potongan).</li></ul>
-<p>Tabel ini berisi semua pesanan, termasuk yang dibatalkan, karena proses yang dicatat adalah pemesanan.</p>`,
-      examples: [{ setup: STAR, sql: "select *\nfrom contoh.fact_sales\norder by order_id, line_no\nlimit 5;", note: "Tidak ada nama produk atau nama pelanggan di sini. Tabel fakta hanya menyimpan kunci dan angka; keterangannya ada di tabel dimensi." }],
-    },
-    {
-      title: "Tabel dimensi",
-      html: `<p><b>Dimensi</b> adalah konteks sebuah kejadian: siapa (pelanggan), apa (produk), di mana (kota), dan kapan (tanggal). <b>Tabel dimensi</b> menyimpan keterangan satu dimensi, satu baris per anggota. Kolomnya kebanyakan teks yang dipakai untuk menyaring, mengelompokkan, dan memberi label di laporan.</p>
-<p>Berbeda dengan tabel aplikasi, tabel dimensi sengaja <i>tidak</i> dinormalisasi. <code>contoh.dim_product</code> langsung menyimpan nama kategori (<code>category_name</code>) dan nama kategori satu tingkat di atasnya (<code>parent_category_name</code>), walaupun nama yang sama terulang di banyak produk. Di TokoKita, pengulangan ini murah, karena tabel dimensinya kecil dibanding tabel fakta: 150 produk lawan 28.495 baris fakta.</p>
-<p><code>contoh.dim_customer</code> menyimpan nama (<code>full_name</code>), segmen (<code>segment</code>), kota (<code>city_name</code>), provinsi (<code>province</code>), pulau (<code>island</code>), dan tanggal daftar (<code>signup_date</code>) setiap pelanggan, dengan kunci <code>customer_id</code>. Isinya diambil dari <code>app.customers</code>, jadi segmen dan kotanya adalah keadaan terbaru, bukan keadaan saat pesanan dibuat.</p>`,
-      examples: [{ setup: STAR, sql: "select *\nfrom contoh.dim_product\norder by product_id\nlimit 5;", note: "Satu baris per produk, lengkap dengan nama kategori dan kategori induknya." }],
-    },
-    {
-      title: "Star schema",
-      html: `<p><b>Star schema</b> adalah susunan satu tabel fakta di tengah dengan tabel dimensi di sekelilingnya. Setiap tabel dimensi terhubung langsung ke tabel fakta lewat satu kunci, sehingga gambarnya mirip bintang. Pola query-nya selalu sama: FROM tabel fakta, JOIN dimensi yang dibutuhkan, GROUP BY kolom dimensi, lalu SUM measure.</p>
-<p>Agar JOIN tidak membuat baris berlipat, kunci di tabel dimensi harus unik: satu <code>product_id</code> hanya punya satu baris di <code>dim_product</code>. Kalau kuncinya dobel, setiap baris fakta ikut terhitung dua kali.</p>`,
-      examples: [{ setup: STAR, sql: "select p.parent_category_name, c.island,\n       sum(f.qty) as barang,\n       sum(f.net_amount) as nilai_bersih\nfrom contoh.fact_sales f\njoin contoh.dim_product p on p.product_id = f.product_id\njoin contoh.dim_customer c on c.customer_id = f.customer_id\ngroup by p.parent_category_name, c.island\norder by nilai_bersih desc\nlimit 10;", note: "Dua dimensi, dua JOIN, dan setiap JOIN langsung ke tabel fakta." }],
-    },
-    {
-      title: "Snowflake schema",
-      html: `<p><b>Snowflake schema</b> adalah star schema yang tabel dimensinya dinormalisasi. Produk tidak lagi menyimpan nama kategori; produk merujuk ke tabel kategori, dan kategori merujuk ke kategori induknya. Contoh di bawah memakai <code>contoh.dim_product_snow</code> dan <code>contoh.dim_category</code>, yang dibuat dengan cara ini.</p>
-<p>Hasilnya sama dengan versi star, tetapi butuh tiga JOIN untuk satu dimensi. Dokumentasi Microsoft Fabric menyarankan star schema dan menyebut snowflake sebagai pengecualian, misalnya untuk dimensi yang sangat besar sehingga biaya penyimpanan lebih penting daripada kecepatan query. Dimensi produk TokoKita hanya 150 baris, jadi bentuk star lebih cocok.</p>`,
-      examples: [{ setup: SNOW, sql: "select pc.category_name as parent_category_name,\n       sum(f.net_amount) as nilai_bersih\nfrom contoh.fact_sales f\njoin contoh.dim_product_snow p on p.product_id = f.product_id\njoin contoh.dim_category c on c.category_id = p.category_id\njoin contoh.dim_category pc on pc.category_id = c.parent_id\ngroup by pc.category_name\norder by nilai_bersih desc;", note: "Tabel dim_category di-JOIN dua kali dengan alias berbeda: sekali sebagai kategori, sekali sebagai kategori induk." }],
-    },
-    {
-      title: "Tiga sifat measure",
-      html: `<p>Sebelum menjumlah sebuah measure, cek dulu sifatnya:</p>
-<ul><li><b>Additive</b>: boleh dijumlah menurut dimensi apa pun. <code>qty</code> dan <code>net_amount</code> additive. Total nilai bersih per kategori induk, kalau dijumlah, sama dengan total keseluruhan (Rp 5.782.717.000), dan begitu juga total per pulau.</li>
-<li><b>Semi-additive</b>: boleh dijumlah menurut sebagian dimensi saja. Contohnya saldo rekening, stok gudang, atau jumlah pelanggan pada tanggal potret: boleh dijumlah antar segmen pada satu tanggal, tetapi tidak antar tanggal.</li>
-<li><b>Non-additive</b>: tidak boleh dijumlah sama sekali. Contohnya persentase, rasio, rata-rata, harga satuan, dan jumlah pelanggan unik.</li></ul>
-<p>Untuk measure non-additive, dokumentasi Microsoft Fabric menyarankan menyimpan komponennya, misalnya potongan dalam rupiah, bukan persen diskonnya. Jadi simpan komponen yang additive (pembilang dan penyebut) di tabel fakta, lalu hitung rasionya di langkah terakhir, setelah dijumlah.</p>`,
-    },
-    {
-      title: "Non-additive: persentase dan rata-rata",
-      html: `<p>Persen diskon per baris adalah <code>discount / (qty * unit_price) * 100</code>. Merata-ratakan persen itu memberi bobot yang sama untuk baris bernilai kotor Rp 12.900 (yang terkecil) dan baris bernilai Rp 3.219.500 (yang terbesar). Persen diskon yang benar adalah total potongan dibagi total nilai kotor. Hasil contoh pertama: rata-rata persen 1,40, sedangkan persen sebenarnya 1,29.</p>
-<p>Rata-rata juga tidak boleh dirata-ratakan lagi. Contoh kedua menghitung nilai rata-rata per pesanan (total nilai bersih dibagi jumlah pesanan) per <code>channel</code> (tempat pesanan dibuat: web, android, ios). Rata-rata dari tiga angka itu Rp 483.301,54. Nilai rata-rata per pesanan yang benar untuk semua channel adalah Rp 481.612,14, karena jumlah pesanan setiap channel berbeda: 5.426 android, 2.361 ios, dan 4.220 web.</p>
-<p>Perhatikan juga <code>count(distinct o.order_id)</code>. Setelah JOIN ke isi pesanan, satu pesanan muncul di beberapa baris, jadi COUNT(*) akan menghitung baris produk, bukan pesanan.</p>`,
-      examples: [
-        { sql: "select round(avg(discount / (qty * unit_price) * 100), 2) as rata_rata_persen,\n       round(sum(discount) / sum(qty * unit_price) * 100, 2) as persen_sebenarnya\nfrom app.order_items;", note: "Kolom kedua menjumlah dulu, baru membagi." },
-        { sql: "select o.channel,\n       count(distinct o.order_id) as pesanan,\n       round(sum(oi.qty * oi.unit_price - oi.discount) / count(distinct o.order_id), 2) as rata_rata_per_pesanan\nfrom app.orders o\njoin app.order_items oi on oi.order_id = o.order_id\ngroup by o.channel\norder by o.channel;", note: "Untuk angka semua channel, hapus kolom channel dan GROUP BY; jangan merata-ratakan tiga angka di kolom terakhir." },
+      title: "Satu baris itu satu apa?",
+      isi: [
+        `<p>Godaannya sekarang langsung memilih kolom. Tahan dulu, dan lihat pesanan ini, 104490 dan 104491. Ongkos kirimnya dicatat per pesanan, tetapi barangnya per produk:</p>`,
+        { tabel: "select o.order_id, oi.line_no, p.product_name, oi.qty * oi.unit_price - oi.discount, o.shipping_fee from app.orders o join app.order_items oi on oi.order_id = o.order_id join app.products p on p.product_id = oi.product_id where o.order_id in (104490,104491) order by 1, 2",
+          judul: "Isi dua pesanan", kolom: ["Pesanan", "Baris", "Produk", "Nilai bersih", "Ongkir pesanan"], sorot: [4, 5] },
+        `<p>Ongkir 104491 hanya 9.000, tetapi muncul di dua baris. Menjumlahkan kolom itu memberi 18.000. Di seluruh delapan pesanan, ongkir aslinya 84.000, dan setelah ditempel ke baris produk:</p>`,
+        { sql: "select sum(o.shipping_fee) as ongkir_grain_produk\nfrom app.orders o\njoin app.order_items oi on oi.order_id = o.order_id\nwhere o.order_id between 104487 and 104494;",
+          note: "132.000. Di seluruh data, selisihnya lebih parah: Rp 151.132.000 menjadi Rp 358.691.000." },
+        `<p>Kamu sudah mengenal <b>grain</b> dari bab agregasi: arti tepat satu baris. Di desain dimensional, grain ditulis sebagai kalimat <i>sebelum</i> satu kolom pun dipilih:</p>
+<p><b>1 baris = 1 produk di dalam 1 pesanan.</b></p>
+<p>Setiap kolom yang masuk harus cocok dengan kalimat itu. Nilai barang cocok. Ongkir tidak, karena ia milik pesanan.</p>
+<p>Pilih grain paling rinci yang dicatat sistem sumber. Dari baris rinci, ringkasan apa pun bisa dibuat: per hari, per kota, per merek. Dari data yang sudah diringkas per bulan, rincian per hari tidak bisa dikembalikan. Dokumentasi Fabric menyebut tabel fakta transaksi biasanya menyimpan tingkat paling rinci yang mungkin.</p>`,
       ],
+      cek: {
+        q: "Usulan rekanmu: tabel berisi 1 baris = 1 kategori per bulan, karena direktur hanya minta per kategori. Apa risikonya?",
+        opsi: [
+          { t: "Tabelnya terlalu besar untuk dibuka", kenapa: "Ringkasan per kategori per bulan justru sangat kecil. Masalahnya ada pada apa yang hilang." },
+          { t: "Pertanyaan per pulau atau per hari tidak bisa dijawab lagi", benar: true, kenapa: "Pulau dan tanggal sudah dilebur saat meringkas, dan angka ringkasan tidak bisa dipecah kembali." },
+          { t: "Totalnya akan selalu lebih besar dari total aslinya", kenapa: "Meringkas dengan benar tidak menggandakan angka. Yang hilang adalah rinciannya." },
+        ],
+      },
+      latihan: ["model-02-01", "model-02-12"],
     },
     {
-      title: "Non-additive: pelanggan unik",
-      html: `<p>Jumlah pelanggan unik per bulan tidak boleh dijumlah untuk mendapat jumlah pelanggan unik setahun. Pelanggan yang belanja di bulan Januari dan Maret terhitung sekali di setiap bulan, tetapi hanya satu orang.</p>
-<p>Contoh kedua membuktikannya dalam satu query. Teks <code>customer_id || '-' || to_char(order_ts, 'YYYY-MM')</code> unik untuk setiap pasangan pelanggan dan bulan, sehingga COUNT DISTINCT-nya sama dengan jumlah semua angka bulanan. Tanda <code>'-'</code> memisahkan dua bagian supaya pasangan yang berbeda tidak menghasilkan teks yang sama. Hasilnya untuk Januari–Oktober 2025: 4.314 kalau angka bulanan dijumlah, padahal pelanggan uniknya 1.352.</p>`,
-      examples: [
-        { sql: "select date_trunc('month', order_ts)::date as bulan,\n       count(distinct customer_id) as pelanggan\nfrom app.orders\nwhere order_ts >= '2025-01-01'\ngroup by date_trunc('month', order_ts)\norder by bulan;", note: "Sepuluh angka bulanan. Jumlahnya 4.314." },
-        { sql: "select count(distinct customer_id::text || '-' || to_char(order_ts, 'YYYY-MM')) as jumlah_angka_bulanan,\n       count(distinct customer_id) as pelanggan_unik\nfrom app.orders\nwhere order_ts >= '2025-01-01';", note: "Selisihnya 2.962: pelanggan yang belanja di lebih dari satu bulan terhitung berkali-kali di kolom pertama." },
+      title: "Kolom apa yang boleh masuk?",
+      isi: [
+        `<p>Grain sudah diputuskan. Sekarang untuk setiap baris, tanyakan: siapa membeli, apa, kapan, dan berapa? Jawaban "siapa, apa, di mana, kapan" disebut <b>dimensi</b>. Angka yang diukur disebut <b>measure</b> (atau fakta).</p>
+<p>Tabel yang mencatat kejadian beserta angkanya disebut <b>tabel fakta</b>. Contoh di bab ini memakai tabel tiruan <code>contoh.fact_sales</code>, dibuat dari data <code>app</code> sebelum query-mu dijalankan. Awalan <code>fact_</code> dan <code>dim_</code> hanya kebiasaan penamaan, bukan aturan PostgreSQL. Lihat pesanan 104490:</p>`,
+        { setup: STAR, sql: "select *\nfrom contoh.fact_sales\nwhere order_id = 104490\norder by line_no;",
+          note: "Tiga baris, satu per produk. Tidak ada nama produk atau nama pelanggan di sini, hanya kunci dan angka." },
+        `<p>Kolomnya terbagi dua:</p>
+<ul><li><b>Kunci ke keterangan:</b> <code>customer_id</code>, <code>product_id</code>, dan <code>order_date</code> (tanggal pesanan). <code>order_id</code> dan <code>line_no</code> ikut disimpan supaya baris bisa dilacak ke pesanan asalnya.</li>
+<li><b>Measure:</b> <code>qty</code> (jumlah barang), <code>gross_amount</code> (nilai kotor, qty × harga satuan), <code>discount</code> (potongan), dan <code>net_amount</code> (nilai bersih, sesudah potongan).</li></ul>
+<p>Isinya 28.495 baris, sama dengan <code>app.order_items</code>, termasuk pesanan yang dibatalkan. Yang dicatat adalah kejadian memesan, dan pesanan batal tetap pernah dipesan. Laporan yang tidak ingin menghitungnya harus menyaringnya.</p>`,
       ],
+      cek: {
+        q: "Manajer ingin kolom <code>nama_kategori</code> ditambahkan ke <code>fact_sales</code> supaya \"sekalian\". Menurut pembagian di atas, di mana kolom itu seharusnya?",
+        opsi: [
+          { t: "Di tabel fakta, karena dipakai di setiap laporan", kenapa: "Sering dipakai bukan alasan. Teks itu akan terulang di puluhan ribu baris dan sulit diubah." },
+          { t: "Di tabel keterangan produk, dicapai lewat product_id", benar: true, kenapa: "Kategori adalah keterangan tentang produk. Tabel fakta cukup menyimpan kuncinya." },
+          { t: "Di kolom measure, karena ikut diukur", kenapa: "Measure adalah angka hasil pengukuran kejadian. Nama kategori adalah keterangan, bukan ukuran." },
+        ],
+      },
+      latihan: ["model-02-15"],
     },
     {
-      title: "Semi-additive: potret akhir bulan",
-      html: `<p><code>raw.customer_snapshot</code> adalah potret data pelanggan setiap akhir bulan, Januari–Oktober 2025: satu baris per pelanggan per tanggal potret (<code>snapshot_date</code>). Jumlah pelanggan per tanggal potret adalah measure semi-additive:</p>
-<ul><li>Di dalam satu tanggal potret, jumlah per segmen boleh dijumlah. Pada 31 Oktober 2025, jumlah semua segmen sama dengan total pelanggan saat itu, 1.500.</li>
-<li>Antar tanggal potret, angkanya tidak boleh dijumlah. Tabel ini punya 13.782 baris, padahal pelanggan TokoKita hanya 1.500. Menjumlah pelanggan Gold di sepuluh potret menghasilkan 1.291, angka yang tidak berarti apa-apa.</li></ul>
-<p>Untuk periode yang panjang, pakai angka potret terakhir (keadaan di akhir periode) atau rata-rata antar potret, sesuai pertanyaannya.</p>`,
-      examples: [{ sql: "select snapshot_date,\n       count(*) as pelanggan,\n       count(*) filter (where segment = 'Gold') as gold\nfrom raw.customer_snapshot\ngroup by snapshot_date\norder by snapshot_date;", note: "Setiap baris hasil adalah keadaan pada satu akhir bulan. Baca per baris; jangan jumlahkan kolomnya." }],
-    },
-    {
-      title: "Empat jenis tabel fakta",
-      html: `<p>Dokumentasi Microsoft Fabric membagi tabel fakta menjadi tiga jenis menurut cara kejadiannya dicatat (transaction, periodic snapshot, accumulating snapshot), dan memberi nama khusus untuk tabel fakta tanpa measure (factless):</p>
-<ul><li><b>Transaction fact table</b>: satu baris per kejadian, dicatat sekali saat kejadian terjadi. Contohnya <code>contoh.fact_sales</code> dan <code>contoh.fact_payment</code>. Jenis ini paling umum.</li>
-<li><b>Periodic snapshot</b>: satu baris per anggota per periode tetap, berisi keadaan di akhir periode, ada atau tidak ada kejadian. Contohnya jumlah pelanggan per segmen per akhir bulan dari <code>raw.customer_snapshot</code>, atau stok per produk per akhir hari. Measure-nya sering semi-additive.</li>
-<li><b>Accumulating snapshot</b>: satu baris per perjalanan proses yang punya awal dan akhir jelas, dengan satu kolom tanggal untuk setiap tahap. Barisnya diperbarui saat tahap berikutnya terjadi. Contohnya pesanan: dibuat, dikirim, diterima. Dari 12.007 pesanan, 760 belum punya baris pengiriman (dibatalkan atau belum dikirim) dan 49 masih di perjalanan, jadi kolom tahap mereka kosong.</li>
-<li><b>Factless fact table</b>: tabel fakta tanpa kolom angka; setiap baris hanya mencatat bahwa kejadian terjadi. Contohnya <code>raw.web_events</code>, satu baris per aktivitas pelanggan. Ringkasannya dihitung dengan COUNT.</li></ul>`,
-      examples: [
-        { sql: "select o.order_id,\n       o.order_ts::date as tgl_pesan,\n       s.shipped_ts::date as tgl_kirim,\n       s.delivered_ts::date as tgl_terima,\n       s.shipped_ts::date - o.order_ts::date as hari_sampai_kirim,\n       s.delivered_ts::date - s.shipped_ts::date as hari_di_jalan\nfrom app.orders o\nleft join app.shipments s on s.order_id = o.order_id\nwhere o.order_id between 100001 and 100010\norder by o.order_id;", note: "Bentuk accumulating snapshot: satu baris per pesanan dengan kolom tanggal per tahap. Pesanan 100005 belum punya pengiriman, jadi tahapnya kosong." },
-        { sql: "select event_type, count(*) as aktivitas\nfrom raw.web_events\ngroup by event_type\norder by aktivitas desc;", note: "Tidak ada kolom angka untuk dijumlah. Measure-nya adalah banyaknya baris." },
+      title: "Sekarang berapa JOIN?",
+      isi: [
+        `<p>Nama kategori dan pulau yang diminta direktur disimpan di <b>tabel dimensi</b>: satu baris per anggota, penuh kolom teks untuk menyaring dan memberi label. <code>contoh.dim_product</code> menyimpan nama produk, kategori (<code>category_name</code>), dan kategori induk (<code>parent_category_name</code>). <code>contoh.dim_customer</code> menyimpan nama, segmen, kota, provinsi, pulau, dan tanggal daftar. Isinya keadaan terbaru pelanggan, bukan keadaan saat pesanan dibuat.</p>
+<p>Berbeda dari tabel aplikasi, dimensi sengaja <i>tidak</i> dinormalisasi. Nama kategori terulang di banyak produk, dan itu murah: 150 produk lawan 28.495 baris fakta. Bandingkan dengan memecahnya:</p>`,
+        { judul: "Dua bentuk dimensi produk, data yang sama", banding: [
+          { nama: "Satu tabel dimensi", setup: STAR, sql: "select p.parent_category_name, c.island,\n       sum(f.net_amount) as nilai_bersih\nfrom contoh.fact_sales f\njoin contoh.dim_product p on p.product_id = f.product_id\njoin contoh.dim_customer c on c.customer_id = f.customer_id\nwhere f.order_id between 104487 and 104494\ngroup by p.parent_category_name, c.island\norder by nilai_bersih desc;",
+            t: "<p>Dua JOIN, masing-masing langsung dari tabel fakta. Angkanya sama dengan query enam JOIN di awal. Gambarnya seperti bintang, jadi namanya <b>star schema</b>.</p>" },
+          { nama: "Dimensi dipecah", setup: SNOW, sql: "select pc.category_name as parent_category_name, c.island,\n       sum(f.net_amount) as nilai_bersih\nfrom contoh.fact_sales f\njoin contoh.dim_product_snow p on p.product_id = f.product_id\njoin contoh.dim_category k on k.category_id = p.category_id\njoin contoh.dim_category pc on pc.category_id = k.parent_id\njoin contoh.dim_customer c on c.customer_id = f.customer_id\nwhere f.order_id between 104487 and 104494\ngroup by pc.category_name, c.island\norder by nilai_bersih desc;",
+            t: "<p>Produk menunjuk ke kategori, kategori menunjuk ke induknya. Hasilnya sama, JOIN-nya empat. Cabangnya mirip kristal salju, jadi namanya <b>snowflake schema</b>.</p>" },
+        ] },
+        `<p>Dokumentasi Microsoft Fabric menyarankan star schema, dengan snowflake sebagai pengecualian, misalnya untuk dimensi yang sangat besar. Dimensi produk TokoKita hanya 150 baris, jadi bentuk bintang lebih cocok.</p>
+<aside class="jebak"><p>Kunci di tabel dimensi harus unik. Kalau satu <code>product_id</code> punya dua baris di <code>dim_product</code>, setiap baris fakta untuk produk itu dihitung dua kali.</p></aside>`,
       ],
+      cek: {
+        q: "Sesudah <code>dim_customer</code> dimuat ulang, total penjualan naik padahal tidak ada pesanan baru. Apa yang pertama kamu periksa?",
+        opsi: [
+          { t: "Apakah ada customer_id yang muncul lebih dari sekali", benar: true, kenapa: "Kunci dimensi yang dobel membuat baris fakta pelanggan itu berlipat saat digabung." },
+          { t: "Apakah nama pelanggannya ada yang salah ketik", kenapa: "Salah ketik mengubah label, tidak menambah baris, sehingga totalnya tetap." },
+          { t: "Apakah dimensinya perlu dipecah jadi snowflake", kenapa: "Memecah dimensi mengubah jumlah JOIN, bukan memperbaiki baris yang terhitung dua kali." },
+        ],
+      },
+      latihan: ["model-02-05", "model-02-06"],
     },
     {
-      title: "Conformed dimension dan bus matrix",
-      html: `<p><b>Conformed dimension</b> adalah tabel dimensi yang sama (kunci, kolom, dan isinya sama) yang dipakai beberapa tabel fakta. <code>contoh.dim_customer</code> dipakai oleh <code>fact_sales</code> dan <code>fact_payment</code>. Karena labelnya sama persis, ringkasan per pulau dari dua tabel fakta itu bisa diletakkan berdampingan. Jangan menggabungkan dua tabel fakta langsung dengan JOIN: barisnya berlipat. Ringkas masing-masing per kolom dimensi yang sama, lalu bandingkan hasilnya.</p>
-<p>Untuk merencanakan dimensi bersama, bab ini memakai <b>bus matrix</b>, tabel perencanaan untuk seluruh gudang data: baris = proses bisnis, kolom = dimensi, X = dimensi dipakai proses itu. Kolom yang punya banyak X adalah dimensi yang dipakai bersama, sehingga harus dibuat sebagai conformed dimension. Bus matrix TokoKita:</p>
+      title: "Potongan harga rata-rata: 1,40% atau 1,29%?",
+      isi: [
+        `<p>Pertanyaan ketiga direktur. Cara yang terasa wajar: hitung persen potongan setiap baris, lalu rata-ratakan. Coba di tiga baris:</p>`,
+        { tabel: "select order_id, line_no, qty * unit_price, discount, round(discount / (qty * unit_price) * 100, 2) from app.order_items where order_id in (104493,104494) and (order_id = 104493 or line_no = 1) order by 1, 2",
+          judul: "Tiga baris", kolom: ["Pesanan", "Baris", "Nilai kotor", "Potongan", "Persen"] },
+        `<p>Rata-rata kolom persen: (5,00 + 0 + 0) ÷ 3 = 1,67. Padahal potongan 27.400 dari nilai kotor 805.400 adalah 3,40%. Rata-rata persen memberi baris kecil dan baris besar bobot yang sama. Di data lengkap, baris bernilai kotor 12.900 (yang terkecil) dihitung sama pentingnya dengan baris 3.219.500 (yang terbesar). Hasil seluruh data:</p>`,
+        { sql: "select round(sum(discount / (qty * unit_price) * 100)) as persen_dijumlah,\n       round(avg(discount / (qty * unit_price) * 100), 2) as rata_rata_persen,\n       round(sum(discount) / sum(qty * unit_price) * 100, 2) as persen_sebenarnya\nfrom app.order_items;",
+          note: "Menjumlah persen memberi 39.851, angka yang tidak berarti. Merata-ratakannya memberi 1,40, padahal yang benar 1,29." },
+        `<p>Jadi ada tiga sifat measure, dan ceklah sebelum menjumlah:</p>
+<ul><li><b>Additive</b>: boleh dijumlah menurut dimensi apa pun. Contohnya <code>net_amount</code>: total per kategori induk, kalau dijumlah, sama dengan total keseluruhan 5.782.717.000, begitu juga total per pulau.</li>
+<li><b>Semi-additive</b>: boleh dijumlah menurut sebagian dimensi saja.</li>
+<li><b>Non-additive</b>: tidak boleh dijumlah sama sekali. Persentase, rasio, rata-rata, harga satuan.</li></ul>
+<p>Untuk yang non-additive, simpan komponennya di tabel fakta: potongan dalam rupiah, bukan persennya. Jumlahkan dulu, bagi di langkah terakhir. Itu juga saran dokumentasi Fabric.</p>
+<p>Rata-rata berlaku sama. Nilai rata-rata per pesanan setiap <i>channel</i> (web, android, ios) tidak boleh dirata-ratakan lagi:</p>`,
+        { sql: "select o.channel,\n       count(distinct o.order_id) as pesanan,\n       round(sum(oi.qty * oi.unit_price - oi.discount) / count(distinct o.order_id), 2) as rata_rata_per_pesanan\nfrom app.orders o\njoin app.order_items oi on oi.order_id = o.order_id\ngroup by o.channel\norder by o.channel;",
+          note: "Rata-rata dari tiga angka itu 483.301,54, sedangkan yang benar untuk semua channel 481.612,14, karena jumlah pesanannya berbeda: 5.426, 2.361, dan 4.220. COUNT(DISTINCT) dipakai karena satu pesanan punya beberapa baris." },
+      ],
+      cek: {
+        q: "Toko A: potongan 10% dari penjualan 100.000. Toko B: potongan 0% dari penjualan 900.000. Berapa persen potongan gabungannya?",
+        opsi: [
+          { t: "5%, rata-rata 10% dan 0%", kenapa: "Itu memberi kedua toko bobot sama, padahal toko B menjual sembilan kali lebih banyak." },
+          { t: "1%, potongan 10.000 dibagi penjualan 1.000.000", benar: true, kenapa: "Komponennya dijumlah dulu, baru dibagi, sehingga toko besar berbobot lebih besar." },
+          { t: "10%, karena hanya toko A yang memberi potongan", kenapa: "Itu persentase toko A saja dan mengabaikan seluruh penjualan toko B." },
+        ],
+      },
+      latihan: ["model-02-03", "model-02-07", "model-02-11"],
+    },
+    {
+      title: "Berapa pelanggan yang belanja tahun ini?",
+      isi: [
+        `<p>Puas dengan tabelnya, direktur menambah satu angka: pelanggan yang belanja sepanjang 2025. Jumlah pelanggan per bulan sudah pernah kamu hitung, jadi godaannya tinggal menjumlahkan sepuluh angka itu. Coba lihat dulu:</p>`,
+        { sql: "select count(distinct customer_id::text || '-' || to_char(order_ts, 'YYYY-MM')) as jumlah_angka_bulanan,\n       count(distinct customer_id) as pelanggan_unik\nfrom app.orders\nwhere order_ts >= '2025-01-01';",
+          note: "4.314 kalau angka bulanan Januari sampai Oktober dijumlah, padahal orangnya 1.352." },
+        `<p>Pelanggan yang belanja di Januari dan Maret terhitung sekali di setiap bulan, tetapi orangnya satu. Jumlah pelanggan unik itu non-additive. (Teks <code>customer_id || '-' || to_char(…)</code> membuat satu nilai untuk setiap pasangan pelanggan dan bulan.)</p>
+<p>Ada juga angka yang hanya boleh dijumlah ke satu arah. <code>raw.customer_snapshot</code> menyimpan potret pelanggan setiap akhir bulan:</p>`,
+        { sql: "select snapshot_date,\n       count(*) as pelanggan,\n       count(*) filter (where segment = 'Gold') as gold\nfrom raw.customer_snapshot\ngroup by snapshot_date\norder by snapshot_date;",
+          note: "Setiap baris adalah keadaan di satu akhir bulan." },
+        `<p>Di satu tanggal potret, jumlah per segmen boleh dijumlah: pada 31 Oktober 2025 totalnya 1.500, sama dengan jumlah pelanggan. Antar tanggal tidak boleh. Tabel itu punya 13.782 baris untuk 1.500 orang, dan menjumlah kolom Gold sepuluh bulan memberi 1.291, angka tanpa arti. Itulah <b>semi-additive</b>.</p>
+<p>Untuk periode panjang, pakai potret terakhir (keadaan di akhir periode) atau rata-rata antar potret, sesuai pertanyaannya.</p>`,
+      ],
+      cek: {
+        q: "Laporan menyimpan stok setiap produk di akhir hari. Direktur minta \"stok Oktober\". Apa yang tidak boleh kamu lakukan?",
+        opsi: [
+          { t: "Menjumlah stok semua hari di Oktober", benar: true, kenapa: "Barang yang sama terhitung lagi setiap hari, sehingga totalnya tidak mewakili stok apa pun." },
+          { t: "Mengambil stok pada 31 Oktober", kenapa: "Itu cara yang sah: angka potret terakhir menunjukkan keadaan di akhir periode." },
+          { t: "Menjumlah stok semua produk pada satu hari", kenapa: "Di satu tanggal, menjumlah antar produk tetap bermakna, asalkan satuannya sama." },
+        ],
+      },
+      latihan: ["model-02-08", "model-02-13", "model-02-04"],
+    },
+    {
+      title: "Kapan paket 104492 sampai?",
+      isi: [
+        `<p>Gudang ikut bertanya, dan tabel penjualanmu tidak bisa menjawab: berapa hari sebuah pesanan menunggu dikirim? Bentuk yang cocok satu baris per pesanan, satu kolom tanggal per tahap:</p>`,
+        { sql: "select o.order_id,\n       o.order_ts::date as tgl_pesan,\n       s.shipped_ts::date as tgl_kirim,\n       s.delivered_ts::date as tgl_terima,\n       s.shipped_ts::date - o.order_ts::date as hari_sampai_kirim\nfrom app.orders o\nleft join app.shipments s on s.order_id = o.order_id\nwhere o.order_id between 104487 and 104494\norder by o.order_id;",
+          note: "Pesanan 104492 dibatalkan, jadi tahap kirim dan terimanya kosong." },
+        `<p>Tabel fakta punya beberapa jenis, menurut cara kejadiannya dicatat. Dokumentasi Fabric menyebut tiga jenis, plus nama khusus untuk tabel tanpa angka:</p>
+<div class="tw"><table class="t"><tr><th>Jenis</th><th>Satu baris</th><th>Contoh TokoKita</th></tr>
+<tr><td><b>Transaction fact table</b></td><td>satu kejadian, dicatat sekali</td><td><code>contoh.fact_sales</code> (tabel penjualanmu), catatan pembayaran</td></tr>
+<tr><td><b>Periodic snapshot</b></td><td>satu anggota per periode tetap, ada atau tidak ada kejadian</td><td>pelanggan per segmen per akhir bulan, stok per produk per hari</td></tr>
+<tr><td><b>Accumulating snapshot</b></td><td>satu perjalanan proses, diperbarui tiap tahap baru</td><td>pesanan: dibuat, dikirim, diterima</td></tr>
+<tr><td><b>Factless fact table</b></td><td>satu kejadian tanpa measure; yang dihitung barisnya</td><td><code>raw.web_events</code></td></tr></table></div>
+<p>Jenis pertama paling umum. Pada jenis ketiga, kolom tahap yang belum terjadi dibiarkan kosong. Dari 12.007 pesanan, 760 belum punya baris pengiriman (dibatalkan atau belum dikirim), dan 49 lagi masih di perjalanan.</p>
+<p>Untuk aktivitas situs, tidak ada angka untuk dijumlah:</p>`,
+        { sql: "select event_type, count(*) as aktivitas\nfrom raw.web_events\ngroup by event_type\norder by aktivitas desc;",
+          note: "Ukurannya adalah banyaknya baris." },
+      ],
+      cek: {
+        q: "Tim layanan ingin memantau setiap keluhan dari dibuka, ditangani, sampai ditutup, lengkap dengan lama tiap tahap. Jenis mana yang cocok?",
+        opsi: [
+          { t: "Accumulating snapshot, satu baris per keluhan", benar: true, kenapa: "Prosesnya punya awal dan akhir jelas, dan baris itu diperbarui setiap tahap baru terjadi." },
+          { t: "Periodic snapshot, satu baris per hari", kenapa: "Potret harian mencatat keadaan per periode, sehingga tanggal tiap tahap satu keluhan tersebar di banyak baris." },
+          { t: "Factless, karena keluhan tidak punya harga", kenapa: "Factless dipakai saat tidak ada measure sama sekali. Di sini lama tiap tahap justru ingin diukur." },
+        ],
+      },
+      latihan: ["model-02-02", "model-02-09", "model-02-10"],
+    },
+    {
+      title: "Uang masuk per pulau, bisa dibandingkan?",
+      isi: [
+        `<p>Terakhir, direktur ingin melihat uang yang benar-benar diterima per pulau di samping penjualan per pulau. Uang dicatat proses pembayaran, di tabel fakta lain: <code>contoh.fact_payment</code>. Keduanya memakai <code>contoh.dim_customer</code> yang sama.</p>`,
+        { judul: "Dua tabel fakta, satu dimensi pelanggan", banding: [
+          { nama: "Penjualan", setup: STAR, sql: "select c.island, sum(f.net_amount) as nilai_bersih\nfrom contoh.fact_sales f\njoin contoh.dim_customer c on c.customer_id = f.customer_id\nwhere f.order_id between 104487 and 104494\ngroup by c.island\norder by c.island;",
+            t: "<p>Nilai barang yang dipesan, per pulau.</p>" },
+          { nama: "Uang diterima", setup: STAR, sql: "select c.island, sum(f.amount) as uang_diterima\nfrom contoh.fact_payment f\njoin contoh.dim_customer c on c.customer_id = f.customer_id\nwhere f.order_id between 104487 and 104494\n  and f.status = 'success'\ngroup by c.island\norder by c.island;",
+            t: "<p>Pembayaran berstatus <code>success</code>. Ongkir ikut dibayar dan pembayaran yang dikembalikan tidak dihitung, jadi angkanya tidak sama dengan penjualan.</p>" },
+        ] },
+        `<p>Label pulaunya sama persis, sehingga kedua hasil bisa diletakkan berdampingan. Dimensi yang dipakai beberapa tabel fakta dengan kunci, kolom, dan isi yang sama disebut <b>conformed dimension</b>. Jangan menggabungkan dua tabel fakta langsung dengan JOIN, karena barisnya berlipat. Ringkas masing-masing dulu, baru bandingkan.</p>
+<p>Untuk merencanakannya sejak awal, dipakai <b>bus matrix</b>: baris berisi proses bisnis, kolom berisi dimensi, X berarti dipakai. Kolom dengan banyak X harus dibuat conformed.</p>
 <div class="tw"><table class="t"><tr><th>Proses bisnis</th><th>Tanggal</th><th>Pelanggan</th><th>Produk</th><th>Cara bayar</th><th>Kurir</th></tr>
 <tr><td>Pemesanan</td><td>X</td><td>X</td><td>X</td><td></td><td></td></tr>
 <tr><td>Pembayaran</td><td>X</td><td>X</td><td></td><td>X</td><td></td></tr>
 <tr><td>Pengiriman</td><td>X</td><td>X</td><td></td><td></td><td>X</td></tr>
 <tr><td>Pengembalian</td><td>X</td><td>X</td><td>X</td><td></td><td></td></tr>
 <tr><td>Aktivitas di situs</td><td>X</td><td>X</td><td>X*</td><td></td><td></td></tr></table></div>
-<p>* Hanya untuk aktivitas di halaman produk; kolom <code>page</code> berisi kode produk, misalnya <code>/produk/TK-10959</code>. Pembayaran dan pengiriman mendapat pelanggan lewat pesanannya. Pengiriman tidak punya kolom produk, karena grain-nya satu baris per pesanan.</p>`,
-      examples: [{ setup: STAR, sql: "select c.island,\n       sum(f.amount) as uang_diterima\nfrom contoh.fact_payment f\njoin contoh.dim_customer c on c.customer_id = f.customer_id\nwhere f.status = 'success'\ngroup by c.island\norder by uang_diterima desc;", note: "Label pulau di sini sama dengan label pulau di ringkasan fact_sales, karena keduanya memakai dim_customer yang sama." }],
+<p>* Hanya untuk halaman produk; kolom <code>page</code> berisi kode produk, misalnya <code>/produk/TK-10959</code>. Pembayaran dan pengiriman mendapat pelanggan lewat pesanannya. Pengiriman tidak punya produk, karena grain-nya satu baris per pesanan.</p>`,
+      ],
+      cek: {
+        q: "Tim A menulis pulau pelanggan sebagai \"Jawa\", tim B membuat tabel pelanggan sendiri yang menulis \"JAWA BARAT\" di kolom pulau. Apa akibatnya?",
+        opsi: [
+          { t: "Tidak apa-apa selama nomor pelanggannya sama", kenapa: "Ringkasan dikelompokkan menurut label. Label berbeda membuat baris yang tidak bisa dijajarkan." },
+          { t: "Ringkasan kedua tim tidak bisa dibandingkan per pulau", benar: true, kenapa: "Tanpa satu dimensi yang sama, pengelompokan dan isinya tidak sepadan." },
+          { t: "Database menolak salah satu tabel pelanggan itu", kenapa: "Dua tabel berbeda boleh ada. Database tidak tahu keduanya dimaksudkan sebagai hal yang sama." },
+        ],
+      },
+      latihan: ["model-02-16"],
     },
   ],
   tsql: [

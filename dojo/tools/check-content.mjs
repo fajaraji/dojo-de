@@ -181,7 +181,9 @@ for (let i = 0; i < lessons.length; i++) {
     if (record) {
       // dijalankan dua kali: hasil yang berubah-ubah (misalnya waktu eksekusi) ditandai supaya tidak dicocokkan
       const again = await once();
-      now[key] = again.ok === r.ok && same(again.snap, r.snap) ? r.snap : { ...r.snap, ubah: 1 };
+      // laporan pytest memuat lama waktu jalan ("3 passed in 0.04s"), yang kadang kebetulan sama dua kali
+      const berubah = again.ok !== r.ok || !same(again.snap, r.snap) || /\b(passed|failed) in \d+\.\d+s\b/.test(r.snap.out || "");
+      now[key] = berubah ? { ...r.snap, ubah: 1 } : r.snap;
     } else if (!old[key]) report(L.id, `rekaman hasil di ${at} belum ada (jalankan dengan --rekam)`);
     else if (!old[key].ubah && !same(old[key], r.snap)) report(L.id, `rekaman hasil di ${at} sudah basi (jalankan dengan --rekam)`);
   }
@@ -204,12 +206,12 @@ for (let i = 0; i < lessons.length; i++) {
       if (!sol.ok) { report(tag, `solusi gagal: ${sol.error}`); continue; }
       if (!d.expectEmpty && (!sol.last || !sol.last.rows.length)) report(tag, "solusi tidak menghasilkan baris");
       if (d.kind === "build" && !d.verify) report(tag, "soal build tidak punya verify");
-      if (d.kind === "fix") {
-        if (!d.start) report(tag, "soal fix tidak punya query awal");
-        else {
-          const st = await runTx(d.setup, d.start);
-          if (st.ok && st.last && compareResults(st.last, sol.last, { ordered: !!d.ordered }).ok) report(tag, "query awal soal fix sudah memberi hasil yang benar");
-        }
+      if (d.kind === "fix" && !d.start) report(tag, "soal fix tidak punya query awal");
+      if (d.start) {
+        const st = await runTx(d.setup, d.kind === "build" ? `${d.start}\n;\n${d.verify || ""}` : d.start);
+        const judul = (t) => t.columns.map(c => c.name.toLowerCase()).join(",");
+        const judulBeda = d.checkNames && st.last && judul(st.last) !== judul(sol.last);
+        if (st.ok && st.last && !judulBeda && compareResults(st.last, sol.last, { ordered: !!d.ordered }).ok) report(tag, "kode awal sudah dinilai benar sebelum diubah pembaca");
       }
     } else if (d.kind === "py") {
       if (!d.solution) { report(tag, "tidak punya solution"); continue; }

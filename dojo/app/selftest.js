@@ -24,7 +24,7 @@ export async function selfTest(engine) {
   add("2. Jumlah baris app.orders sama dengan generator", n === expected, `${n} (seharusnya ${expected})`);
 
   const t1 = performance.now();
-  const loop = await engine.run("with recursive r(n) as (select 1 union all select n+1 from r) select count(*) from r");
+  const loop = await engine.run("with recursive r(n) as (select 1 union all select n+1 from r) select count(*) from r", { limitMs: 5000 });
   const after = await engine.run("select 1 as hidup");
   add("3. Query tanpa ujung dihentikan, lalu mesin bisa dipakai lagi",
     loop.ok === false && loop.timedOut === true && after.ok === true,
@@ -66,7 +66,7 @@ export async function selfTestPython(py) {
   const n = r.ok ? Number(r.stdout.trim()) : null;
   add("7. pandas membaca /data/app/orders.csv dengan jumlah baris yang sama", n === expected, r.ok ? `${n} (seharusnya ${expected})` : "gagal: " + r.error.message);
   const t1 = performance.now();
-  const loop = await py.run("while True:\n    pass");
+  const loop = await py.run("while True:\n    pass", { limitMs: 5000 });
   const after = await py.run("print('hidup')");
   add("8. Perulangan tanpa ujung dihentikan, lalu mesin Python bisa dipakai lagi",
     loop.ok === false && loop.timedOut === true && after.ok && after.stdout.trim() === "hidup",

@@ -148,7 +148,7 @@ export default {
           { t: "<p>Tiga pesanan, satu baris per pesanan. Ongkirnya 0 + 9.000 + 9.000 = 18.000.</p>", tabel: "select order_id, shipping_fee from app.orders where order_id in (104490,104491,104492) order by order_id" },
           { t: "<p>Di tabel pembayaran, 104491 punya dua baris: ia membayar dengan dompet digital lalu transfer.</p>", tabel: "select order_id, method, amount from app.payments where order_id in (104490,104491,104492) order by payment_id" },
           { t: "<p>JOIN membuat satu baris untuk setiap pasangan. Baris pesanan 104491 disalin dua kali, termasuk ongkirnya.</p>", tabel: "select o.order_id, o.shipping_fee, p.method, p.amount from app.orders o join app.payments p using (order_id) where o.order_id in (104490,104491,104492) order by p.payment_id" },
-          { t: "<p>SUM menjumlahkan semua baris yang ada, termasuk salinannya: 0 + 9.000 + 9.000 + 9.000 = 27.000, bukan 18.000.</p>", tabel: "select sum(o.shipping_fee) from app.orders o join app.payments p using (order_id) where o.order_id in (104490,104491,104492)" },
+          { t: "<p>SUM menjumlahkan semua baris yang ada, termasuk salinannya: 0 + 9.000 + 9.000 + 9.000 = 27.000, bukan 18.000.</p>", tabel: "select sum(o.shipping_fee) as total_ongkir from app.orders o join app.payments p using (order_id) where o.order_id in (104490,104491,104492)" },
         ] },
         `<p>Itulah <b>baris berlipat</b>, dalam bahasa Inggris <i>fan-out</i>. Penyebabnya grain (arti satu baris) berubah. Sebelum join, satu baris adalah satu pesanan. Sesudahnya, satu baris adalah satu pembayaran, dan data pesanan ikut tersalin.</p>
 <p>Gabungkan dengan isi pesanan, yang jumlah barisnya lebih banyak lagi, dan angkanya membengkak lebih jauh:</p>`,

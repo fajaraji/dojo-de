@@ -63,7 +63,7 @@ export default {
         q: "Tim data science menulis tabel hasil olahan dengan Spark. Analis ingin membacanya dengan T-SQL. Apa yang harus kamu siapkan?",
         opsi: [
           { t: "Ekspor harian ke CSV, lalu muat ke gudang data", kenapa: "Itu kebiasaan dari zaman alatnya terpisah. Kamu malah membuat salinan kedua yang besok bisa berbeda isinya." },
-          { t: "Tidak perlu salinan, keduanya membaca tabel Delta yang sama di OneLake", benar: true, kenapa: "Format tabelnya terbuka, jadi mesin T-SQL dan Spark membaca berkas yang sama." },
+          { t: "Tidak ada, keduanya membaca tabel yang sama", benar: true, kenapa: "Format tabelnya terbuka, jadi mesin T-SQL dan Spark membaca berkas yang sama." },
           { t: "OneLake kedua khusus untuk analis", kenapa: "Satu organisasi hanya punya satu OneLake. Data dan akses antartim dipisahkan dengan cara lain, yaitu workspace." },
         ],
       },
@@ -148,7 +148,7 @@ export default {
         q: "Lima analis menghitung ringkasan yang sama dengan query yang sedikit berbeda-beda, dan hasilnya tidak pernah cocok. Mereka hanya punya akses ke SQL analytics endpoint. Apa yang bisa kamu buatkan di sana?",
         opsi: [
           { t: "Tabel ringkasan yang diisi setiap pagi", kenapa: "Endpoint tidak bisa membuat tabel atau mengisi data. Itu harus dikerjakan dari sisi lakehouse." },
-          { t: "View berisi satu query ringkasan yang disepakati", benar: true, kenapa: "View hanya menyimpan query, jadi boleh dibuat di sini. Semua analis membaca hitungan yang sama." },
+          { t: "View berisi query ringkasan yang disepakati", benar: true, kenapa: "View hanya menyimpan query, jadi boleh dibuat di sini. Semua analis membaca hitungan yang sama." },
           { t: "Tidak ada, endpoint hanya mengenal SELECT", kenapa: "Datanya memang tidak bisa diubah, tetapi view, fungsi, dan prosedur tersimpan tetap boleh dibuat." },
         ],
       },
@@ -175,7 +175,7 @@ COMMIT TRAN;</pre>
         q: "Tabel di Warehouse punya <code>PRIMARY KEY … NOT ENFORCED</code> di kolom <code>order_id</code>. Tanpa sengaja, berkas pesanan hari ini dimuat dua kali. Apa yang terjadi?",
         opsi: [
           { t: "Pemuatan kedua ditolak dengan error", kenapa: "Itu yang terjadi di PostgreSQL. Di Fabric Warehouse, aturan ini dicatat tetapi tidak diperiksa." },
-          { t: "Setiap pesanan hari ini tersimpan dua kali, tanpa peringatan", benar: true, kenapa: "<code>NOT ENFORCED</code> berarti tidak diperiksa. Kamu baru tahu dari uji kualitas data, atau dari angka penjualan yang jadi dua kali lipat." },
+          { t: "Pesanan hari ini tersimpan dua kali", benar: true, kenapa: "<code>NOT ENFORCED</code> berarti tidak diperiksa. Kamu baru tahu dari uji kualitas data, atau dari angka penjualan yang jadi dua kali lipat." },
           { t: "Baris dobelnya digabung otomatis", kenapa: "Tidak ada penggabungan otomatis. Kamu menulisnya sendiri, misalnya dengan MERGE." },
         ],
       },
@@ -201,7 +201,7 @@ COMMIT TRAN;</pre>
         opsi: [
           { t: "Semua orang memakai T-SQL, dan semua datanya sudah berbentuk tabel", kenapa: "Warehouse saja cukup. Menambah lakehouse hanya menambah tempat yang harus dirawat." },
           { t: "Data engineer memakai notebook, analis hanya membaca hasilnya dengan SQL", kenapa: "Lakehouse saja cukup. SQL analytics endpoint sudah melayani analis yang hanya membaca." },
-          { t: "JSON mentah dibersihkan dengan Spark, lalu tim T-SQL memperbarui beberapa tabel penjualan dalam satu transaksi", benar: true, kenapa: "Paruh pertama butuh Spark dan berkas mentah, paruh kedua butuh transaksi lintas tabel. Masing-masing ada di tempat yang berbeda." },
+          { t: "JSON dibersihkan dengan Spark, lalu beberapa tabel diubah T-SQL dalam satu transaksi", benar: true, kenapa: "Paruh pertama butuh Spark dan berkas mentah, paruh kedua butuh transaksi lintas tabel. Masing-masing ada di tempat yang berbeda." },
         ],
       },
       latihan: ["cloud-02-06", "cloud-02-07"],
@@ -260,7 +260,7 @@ COMMIT TRAN;</pre>
         q: "Laporan dengan Direct Lake on SQL tiba-tiba terasa lambat, sejak seseorang mengganti sumbernya dari tabel menjadi view. Kenapa?",
         opsi: [
           { t: "Refresh-nya kembali menyalin seluruh data", kenapa: "Itu cara kerja Import. Refresh Direct Lake hanya memperbarui catatan versi tabel." },
-          { t: "View tidak bisa dibaca langsung, jadi setiap visual beralih ke DirectQuery", benar: true, kenapa: "Direct Lake on SQL beralih ke DirectQuery kalau sumbernya view. Sejak itu, setiap visual mengirim query lagi." },
+          { t: "Setiap visual beralih ke DirectQuery", benar: true, kenapa: "Direct Lake on SQL beralih ke DirectQuery kalau sumbernya view. Sejak itu, setiap visual mengirim query lagi." },
           { t: "Kapasitasnya otomatis mengecil", kenapa: "Ukuran kapasitas tidak berubah karena jenis sumber data. Yang berubah adalah cara visual mengambil datanya." },
         ],
       },

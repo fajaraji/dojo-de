@@ -9,9 +9,9 @@ export const drills = [
       why: "Di CSV, NULL ditulis sebagai sel kosong, dan modul <code>csv</code> membaca sel kosong sebagai teks kosong <code>''</code>. Modul ini tidak mengubah tipe apa pun, jadi tidak ada None. Ubah sendiri dengan <code>baris[\"voucher_code\"] or None</code> kalau perlu.",
       hint: "Modul csv selalu mengembalikan teks." },
     { id: "py-04-03", kind: "choice", prompt: "Rekanmu menulis <code>open(\"data.csv\")</code> tanpa argumen encoding. Di laptopnya (Linux) berkas UTF-8 terbaca benar, tetapi di laptop Windows dengan Python 3.14 muncul huruf rusak. Kenapa?",
-      options: ["Windows tidak bisa membaca berkas UTF-8", "Tanpa encoding, Python 3.14 memakai locale encoding; di Windows itu ANSI code page seperti cp1252, bukan UTF-8", "Berkas CSV harus selalu dibuka dengan mode \"rb\"", "open() hanya bisa membaca berkas ASCII"], answer: 1,
-      why: "Encoding bawaan <code>open()</code> di Python 3.14 bergantung pada sistem. Di Windows, itu ANSI code page. Mulai Python 3.15 bawaannya UTF-8, tetapi dokumentasi Python menyarankan selalu menulis <code>encoding=\"utf-8\"</code> supaya hasilnya sama di semua versi.",
-      hint: "Baca lagi bagian berkas teks dan encoding." },
+      options: ["Windows tidak bisa membaca berkas UTF-8", "Python memakai encoding bawaan Windows, bukan UTF-8", "Berkas CSV harus selalu dibuka dengan mode \"rb\"", "open() hanya bisa membaca berkas ASCII"], answer: 1,
+      why: "Encoding bawaan <code>open()</code> di Python 3.14 bergantung pada sistem. Di Windows, itu ANSI code page, misalnya cp1252. Mulai Python 3.15 bawaannya UTF-8, tetapi dokumentasi Python menyarankan selalu menulis <code>encoding=\"utf-8\"</code> supaya hasilnya sama di semua versi.",
+      hint: "Encoding apa yang dipakai open() kalau argumennya tidak ditulis?" },
     { id: "py-04-04", kind: "py", prompt: "Baca <code>/data/app/customers.csv</code> baris demi baris dengan <code>for</code> (tanpa modul csv), lalu cetak jumlah pelanggan, yaitu jumlah baris dikurangi 1 baris header. Cetak satu angka saja.",
       start: `jumlah = 0
 with open("/data/app/customers.csv", encoding="utf-8") as f:

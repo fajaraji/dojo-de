@@ -1,5 +1,6 @@
 {
-"3-1": {"out":"jumlah objek: 670\nraw/orders/2024-01-01.csv ... raw/orders/2025-10-31.csv\nobjek berawalan \"raw/orders/2025-10\": 31\nganti nama folder raw/ menjadi mentah/ = 670 kali salin + hapus"},
-"9-1": {"out":"app/orders: 12007 baris | CSV 915881 byte | Parquet 352799 byte | 39%\napp/order_items: 28495 baris | CSV 664438 byte | Parquet 191344 byte | 29%\nraw/web_events: 23559 baris | CSV 1136007 byte | Parquet 396163 byte | 35%"},
-"9-2": {"out":"22 folder: bulan=2024-01 ... bulan=2025-10\nsemua berkas: 505808 byte | bulan=2025-10: 24363 byte\nbaris Oktober 2025: 590"}
+"2-1": {"k":["nama","pesanan"],"a":[0,1],"n":3,"r":[["raw/orders/2024-09-20.csv","18"],["raw/orders/2024-09-21.csv","19"],["raw/orders/2024-09-22.csv","19"]]},
+"2-3": {"out":"jumlah objek: 670\nraw/orders/2024-01-01.csv ... raw/orders/2025-10-31.csv\nobjek berawalan \"raw/orders/2024-09\": 30\nganti nama folder raw/ menjadi mentah/ = 670 kali salin + hapus"},
+"7-1": {"out":"app/orders: 12007 baris | CSV 915881 byte | Parquet 352799 byte | 39%\napp/order_items: 28495 baris | CSV 664438 byte | Parquet 191344 byte | 29%\nraw/web_events: 23559 baris | CSV 1136007 byte | Parquet 396163 byte | 35%"},
+"7-3": {"out":"22 folder: bulan=2024-01 ... bulan=2025-10\nsemua berkas: 505808 byte | bulan=2024-09: 22193 byte\nbaris September 2024: 516"}
 }

@@ -81,7 +81,7 @@ export default {
       cek: {
         q: "Direktur ingin angka penjualan per kota, dibaca setiap Senin pagi. Seorang rekan mengusulkan memasang Kafka. Apa jawabanmu?",
         opsi: [
-          { t: "Batch mingguan cukup, karena tidak ada keputusan yang menunggu dalam hitungan detik", benar: true, kenapa: "Angkanya baru dibaca seminggu sekali, jadi program yang menyala terus hanya menambah biaya dan perawatan." },
+          { t: "Batch mingguan cukup, angkanya dibaca seminggu sekali", benar: true, kenapa: "Angkanya baru dibaca seminggu sekali, jadi program yang menyala terus hanya menambah biaya dan perawatan." },
           { t: "Kafka, karena data penjualan datang sepanjang hari", kenapa: "Datangnya terus-menerus tidak berarti harus diolah terus-menerus. Yang menentukan adalah kapan hasilnya dipakai." },
           { t: "Kafka, supaya angkanya lebih akurat", kenapa: "Streaming membuat hasil lebih cepat, bukan lebih benar. Malah ada urusan event dobel dan terlambat yang harus ditangani." },
         ],
@@ -153,7 +153,7 @@ print("pelanggan 363 kalau partition jadi 4:", kafka_partition(363, 4))`, note: 
         q: "Topic punya 3 partition. Group <code>gudang</code> tertinggal, jadi kamu menambah anggotanya dari 3 menjadi 6. Apa hasilnya?",
         opsi: [
           { t: "Lag turun dua kali lebih cepat", kenapa: "Tidak ada partition tambahan untuk dibagikan, jadi tenaga tambahan tidak mendapat bagian." },
-          { t: "Tidak bertambah cepat, karena hanya 3 anggota yang mendapat partition", benar: true, kenapa: "Satu partition dipegang satu anggota. Untuk mempercepat, pengolahan per event yang harus diperbaiki, atau partitionnya direncanakan lebih banyak." },
+          { t: "Tidak lebih cepat, karena partition-nya tetap tiga", benar: true, kenapa: "Satu partition dipegang satu anggota. Untuk mempercepat, pengolahan per event yang harus diperbaiki, atau partitionnya direncanakan lebih banyak." },
           { t: "Keenam anggota membaca semua event, sehingga hasilnya dobel", kenapa: "Itu terjadi kalau mereka berada di group yang berbeda. Di satu group, pekerjaan dibagi." },
         ],
       },
@@ -221,7 +221,7 @@ print("menurut waktu tiba:", per_waktu_tiba)`, note: "<code>awal_window</code> m
       cek: {
         q: "Consumer mati selama satu jam, lalu membaca ulang semua event yang menumpuk. Laporan \"klik per 5 menit\" memakai processing time. Apa yang terlihat?",
         opsi: [
-          { t: "Jam yang mati kosong, lalu ada lonjakan besar saat consumer menyala", benar: true, kenapa: "Semua event tertumpuk di waktu pengolahannya, padahal pelanggan mengklik merata sepanjang jam itu." },
+          { t: "Jam itu kosong, lalu ada lonjakan sesudahnya", benar: true, kenapa: "Semua event tertumpuk di waktu pengolahannya, padahal pelanggan mengklik merata sepanjang jam itu." },
           { t: "Sama seperti biasanya, karena event tidak hilang", kenapa: "Event memang tidak hilang, tetapi yang dipakai untuk mengelompokkan adalah jam olahnya, bukan jam kejadiannya." },
           { t: "Program error karena eventnya sudah lewat", kenapa: "Tidak ada error. Itu bahayanya: angkanya salah tanpa peringatan." },
         ],
@@ -259,7 +259,7 @@ for w in sorted(jumlah):
         q: "Peringatan gudang: \"lebih dari 6 klik dalam 10 menit\". Dua ledakan klik terjadi tepat di kedua sisi batas jam bulat. Kenapa tumbling 10 menit bisa melewatkannya?",
         opsi: [
           { t: "Tumbling membuang event yang tepat di batas", kenapa: "Tidak ada yang dibuang. Event di batas awal masuk ke window yang baru." },
-          { t: "Klik yang berdekatan terbagi ke dua window, sehingga masing-masing di bawah ambang", benar: true, kenapa: "Batas tumbling mengikuti jam, bukan keramaian. Hopping atau sliding punya window yang menangkap keduanya bersama." },
+          { t: "Klik yang berdekatan terbagi ke dua window", benar: true, kenapa: "Batas tumbling mengikuti jam, bukan keramaian. Hopping atau sliding punya window yang menangkap keduanya bersama." },
           { t: "Tumbling hanya bisa memakai processing time", kenapa: "Semua jenis window bisa dihitung dari event time." },
         ],
       },
@@ -333,7 +333,7 @@ GROUP BY
       cek: {
         q: "Sebuah pesanan dibuat pukul 10.00 lalu dihapus pukul 10.20. Pipeline berwatermark jalan tiap malam, CDC jalan terus. Apa bedanya di lakehouse?",
         opsi: [
-          { t: "Watermark tidak pernah melihat pesanan itu, CDC mencatat pembuatan dan penghapusannya", benar: true, kenapa: "Saat jadwal malam tiba barisnya sudah tidak ada, sedangkan CDC menangkap kedua kejadian saat terjadi." },
+          { t: "Watermark melewatkan pesanan itu, CDC mencatatnya", benar: true, kenapa: "Saat jadwal malam tiba barisnya sudah tidak ada, sedangkan CDC menangkap kedua kejadian saat terjadi." },
           { t: "Keduanya sama, karena hasil akhirnya pesanan itu tidak ada", kenapa: "Isi tabel saat ini memang sama, tetapi riwayatnya hilang. Gudang yang sudah menyiapkan barang tidak pernah diberi tahu." },
           { t: "Watermark mencatatnya sebagai dihapus di putaran berikutnya", kenapa: "Query berwatermark hanya mengambil baris yang masih ada dan cukup baru. Baris yang hilang tidak bisa dibacanya." },
         ],
