@@ -300,10 +300,11 @@ export default {
     {
       title: "Hari pertama: repo kosong, lalu satu perintah menyalakan semuanya",
       isi: [
-        `<p>M0 dimulai dari struktur folder. Ini peta yang kamu isi sampai M9:</p>
+        `<p>Tidak ada Docker di laptop? Kerjakan seluruh proyek di codespace yang dibuat dari repo proyekmu, dengan padanan perintah di <a href="#tools-03/4">bab 25</a>. Mesin 2 inti memenuhi memori minimal Airflow. Kalau terasa lambat, pilih mesin yang lebih besar lewat <b>New with options</b> di tab Codespaces, dan jatah jamnya habis lebih cepat.</p>
+<p>M0 dimulai dari struktur folder. Ini peta yang kamu isi sampai M9:</p>
 <pre class="sql"><code>${esc(TREE)}</code></pre>
 <p>Tulis <code>.env</code> di <code>.gitignore</code> sebelum commit pertama. Yang di-commit hanya <code>.env.example</code>, berisi nama variabel tanpa nilai rahasia:</p>`,
-        { lang: "file", filename: ".env.example", code: ENV_EXAMPLE, note: "Salin menjadi <code>.env</code> lalu isi nilainya." },
+        { lang: "file", filename: ".env.example", code: ENV_EXAMPLE, note: "Salin menjadi <code>.env</code> lalu isi nilainya. Di codespace, <code>AIRFLOW_UID</code> diisi angka dari perintah <code>id -u</code>." },
         `<p>M1: mulai dari <code>docker-compose.yaml</code> resmi Airflow 3.4.0, lalu ubah lima bagian. Database baru bernama <code>gudang</code> berupa satu container PostgreSQL 18. Container Airflow menghubunginya di <code>gudang:5432</code>, karena menurut dokumentasi Docker layanan dalam satu proyek Compose saling terhubung lewat nama layanan dan port container. Dari laptop alamatnya <code>localhost:5433</code>.</p>`,
         { lang: "file", filename: "docker-compose.yaml (perubahan)", code: COMPOSE_CHANGES, note: "Bukan berkas utuh: lima perubahan pada berkas resmi. Port 5433 dipakai supaya tidak bentrok dengan container pg18 dari bab PostgreSQL di laptop. Container tf-pg dari bab Terraform juga memakai 5433, jadi hapus dulu dengan <code>terraform destroy</code> di folder latihannya kalau masih berjalan. Healthcheck mengikuti pola layanan postgres di berkas resmi itu." },
         `<p>Berkas resmi itu meneruskan isi <code>.env</code> ke container Airflow, sehingga task bisa membaca <code>GUDANG_PASSWORD</code>. Tulisan <code>\${GUDANG_PASSWORD:?…}</code> membuat Compose berhenti dengan pesan itu kalau variabelnya kosong. Untuk menambah paket, dokumentasi Airflow menyarankan image sendiri dengan <code>Dockerfile</code>, bukan <code>_PIP_ADDITIONAL_REQUIREMENTS</code>, yang menurut komentar di berkas itu hanya untuk pemeriksaan cepat.</p>`,
@@ -332,7 +333,7 @@ export default {
         { lang: "shell", code: `docker compose exec gudang psql -U postgres -d tokokita -c "\\copy raw.orders_batch2 to '/tmp/orders_batch2.csv' with (format csv, header)"
 New-Item -ItemType Directory -Path data\\inbox -Force
 docker compose cp gudang:/tmp/orders_batch2.csv data\\inbox\\orders_batch2.csv
-(Get-Content data\\inbox\\orders_batch2.csv).Count`, note: "psql mencetak <code>COPY 365</code>, dan baris terakhir menghitung 366: satu judul kolom dan 365 data. Berkas ditulis di dalam container lalu disalin dengan <code>docker compose cp</code>. Cara ini menghindari operator <code>&gt;</code>: di PowerShell 5.1 ia menulis berkas dengan format teks UTF-16, yang gagal dibaca sebagai UTF-8." },
+(Get-Content data\\inbox\\orders_batch2.csv).Count`, note: "psql mencetak <code>COPY 365</code>, dan baris terakhir menghitung 366: satu judul kolom dan 365 data. Berkas ditulis di dalam container lalu disalin dengan <code>docker compose cp</code>. Cara ini menghindari operator <code>&gt;</code>: di PowerShell 5.1 ia menulis berkas dengan format teks UTF-16, yang gagal dibaca sebagai UTF-8. Di codespace, baris kedua menjadi <code>mkdir -p data/inbox</code>, tujuan salinannya <code>data/inbox/orders_batch2.csv</code>, dan hitungannya <code>wc -l &lt; data/inbox/orders_batch2.csv</code>." },
         `<p>Isinya 290 pesanan baru dan 75 koreksi status untuk pesanan yang berubah di Oktober. Tiga pesanan kita termasuk koreksi itu.</p>`,
       ],
       cek: { q: "Kamu mengubah ekstrak harian menjadi <code>where order_ts</code> di dalam data interval. Apa yang hilang?", opsi: [

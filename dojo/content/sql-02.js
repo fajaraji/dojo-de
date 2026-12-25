@@ -94,7 +94,7 @@ export default {
         `<p>Kalau kamu memakai AND dan OR bersama, beri kurung walaupun menurutmu tidak perlu. Pembaca query berikutnya tidak perlu menebak.</p>
 <p>Ada satu kata lagi: <code>NOT</code>, yang membalik syarat di belakangnya. Permintaan "selain yang selesai" bisa ditulis begini:</p>`,
         { sql: "select order_id, status\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and not status = 'completed'\norder by order_id;",
-          note: "Tiga baris: 104488, 104492, dan 104494." },
+          note: "Satu batal, dua dikembalikan. Kalau nanti ada status baru, pesanannya ikut tampil di sini, karena yang kamu sebut hanya status yang tidak mau dilihat." },
       ],
       cek: {
         q: "Kamu diminta mengambil pesanan dari ios atau android yang dibatalkan. Kamu menulis <code>channel = 'ios' or channel = 'android' and status = 'cancelled'</code>. Apa yang ikut terambil?",
@@ -140,7 +140,7 @@ export default {
         { sql: "select sku, product_name\nfrom app.products\nwhere product_name ilike '%matras%'\norder by sku;",
           note: "Empat matras. <code>sku</code> adalah kode produk. Yang dibeli pelanggan 104488 adalah Matras Yoga 6mm Prima Hijau (TK-10826)." },
         `<p>Tanda khusus kedua adalah <code>_</code>, yang berarti tepat satu karakter. <code>'TK-108_7'</code> cocok dengan kode yang berawalan TK-108, lalu satu karakter apa saja, lalu angka 7.</p>`,
-        { sql: "select sku, product_name\nfrom app.products\nwhere sku like 'TK-108_7';", note: "Satu baris: TK-10847." },
+        { sql: "select sku, product_name\nfrom app.products\nwhere sku like 'TK-108_7';", note: "Matras Prima dari contoh tadi (TK-10826) tidak ikut: karakter terakhirnya 6, sedangkan polanya minta 7." },
         `<h3>Masih dijual atau tidak?</h3>
 <p>Sebelum menawarkan barang pengganti, pastikan produknya masih dijual. Kolom <code>is_active</code> hanya berisi <code>true</code> (benar) atau <code>false</code> (salah). Tipe seperti ini disebut <i>boolean</i>, dan bisa dibandingkan langsung.</p>`,
         { sql: "select sku, product_name\nfrom app.products\nwhere product_name ilike '%matras%'\n  and is_active = true\norder by sku;", note: "Keempatnya masih aktif. Dengan <code>is_active = false</code>, syarat yang sama akan kosong, sedangkan di seluruh tabel ada 9 produk yang sudah tidak dijual." },

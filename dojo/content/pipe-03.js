@@ -297,7 +297,7 @@ print(len(tujuan), "isian untuk satu tanggal")`, t: "<p>Tanggal menjadi kunci, j
     {
       title: "Bisa dicoba di laptop sendiri?",
       isi: [
-        `<p>Bisa, asal ada Docker Desktop dari bab Docker dengan memori minimal 4 GB, dan Docker Compose v2.14.0 atau lebih baru. Kalau belum ada, baca saja: bagian ini tetap bisa diikuti.</p>
+        `<p>Bisa, asal ada Docker Desktop dari bab Docker dengan memori minimal 4 GB, dan Docker Compose v2.14.0 atau lebih baru. Codespace dari <a href="#tools-03/4">bab 25</a> juga memenuhi syarat itu. Kalau dua-duanya belum ada, baca saja: bagian ini tetap bisa diikuti.</p>
 <p>Airflow bukan satu program. Dokumentasinya menyediakan berkas Compose resmi ("Running Airflow in Docker") yang menyalakan semuanya:</p>
 <div class="tw"><table class="t"><tr><th>Layanan</th><th>Tugasnya</th></tr>
 <tr><td>scheduler</td><td>memicu DAG run dan mengirim task yang siap</td></tr>
@@ -315,9 +315,17 @@ Invoke-WebRequest -UseBasicParsing -Uri "https://airflow.apache.org/docs/apache-
 New-Item -ItemType Directory -Path dags, logs, plugins, config -Force
 Set-Content .env "AIRFLOW_UID=50000"
 Get-ChildItem`, note: "Hasilnya empat folder dan dua berkas. <code>dags</code> untuk berkas DAG, <code>logs</code> untuk catatan jalannya task, <code>plugins</code> tambahan, <code>config</code> pengaturan. Keempatnya dipasang ke <code>/opt/airflow/...</code> di dalam container. <code>AIRFLOW_UID</code> di Linux berisi nomor penggunamu; di sistem lain cukup 50000." },
+        `<p>Kalau memakai codespace, siapkan folder yang sama dengan bash:</p>`,
+        { lang: "shell", linux: true, code: `mkdir -p ~/airflow-latihan
+cd ~/airflow-latihan
+curl -LfO "https://airflow.apache.org/docs/apache-airflow/3.4.0/docker-compose.yaml"
+mkdir -p dags logs plugins config
+echo "AIRFLOW_UID=$(id -u)" > .env
+ls -la`, note: "<code>~</code> adalah folder penggunamu di Linux. <code>id -u</code> mencetak nomor penggunamu. Tanpa nomor itu, berkas di keempat folder menjadi milik <code>root</code>, pengguna tertinggi di Linux, dan kamu tidak bisa mengubahnya." },
+        `<p>Perintah berikutnya sama di laptop dan di codespace:</p>`,
         { lang: "shell", code: `docker compose up airflow-init
 docker compose up`, note: "Perintah pertama menyiapkan database dan akun, selesai dengan <code>airflow-init-1 exited with code 0</code>. Perintah kedua terus berjalan dan menampilkan log semua layanan. Unduhan pertama bisa beberapa menit." },
-        { lang: "shell", code: `docker compose ps`, note: "Jalankan di jendela PowerShell kedua, di folder yang sama. Tunggu sampai layanan Airflow berstatus <code>(healthy)</code>, artinya siap dipakai. Sesudah itu buka <code>http://localhost:8080</code>, masuk dengan <code>airflow</code> dan kata sandi <code>airflow</code>." },
+        { lang: "shell", code: `docker compose ps`, note: "Jalankan di jendela PowerShell kedua, di folder yang sama. Tunggu sampai layanan Airflow berstatus <code>(healthy)</code>, artinya siap dipakai. Sesudah itu buka <code>http://localhost:8080</code> (di codespace, lewat tab PORTS), masuk dengan <code>airflow</code> dan kata sandi <code>airflow</code>." },
         `<p>Selesai berlatih? <code>docker compose down --volumes --remove-orphans</code> menghapus container dan volume database. Tambahkan <code>--rmi all</code> untuk menghapus image-nya juga.</p>`,
       ],
       cek: {

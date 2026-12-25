@@ -25,7 +25,7 @@ export default {
 <h3>Aturan mainnya</h3>
 <ul><li><b>Waktu 90 menit.</b> Buka halaman <i>Mulai ujian</i> lalu tekan tombol Mulai. Penghitung waktu tetap berjalan walaupun halaman ditutup, karena waktu mulainya disimpan di browser ini. Tombol "Ulang dari awal" mengembalikan jam ke 90 menit.</li>
 <li><b>Petunjuk dan solusi terkunci.</b> Keduanya baru bisa dibuka setelah kamu menekan tombol Cek dua kali di soal itu. Soal uraian, yang dijawab dengan kalimat, tidak punya tombol cek, jadi petunjuknya terbuka.</li>
-<li><b>Tanpa membuka bab lain.</b> Kamus data boleh dibuka, karena di wawancara biasanya kamu juga diberi daftar tabel dan kolom.</li>
+<li><b>Tanpa membuka bab lain.</b> Kamus data boleh dibuka, karena tanpa daftar tabel dan kolom kamu tidak bisa menulis query apa pun.</li>
 <li><b>Ikuti definisi di soal.</b> Perhatikan apakah pesanan <code>cancelled</code> (dibatalkan) ikut dihitung, tanggal mana yang dipakai, dan bagaimana nilai seri diputuskan. Kalau soal tidak menyebut urutan baris, urutanmu tidak dinilai. Nama kolom juga tidak dinilai, kecuali disebut.</li>
 <li><b>"Hari ini" = 31 Oktober 2025</b>, tanggal terakhir data TokoKita.</li></ul>
 <h3>Lima menit pertama</h3>

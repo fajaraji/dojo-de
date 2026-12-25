@@ -398,14 +398,14 @@ aa8b04a Break the report query
         `<p>Query-nya jalan tanpa error, tetapi itu belum membuktikan angkanya benar. Cara memeriksa yang murah: coba di beberapa pesanan yang jumlahnya bisa dihitung sendiri. Pakai delapan pesanan yang sudah kamu kenal, nomor 104487 sampai 104494:</p>`,
         { sql: `select sum(o.shipping_fee) as ongkir_versi_pr,
        (select sum(shipping_fee) from app.orders
-        where order_id between 104487 and 104494) as ongkir_sebenarnya
+        where order_id between 104487 and 104494) as ongkir_per_pesanan
 from app.orders as o
 join app.order_items as i on i.order_id = o.order_id
-where o.order_id between 104487 and 104494;`, note: "Selisih Rp 48.000. Ongkir dicatat sekali per pesanan, tetapi sesudah join ia terulang di setiap baris barang. Itu baris berlipat dari <a href=\"#sql-06\">bab 6</a>. Untuk Oktober, laporannya akan menulis ongkir Rp 17.057.000, padahal yang benar Rp 7.622.000." },
+where o.order_id between 104487 and 104494;`, note: "Selisih Rp 48.000. Ongkir dicatat sekali per pesanan, tetapi sesudah join ia terulang di setiap baris barang. Itu baris berlipat dari <a href=\"#sql-06\">bab 6</a>. Untuk Oktober, laporannya akan menulis ongkir Rp 17.057.000, padahal kalau dihitung sekali per pesanan hanya Rp 7.622.000." },
         `<h3>Lalu, apa yang kamu tulis ke Rani?</h3>`,
         { judul: "Dua komentar untuk masalah yang sama", banding: [
           { nama: "Komentar pendek", t: "<blockquote class=\"tiket\" lang=\"en\"><b>Kamu, review</b><p>This is wrong, please fix.</p></blockquote><p>Rani tidak tahu apa yang salah, di mana, dan bagaimana kamu tahu. Ia harus bertanya dulu.</p>" },
-          { nama: "Komentar yang membantu", t: "<blockquote class=\"tiket\" lang=\"en\"><b>Kamu, review</b><p>Thanks, this is easy to read! One thing before we merge: <code>shipping_fee</code> is stored once per order, but the join repeats it for every item, so the total is too high. For orders 104487 to 104494 I get 132,000 instead of 84,000. Could you sum the items per order first, and then join?</p></blockquote><p>Ada alasannya, buktinya, dan usul perbaikannya. Rani bisa langsung bekerja, dan yang dibahas adalah kodenya.</p>" },
+          { nama: "Komentar yang membantu", t: "<blockquote class=\"tiket\" lang=\"en\"><b>Kamu, review</b><p>Thanks, this is easy to read! One thing before we merge: <code>shipping_fee</code> is stored once per order, but the join repeats it for every item, so the total is too high. For orders 104487 to 104494 I get 132,000 instead of 84,000. Could you sum the items per order first, and then join?</p><p>One question: should cancelled orders be included? 104492 was refunded.</p></blockquote><p>Ada alasannya, buktinya, dan usul perbaikannya, jadi Rani bisa langsung bekerja. Soal pesanan batal ditulis sebagai pertanyaan, karena yang menentukan aturannya tim keuangan.</p>" },
         ] },
         `<p>Karena angkanya masuk ke laporan keuangan, keputusannya <b>Request changes</b>. Untuk hal kecil yang tidak harus dibetulkan, misalnya nama kolom yang kurang enak dibaca, awali komentarmu dengan <code>Nit:</code>. Panduan tinjauan kode Google memakai label itu supaya penulis tahu mana yang wajib dan mana yang hanya saran.</p>
 <h3>Yang ditanyakan ke setiap query</h3>

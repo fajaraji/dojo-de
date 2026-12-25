@@ -136,7 +136,7 @@ export default {
           note: "Putri dan Tono mendapat tulisan 'tanpa voucher', sedangkan 104490 tetap GRATISONGKIR." },
         `<p>NULL punya sifat yang perlu diingat waktu berhitung: hitungan apa pun yang melibatkannya menghasilkan NULL. <code>10 + NULL</code> adalah NULL, karena salah satu nilainya tidak diketahui.</p>`,
         { sql: "select 10 + null as tanpa_pengganti,\n       10 + coalesce(null, 0) as dengan_pengganti;",
-          note: "Kolom pertama NULL, kolom kedua 10." },
+          note: "Di kolom kedua, <code>coalesce</code> mengganti NULL dengan 0 lebih dulu, jadi yang dihitung 10 + 0." },
         `<p>Hati-hati memilih pengganti. Angka 0 tepat kalau kosong berarti "tidak ada", misalnya tidak ada potongan. Kalau kosong berarti "belum diketahui", angka 0 membuat data terlihat lebih pasti daripada kenyataannya.</p>
 <aside class="jebak"><p>COALESCE hanya mengganti di hasil query. Isi tabelnya tetap NULL.</p></aside>`,
       ],

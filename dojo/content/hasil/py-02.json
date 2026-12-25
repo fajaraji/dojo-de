@@ -16,11 +16,12 @@
 "4-1": {"out":"completed\nNone\ntanpa voucher\nTrue\n{'order_id': 104490, 'status': 'completed', 'channel': 'ios', 'shipping_fee': 0}"},
 "4-3": {"out":"","galat":{"message":"KeyError: 'voucher_code'","traceback":"Traceback (most recent call last):\n  File \"kodemu.py\", line 2, in <module>\n    print(p[\"voucher_code\"])\n          ~^^^^^^^^^^^^^^^^\nKeyError: 'voucher_code'"}},
 "4-5": {"out":"104488 returned\n104492 cancelled\n104494 returned"},
-"5-2": {"out":"android 2 27000\nios 1 0\nweb 4 48000"},
-"5-4": {"out":"web 4\n('ios', 1)\n[('android', 1), ('android', 3), ('web', 4)]\n{'web': 4, 'ios': 1}"},
+"5-3": {"out":"android 2 27000\nios 1 0\nweb 4 48000"},
+"5-5": {"out":"web 4\n('ios', 1)\n[('android', 1), ('android', 3), ('web', 4)]\n{'web': 4, 'ios': 1}"},
 "6-1": {"out":"[12000, 9000, 15000, 9000, 9000, 18000, 12000]\n[12000, 9000, 15000, 9000, 9000, 18000, 12000]\n{'web': 3, 'android': 7, 'ios': 3}"},
 "6-3": {"out":"84000 9000 18000\n0 0"},
-"6-5": {"out":"1. 104488: 9000\n2. 104491: 9000\n3. 104493: 18000\n4. 104494: 12000\n[('a', 1), ('b', 2)]"},
+"6-5": {"out":"104488 9000\n104491 9000\n104493 18000\n104494 12000\n[('a', 1), ('b', 2)]"},
+"6-7": {"out":"1. 104488: 9000\n2. 104491: 9000\n3. 104493: 18000\n4. 104494: 12000"},
 "7-1": {"out":"8 7"},
 "7-3": {"out":"['Medan']\n['Depok', 'Surabaya', 'Tangerang']\n['Banjarmasin', 'Depok', 'Medan', 'Semarang', 'Surabaya', 'Tangerang']"}
 }

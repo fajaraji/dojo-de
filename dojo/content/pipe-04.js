@@ -60,6 +60,7 @@ dbt --version`,
 Plugins:
   - postgres: 1.11.0 - Up to date!` },
         `<p>Setiap membuka PowerShell baru, masuk ke folder proyek dan jalankan <code>Activate.ps1</code> lagi. <code>deactivate</code> mematikannya. Kalau PowerShell menolak menjalankan skrip itu, jalankan sekali <code>Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser</code>.</p>
+<p>PostgreSQL latihanmu ada di codespace (<a href="#tools-03/4">bab 25</a>)? Pasang dbt di sana juga, supaya keduanya bisa terhubung. Buat folder dengan <code>mkdir -p ~/tokokita_dbt</code>, masuk dengan <code>cd ~/tokokita_dbt</code>, jalankan <code>python -m venv .venv</code> dan <code>source .venv/bin/activate</code>, lalu lanjutkan dengan baris <code>pip install</code> yang sama.</p>
 <p>dbt 1.12 mendukung Python 3.14, tetapi adapter dan pustaka pendukungnya tidak selalu cocok dengan Python terbaru. Kalau pemasangan gagal, pakai 3.13: <code>py install 3.13</code>, lalu <code>py -V:3.13 -m venv .venv</code>.</p>
 <aside class="jebak"><p><code>pip install dbt</code> memasang v2, bukan dbt Core. Keduanya sama-sama memakai perintah <code>dbt</code>, jadi jangan dipasang di satu lingkungan.</p></aside>`,
       ],
@@ -76,7 +77,7 @@ Plugins:
     {
       title: "Bagaimana dbt tahu harus menyambung ke mana?",
       isi: [
-        `<p>dbt sudah terpasang, tetapi ia belum tahu apa-apa tentang TokoKita: folder mana proyeknya, dan database mana tujuannya. Dua hal itu ditulis di dua berkas. Bagian ini butuh container <code>pg18</code> dari bab PostgreSQL di laptop. Tanpa Docker, cukup baca isinya.</p>
+        `<p>dbt sudah terpasang, tetapi ia belum tahu apa-apa tentang TokoKita: folder mana proyeknya, dan database mana tujuannya. Dua hal itu ditulis di dua berkas. Bagian ini butuh container <code>pg18</code> dari <a href="#tools-04">bab 26</a>, di laptop atau di codespace. Kalau belum ada, cukup baca isinya.</p>
 <h3>Berkas pertama menandai proyek</h3>
 <p><b>Proyek dbt</b> adalah folder yang berisi <code>dbt_project.yml</code>. dbt mencari berkas itu di folder kerja dan folder di atasnya, jadi jalankan perintah dbt dari dalam folder proyek. Perintah <code>dbt init</code> bisa membuat kerangkanya sambil menanyakan detail koneksi. Di sini berkasnya ditulis sendiri supaya setiap baris jelas asalnya. Susunan yang akan kita isi:</p>
 <pre>tokokita_dbt/
@@ -131,7 +132,7 @@ mkdir $HOME\.dbt
 $env:DBT_PG_PASSWORD = "contoh-pg-laptop"
 cd $HOME\tokokita_dbt
 dbt debug`,
-          note: "Password contoh dari bab PostgreSQL di laptop. Variabel $env: hanya berlaku di jendela PowerShell ini. Kalau mkdir melapor folder sudah ada, lanjutkan saja. Dua baris yang dicari ada di keluaran (dipotong, disusun dari format pesan dbt).",
+          note: "Password contoh dari bab PostgreSQL di laptop. Variabel $env: hanya berlaku di jendela PowerShell ini. Kalau mkdir melapor folder sudah ada, lanjutkan saja. Dua baris yang dicari ada di keluaran (dipotong, disusun dari format pesan dbt). Di codespace, baris kedua sampai keempat menjadi <code>mkdir -p ~/.dbt</code>, <code>export DBT_PG_PASSWORD=\"contoh-pg-laptop\"</code>, dan <code>cd ~/tokokita_dbt</code>.",
           keluaran: String.raw`  Connection test: [OK connection ok]
 
 All checks passed!` },

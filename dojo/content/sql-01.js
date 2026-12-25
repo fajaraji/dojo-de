@@ -81,7 +81,7 @@ export default {
     {
       title: "Kenapa database menolak query-ku?",
       isi: [
-        `<p>Cepat atau lambat kamu akan salah ketik, lalu muncul kotak merah berisi <i>error</i>, yaitu pesan bahwa query-mu tidak bisa dijalankan. Itu wajar, dan orang berpengalaman pun mengalaminya setiap hari. Pesannya justru membantu, karena menunjuk tempat masalahnya.</p>
+        `<p>Cepat atau lambat kamu akan salah ketik, lalu muncul kotak merah berisi <i>error</i>, yaitu pesan bahwa query-mu tidak bisa dijalankan. Itu wajar, orang berpengalaman pun mengalaminya. Pesannya justru membantu, karena menunjuk tempat masalahnya.</p>
 <p>Tiga salah ketik di bawah ini gampang terjadi. Klik satu per satu. Tulisan seperti <i>kode 42601</i> di ujung pesan adalah nomor jenis kesalahan. Tidak perlu dihafal: gunanya untuk mencari penjelasannya di dokumentasi PostgreSQL.</p>`,
         { judul: "Tiga salah ketik, tiga pesan", banding: [
           { nama: "Koma berlebih", sql: "select order_id, channel,\nfrom app.orders;", galat: "42601",
@@ -113,7 +113,7 @@ export default {
       isi: [
         `<p>Senior memintamu melihat-lihat tabel produk. "Intip saja, jangan tarik semuanya." Kamu belum hafal nama kolomnya, jadi pakai tanda bintang (<code>*</code>), yang berarti "semua kolom". Untuk membatasi jumlah baris, tambahkan <code>LIMIT</code> di akhir query.</p>`,
         { sql: "select *\nfrom app.products\nlimit 3;",
-          note: "Tiga baris dengan semua delapan kolom: product_id, sku, product_name, category_id, brand, list_price, is_active, dan created_at. Ada kolom sku (stock keeping unit), yaitu kode unik produk di kemasan, misalnya TK-10007." },
+          note: "Kolom <code>sku</code> (<i>stock keeping unit</i>) adalah kode unik produk. Di kolom harga, titik adalah tanda desimal, bukan pemisah ribuan: <code>450900.00</code> berarti Rp 450.900. Hasil query selalu tampil apa adanya seperti ini. Tabel pesanan di awal bab sudah dirapikan, jadi di sana tertulis 12.000." },
         `<p><code>LIMIT 3</code> berarti "paling banyak tiga baris". Berguna sekali untuk tabel besar: tabel pelanggan berisi 1.500 baris, tabel pesanan 12.007 baris.</p>
 <p>Ada satu hal penting. LIMIT menjamin <i>jumlah</i> barisnya, tetapi tidak menjamin <i>baris mana</i> yang keluar. Tabel di database tidak punya urutan tetap seperti spreadsheet yang kamu lihat di layar. Kalau urutannya tidak diminta, hasilnya tergantung cara PostgreSQL membaca tabel saat itu, dan bisa berubah. Jadi tiga produk di atas tidak boleh disebut "tiga produk pertama" atau "tiga produk termurah".</p>
 <aside class="kerja"><p><code>select *</code> enak untuk mengintip. Di query yang disimpan untuk dipakai berulang, sebutkan kolomnya satu per satu. Query dengan <code>*</code> ikut membawa kolom yang tidak dipakai, dan hasilnya berubah diam-diam kalau tabel itu ditambah kolom baru.</p></aside>`,

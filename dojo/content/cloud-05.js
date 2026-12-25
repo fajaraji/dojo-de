@@ -264,7 +264,7 @@ limit 3;`, note: "Hasilnya sama dengan langkah terakhir. Halaman <code>/</code> 
 <tr><td>Menyaring hasil hitungan</td><td><code>HAVING COUNT(*) &gt; 10</code></td><td><code>where dibuka &gt; 10</code>, sesudah <code>summarize</code></td></tr>
 <tr><td>Membulatkan waktu ke jam</td><td><code>DATETRUNC(hour, event_ts)</code></td><td><code>bin(event_ts, 1h)</code></td></tr>
 <tr><td>Nilai yang berbeda</td><td><code>COUNT(DISTINCT customer_id)</code></td><td><code>count_distinct(customer_id)</code></td></tr></table></div>
-<aside class="jebak"><p>KQL membedakan huruf besar dan kecil untuk semuanya, termasuk nama tabel dan kolom. <code>sort by dibuka</code> tanpa arah berarti dari besar ke kecil, kebalikan ORDER BY. <code>take 10</code> mengambil sepuluh baris mana saja, jadi untuk yang terbesar pakai <code>top</code>. Dan <code>dcount()</code> hanya memberi perkiraan; bentuk yang menghitung satu per satu adalah <code>count_distinct()</code>.</p></aside>`,
+<aside class="jebak"><p>KQL membedakan huruf besar dan kecil di nama tabel, kolom, dan perintah. Untuk isi teks tergantung operatornya: <code>==</code> membedakan, <code>=~</code> dan <code>contains</code> tidak. <code>sort by dibuka</code> tanpa arah berarti dari besar ke kecil, kebalikan ORDER BY. <code>take 10</code> mengambil sepuluh baris mana saja, jadi untuk yang terbesar pakai <code>top</code>. Dan <code>dcount()</code> hanya memberi perkiraan; bentuk yang menghitung satu per satu adalah <code>count_distinct()</code>.</p></aside>`,
       ],
       cek: {
         q: "Kamu hanya ingin halaman yang dibuka lebih dari 10 kali. Apa yang ditambahkan ke query KQL tadi?",

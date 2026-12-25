@@ -174,7 +174,7 @@ print(abs(kira_kira - total))`, note: "Dibulatkan menjadi 745000. Selisihnya -10
         `<h3>Kalau angkanya tepat di tengah</h3>
 <p>Di sekolah, 2,5 dibulatkan menjadi 3. Menurut dokumentasi Python, <code>round()</code> memilih kandidat yang <b>genap</b> kalau nilainya tepat di tengah. Aturan ini disebut <b>pembulatan ke genap</b> (<i>banker's rounding</i>).</p>`,
         { lang: "py", code: `print(round(0.5), round(1.5), round(2.5), round(3.5))
-print(round(12500, -3), round(13500, -3))`, note: "Baris pertama: 0 2 2 4. Baris kedua: 12000 dan 14000, aturan yang sama di ribuan." },
+print(round(12500, -3), round(13500, -3))`, note: "0.5 dan 2.5 sama-sama di tengah, dan keduanya jatuh ke angka genap: 0 dan 2. Di ribuan pun begitu: 12500 turun ke 12000, sedangkan 13500 naik ke 14000." },
         `<p>PostgreSQL membulatkan nilai tengah menjauhi nol untuk tipe numeric. Kalau hitungan Python dibandingkan dengan laporan SQL, selisih kecil bisa datang dari sini.</p>`,
         { sql: "select round(2.5) as dua_setengah,\n       round(12500, -3) as ribuan;", note: "3 dan 13000, sedangkan Python memberi 2 dan 12000." },
         `<h3>Float menyimpan perkiraan</h3>
@@ -254,7 +254,7 @@ print("2025-09-16".split("-"))`, note: "Hasil <code>.split()</code> tampil di da
         `<h3>Mengubah ke tipe lain</h3>
 <p><code>float()</code> mengubah ke angka desimal, <code>str()</code> ke teks, dan <code>bool()</code> ke True atau False. <code>int()</code> dari float <b>membuang</b> angka di belakang titik, tidak membulatkan. Teks <code>"12.5"</code> atau teks kosong <code>""</code> ditolak <code>int()</code> dengan <code>ValueError</code>, dan <code>float("Rp 63.900")</code> juga. Teks kosong itu nyata: <code>price_text</code> di baris kedua tabel pemasok.</p>`,
         { lang: "py", code: `print(int(" 42 "), int(63.9), float("63.9"), str(15000) + "!")
-print(bool(0), bool(""), bool("0"), bool(None))`, note: "Baris pertama: 42 63 63.9 15000!. Baris kedua: False False True False. Teks <code>\"0\"</code> dianggap benar karena tidak kosong." },
+print(bool(0), bool(""), bool("0"), bool(None))`, note: "<code>int(63.9)</code> memberi 63, bukan 64. Di baris kedua, angka <code>0</code> dianggap False, tetapi teks <code>\"0\"</code> dianggap True karena teksnya tidak kosong." },
 
       ],
       cek: {

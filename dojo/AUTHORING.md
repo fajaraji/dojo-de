@@ -48,7 +48,7 @@ Blok yang bisa dipakai di `isi`:
 | `{ sql, galat: "42803" }` atau `{ lang: "py", code, galat: "KeyError" }` | Contoh yang sengaja gagal. Pesan error dan penjelasannya tampil otomatis. |
 | `{ judul, langkah: [{ t: "<p>…</p>", tabel }, …] }` | Peragaan langkah demi langkah, 2–8 langkah. Setiap langkah boleh punya `tabel`, `sql`, atau `lang`/`code`. |
 | `{ judul, banding: [{ nama: "Di WHERE", sql, t: "<p>…</p>" }, …] }` | Pembanding 2–5 pilihan yang bisa diklik, untuk data yang sama. |
-| `{ lang: "shell", code, note, keluaran }` | Perintah PowerShell untuk laptop pembaca. `keluaran` = contoh keluaran yang benar-benar pernah dicetak. |
+| `{ lang: "shell", code, note, keluaran }` | Perintah PowerShell untuk laptop pembaca. `keluaran` = contoh keluaran yang benar-benar pernah dicetak. Tambahkan `linux: true` untuk perintah bash yang dijalankan di codespace atau server Linux. |
 | `{ lang: "file", filename, code, note }` | Isi berkas yang disimpan pembaca di laptop. |
 
 HTML yang punya tampilan khusus:
@@ -64,7 +64,7 @@ Yang perlu diketahui tentang tampilannya:
 
 - Keluaran contoh digambar tepat di bawah kode, dan `note` sesudahnya. Jadi `note` menyebut hasil "di atas", bukan "di bawah".
 - Kalau beberapa contoh di satu bab dimulai dengan kode yang sama (misalnya `create table` yang diulang), pembukanya dilipat otomatis mulai contoh kedua. Tulis saja kodenya utuh.
-- Nomor bab di teks selalu berupa tautan, misalnya `<a href="#sql-05">bab 5</a>`, dan nomornya sama dengan urutan bab di menu. Pemeriksa menolak nomor yang tidak bertautan atau tidak cocok.
+- Nomor bab di teks selalu berupa tautan, misalnya `<a href="#sql-05">bab 5</a>`, dan nomornya sama dengan urutan bab di menu. Pemeriksa menolak nomor yang tidak bertautan atau tidak cocok. Untuk menunjuk satu halaman, tulis `#sql-05/4` (halaman ke-4 bab itu).
 - Urutan pilihan di `cek` dan soal `choice` diacak saat tampil. Jangan menulis "pilihan pertama" atau "jawaban di atas".
 
 ## Soal

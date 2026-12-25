@@ -163,7 +163,7 @@ export default {
         { setup: BESAR, tabel: "select order_id, order_ts, status, total_amount from latihan.pesanan_besar where customer_id = 4242 order by order_ts",
           judul: "latihan.pesanan_besar, pelanggan 4242", kolom: ["Nomor pesanan", "Waktu", "Status", "Nilai"] },
         `<p>Isi seluruh tabelnya: 25.000 pelanggan, masing-masing tepat 4 pesanan. Satu pesanan setiap 9 menit 36 detik dari 1 Januari 2024 00:09:36 sampai 28 Oktober 2025 16:00:00, jadi sekitar 150 sehari. Statusnya tidak rata:</p>`,
-        { setup: BESAR, sql: "select status, count(*) as jumlah\nfrom latihan.pesanan_besar\ngroup by status\norder by jumlah desc;", note: "completed 80.572, processing 13.428, returned 4.000, cancelled 2.000." },
+        { setup: BESAR, sql: "select status, count(*) as jumlah\nfrom latihan.pesanan_besar\ngroup by status\norder by jumlah desc;", note: "Dari 100.000 baris, sekitar 81% completed dan hanya 2% cancelled. Perbedaan sebesar ini nanti menentukan apakah database mau memakai index." },
         `<details class="lanjut"><summary>Cara tabel ini dibuat</summary><pre class="sql"><code>create table latihan.pesanan_besar (
   order_id int primary key, customer_id int not null, order_ts timestamp not null,
   channel text not null, status text not null, total_amount numeric(12,2) not null, email text not null

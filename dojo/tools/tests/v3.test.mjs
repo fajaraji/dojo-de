@@ -76,6 +76,20 @@ test("rujukan \"bab N\" harus berupa tautan dengan nomor yang sama seperti di me
   assert.match(checkChapterLinks(L('<p><a href="#sql-02">bab 2</a></p>'), order)[0], /nomornya di menu 3/);
 });
 
+test("tautan ke satu halaman bab (#id/nomor) harus menunjuk halaman yang ada", () => {
+  const order = ["sql-01", "tools-03"], halamanBab = { "tools-03": 9 }, L = (html) => ({ sections: [{ isi: [html] }] });
+  assert.deepEqual(checkChapterLinks(L('<p><a href="#tools-03/4">bab 2</a></p>'), order, halamanBab), []);
+  assert.match(checkChapterLinks(L('<p><a href="#tools-03/12">bab 2</a></p>'), order, halamanBab)[0], /halaman 12, padahal bab itu punya 9 halaman/);
+  assert.match(checkChapterLinks(L('<p><a href="#tools-03/4">bab 1</a></p>'), order, halamanBab)[0], /nomornya di menu 2/);
+});
+
+test("contoh terminal diberi label sesuai tempat menjalankannya", () => {
+  const L = contoh();
+  L.sections[0].isi.push({ lang: "shell", code: "Get-ChildItem" }, { lang: "shell", linux: true, code: "ls -la" });
+  const html = lessonHtml(L, { index: 0, total: 1, at: 1, state: { progress: {}, tries: {}, drafts: {}, baca: {} } });
+  assert.match(html, /Terminal \(PowerShell\)[\s\S]*Get-ChildItem[\s\S]*Terminal Linux \(bash\)[\s\S]*ls<\/span> -la/);
+});
+
 test("angka database menjadi angka yang enak dibaca", () => {
   assert.equal(readable("15000.00"), "15.000");
   assert.equal(readable("1234500"), "1.234.500");

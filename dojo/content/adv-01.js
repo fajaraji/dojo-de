@@ -268,7 +268,7 @@ for w in sorted(jumlah):
     {
       title: "Coba sendiri: Kafka di laptop",
       isi: [
-        `<p>Bagian ini butuh Docker di laptopmu. Belum terpasang? Baca saja, perintah dan hasilnya dijelaskan, dan bab berikutnya tidak bergantung padanya.</p>
+        `<p>Bagian ini butuh Docker, di laptop atau di codespace (<a href="#tools-03/4">bab 25</a>). Belum ada? Baca saja, perintah dan hasilnya dijelaskan, dan bab berikutnya tidak bergantung padanya.</p>
 <p>Quickstart resmi Kafka (versi 4.4.0 saat bab ini ditulis) memakai image <code>apache/kafka</code>. Satu container berisi satu <i>node</i>, yaitu broker sekaligus pengendali cluster, di port 9092. Alat baris perintahnya ada di folder <code>/opt/kafka/bin</code> di dalam container, jadi dijalankan lewat <code>docker exec</code>. Latihannya memakai empat event dari tiga pelanggan pertama di <code>raw.web_events</code> (event 1, 6, 7, dan 12), supaya keluarannya pendek. Tebak dulu partition mereka:</p>`,
         { lang: "py", siap: "fungsi <code>kafka_partition()</code>", setup: KAFKA_PARTITION, code: `for pelanggan in [1243, 327, 800]:
     print(pelanggan, "partition", kafka_partition(pelanggan, 3))`, note: "Simpan angka ini untuk dicocokkan dengan keluaran Kafka yang sungguhan." },
@@ -286,6 +286,13 @@ docker exec broker /opt/kafka/bin/kafka-topics.sh --describe --topic web-events 
 docker exec broker /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic web-events \`
   --from-beginning --max-messages 4 --formatter-property print.partition=true \`
   --formatter-property print.offset=true --formatter-property print.key=true`, note: "Koma di akhir baris membuat PowerShell melanjutkan daftar teks. Kunci 1243 muncul di partition 2, sedangkan 327 dan 800 di partition 1, sama dengan hitungan Python. Urutan antarpartition bisa berbeda setiap kali, tetapi di partition 1 selalu event 6, 7, lalu 12." },
+        `<p>Di codespace, daftar teksnya ditulis dengan <code>printf</code>, yang mencetak setiap teks di barisnya sendiri. Perintah consumer sama, cukup ganti tanda <code>\`</code> dengan <code>\\</code>:</p>`,
+        { lang: "shell", linux: true, code: `printf '%s\\n' \\
+  '1243:{"event_id":1,"event_type":"view"}' \\
+  '327:{"event_id":6,"event_type":"view"}' \\
+  '327:{"event_id":7,"event_type":"search"}' \\
+  '800:{"event_id":12,"event_type":"view"}' |
+  docker exec -i broker /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic web-events --reader-property parse.key=true --reader-property key.separator=:`, note: "Jalankan salah satu saja, versi PowerShell atau versi ini. Kalau dua-duanya, setiap event tercatat dua kali." },
         `<p>Selesai latihan, hapus containernya. Tidak ada volume, jadi semua event ikut hilang.</p>`,
         { lang: "shell", code: `docker rm -f broker`, note: "Jalankan sesudah semua latihan Docker di bab ini selesai." },
       ],

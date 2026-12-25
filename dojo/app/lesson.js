@@ -6,6 +6,7 @@ import { pgErrorHtml, pyErrorHtml } from "./galat.js";
 
 const KIND = { sql: "Tulis SQL", fix: "Perbaiki query", build: "Bangun tabel", number: "Hitung angka", choice: "Pilihan ganda", explain: "Jelaskan", py: "Tulis Python", paste: "Jalankan di laptop" };
 const LANG = { sql: "SQL", py: "Python", shell: "Terminal (PowerShell)", file: "Isi berkas" };
+const languageLabel = (ex, lang) => (lang === "file" ? `Berkas <code>${esc(ex.filename || "")}</code>` : lang === "shell" && ex.linux ? "Terminal Linux (bash)" : LANG[lang]);
 
 const pyOut = (text) => `<pre class="pyout">${esc(text)}</pre>`;
 
@@ -45,7 +46,7 @@ function exampleHtml(ex, key, ctx) {
   const bar = runnable
     ? `<button data-act="ubah" data-key="${key}">Ubah</button><button class="pri" data-act="ex" data-key="${key}">Jalankan</button>`
     : `<button data-act="copy" data-key="${key}">${lang === "file" ? "Salin isi berkas" : "Salin perintah"}</button>`;
-  const head = `<div class="ex-h"><span class="kbd">${lang === "file" ? `Berkas <code>${esc(ex.filename || "")}</code>` : LANG[lang]}</span><span class="ex-b">${bar}</span></div>`;
+  const head = `<div class="ex-h"><span class="kbd">${languageLabel(ex, lang)}</span><span class="ex-b">${bar}</span></div>`;
   let result = "";
   if (runnable && snap) result = exampleResultHtml(snap, ex);
   if (!runnable && ex.keluaran) result = `<p class="meta">Contoh keluaran:</p>${pyOut(ex.keluaran)}`;

@@ -219,7 +219,7 @@ with open("/data/app/orders.csv", encoding="utf-8", newline="") as f:
             ongkir[s] = ongkir.get(s, 0) + int(b["shipping_fee"])
 
 for s in sorted(jumlah):
-    print(s, jumlah[s], ongkir[s])`, note: "<code>completed</code> 5, <code>returned</code> 2, <code>cancelled</code> 1. Ongkirnya 54000, 21000, dan 9000, jumlahnya 84000." },
+    print(s, jumlah[s], ongkir[s])`, note: "Ketiga ongkir itu berjumlah 84000, sama dengan hasil SQL untuk delapan pesanan ini." },
         `<p><code>.get(s, 0) + 1</code> adalah cara menghitung per kelompok yang sudah kamu kenal, dan <code>int()</code> wajib karena ongkir terbaca sebagai teks. Angka kecilnya cocok, jadi buang syarat nomornya dan hitung seluruh berkas:</p>`,
         { lang: "py", code: `import csv
 
@@ -230,7 +230,7 @@ with open("/data/app/orders.csv", encoding="utf-8", newline="") as f:
 
 for s in sorted(jumlah, key=lambda s: jumlah[s], reverse=True):
     print(s, jumlah[s])
-print(sum(jumlah.values()))`, note: "Diurutkan dari yang terbanyak: completed 10879, cancelled 747, returned 319, shipped 49, processing 13. Totalnya 12007." },
+print(sum(jumlah.values()))`, note: "<code>key=lambda s: jumlah[s]</code> membuat urutannya menurut jumlah, bukan abjad. Totalnya 12007. Apakah itu memang semua pesanan? Tanyakan ke database:" },
         { sql: `select status, count(*) as jumlah
 from app.orders
 group by status
@@ -316,7 +316,7 @@ with open("/kerja/pesanan_2025-10-31.jsonl", encoding="utf-8") as f:
             print(baris.strip())
         jumlah = jumlah + 1
         per_status[objek["status"]] = per_status.get(objek["status"], 0) + 1
-print(jumlah, per_status)`, note: "17 pesanan hari itu: 11 processing, 3 shipped, 3 cancelled." },
+print(jumlah, per_status)`, note: "Satu baris berkas adalah satu objek JSON utuh, jadi baris pertama bisa dibaca tanpa menunggu sisanya. Dari 17 pesanan hari itu, 14 masih berjalan: 11 processing dan 3 shipped." },
         `<p>Dua hal baru di kodenya. Satu <code>with</code> boleh membuka dua berkas, dipisah koma. Garis miring terbalik di ujung baris menyambung pernyataan ke baris berikutnya.</p>
 <p>Pembacaannya hanya memegang satu baris pada satu waktu, jadi cara ini tetap jalan ketika berkasnya membesar. Kalau mau memeriksa berkas seperti ini dari terminal, <code>python -m json.tool</code> punya opsi <code>--json-lines</code>.</p>`,
       ],

@@ -43,21 +43,22 @@ function* visibleTexts(value, field) {
   else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) yield* visibleTexts(v, k);
 }
 
-/** "bab 9" harus berupa tautan, dan nomornya sama dengan nomor di menu. */
-export function checkChapterLinks(L, order) {
+/** "bab 9" harus berupa tautan, dan nomornya sama dengan nomor di menu. Tautan ke satu halaman bab (#id/4) harus menunjuk halaman yang ada. */
+export function checkChapterLinks(L, order, pageCount = {}) {
   const out = [];
-  for (const text of visibleTexts(L)) for (const [found, , id, no] of text.matchAll(/(<a href=["']#([\w-]+)["']>)?\bbab (\d+)/gi)) {
+  for (const text of visibleTexts(L)) for (const [found, , id, page, no] of text.matchAll(/(<a href=["']#([\w-]+)(?:\/(\d+))?["']>)?\bbab (\d+)/gi)) {
+    if (page && pageCount[id] && Number(page) > pageCount[id]) out.push(`tautan ke ${id} halaman ${page}, padahal bab itu punya ${pageCount[id]} halaman`);
     if (!id) out.push(`"${found}" harus berupa tautan (misalnya <a href="#${order[0]}">bab 1</a>), supaya nomornya bisa diperiksa`);
     else if (order.indexOf(id) + 1 !== Number(no)) out.push(`tautan ke ${id} menyebut bab ${no}, padahal nomornya di menu ${order.indexOf(id) + 1}`);
   }
   return out;
 }
 
-export function checkV3(L, order = []) {
+export function checkV3(L, order = [], pageCount = {}) {
   const out = [], drills = new Map(L.drills.map(d => [d.id, d])), placed = new Set();
   if (!L.lead) out.push("belum punya lead (kalimat pembuka bab)");
   if (!L.topik) out.push("belum punya topik (nama perintah atau konsep di bab ini)");
-  out.push(...checkChapterLinks(L, order));
+  out.push(...checkChapterLinks(L, order, pageCount));
   const own = new Set(L.introduces || []), seen = new Set();
   const all = [];
   L.sections.forEach((s, i) => {

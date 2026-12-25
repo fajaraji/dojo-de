@@ -54,7 +54,7 @@ export default {
     { term: "lineage", def: "Asal-usul data: dari sumber mana sebuah tabel atau laporan dibuat dan lewat langkah apa saja, serta objek apa saja yang bergantung padanya." },
     { term: "monitoring", def: "Pemeriksaan rutin dan otomatis bahwa pipeline berjalan, datanya datang tepat waktu, dan jumlahnya wajar." },
     { term: "alert", def: "Pemberitahuan otomatis ke orang yang bertugas (lewat email, chat, dan sejenisnya) saat sebuah pemeriksaan monitoring gagal." },
-    { term: "SLA", def: "<i>Service level agreement</i>: kesepakatan tertulis tentang layanan, misalnya \"data pesanan hari ini siap paling lambat pukul 23:45\". Monitoring memeriksa apakah kesepakatan itu dipenuhi." },
+    { term: "SLA", def: "<i>Service level agreement</i>: kesepakatan tertulis tentang layanan, misalnya \"data pesanan satu hari siap paling lambat pukul 00:45 esoknya\". Monitoring memeriksa apakah kesepakatan itu dipenuhi." },
     { term: "insiden", def: "Kejadian yang mengganggu pemakai data dan perlu segera ditangani, misalnya laporan yang kosong. Dalam bahasa Inggris: <i>incident</i>." },
     { term: "postmortem", def: "Catatan tertulis sesudah insiden: apa yang terjadi, dampaknya, tindakan yang diambil, penyebabnya, dan tindak lanjutnya, tanpa menyalahkan orang." },
     { term: "audit log", def: "Catatan tentang siapa melakukan apa, kapan, dan terhadap data mana, yang disimpan supaya bisa diperiksa kemudian." },
@@ -353,16 +353,17 @@ order by name;`, note: "pg_settings berisi semua pengaturan server. Di halaman i
       isi: [
         `<p>Akses sudah beres. Lalu suatu pagi laporan aktivitas web untuk kemarin kosong, padahal tidak ada error. Pemeriksaan otomatis bahwa pipeline berjalan, datanya datang tepat waktu, dan jumlahnya wajar disebut <b>monitoring</b>. Uji freshness dan volume dari bab uji kualitas data sudah termasuk. Sumber tambahannya <b>catatan run</b>: satu baris per run pipeline.</p>
 <p>Tabel <code>ops.pipeline_runs</code> di bawah adalah catatan buatan. Jumlah barisnya sama dengan data asli per tanggal:</p>`,
-        { setup: RUNS, tabel: `select run_id, pipeline, to_char(run_date, 'DD/MM') as tanggal, to_char(finished_at, 'HH24:MI') as selesai, status, rows_loaded from ops.pipeline_runs order by run_id`, judul: "Catatan run 29 sampai 31 Oktober 2025", kolom: ["Run", "Pipeline", "Tanggal data", "Selesai", "Status", "Baris dimuat"], sorot: [5, 6, 7] },
-        `<p>Kesepakatan tertulisnya, disebut <b>SLA</b> (<i>service level agreement</i>): data hari itu siap paling lambat pukul 23:45. Baris 5 sampai 7 menunjukkan tiga keadaan yang harus tertangkap:</p>
+        { setup: RUNS, tabel: `select run_id, pipeline, to_char(run_date, 'DD/MM') as tanggal, to_char(finished_at, 'DD/MM HH24:MI') as selesai, status, rows_loaded from ops.pipeline_runs order by run_id`, judul: "Catatan run 29 sampai 31 Oktober 2025", kolom: ["Run", "Pipeline", "Tanggal data", "Selesai", "Status", "Baris dimuat"], sorot: [5, 6, 7] },
+        `<p>Pemuatannya sengaja jalan sesudah tengah malam. Kalau jalan pukul 23:00, pesanan jam terakhir tidak ikut: 30 Oktober, misalnya, punya pesanan pukul 23:15.</p>
+<p>Kesepakatan tertulisnya, disebut <b>SLA</b> (<i>service level agreement</i>): data satu hari siap paling lambat pukul 00:45 esoknya. Baris 5 sampai 7 menunjukkan tiga keadaan yang harus tertangkap:</p>
 <ul><li><b>Gagal</b>: run 5 berstatus failed.</li>
 <li><b>Sukses tapi kosong</b>: run 6 success dengan 0 baris. Monitoring yang hanya melihat status akan hijau.</li>
-<li><b>Terlambat</b>: run 7 mengulang run yang gagal dan selesai 23:58. Datanya lengkap, SLA terlewati.</li></ul>
-<p>Query berikut mengambil run terakhir tiap pipeline pada 31 Oktober dengan ROW_NUMBER, lalu memberi label dengan CASE. CASE memakai syarat pertama yang cocok, jadi urutannya penting. Status diperiksa paling dulu. Kalau tidak, run yang gagal pukul 23:52 akan diberi label "terlambat", dan kegagalannya tidak terlihat.</p>`,
+<li><b>Terlambat</b>: run 7 mengulang run yang gagal dan selesai 00:58. Datanya lengkap, SLA terlewati.</li></ul>
+<p>Query berikut mengambil run terakhir tiap pipeline pada 31 Oktober dengan ROW_NUMBER, lalu memberi label dengan CASE. CASE memakai syarat pertama yang cocok, jadi urutannya penting. Status diperiksa paling dulu. Kalau tidak, run yang gagal pukul 00:52 akan diberi label "terlambat", dan kegagalannya tidak terlihat.</p>`,
         { setup: RUNS, sql: `select pipeline, status, finished_at, rows_loaded,
        case when status <> 'success' then 'gagal'
             when rows_loaded = 0 then 'sukses tapi kosong'
-            when finished_at > run_date + interval '23 hours 45 minutes' then 'terlambat dari SLA'
+            when finished_at > run_date + interval '1 day 45 minutes' then 'terlambat dari SLA'
             else 'aman' end as kondisi
 from (
   select r.*, row_number() over (partition by pipeline order by started_at desc) as urutan
@@ -375,7 +376,7 @@ order by pipeline;`, note: "Dua baris, keduanya perlu tindakan: muat_orders terl
 <p>Di Fabric, <i>Monitor hub</i> (masih <i>preview</i>, versi uji) mengumpulkan riwayat run job dari semua item yang boleh kamu lihat, dan halaman <i>Alerts</i>-nya mengatur siapa yang diberi tahu saat job gagal.</p>`,
       ],
       cek: { q: "Pemeriksaan monitoring-mu hanya <code>status &lt;&gt; 'success'</code>. Dari pilihan ini, masalah tanggal 31 mana yang lolos tanpa alert?", opsi: [
-        { t: "Run yang gagal pukul 23:03", kenapa: "Statusnya failed, jadi justru tertangkap syarat itu." },
+        { t: "Run yang gagal pukul 00:03", kenapa: "Statusnya failed, jadi justru tertangkap syarat itu." },
         { t: "Run web yang sukses dengan 0 baris", benar: true, kenapa: "Statusnya success. Hanya pemeriksaan jumlah baris yang menangkapnya." },
         { t: "Tidak ada, semua masalah berstatus gagal", kenapa: "Run kosong dan run terlambat sama-sama berstatus success." },
       ] },
@@ -387,7 +388,7 @@ order by pipeline;`, note: "Dua baris, keduanya perlu tindakan: muat_orders terl
         `<p>Alert-nya belum sempat dipasang, jadi yang pertama tahu justru pemakai laporan. Sabtu 1 November pukul 08:10, minggu ini kamu yang bertugas:</p>
 <blockquote class="tiket" lang="en"><b>Marketing lead, chat</b><p>Morning! The web activity dashboard shows nothing for yesterday. Orders look fine. Is something broken?</p></blockquote>
 <p>Kejadian yang mengganggu pemakai dan perlu segera ditangani disebut <b>insiden</b> (<i>incident</i>). Jangan langsung menjalankan ulang semuanya: tanpa tahu sebabnya, kamu bisa menambah baris dobel. Urutan yang lebih aman:</p>
-<ol class="alur"><li>Balas <small>sedang diperiksa</small></li><li>Ukur dampaknya <small>tabel mana, sejak kapan</small></li><li>Cari sebabnya <small>catatan run, lalu log</small></li><li>Pulihkan <small>lalu hitung lagi</small></li><li>Kabari dan cegah <small>apa yang diubah</small></li></ol>
+<ol class="alur"><li>Balas <small>sedang diperiksa</small></li><li>Ukur dampaknya <small>tabel mana, sejak kapan</small></li><li>Cari sebabnya <small>catatan run, lalu log</small></li><li>Pulihkan <small>lalu buka dashboard-nya</small></li><li>Kabari dan cegah <small>apa yang diubah</small></li></ol>
 <h3>Balas dulu, walaupun belum tahu sebabnya</h3>
 <blockquote class="tiket" lang="en"><b>Kamu, chat</b><p>Thanks for flagging this. I'm looking into it and will update you by 08:40.</p></blockquote>
 <p><i>Flagging</i> di sini berarti memberi tahu ada masalah. Yang ditunggu orang adalah jam kabar berikutnya. Tepati jam itu, walaupun isinya baru "masih dicari".</p>
@@ -402,14 +403,14 @@ from generate_series(timestamp '2025-10-28', timestamp '2025-10-31', interval '1
 order by tanggal;`, note: "Hanya aktivitas web tanggal 31 yang hilang. Hari itu ada 17 pesanan, jadi toko buka dan 0 aktivitas tidak masuk akal. <code>generate_series</code> membuat daftar harinya, supaya hari tanpa baris tetap tampil sebagai 0." },
         `<h3>Cari sebabnya</h3>
 <p>Catatan run tadi berkata <code>muat_web_events</code> sukses dengan 0 baris. Kenapa 0? Buka log-nya, catatan yang ditulis program selama berjalan. Log ini buatan, untuk latihan:</p>`,
-        { lang: "file", filename: "muat_web_events.log", code: `2025-10-31 23:10:02 INFO    start run_date=2025-10-31
-2025-10-31 23:10:03 INFO    looking for /landing/web_events/2025-10-31.csv
-2025-10-31 23:10:03 WARNING file not found, nothing to load
-2025-10-31 23:12:00 INFO    finished status=success rows_loaded=0` },
-        `<p>Pukul 23:10 berkasnya belum ada, dan program menganggap itu sama dengan "tidak ada aktivitas". Di folder, berkas itu tercatat tiba pukul 23:21. Terlambat sebelas menit, dan tidak ada yang mencoba lagi.</p>`,
+        { lang: "file", filename: "muat_web_events.log", code: `2025-11-01 00:10:02 INFO    start run_date=2025-10-31
+2025-11-01 00:10:03 INFO    looking for /landing/web_events/2025-10-31.csv
+2025-11-01 00:10:03 WARNING file not found, nothing to load
+2025-11-01 00:12:00 INFO    finished status=success rows_loaded=0` },
+        `<p>Pukul 00:10 berkasnya belum ada, dan program menganggap itu sama dengan "tidak ada aktivitas". Di folder, berkas itu tercatat tiba pukul 00:21. Terlambat sebelas menit, dan tidak ada yang mencoba lagi.</p>`,
       ],
       cek: { q: "Dari log dan jam tibanya berkas, kenapa run itu memuat 0 baris?", opsi: [
-        { t: "Program mencari berkasnya sebelum berkas itu tiba, lalu selesai tanpa error", benar: true, kenapa: "Dicari pukul 23:10, tiba pukul 23:21. Log mencatat <code>file not found</code>, tetapi hanya sebagai WARNING, jadi run-nya tetap sukses." },
+        { t: "Program mencari berkasnya sebelum berkas itu tiba, lalu selesai tanpa error", benar: true, kenapa: "Dicari pukul 00:10, tiba pukul 00:21. Log mencatat <code>file not found</code>, tetapi hanya sebagai WARNING, jadi run-nya tetap sukses." },
         { t: "Tidak ada pelanggan yang membuka toko hari itu", kenapa: "Ada 17 pesanan di hari yang sama, dan orang yang memesan pasti membuka halaman toko." },
         { t: "Database menolak barisnya karena nomornya dobel", kenapa: "Tidak ada pesan penolakan di log. Program bahkan belum pernah membaca berkasnya." },
       ] },
@@ -432,15 +433,17 @@ select count(*) as aktivitas_31_oktober,
 from raw.web_events
 where event_ts >= timestamp '2025-10-31'
   and event_ts < timestamp '2025-11-01';`, note: "365 baris, dan nomornya 365 yang berbeda, jadi tidak ada yang dobel. Buktikan sendiri: tekan Ubah, tempel perintah insert yang sama sekali lagi di bawah yang pertama, lalu jalankan. Angkanya tetap 365, karena <code>not exists</code> melewati nomor yang sudah ada. Isi berkas ini buatan: aktivitas 30 Oktober disalin, tanggalnya dimajukan sehari, dan setiap baris diberi nomor baru." },
-        `<h3>Kabari, lalu cegah</h3>
+        `<h3>Jangan bilang beres dulu</h3>
+<p>Yang baru terisi adalah tabel mentah. Dashboard pemasaran membaca tabel ringkasan yang dibangun darinya, jadi jalankan ulang pembuat ringkasan itu, lalu buka sendiri dashboard-nya. Kalau 31 Oktober sudah menampilkan 365, barulah kabar "sudah beres" itu benar.</p>
+<h3>Kabari, lalu cegah</h3>
 <p>Pukul 08:40, kabar kedua menjawab empat hal: apa yang terjadi, apa yang terdampak, apa yang sudah dibetulkan, dan apa yang berubah sesudah ini.</p>
-<blockquote class="tiket" lang="en"><b>Kamu, chat</b><p>Yesterday's web activity is back on the dashboard. The source file arrived 11 minutes late, so our load found nothing and finished with zero rows. Only web activity for 31 October was affected; orders were correct. I've loaded the file (365 rows) and checked the count. Next, we'll make the load fail and alert us when the file is missing.</p></blockquote>
+<blockquote class="tiket" lang="en"><b>Kamu, chat</b><p>Yesterday's web activity is back on the dashboard. The source file arrived 11 minutes late, so our load found nothing and finished with zero rows. Only web activity for 31 October was affected; orders were correct. I've loaded the file (365 rows), rebuilt the summary, and checked the dashboard. Next, we'll make the load wait for the file, and alert us if it never arrives.</p></blockquote>
 <p>Sesudahnya, banyak tim menulis <b>postmortem</b>: catatan tertulis tentang insiden, dampaknya, tindakan yang diambil, penyebabnya, dan tindak lanjutnya. Buku <i>Site Reliability Engineering</i> dari Google menyarankan isinya mencari penyebab tanpa menyalahkan orang. Jadi tulis "program menganggap berkas yang belum datang sama dengan tidak ada aktivitas", bukan "Rani lupa memeriksa". Kalimat pertama bisa diperbaiki di kode.</p>`,
       ],
       cek: { q: "Log berkata <code>file not found</code>, tetapi run-nya tetap sukses. Perubahan mana yang membuat timmu tahu sebelum pemakai laporan?", opsi: [
         { t: "Coba lagi tiga kali, lalu tetap selesai dengan status sukses", kenapa: "Mencoba lagi menolong kalau berkasnya terlambat sebentar. Kalau tidak pernah datang, run tetap hijau dan tidak ada yang diberi tahu." },
-        { t: "Selesai dengan status gagal kalau berkasnya tidak ada", benar: true, kenapa: "Status gagal membunyikan alert malam itu juga. Mencoba lagi beberapa kali sebelum menyerah juga baik, asalkan akhirnya gagal, bukan sukses." },
-        { t: "Pindahkan jadwalnya ke pukul 23:40", kenapa: "Pemuatan ini biasanya butuh 12 sampai 14 menit, jadi SLA 23:45 terlewati. Kalau berkasnya terlambat lagi, hasilnya tetap 0 dan tetap sukses." },
+        { t: "Tunggu sampai batas waktu, lalu gagal dan kirim alert", benar: true, kenapa: "Berkas yang terlambat 11 menit masih tertunggu. Kalau tidak pernah datang, run-nya gagal, dan alert sampai ke orang yang bertugas malam itu juga." },
+        { t: "Pindahkan jadwalnya ke pukul 00:40", kenapa: "Dua malam sebelumnya pemuatan ini butuh 12 dan 14 menit, jadi SLA 00:45 terlewati. Kalau berkasnya terlambat lagi, hasilnya tetap 0 dan tetap sukses." },
       ] },
       latihan: ["adv-04-17", "adv-04-19"],
     },
@@ -464,7 +467,7 @@ where event_ts >= timestamp '2025-10-31'
     "Masking menampilkan sebagian (left, right, split_part) dan tidak cukup sendirian. Pseudonimisasi memakai hash bergaram atas nilai yang tidak berubah, dengan garam disimpan di luar kode.",
     "Tata kelola: katalog data, pemilik data, glosarium bisnis, dan lineage. Di Fabric: lineage view, endorsement (Promoted, Certified, Master data), dan sensitivity label.",
     "Monitoring memeriksa run gagal, sukses tapi kosong, dan terlambat dari SLA, ditambah freshness dan volume. Alert dikirim hanya untuk hal yang butuh tindakan.",
-    "Saat insiden: balas dulu dan sebut jam kabar berikutnya, ukur dampaknya, cari sebabnya di catatan run dan log, pulihkan dengan perintah yang aman diulang, lalu kabari dan tulis postmortem.",
+    "Saat insiden: balas dulu dan sebut jam kabar berikutnya, ukur dampaknya, cari sebabnya di catatan run dan log, pulihkan dengan perintah yang aman diulang, buka dashboard-nya, lalu kabari dan tulis postmortem.",
     "Audit log mencatat siapa melakukan apa dan kapan: log_statement dan log_connections di PostgreSQL, SQL Server Audit di SQL Server.",
   ],
   drills,

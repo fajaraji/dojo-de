@@ -13,7 +13,7 @@ export default {
   goals: [
     "Menjelaskan masalah \"jalan di laptopku saja\" dan bagaimana container menyelesaikannya.",
     "Membedakan image, container, registry, dan tag.",
-    "Memasang Docker Desktop di Windows 11 dengan WSL 2 dan memeriksa hasilnya.",
+    "Memasang Docker Desktop di Windows 11 dengan WSL 2 dan memeriksa hasilnya, atau memakai Docker lewat browser di GitHub Codespaces.",
     "Menjalankan dan mengelola container dengan <code>docker run</code>, <code>ps</code>, <code>logs</code>, <code>stop</code>, dan <code>rm</code>.",
     "Menyimpan data PostgreSQL di volume dan menyambung dengan <code>psql</code> di dalam container.",
     "Membuat image sendiri dengan Dockerfile, lalu menjalankan PostgreSQL + pgAdmin dengan Docker Compose.",
@@ -29,6 +29,7 @@ export default {
     { term: "port", def: "Nomor pintu jaringan yang dipakai program untuk menerima sambungan, misalnya 5432 untuk PostgreSQL." },
     { term: "dockerfile", def: "Berkas teks berisi instruksi (FROM, WORKDIR, COPY, RUN, CMD) untuk membangun image." },
     { term: "docker compose", def: "Alat yang membaca berkas <code>compose.yaml</code> berisi beberapa layanan, lalu menjalankan semuanya dengan satu perintah." },
+    { term: "codespace", def: "Komputer Linux milik GitHub yang dipakai lewat browser dan dibuat dari sebuah repo. Docker dan Python sudah ada di dalamnya. Layanannya bernama GitHub Codespaces." },
     { term: "wsl 2", def: "<i>Windows Subsystem for Linux</i> versi 2: fitur Windows untuk menjalankan Linux. Docker Desktop memakainya untuk menjalankan container Linux di Windows." },
   ],
   introduces: [],
@@ -82,7 +83,8 @@ export default {
     {
       title: "Bisakah Docker dipasang di laptop ini?",
       isi: [
-        `<p>Sebelum mengunduh apa pun, periksa dulu laptopnya. <b>Docker Desktop</b> adalah aplikasi Docker untuk komputer pribadi (Windows, macOS, dan Linux). Di Windows, ia menjalankan container Linux di dalam mesin virtual Linux yang disediakan <b>WSL 2</b> (<i>Windows Subsystem for Linux</i> versi 2, fitur Windows untuk menjalankan Linux).</p>
+        `<p>Sebelum mengunduh apa pun, periksa dulu laptopnya. Kalau ternyata tidak cocok, atau kamu tidak mau membebaninya, buka <a href="#tools-03/4">halaman berikutnya</a>: Docker juga bisa dipakai lewat browser.</p>
+<p><b>Docker Desktop</b> adalah aplikasi Docker untuk komputer pribadi (Windows, macOS, dan Linux). Di Windows, ia menjalankan container Linux di dalam mesin virtual Linux yang disediakan <b>WSL 2</b> (<i>Windows Subsystem for Linux</i> versi 2, fitur Windows untuk menjalankan Linux).</p>
 <p>Ringkasan persyaratan resminya untuk prosesor x86_64 (Intel atau AMD biasa):</p>
 <ul><li>WSL versi 2.1.5 atau lebih baru. Cek dengan <code>wsl --version</code>. Kalau perintah itu tidak menampilkan versi, kemungkinan WSL-mu versi lama bawaan Windows; perbarui dengan <code>wsl --update</code> di PowerShell yang dijalankan sebagai administrator.</li>
 <li>Windows 11 64-bit versi 23H2 (build 22631) atau lebih baru. Daftar resminya menyebut edisi Enterprise, Pro, atau Education.</li>
@@ -104,6 +106,42 @@ export default {
         ],
       },
       latihan: ["tools-03-04", "tools-03-05"],
+    },
+    {
+      title: "Tidak bisa memasang Docker? Pinjam komputer lewat browser",
+      isi: [
+        `<p>Laptopnya tidak memenuhi syarat, atau IT kantor tidak mengizinkan? Pakai <b>GitHub Codespaces</b>, layanan GitHub yang meminjamkan komputer Linux lewat browser, lengkap dengan editor kode dan terminal. Satu komputer pinjaman disebut <i>codespace</i>. Docker dan Python sudah ada di dalamnya, jadi hampir semua latihan Docker di kursus ini, termasuk proyek akhir, bisa dikerjakan di sana.</p>
+<p>Akun GitHub gratis mendapat jatah setiap bulan: 120 jam inti, dan penyimpanan setara 15 GB selama sebulan. Jam inti adalah jumlah inti prosesor dikali lama menyala. Mesin terkecilnya punya 2 inti dan RAM 8 GB, jadi jatah itu cukup untuk sekitar 60 jam. Selama kamu belum mendaftarkan kartu pembayaran, GitHub menghentikan pemakaian begitu jatahnya habis.</p>
+<h3>Membukanya</h3>
+<ol><li>Buka salah satu repo-mu di github.com, misalnya <code>latihan-git</code> dari <a href="#tools-02">bab 24</a>.</li>
+<li>Klik <b>Code</b>, pilih tab <b>Codespaces</b>, lalu klik tombol <b>+</b>.</li>
+<li>Tunggu sampai editor dan terminalnya muncul. Isi repo sudah disalin ke folder <code>/workspaces</code>.</li></ol>
+<p>Lalu uji di terminal itu:</p>`,
+        { lang: "shell", linux: true, code: "docker --version\ndocker compose version\npython --version\ndocker run hello-world", note: "Tiga baris pertama harus mencetak nomor versi, dan yang terakhir harus memuat <code>Hello from Docker!</code>. Dua soal di <a href=\"#tools-03/3\">halaman sebelumnya</a> bisa langsung dijawab dari sini." },
+        `<h3>Yang berbeda dari laptop</h3>
+<p>Perintah <code>docker</code> sama persis. Terminalnya yang berbeda: di sana <b>bash</b>, sedangkan kursus ini menulis PowerShell. Ini padanan yang paling sering kamu perlukan. Sisanya ada di tabel bash di <a href="#tools-01/8">bab 23</a>.</p>
+<div class="tw"><table class="t"><tr><th>Tertulis di kursus (PowerShell)</th><th>Ketik di codespace (bash)</th></tr>
+<tr><td><code>\`</code> di akhir baris</td><td><code>\\</code></td></tr>
+<tr><td><code>data\\inbox</code></td><td><code>data/inbox</code></td></tr>
+<tr><td><code>py -m pip …</code></td><td><code>python -m pip …</code></td></tr>
+<tr><td><code>.venv\\Scripts\\<wbr>Activate.ps1</code></td><td><code>source .venv/bin/activate</code></td></tr>
+<tr><td><code>$env:NAMA = "nilai"</code></td><td><code>export NAMA="nilai"</code></td></tr>
+<tr><td>membuka <code>http://localhost:8080</code></td><td>klik tab <b>PORTS</b> di sebelah terminal, <b>Add port</b>, ketik 8080, lalu buka alamat yang muncul</td></tr></table></div>
+<p>Alamat dari tab PORTS itu bawaannya hanya bisa dibuka olehmu.</p>
+<h3>Matikan sebelum pergi</h3>
+<p>Menutup tab browser tidak mematikan codespace. Buka github.com/codespaces, klik tanda titik tiga di barisnya, lalu <b>Stop codespace</b>. Kalau lupa, ia berhenti sendiri sesudah 30 menit tanpa aktivitas. Selama berhenti, jatah jamnya tidak berkurang, hanya penyimpanannya.</p>
+<p>Codespace yang 30 hari tidak dipakai dihapus beserta isinya. Jadi commit dan push hasil kerjamu setiap selesai, seperti di laptop.</p>
+<p>Langkah di halaman ini mengikuti dokumentasi GitHub per Desember 2026. Kalau letak tombolnya berubah, cari "Creating a codespace for a repository" di docs.github.com.</p>`,
+      ],
+      cek: {
+        q: "Kamu menutup tab browser codespace lalu makan siang satu jam. Apa yang terjadi dengan jatah jammu?",
+        opsi: [
+          { t: "Masih berkurang, sampai codespace itu berhenti", benar: true, kenapa: "Komputernya tetap menyala di GitHub. Ia berhenti saat kamu klik Stop codespace, atau sendiri sesudah 30 menit tanpa aktivitas." },
+          { t: "Berhenti berkurang begitu tab ditutup", kenapa: "Tab itu hanya jendelanya. Komputernya sendiri masih menyala di GitHub." },
+          { t: "Kembali utuh, karena codespace langsung dihapus", kenapa: "Yang dihapus otomatis adalah codespace yang sudah 30 hari tidak dipakai. Satu jam ditinggal tidak menghapus apa pun." },
+        ],
+      },
+      latihan: [],
     },
     {
       title: "Menyalakan PostgreSQL untuk tiga pesanan itu",
@@ -238,6 +276,7 @@ export default {
     "Image adalah cetakan yang tidak berubah; container adalah image yang sedang berjalan; registry (Docker Hub) tempat image disimpan dan dibagikan.",
     "Untuk database, tulis tag yang pasti, misalnya <code>postgres:18.7</code>. Tanpa tag, Docker memakai <code>latest</code>, yang untuk postgres sekarang menunjuk ke versi 19.",
     "Di Windows 11, Docker Desktop memakai WSL 2 (minimal versi 2.1.5) untuk menjalankan container Linux.",
+    "Tanpa Docker di laptop, pakai GitHub Codespaces: komputer Linux di browser dengan jatah bulanan gratis. Klik Stop codespace sesudah selesai, karena menutup tab tidak mematikannya.",
     "<code>docker run -d --name … -p laptop:container -e NAMA=nilai -v volume:/folder image:tag</code>; kelola dengan <code>ps</code>, <code>logs</code>, <code>stop</code>, <code>rm</code>.",
     "Data di lapisan tulis container hilang saat container dihapus. Simpan data database di volume bernama; untuk postgres 18 ke atas, pasang di <code>/var/lib/postgresql</code>.",
     "Dockerfile (FROM, WORKDIR, COPY, RUN, CMD) membangun image sendiri dengan <code>docker build -t nama:tag .</code>.",

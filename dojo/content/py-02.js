@@ -247,22 +247,29 @@ for p in pesanan:
           { t: "<p>104489 dari android. Kali ini kuncinya sudah ada, jadi nilai lama 1 ditambah 1: <code>{'android': 2, 'web': 1}</code>.</p>" },
           { t: "<p>Setelah delapan putaran: <code>{'android': 3, 'web': 4, 'ios': 1}</code>. Pesanan batal masih ikut di sini.</p>" },
         ] },
-        { lang: "py", code: `channel = ["android", "web", "android", "ios", "web", "android", "web", "web"]
-status = ["completed", "returned", "completed", "completed",
-          "completed", "cancelled", "completed", "returned"]
-ongkir = [12000, 9000, 15000, 0, 9000, 9000, 18000, 12000]
+        `<p>Untuk manajer, pakai list of dict seperti di bagian sebelumnya, kali ini dengan channel-nya. Urutannya tetap 104487 sampai 104494, dan pesanan batal dilewati dengan <code>continue</code>:</p>`,
+        { lang: "py", code: `pesanan = [
+    {"channel": "android", "status": "completed", "shipping_fee": 12000},
+    {"channel": "web",     "status": "returned",  "shipping_fee": 9000},
+    {"channel": "android", "status": "completed", "shipping_fee": 15000},
+    {"channel": "ios",     "status": "completed", "shipping_fee": 0},
+    {"channel": "web",     "status": "completed", "shipping_fee": 9000},
+    {"channel": "android", "status": "cancelled", "shipping_fee": 9000},
+    {"channel": "web",     "status": "completed", "shipping_fee": 18000},
+    {"channel": "web",     "status": "returned",  "shipping_fee": 12000},
+]
 
 hitung = {}
 total = {}
-for i in range(len(channel)):
-    if status[i] == "cancelled":
+for p in pesanan:
+    if p["status"] == "cancelled":
         continue
-    c = channel[i]
+    c = p["channel"]
     hitung[c] = hitung.get(c, 0) + 1
-    total[c] = total.get(c, 0) + ongkir[i]
+    total[c] = total.get(c, 0) + p["shipping_fee"]
 
 for c, n in sorted(hitung.items()):
-    print(c, n, total[c])`, note: "<code>android</code> 2 pesanan (27000), <code>ios</code> 1 (0), <code>web</code> 4 (48000). Dict pertama menghitung seperti <code>count(*)</code>, yang kedua menjumlah seperti <code>sum(shipping_fee)</code>." },
+    print(c, n, total[c])`, note: "Android tinggal 2 pesanan karena 104492 batal, dan ongkirnya 12000 + 15000 = 27000. Dict <code>hitung</code> bekerja seperti <code>count(*)</code>, dict <code>total</code> seperti <code>sum(shipping_fee)</code>." },
         `<p><code>.items()</code> memberi pasangan (kunci, nilai). Ada juga <code>.keys()</code> dan <code>.values()</code>. Sejak Python 3.7, dict menyimpan urutan saat kunci dimasukkan, sedangkan PostgreSQL tidak menjamin urutan tanpa ORDER BY.</p>
 <h3>tuple: pasangan yang tidak bisa diubah</h3>
 <p>Setiap pasangan dari <code>.items()</code> adalah <b>tuple</b>: urutan seperti list, tetapi isinya tidak bisa diubah setelah dibuat (mencobanya memberi <code>TypeError</code>). Tuple juga bisa jadi kunci dict. Isinya bisa dibongkar ke beberapa variabel sekaligus, seperti <code>c, n</code> di atas. <code>sorted()</code> membandingkan tuple dari isi pertama, lalu isi kedua kalau yang pertama sama.</p>`,
@@ -303,12 +310,17 @@ print({k: len(k) for k in ["web", "android", "ios"]})`, note: "Dua baris pertama
 print(sum(berbayar), min(berbayar), max(berbayar))
 print(sum([]), max([], default=0))`, note: "Jumlahnya 84000 dalam tujuh pesanan." },
         `<h3>enumerate() dan zip()</h3>
-<p><code>enumerate()</code> memberi nomor urut di setiap putaran, mulai 0 atau sesuai <code>start=</code>. <code>zip(a, b)</code> memasangkan isi dua list berdasarkan posisinya.</p>`,
+<p>Nomor pesanan web ada di satu list, ongkirnya di list lain. <code>zip(a, b)</code> memasangkan isi keduanya menurut posisi: pertama dengan pertama, kedua dengan kedua.</p>`,
+        { lang: "py", code: `web = [104488, 104491, 104493, 104494]
+fee = [9000, 9000, 18000, 12000]
+for order, f in zip(web, fee):
+    print(order, f)
+print(list(zip(["a", "b", "c"], [1, 2])))`, note: "Baris terakhir menunjukkan jebakannya: <code>zip()</code> berhenti di koleksi terpendek, sehingga <code>'c'</code> hilang tanpa peringatan." },
+        `<p>Manajer minta daftarnya bernomor. <code>enumerate()</code> memberi nomor urut di setiap putaran, mulai 0 atau sesuai <code>start=</code>. Pasangan dari <code>zip()</code> dibongkar di dalam kurung, <code>(order, f)</code>:</p>`,
         { lang: "py", code: `web = [104488, 104491, 104493, 104494]
 fee = [9000, 9000, 18000, 12000]
 for no, (order, f) in enumerate(zip(web, fee), start=1):
-    print(f"{no}. {order}: {f}")
-print(list(zip(["a", "b", "c"], [1, 2])))`, note: "Empat pesanan web bernomor 1 sampai 4. Baris terakhir: <code>zip()</code> berhenti di koleksi terpendek, sehingga <code>'c'</code> hilang tanpa peringatan." },
+    print(f"{no}. {order}: {f}")`, note: "Tanpa <code>start=1</code>, daftarnya mulai dari 0." },
       ],
       cek: {
         q: "Kamu memasangkan 8 nomor pesanan dengan list ongkir yang hanya berisi 7 nilai lewat <code>zip()</code>. Apa yang terjadi?",

@@ -4,13 +4,13 @@ create table ops.pipeline_runs (
   run_id int primary key, pipeline text not null, run_date date not null,
   started_at timestamp not null, finished_at timestamp, status text not null, rows_loaded int);
 insert into ops.pipeline_runs values
-(1, 'muat_orders',     '2025-10-29', '2025-10-29 23:00', '2025-10-29 23:09', 'success', 18),
-(2, 'muat_web_events', '2025-10-29', '2025-10-29 23:10', '2025-10-29 23:24', 'success', 430),
-(3, 'muat_orders',     '2025-10-30', '2025-10-30 23:00', '2025-10-30 23:08', 'success', 18),
-(4, 'muat_web_events', '2025-10-30', '2025-10-30 23:10', '2025-10-30 23:22', 'success', 365),
-(5, 'muat_orders',     '2025-10-31', '2025-10-31 23:00', '2025-10-31 23:03', 'failed',  null),
-(6, 'muat_web_events', '2025-10-31', '2025-10-31 23:10', '2025-10-31 23:12', 'success', 0),
-(7, 'muat_orders',     '2025-10-31', '2025-10-31 23:50', '2025-10-31 23:58', 'success', 17);`;
+(1, 'muat_orders',     '2025-10-29', '2025-10-30 00:00', '2025-10-30 00:09', 'success', 18),
+(2, 'muat_web_events', '2025-10-29', '2025-10-30 00:10', '2025-10-30 00:24', 'success', 430),
+(3, 'muat_orders',     '2025-10-30', '2025-10-31 00:00', '2025-10-31 00:08', 'success', 18),
+(4, 'muat_web_events', '2025-10-30', '2025-10-31 00:10', '2025-10-31 00:22', 'success', 365),
+(5, 'muat_orders',     '2025-10-31', '2025-11-01 00:00', '2025-11-01 00:03', 'failed',  null),
+(6, 'muat_web_events', '2025-10-31', '2025-11-01 00:10', '2025-11-01 00:12', 'success', 0),
+(7, 'muat_orders',     '2025-10-31', '2025-11-01 00:50', '2025-11-01 00:58', 'success', 17);`;
 
 // Berkas aktivitas web 31 Oktober yang terlambat tiba, sudah dibaca ke tabel landing. Isinya buatan: aktivitas 30 Oktober digeser sehari.
 export const BERKAS_TELAT = `create schema landing;
@@ -183,7 +183,7 @@ from (
 group by pipeline
 order by pipeline;`,
       ordered: true,
-      why: "muat_orders: sukses terakhir 31 Okt 23:58, 1 gagal, 17 baris. muat_web_events: 31 Okt 23:12, 0 gagal, 0 baris. Ringkasan ini memperlihatkan bahwa pipeline tanpa kegagalan pun bisa bermasalah: muat_web_events tidak pernah gagal, tetapi run terakhirnya kosong. Di wawancara, sebutkan bahwa status saja tidak cukup; jumlah baris dan freshness juga dipantau.",
+      why: "muat_orders: sukses terakhir 1 Nov 00:58, 1 gagal, 17 baris. muat_web_events: 1 Nov 00:12, 0 gagal, 0 baris. Ringkasan ini memperlihatkan bahwa pipeline tanpa kegagalan pun bisa bermasalah: muat_web_events tidak pernah gagal, tetapi run terakhirnya kosong. Di wawancara, sebutkan bahwa status saja tidak cukup; jumlah baris dan freshness juga dipantau.",
       hint: "FILTER untuk sukses_terakhir dan jumlah_gagal. Untuk baris_terakhir, beri nomor urut run sukses per pipeline dengan ROW_NUMBER di subquery.",
     },
     {
@@ -270,7 +270,7 @@ with open("/data/app/customers.csv", encoding="utf-8", newline="") as f:
     },
     {
       id: "adv-04-17", kind: "build",
-      prompt: "Pemulihan pertama terputus di tengah jalan: baru 120 dari 365 baris berkas <code>landing.web_events_20251031</code> yang masuk ke <code>raw.web_events</code>. Kalau perintah di bawah dijalankan, 120 baris itu menjadi dobel. Perbaiki supaya tanggal 31 Oktober berisi 365 baris, masing-masing sekali.",
+      prompt: "Rekanmu memuat berkas <code>landing.web_events_20251031</code> dengan skrip yang bekerja per kelompok 120 baris, dan skripnya terputus sesudah kelompok pertama. Jadi baru 120 dari 365 baris yang ada di <code>raw.web_events</code>. Kalau perintah di bawah dijalankan, 120 baris itu menjadi dobel. Perbaiki supaya tanggal 31 Oktober berisi 365 baris, masing-masing sekali.",
       setup: `${BERKAS_TELAT}
 insert into raw.web_events (event_id, customer_id, event_ts, event_type, page)
 select event_id, customer_id, event_ts, event_type, page
@@ -296,7 +296,7 @@ where not exists (
     },
     {
       id: "adv-04-18", kind: "sql", level: "menengah",
-      prompt: "Pemeriksaan ini seharusnya berbunyi Jumat malam. Untuk tanggal 8 sampai 31 Oktober 2025, bandingkan jumlah aktivitas web dengan rata-rata tujuh hari <b>sebelumnya</b>. Tampilkan hari yang jumlahnya kurang dari separuh rata-rata itu: <code>tanggal</code>, <code>aktivitas</code>, dan <code>rata_7_hari</code> (dibulatkan 1 desimal), urut menurut tanggal. Hitungan per hari sudah disiapkan di CTE <code>harian</code>.",
+      prompt: "Pemeriksaan ini seharusnya berbunyi Sabtu dini hari, begitu pemuatannya selesai. Untuk tanggal 8 sampai 31 Oktober 2025, bandingkan jumlah aktivitas web dengan rata-rata tujuh hari <b>sebelumnya</b>. Tampilkan hari yang jumlahnya kurang dari separuh rata-rata itu: <code>tanggal</code>, <code>aktivitas</code>, dan <code>rata_7_hari</code> (dibulatkan 1 desimal), urut menurut tanggal. Hitungan per hari sudah disiapkan di CTE <code>harian</code>.",
       start: `with harian as (
   select hari::date as tanggal,
          (select count(*) from raw.web_events as e
@@ -328,8 +328,8 @@ order by tanggal;`,
     },
     {
       id: "adv-04-19", kind: "explain",
-      prompt: "Malam yang sama, <code>muat_orders</code> juga bermasalah: run pertama gagal pukul 23:03, diulang pukul 23:50, dan selesai pukul 23:58. Datanya lengkap (17 pesanan), tetapi SLA 23:45 terlewati. Tulis kabar untuk tim keuangan <b>dalam bahasa Inggris</b>, tiga atau empat kalimat pendek: apa yang terjadi, apakah angkanya bisa dipakai, dan apa langkah berikutnya.",
-      model: "Last night's order load finished at 23:58, 13 minutes after the agreed 23:45. The first run failed at 23:03, so we ran it again. All 17 orders for 31 October are in the report now, so you can use the numbers. We're checking why the first run failed and will share what we find on Monday. (Kalimat ketiga paling ditunggu tim keuangan: angkanya boleh dipakai. Kalau penyebabnya belum diketahui, tulis begitu dan sebut kapan kabar berikutnya, jangan menebak.)",
+      prompt: "Malam yang sama, <code>muat_orders</code> juga bermasalah: run pertama gagal pukul 00:03, diulang pukul 00:50, dan selesai pukul 00:58. Datanya lengkap (17 pesanan), tetapi SLA 00:45 terlewati. Tulis kabar untuk tim keuangan <b>dalam bahasa Inggris</b>, tiga atau empat kalimat pendek: apa yang terjadi, apakah angkanya bisa dipakai, dan apa langkah berikutnya.",
+      model: "Last night's order load finished at 00:58, 13 minutes after the agreed 00:45. The first run failed at 00:03, so we ran it again. All 17 orders for 31 October are in the report now, so you can use the numbers. We're checking why the first run failed and will share what we find on Monday. (Kalimat ketiga paling ditunggu tim keuangan: angkanya boleh dipakai. Kalau penyebabnya belum diketahui, tulis begitu dan sebut kapan kabar berikutnya, jangan menebak.)",
       hint: "Mulai dari akibatnya bagi mereka, bukan dari nama program yang gagal.",
     },
   ];

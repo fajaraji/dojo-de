@@ -261,7 +261,7 @@ print((barang["qty"] * barang["unit_price"] - barang["discount"]).sum())`, note:
     {
       title: "Coba di MongoDB sungguhan",
       isi: [
-        `<p>Tim aplikasi memilih MongoDB untuk katalog. Jalankan di laptopmu dengan Docker. Kalau Docker belum terpasang, baca saja: bagian sesudahnya tidak bergantung pada latihan ini.</p>
+        `<p>Tim aplikasi memilih MongoDB untuk katalog. Jalankan dengan Docker, di laptop atau di codespace (<a href="#tools-03/4">bab 25</a>). Kalau belum ada, baca saja: bagian sesudahnya tidak bergantung pada latihan ini.</p>
 <p>Image resminya bernama <code>mongo</code>, dan tag <code>9.0.8</code> adalah versi yang ditunjuk <code>latest</code> saat bab ini ditulis. Server mendengarkan di port 27017 dan menyimpan data di <code>/data/db</code>, jadi volume dipasang di folder itu. Image ini sudah membawa <code>mongosh</code>, program baris perintah MongoDB.</p>`,
         { lang: "shell", code: `docker run -d --name latihan-mongo -v latihan-mongodata:/data/db mongo:9.0.8
 docker exec latihan-mongo mongosh --quiet --eval "db.runCommand({ ping: 1 })"`, note: "Tunggu beberapa detik setelah baris pertama. <code>--eval</code> menjalankan satu perintah JavaScript lalu mencetak hasilnya, dan <code>--quiet</code> melewati pesan pembuka. <code>{ ok: 1 }</code> berarti server siap." },

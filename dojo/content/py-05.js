@@ -296,7 +296,7 @@ cek = sabtu.merge(dibayar, on="order_id", how="left",
 lunas = cek[cek["_merge"] == "both"]
 laporan = lunas.groupby("channel").agg(ongkir=("shipping_fee", "sum")).reset_index()
 print(laporan.to_string(index=False))
-print(cek.loc[cek["_merge"] == "left_only", "order_id"].tolist())`, note: "android 27000, ios 0, web 48000: jumlahnya 75000. Pesanan tanpa pembayaran berhasil hanya 104492." },
+print(cek.loc[cek["_merge"] == "left_only", "order_id"].tolist())`, note: "Jumlahnya 75000, bukan 84000. Ongkir 104492 (9000) tidak ikut, karena pembayarannya dikembalikan dan tidak berstatus success." },
         `<p>Sejak pandas 3.0 ada juga <code>how="left_anti"</code> yang langsung memberi baris kiri tanpa pasangan. <code>indicator</code> berguna karena kolom <code>_merge</code> menunjukkan asal setiap baris.</p>
 <p>Sebelum mengirim, cocokkan 75000 dengan SQL: dari delapan pesanan itu, ambil yang punya pembayaran <code>success</code> (syarat <code>exists</code>), lalu jumlahkan <code>shipping_fee</code>-nya. Kamus padanannya:</p>
 <div class="tw"><table class="t"><tr><th>SQL</th><th>pandas</th></tr>

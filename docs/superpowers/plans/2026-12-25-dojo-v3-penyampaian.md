@@ -109,6 +109,29 @@ Kurikulum dibandingkan dengan daftar keterampilan resmi DP-700 (berlaku 19 Oktob
 | V06 sampai V10 | lulus | 51 bab ditulis ulang (`ad1d589`, `c5cef17`); pembaca model kecil yang hanya melihat teks menjawab 403 dari 405 cek pemahaman dengan benar, dan temuannya diperbaiki |
 | V11 | lulus | Tabel keputusan di atas |
 | V12 | lulus | Di browser: 485 contoh dan 804 soal dijalankan, 500 halaman diperiksa pada lebar 375 px, jam ujian, batas 15 detik, tombol Hentikan (SQL dan Python), dan 60 tautan antarbab |
-| V13 | dicatat sesudah rilis | `#uji` di situs live dan bab contoh |
+| V13 | lulus | Commit `2a8aa8e` tayang; di situs live `#uji` lulus 8 dari 8, dan 52 contoh di lima bab dijalankan tanpa masalah |
+| V14 Temuan tinjauan akhir penasihat | lulus | Sepuluh temuan diperiksa ke berkas dan data, lalu diperbaiki (lihat di bawah) |
+| V15 Jalur tanpa Docker di laptop | lulus, tetapi langkahnya belum dicoba di codespace sungguhan | tools-03 bagian 4, dan padanan bash di tools-04, pipe-03, pipe-04, adv-01, adv-02, career-01 |
 
-Yang tidak bisa diuji di sini: perintah yang butuh Docker, Kafka, Airflow, Spark, Terraform, dbt, MongoDB, Redis, Fabric, atau GitHub Actions sungguhan. Bagian itu dicocokkan dengan dokumentasi resmi saja. Berkas `dojo/data/tokokita-sqlserver.sql` juga belum pernah dijalankan di SQL Server.
+## Tinjauan akhir penasihat (25 Des 2026)
+
+Penasihat membaca enam bab dan menilai kursus "boleh dipakai mulai bab 1, tetapi jangan disebut siap kerja sebelum nomor 1 sampai 6 diperbaiki". Kesepuluh temuannya terbukti benar.
+
+| Temuan | Perbaikan |
+|---|---|
+| Aturan "syarat tabel kanan ditaruh di ON" tidak menyebut pengecualian `IS NULL` | Pengecualiannya ditulis di teks dan rangkuman sql-06 |
+| Baris yang berlipat diajarkan dengan "bagi 2" | Diganti: jumlahkan setiap tabel sendiri-sendiri. Soal sql-06-10 diganti menjadi mencari pesanan yang punya lebih dari satu barang dan lebih dari satu pembayaran |
+| Catatan di bawah contoh hanya membacakan angka | 458 catatan disaring, sekitar 19 ditulis ulang supaya menjelaskan alasannya |
+| Kabar "sudah pulih" dikirim sebelum dashboard dibuka | adv-04 menambah langkah membangun ulang ringkasan dan membuka dashboard |
+| Berkas terlambat dijawab dengan coba lagi lalu sukses | Diganti: tunggu sampai batas waktu, lalu gagal dan kirim alert |
+| Titik desimal di hasil bisa dibaca sebagai titik ribuan | Dijelaskan di sql-01 |
+| Contoh Python per channel memakai tiga list yang harus sejajar | Diganti list berisi dict; `zip()` diajarkan sendiri dulu |
+| Review kode tidak menanyakan pesanan batal | Ditambahkan sebagai pertanyaan, dengan alasannya |
+| Jadwal pukul 23:10 memuat hari yang belum selesai | Seluruh jadwal adv-04 dipindah ke sesudah tengah malam, dengan bukti pesanan pukul 23:15 dari datanya |
+| Aturan huruf besar kecil di KQL terlalu umum | Dibedakan antara nama tabel atau kolom dan isi teks |
+
+Dua usulan diterapkan dengan cara lain. Terjemahan istilah Inggris tidak dihapus, tetapi dimasukkan ke dalam kalimat, karena pemilik kursus meminta setiap istilah dijelaskan. Kalimat "di tempat kerja biasanya sesudah tengah malam" tidak ditulis karena tidak ada sumbernya; alasannya ditunjukkan dari data.
+
+Peringatan penasihat yang tetap berlaku: pembaca uji adalah model kecil yang sudah mengenal SQL dan Python, jadi 403 dari 405 tidak membuktikan bahwa pemula paham.
+
+Yang tidak bisa diuji di sini: perintah yang butuh Docker, Kafka, Airflow, Spark, Terraform, dbt, MongoDB, Redis, Fabric, atau GitHub Actions sungguhan. Bagian itu dicocokkan dengan dokumentasi resmi saja. Berkas `dojo/data/tokokita-sqlserver.sql`, contoh T-SQL, dan contoh KQL juga belum pernah dijalankan di mesin aslinya.

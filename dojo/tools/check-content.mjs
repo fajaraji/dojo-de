@@ -12,7 +12,7 @@ import { pyFeatures, isKnownPyFeature, localModules } from "./lib/py-features.mj
 import { writeData, prepare, runCode } from "../app/py-core.js";
 import { normalizeStdout } from "../app/drills.js";
 import { compareResults } from "../app/checker.js";
-import { blocksOf, examplesOf, htmlOf, itemsOf } from "../app/bagian.js";
+import { blocksOf, examplesOf, htmlOf, itemsOf, pagesOf } from "../app/bagian.js";
 import { toSnapshot } from "../app/tabel.js";
 import { tracebackTail } from "../app/galat.js";
 import { checkV3 } from "./lib/periksa-v3.mjs";
@@ -34,6 +34,8 @@ for (const id of LESSON_ORDER) {
   if (!fs.existsSync(file)) { lessons.push({ id, missing: true }); continue; }
   lessons.push((await import(pathToFileURL(file).href)).default);
 }
+
+const PAGE_COUNT = Object.fromEntries(lessons.filter(L => !L.missing).map(L => [L.id, pagesOf(L).length]));
 
 const problems = [], drafts = [];
 const report = (id, msg) => problems.push(`${id}: ${msg}`);
@@ -146,7 +148,7 @@ for (let i = 0; i < lessons.length; i++) {
   const [min, max] = isV3(L) ? [700, 3600] : [700, 2000];
   if (words < min || words > max) report(L.id, `teks penjelasan ${words} kata (harus ${min}–${max})`);
   for (const re of BANNED) if (re.test(text)) report(L.id, `memakai kata terlarang ${re.source.replace(/\\b/g, "").replace("\\u2014", "tanda pisah panjang")}`);
-  if (isV3(L)) for (const msg of checkV3(L, LESSON_ORDER)) report(L.id, msg);
+  if (isV3(L)) for (const msg of checkV3(L, LESSON_ORDER, PAGE_COUNT)) report(L.id, msg);
 
   // contoh harus jalan dan menghasilkan tabel (SQL) atau keluaran (Python); contoh shell hanya ditampilkan.
   // Hasilnya dicocokkan dengan rekaman yang tampil di halaman.

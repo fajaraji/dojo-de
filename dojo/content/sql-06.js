@@ -69,7 +69,7 @@ export default {
         `<p>Apa yang terjadi kalau kamu lupa memberi alias di depan kolom yang namanya kembar?</p>`,
         { sql: "select customer_id, full_name\nfrom app.orders as o\njoin app.customers as c on c.customer_id = o.customer_id\nwhere o.order_id = 104487;", galat: "42702" },
         `<p>PostgreSQL tidak tahu <code>customer_id</code> yang mana. Biasakan menulis alias di depan <i>setiap</i> kolom saat ada join, walaupun namanya tidak kembar. Pembaca query langsung tahu asalnya.</p>
-<p>Kalau kolom penghubung bernama sama di kedua tabel, syaratnya bisa ditulis lebih pendek dengan <code>USING</code> (<i>using</i> berarti memakai): <code>join app.payments using (order_id)</code> sama dengan <code>on p.order_id = o.order_id</code>. Bedanya, kolom penghubung hanya muncul sekali di <code>select *</code> dan boleh ditulis tanpa alias. Kolom kembar lain tetap butuh alias, misalnya <code>status</code>: status pesanan dan status pembayaran artinya berbeda.</p>`,
+<p>Kalau kolom penghubung bernama sama di kedua tabel, syaratnya bisa ditulis lebih pendek dengan <code>USING</code> (memakai): <code>join app.payments using (order_id)</code> sama dengan <code>on p.order_id = o.order_id</code>. Bedanya, kolom penghubung hanya muncul sekali di <code>select *</code> dan boleh ditulis tanpa alias. Kolom kembar lain tetap butuh alias, misalnya <code>status</code>: status pesanan dan status pembayaran artinya berbeda.</p>`,
         { sql: "select order_id, o.status as status_pesanan, p.method, p.amount, p.status as status_bayar\nfrom app.orders as o\njoin app.payments as p using (order_id)\nwhere order_id = 104492;",
           note: "Pesanan 104492 berstatus <code>cancelled</code> dan uangnya <code>refunded</code> (dikembalikan). Dua kolom <code>status</code>, dua cerita." },
       ],
@@ -90,7 +90,7 @@ export default {
         { sql: "select o.order_id, s.courier\nfrom app.orders as o\njoin app.shipments as s on s.order_id = o.order_id\nwhere o.order_id between 104487 and 104494\norder by o.order_id;",
           tebak: "Ada delapan pesanan. Berapa baris yang keluar?",
           note: "Tujuh. Pesanan 104492 batal dan tidak pernah dikirim, jadi tidak punya baris di <code>app.shipments</code>. INNER JOIN membuang baris tanpa pasangan, tanpa pesan apa pun." },
-        `<p><code>LEFT JOIN</code> (<i>left</i> berarti kiri) menyimpan <b>semua</b> baris tabel kiri. Yang punya pasangan digabung seperti biasa. Yang tidak punya pasangan tetap muncul sekali, dengan semua kolom tabel kanan berisi NULL.</p>`,
+        `<p><code>LEFT JOIN</code> menyimpan <b>semua</b> baris tabel kiri (<i>left</i>). Yang punya pasangan digabung seperti biasa. Yang tidak punya pasangan tetap muncul sekali, dengan semua kolom tabel kanan berisi NULL.</p>`,
         { sql: "select o.order_id, o.status, s.courier\nfrom app.orders as o\nleft join app.shipments as s on s.order_id = o.order_id\nwhere o.order_id between 104487 and 104494\norder by o.order_id;",
           note: "Delapan baris. 104492 kembali, dengan kurir NULL. Gudang tahu labelnya tidak perlu dicetak, dan kamu tidak perlu menebak ke mana ia pergi." },
         `<p>LEFT JOIN, RIGHT JOIN, dan FULL JOIN disebut <b>outer join</b> (gabungan luar), karena ikut menyimpan baris tanpa pasangan. Kata OUTER boleh ditulis: <code>left outer join</code> sama dengan <code>left join</code>.</p>
@@ -121,8 +121,8 @@ export default {
           { nama: "Di ON", sql: "select o.order_id, s.courier\nfrom app.orders as o\nleft join app.shipments as s on s.order_id = o.order_id\n  and s.courier = 'JNE'\nwhere o.order_id between 104487 and 104494\norder by o.order_id;",
             t: "<p>Delapan baris. ON bekerja saat mencari pasangan: kurir selain JNE dianggap tidak cocok, tetapi pesanannya tetap disimpan dengan NULL.</p>" },
         ] },
-        `<p>Di INNER JOIN, letak syarat tambahan tidak mengubah hasil. Di outer join, mengubah. Aturannya: syarat untuk <b>tabel kanan</b> LEFT JOIN ditaruh di ON, syarat untuk tabel kiri (seperti nomor pesanan di sini) di WHERE.</p>
-<p>Kesalahan ini gampang terjadi di laporan yang harus memuat semua orang. Atasan minta jumlah pesanan yang ditangani setiap karyawan di Oktober 2025. Ada 25 karyawan:</p>`,
+        `<p>Di INNER JOIN, letak syarat tambahan tidak mengubah hasil. Di outer join, mengubah. Aturannya: syarat untuk <b>tabel kanan</b> LEFT JOIN ditaruh di ON, syarat untuk tabel kiri (seperti nomor pesanan di sini) di WHERE. Satu pengecualian: <code>IS NULL</code> untuk mencari yang tidak punya pasangan tetap di WHERE, karena NULL itu baru ada sesudah join.</p>
+<p>Salah menaruh syarat paling merugikan di laporan yang harus memuat semua orang. Atasan minta jumlah pesanan yang ditangani setiap karyawan di Oktober 2025. Ada 25 karyawan:</p>`,
         { sql: "select count(distinct s.staff_id) as jumlah_karyawan, count(o.order_id) as jumlah_pesanan\nfrom app.staff as s\nleft join app.orders as o on o.handled_by = s.staff_id\n  and o.order_ts >= '2025-10-01' and o.order_ts < '2025-11-01';", note: "Syarat tanggal di ON: 25 karyawan, 65 pesanan." },
         { sql: "select count(distinct s.staff_id) as jumlah_karyawan, count(o.order_id) as jumlah_pesanan\nfrom app.staff as s\nleft join app.orders as o on o.handled_by = s.staff_id\nwhere o.order_ts >= '2025-10-01' and o.order_ts < '2025-11-01';", note: "Syarat tanggal di WHERE: hanya 14 karyawan. Pesanannya tetap 65, tetapi 11 karyawan dengan 0 pesanan lenyap dari laporan." },
       ],
@@ -176,10 +176,11 @@ export default {
         `<p>Cara mengenalinya: bandingkan jumlah baris dengan jumlah barang dan pembayaran yang <i>berbeda</i>. Kalau jumlah baris lebih besar dari <code>count(distinct …)</code> suatu tabel, baris tabel itu tersalin.</p>`,
         { sql: "select count(*) as jumlah_baris,\n       count(distinct oi.line_no) as jumlah_barang,\n       count(distinct p.payment_id) as jumlah_pembayaran,\n       sum(oi.qty * oi.unit_price - oi.discount) as nilai_barang_berlipat,\n       sum(p.amount) as pembayaran_berlipat\nfrom app.order_items as oi\njoin app.payments as p on p.order_id = oi.order_id\nwhere oi.order_id = 104491;",
           note: "4 baris untuk 2 barang dan 2 pembayaran. Nilai barang terbaca 281.400 (aslinya 140.700) dan pembayaran 299.400 (aslinya 149.700)." },
-        `<p>Di sini setiap barang tersalin 4 ÷ 2 = 2 kali, jadi angka aslinya bisa dihitung balik: 281.400 ÷ 2 = 140.700. Pembayaran juga: 299.400 ÷ 2 = 149.700. Cara yang lebih aman adalah menjumlahkan setiap tabel "banyak" di query terpisah:</p>`,
-        { sql: "select sum(qty * unit_price - discount) as nilai_barang\nfrom app.order_items\nwhere order_id = 104491;", note: "Dari satu tabel saja: 140.700." },
-        { sql: "select sum(amount) as total_bayar\nfrom app.payments\nwhere order_id = 104491;", note: "Dari satu tabel saja: 149.700. Selisihnya 9.000, yaitu ongkirnya." },
-        `<p>Kecocokan "pembayaran = nilai barang + ongkir" ini berlaku di seluruh 11.488 pesanan yang punya pembayaran, jadi bisa dipakai sebagai pemeriksa. Kalau total yang kamu hitung tidak cocok dengan sumbernya, curigai baris berlipat.</p>`,
+        `<p>Kedua angka itu kebetulan benar kalau dibagi 2. Jangan mengandalkan itu: pesanan lain punya jumlah barang dan pembayaran yang berbeda, jadi pembaginya juga berbeda. Cara yang benar untuk pesanan mana pun adalah menjumlahkan setiap tabel "banyak" sendiri-sendiri:</p>`,
+        { sql: "select sum(qty * unit_price - discount) as nilai_barang\nfrom app.order_items\nwhere order_id = 104491;", note: "Tidak ada join, jadi tidak ada salinan: 140.700." },
+        { sql: "select sum(amount) as total_bayar\nfrom app.payments\nwhere order_id = 104491;", note: "149.700, yaitu nilai barang tadi ditambah ongkir 9.000." },
+        `<p>Kecocokan "pembayaran = nilai barang + ongkir" ini berlaku di seluruh 11.488 pesanan yang punya pembayaran, jadi bisa dipakai sebagai pemeriksa. Kalau total yang kamu hitung tidak cocok dengan sumbernya, curigai baris berlipat.</p>
+<p>Kalau laporannya minta kedua total dalam satu tabel, caranya ada di <a href="#sql-07">bab 9</a>: setiap tabel diringkas dulu menjadi satu baris per pesanan, baru digabung.</p>`,
         `<aside class="kerja"><p>Sebelum menyerahkan angka dari query ber-join, bandingkan dengan SUM dari tabel asalnya. Satu query tambahan, dan salahnya ketahuan di mejamu, bukan di rapat.</p></aside>`,
       ],
       cek: {
@@ -196,9 +197,9 @@ export default {
       title: "Siapa agen yang membantu, dan siapa atasannya?",
       isi: [
         `<p>Layanan pelanggan ingin menelepon agen yang membantu dua pesanan di daftarmu: 104491 dan 104494. Kolom <code>handled_by</code> menyimpan nomor karyawan di <code>app.staff</code>. Ini foreign key yang boleh NULL, karena kebanyakan pesanan tidak dibantu siapa pun. Atasan agen itu juga karyawan: kolom <code>manager_id</code> di <code>app.staff</code> merujuk ke <code>staff_id</code> di tabel yang sama.</p>
-<p>Jadi <code>app.staff</code> harus dipakai dua kali, sekali sebagai agen dan sekali sebagai atasan. Join sebuah tabel dengan dirinya sendiri disebut <b>self join</b> (<i>self</i> berarti diri sendiri). Aliasnya wajib, supaya database tahu peran mana yang kamu maksud.</p>`,
+<p>Jadi <code>app.staff</code> harus dipakai dua kali, sekali sebagai agen dan sekali sebagai atasan. Join sebuah tabel dengan dirinya sendiri (<i>self</i>) disebut <b>self join</b>. Aliasnya wajib, supaya database tahu peran mana yang kamu maksud.</p>`,
         { sql: "select o.order_id, k.full_name as agen, a.full_name as atasan\nfrom app.orders as o\njoin app.staff as k on k.staff_id = o.handled_by\njoin app.staff as a on a.staff_id = k.manager_id\nwhere o.order_id between 104487 and 104494\norder by o.order_id;",
-          note: "Dua baris. Enam pesanan lain punya <code>handled_by</code> NULL, sehingga JOIN biasa membuangnya. Vina Firmansyah (agen 104491) diatasi Rizky Wibowo, dan Rina Kusuma (104494) diatasi Intan Sembiring." },
+          note: "Dua baris. Enam pesanan lain punya <code>handled_by</code> NULL, sehingga JOIN biasa membuangnya. Atasan Vina Firmansyah (agen 104491) adalah Rizky Wibowo, dan atasan Rina Kusuma (104494) adalah Intan Sembiring." },
         `<p>Kalau yang diminta daftar semua karyawan beserta atasannya, pakai LEFT JOIN. Direktur tidak punya atasan (<code>manager_id</code> NULL), sehingga JOIN biasa akan menghilangkannya: 24 baris, bukan 25.</p>`,
         { sql: "select k.staff_id, k.full_name, k.role, a.full_name as nama_atasan\nfrom app.staff as k\nleft join app.staff as a on a.staff_id = k.manager_id\nwhere k.staff_id <= 5\norder by k.staff_id;",
           note: "Hadi Halim (Direktur) tampil dengan atasan NULL." },
@@ -217,14 +218,14 @@ export default {
       title: "Daftar mana yang punya lebih banyak?",
       isi: [
         `<p>Atasan minta perbandingan dua daftar, karyawan dan pesanan: berapa pesanan tanpa agen, dan berapa karyawan yang tidak pernah menangani pesanan? Kali ini baris tanpa pasangan dari <i>kedua</i> sisi penting.</p>
-<p><code>RIGHT JOIN</code> (<i>right</i> berarti kanan) kebalikan LEFT JOIN: semua baris tabel kanan disimpan. <code>a right join b</code> sama dengan <code>b left join a</code>, jadi kamu cukup menulis LEFT JOIN dan menaruh tabel yang harus lengkap di kiri. <code>FULL JOIN</code> (<i>full</i> berarti penuh, boleh ditulis <code>full outer join</code>) menyimpan semua baris dari kedua tabel.</p>`,
+<p><code>RIGHT JOIN</code> kebalikan LEFT JOIN: yang disimpan semua baris tabel kanan (<i>right</i>). <code>a right join b</code> sama dengan <code>b left join a</code>, jadi kamu cukup menulis LEFT JOIN dan menaruh tabel yang harus lengkap di kiri. <code>FULL JOIN</code> (gabungan penuh, boleh ditulis <code>full outer join</code>) menyimpan semua baris dari kedua tabel.</p>`,
         { sql: "select case\n         when s.staff_id is null then 'pesanan tanpa agen'\n         when o.order_id is null then 'karyawan tanpa pesanan'\n         else 'cocok'\n       end as kelompok,\n       count(*) as jumlah_baris\nfrom app.staff as s\nfull join app.orders as o on o.handled_by = s.staff_id\ngroup by 1;",
           note: "10.589 pesanan tanpa agen, 10 karyawan tanpa pesanan (nomor 1 sampai 10: direktur, manajer, supervisor), dan 1.418 pasangan cocok." },
         `<p>Label gudang tadi juga bisa ditulis terbalik. Hasilnya sama, hanya urutan tabelnya dibalik:</p>`,
         { sql: "select o.order_id, s.courier\nfrom app.shipments as s\nright join app.orders as o on o.order_id = s.order_id\nwhere o.order_id between 104487 and 104494\norder by o.order_id;",
           note: "Delapan baris, sama seperti LEFT JOIN dari pesanan ke kiriman." },
         `<h3>Semua kombinasi</h3>
-<p><code>CROSS JOIN</code> (<i>cross</i> berarti silang) memasangkan setiap baris kiri dengan setiap baris kanan, tanpa syarat. Jumlah barisnya hasil kali: 24 kota dikali 25 karyawan menjadi 600. Kegunaannya membuat kerangka semua kombinasi, misalnya tarif untuk setiap pasangan kota asal dan tujuan. Untuk kota di Sulawesi:</p>`,
+<p><code>CROSS JOIN</code> (gabungan silang) memasangkan setiap baris kiri dengan setiap baris kanan, tanpa syarat. Jumlah barisnya hasil kali: 24 kota dikali 25 karyawan menjadi 600. Kegunaannya membuat kerangka semua kombinasi, misalnya tarif untuk setiap pasangan kota asal dan tujuan. Untuk kota di Sulawesi:</p>`,
         { sql: "select asal.city_name as kota_asal, tujuan.city_name as kota_tujuan\nfrom app.cities as asal\ncross join app.cities as tujuan\nwhere asal.island = 'Sulawesi' and tujuan.island = 'Sulawesi'\norder by 1, 2;",
           note: "Makassar dan Manado, 2 × 2 = 4 pasangan, termasuk kota dengan dirinya sendiri." },
         `<p>Menulis dua tabel dipisah koma (<code>from app.cities, app.staff</code>) juga menghasilkan semua kombinasi. Kalau syarat penggabungnya lupa ditulis di WHERE, hasilnya bisa jutaan baris tanpa error. Sebaliknya, JOIN tanpa ON ditolak dengan <i>syntax error</i> (kesalahan tata bahasa SQL).</p>`,
@@ -253,10 +254,10 @@ export default {
     "Primary key adalah tanda pengenal unik setiap baris. Foreign key adalah kolom yang merujuk ke primary key tabel lain. Join yang umum memasangkan keduanya.",
     "<code>JOIN</code> (sama dengan <code>INNER JOIN</code>) hanya menyimpan baris yang punya pasangan. <code>LEFT JOIN</code> menyimpan semua baris tabel kiri; kolom kanan yang tidak punya pasangan diisi NULL.",
     "Beri alias pada setiap tabel dan tulis alias di depan setiap kolom. <code>USING (kolom)</code> boleh dipakai kalau nama kolom penghubungnya sama.",
-    "Pada outer join, syarat untuk tabel kanan ditaruh di ON. Kalau ditaruh di WHERE, hasilnya berubah menjadi INNER JOIN.",
+    "Pada outer join, syarat untuk tabel kanan ditaruh di ON. Kalau ditaruh di WHERE, baris tanpa pasangan ikut terbuang dan hasilnya seperti INNER JOIN. Pengecualiannya <code>IS NULL</code> pada anti-join, yang memang harus di WHERE.",
     "Anti-join: LEFT JOIN lalu <code>WHERE kanan.primary_key IS NULL</code>. Self join: satu tabel dengan dua alias.",
     "<code>FULL JOIN</code> menyimpan baris tanpa pasangan dari kedua sisi. <code>CROSS JOIN</code> membuat semua kombinasi; jumlah barisnya hasil kali.",
-    "Menggabung dua tabel \"banyak\" sekaligus membuat baris berlipat, dan SUM ikut berlipat. Periksa dengan COUNT(*) lawan COUNT(DISTINCT primary key).",
+    "Menggabung dua tabel \"banyak\" sekaligus membuat baris berlipat, dan SUM ikut berlipat. Periksa dengan COUNT(*) lawan COUNT(DISTINCT primary key), dan jumlahkan setiap tabel sendiri-sendiri.",
   ],
   drills,
 };

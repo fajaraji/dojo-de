@@ -57,7 +57,7 @@ export default {
   postgres:18
 
 docker ps`, note: "<code>docker ps</code> harus menampilkan container <code>pg18</code>. Volume <code>pgdata</code> dibuat otomatis kalau belum ada. Kalau port 5432 sudah dipakai, misalnya oleh <code>latihan-pg</code> dari bab Docker, hentikan dulu dengan <code>docker stop latihan-pg</code>. Password di sini hanya contoh untuk laptop." },
-        `<p>Tanda <code>\`</code> (<i>backtick</i>) di akhir baris memberi tahu PowerShell bahwa perintahnya berlanjut ke baris berikutnya. Jangan ada spasi sesudahnya.</p>
+        `<p>Tanda <code>\`</code> (<i>backtick</i>) di akhir baris memberi tahu PowerShell bahwa perintahnya berlanjut ke baris berikutnya. Jangan ada spasi sesudahnya. Di codespace (<a href="#tools-03/4">bab 25</a>), ganti setiap tanda itu dengan <code>\\</code>.</p>
 <p><code>-p 127.0.0.1:5432:5432</code> membuka port hanya untuk laptopmu sendiri. Tanpa <code>127.0.0.1:</code>, port terbuka di semua alamat jaringan laptop, sehingga komputer lain di jaringan yang sama bisa mencoba masuk.</p>
 <p>Tag-nya <code>postgres:18</code>. Tanpa tag, Docker memakai <code>latest</code>, yang menurut daftar tag resmi sudah menunjuk ke PostgreSQL 19, sedangkan kursus ini memakai 18.</p>
 <h3>Tempat volumenya berubah di versi 18</h3>
@@ -88,7 +88,8 @@ docker ps`, note: "<code>docker ps</code> harus menampilkan container <code>pg18
 <tr><td><code>\\q</code></td><td>keluar</td></tr></table></div>
 <p>Pola seperti <code>app.*</code> bisa dipakai di semua perintah <code>\\d</code>. Huruf besar di dalamnya dibaca sebagai huruf kecil, jadi <code>\\dt APP.*</code> sama dengan <code>\\dt app.*</code>. Tanpa masuk prompt, <code>-c</code> menjalankan satu perintah dan <code>-f</code> menjalankan isi berkas.</p>
 <h3>Isi dengan data TokoKita</h3>
-<p>Unduh <a href="data/tokokita-postgres.sql" download>tokokita-postgres.sql</a> ke folder Downloads. Berkas ini berisi <code>create schema</code>, <code>create table</code>, dan <code>insert</code> untuk skema <code>app</code> dan <code>raw</code>, dari data yang sama dengan mesin latihan. Di PowerShell, <code>$HOME</code> berisi folder penggunamu, biasanya <code>C:\\Users\\&lt;nama&gt;</code>. Kamu membuat database <code>tokokita</code>, menyalin berkas ke container dengan <code>docker cp</code>, lalu menjalankannya:</p>`,
+<p>Unduh <a href="data/tokokita-postgres.sql" download>tokokita-postgres.sql</a> ke folder Downloads. Berkas ini berisi <code>create schema</code>, <code>create table</code>, dan <code>insert</code> untuk skema <code>app</code> dan <code>raw</code>, dari data yang sama dengan mesin latihan. Di PowerShell, <code>$HOME</code> berisi folder penggunamu, biasanya <code>C:\\Users\\&lt;nama&gt;</code>. Kamu membuat database <code>tokokita</code>, menyalin berkas ke container dengan <code>docker cp</code>, lalu menjalankannya:</p>
+<p>Di codespace, unduh berkasnya dengan <code>curl -LO https://dojo-de.pages.dev/data/tokokita-postgres.sql</code>, lalu tulis nama berkasnya saja di <code>docker cp</code>, tanpa <code>$HOME\\Downloads\\</code>.</p>`,
         { lang: "shell", code: `docker exec pg18 psql -U postgres -c "create database tokokita"
 
 docker cp "$HOME\\Downloads\\tokokita-postgres.sql" pg18:/tmp/tokokita-postgres.sql
@@ -157,7 +158,7 @@ docker ps`, note: "Kolom <code>STATUS</code> untuk <code>sql1</code> harus beris
 <p>Unduh <a href="data/tokokita-sqlserver.sql" download>tokokita-sqlserver.sql</a>. Berkas ini membuat database <code>tokokita</code> dan tabel yang sama, dengan tipe T-SQL: <code>nvarchar</code> untuk teks, <code>datetime2</code> untuk tanggal dan jam, <code>bit</code> untuk benar/salah. Isinya dibagi menjadi beberapa <i>batch</i> (kelompok perintah) yang dipisahkan GO.</p>`,
         { lang: "shell", code: `docker cp "$HOME\\Downloads\\tokokita-sqlserver.sql" sql1:/tmp/tokokita-sqlserver.sql
 
-docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /tmp/tokokita-sqlserver.sql`, note: "Caranya mirip PostgreSQL: salin berkas, lalu jalankan. <code>-b</code> menghentikan proses di error pertama." },
+docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /tmp/tokokita-sqlserver.sql`, note: "Caranya mirip PostgreSQL: salin berkas, lalu jalankan. <code>-b</code> menghentikan proses di error pertama. Di codespace, unduh dulu dengan <code>curl -LO https://dojo-de.pages.dev/data/tokokita-sqlserver.sql</code>." },
         { judul: "Pertanyaan yang sama, dua klien", banding: [
           { nama: "psql", lang: "shell", code: `docker exec pg18 psql -U postgres -d tokokita -c "select count(*), sum(shipping_fee) from app.orders where order_id between 104487 and 104494"`, t: "<p>Harus menjawab 8 pesanan dengan ongkir 84.000, sama dengan browser.</p>" },
           { nama: "sqlcmd", lang: "shell", code: `docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d tokokita -Q "SELECT COUNT(*), SUM(shipping_fee) FROM app.orders WHERE order_id BETWEEN 104487 AND 104494"`, t: "<p>Juga harus 8 dan 84.000. Inilah bukti yang diminta tim keuangan.</p>" },
