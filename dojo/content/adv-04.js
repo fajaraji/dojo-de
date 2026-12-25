@@ -396,7 +396,7 @@ from (
       isi: [
         `<p>Alert-nya belum sempat dipasang, jadi yang pertama tahu justru pemakai laporan. Sabtu 1 November pukul 08:10, minggu ini kamu yang bertugas:</p>
 <blockquote class="tiket" lang="en"><b>Marketing lead, chat</b><p>Morning! The web activity dashboard shows nothing for yesterday. Orders look fine. Is something broken?</p></blockquote>
-<p>Isinya: <i>dashboard</i> aktivitas web, halaman berisi angka dan grafik ringkas, kosong untuk kemarin. Pesanan terlihat normal.</p>
+<p>Artinya: <i>dashboard</i> aktivitas web kosong untuk kemarin, sedangkan pesanan terlihat normal. Dashboard adalah halaman berisi angka dan grafik ringkas.</p>
 <p>Kejadian yang mengganggu pemakai dan perlu segera ditangani disebut <b>insiden</b> (<i>incident</i>). Jangan langsung menjalankan ulang semuanya: tanpa tahu sebabnya, kamu bisa menambah baris dobel. Urutan yang lebih aman:</p>
 <ol class="alur"><li>Balas <small>sedang diperiksa</small></li><li>Ukur dampaknya <small>tabel mana, sejak kapan</small></li><li>Cari sebabnya <small>catatan run, lalu log</small></li><li>Pulihkan <small>lalu buka dashboard-nya</small></li><li>Kabari dan cegah <small>apa yang diubah</small></li></ol>
 <h3>Balas dulu, walaupun belum tahu sebabnya</h3>
