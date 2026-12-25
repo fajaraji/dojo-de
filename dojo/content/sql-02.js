@@ -1,8 +1,12 @@
 // Bab 2 SQL: menyaring baris dengan WHERE, dan menangani NULL.
+import { drills } from "./soal/sql-02.js";
+
 export default {
   id: "sql-02",
   part: "sql",
   title: "Menyaring baris: WHERE dan NULL",
+  topik: "WHERE, AND, OR, IN, BETWEEN, LIKE, dan IS NULL",
+  lead: "Layanan pelanggan jarang butuh seluruh isi tabel. Yang dicari pesanan yang batal, barang yang dikeluhkan, atau pesanan yang belum disentuh siapa pun. Di bab ini kamu belajar mengambil baris itu saja, dan tidak kehilangan baris kosong tanpa sadar.",
   minutes: 70,
   goals: [
     "Mengambil hanya baris yang memenuhi syarat dengan <code>WHERE</code>.",
@@ -20,89 +24,215 @@ export default {
   introduces: ["WHERE", "=", "<>", "!=", "<", ">", "<=", ">=", "AND", "OR", "NOT", "IN", "NOT IN", "BETWEEN", "LIKE", "ILIKE", "IS NULL", "IS NOT NULL", "NULL", "TRUE", "FALSE"],
   sections: [
     {
-      title: "WHERE: hanya baris yang memenuhi syarat",
-      html: `<p>Sampai sekarang setiap query mengambil semua baris tabel (atau sebagian dengan LIMIT). Pekerjaan sehari-hari hampir selalu butuh <b>sebagian</b> baris saja: pesanan bulan ini, pelanggan di Jakarta, produk yang masih dijual.</p>
-<p><code>WHERE</code> diikuti sebuah <b>syarat</b>. Database memeriksa syarat itu untuk setiap baris, lalu hanya menyimpan baris yang hasilnya benar. Letak WHERE setelah FROM dan sebelum ORDER BY.</p>
-<p>Urutan bagian query yang sudah kamu kenal sekarang: <code>SELECT</code> → <code>FROM</code> → <code>WHERE</code> → <code>ORDER BY</code> → <code>LIMIT</code>. Urutan ini wajib; menukar posisinya membuat query salah tulis.</p>`,
-      examples: [{ sql: "select product_name, list_price\nfrom app.products\nwhere list_price > 500000\norder by list_price desc;", note: "Hanya produk dengan harga di atas 500.000 rupiah yang tampil. Angka ditulis tanpa titik ribuan." }],
-    },
-    {
-      title: "Operator perbandingan",
-      html: `<p>Syarat paling sederhana membandingkan isi kolom dengan sebuah nilai:</p>
-<div class="tw"><table class="t"><tr><th>Operator</th><th>Arti</th><th>Contoh</th></tr>
-<tr><td><code>=</code></td><td>sama dengan</td><td><code>status = 'cancelled'</code></td></tr>
-<tr><td><code>&lt;&gt;</code> atau <code>!=</code></td><td>tidak sama dengan</td><td><code>channel &lt;&gt; 'web'</code></td></tr>
-<tr><td><code>&lt;</code>, <code>&gt;</code></td><td>lebih kecil, lebih besar</td><td><code>qty &gt; 2</code></td></tr>
-<tr><td><code>&lt;=</code>, <code>&gt;=</code></td><td>lebih kecil atau sama, lebih besar atau sama</td><td><code>shipping_fee &lt;= 12000</code></td></tr></table></div>
-<p>Untuk angka, tulis angkanya langsung tanpa tanda kutip dan tanpa titik ribuan: <code>500000</code>, bukan <code>500.000</code>. Desimal memakai titik: <code>2.5</code>.</p>`,
-    },
-    {
-      title: "Membandingkan teks",
-      html: `<p>Teks ditulis di antara tanda kutip tunggal: <code>'Jawa'</code>. Tanda kutip ganda (<code>"…"</code>) punya arti lain di PostgreSQL, yaitu nama kolom atau tabel, jadi jangan dipakai untuk teks.</p>
-<p>Perbandingan teks di PostgreSQL <b>membedakan huruf besar dan kecil</b>. <code>'Jawa'</code> dan <code>'jawa'</code> dianggap berbeda. Contoh kedua di bawah tidak menghasilkan baris sama sekali, karena tidak ada pulau yang ditulis dengan huruf kecil semua.</p>`,
-      examples: [
-        { sql: "select city_name, province\nfrom app.cities\nwhere island = 'Jawa';", note: "Sebelas kota di Pulau Jawa." },
-        { sql: "select city_name, province\nfrom app.cities\nwhere island = 'jawa';", note: "Hasilnya kosong, karena 'jawa' tidak sama dengan 'Jawa'.", expectEmpty: true },
+      title: "Pesanan 104492 tidak pernah datang",
+      isi: [
+        `<p>Seorang pelanggan menghubungi layanan pelanggan: pesanan nomor 104492 tidak sampai-sampai. Tabel <code>app.orders</code> berisi 12.007 pesanan, dan kamu hanya butuh satu baris.</p>
+<p>Tambahkan <code>WHERE</code> setelah FROM, lalu tulis <b>syarat</b>, yaitu pernyataan yang bisa benar atau salah untuk setiap baris. Database memeriksa baris satu per satu dan hanya menyimpan yang syaratnya benar.</p>`,
+        { sql: "select order_id, order_ts, channel, status\nfrom app.orders\nwhere order_id = 104492;",
+          note: "Satu baris. <code>channel</code> adalah jalur pemesanan (web, android, atau ios), <code>order_ts</code> adalah tanggal dan jam pesanan dibuat. Statusnya <code>cancelled</code>, artinya pesanan itu dibatalkan." },
+        `<p>Lalu atasanmu bertanya pesanan apa lagi yang batal. Kali ini yang dibandingkan teks, dan teks ditulis di antara tanda kutip tunggal:</p>`,
+        { sql: "select order_id, order_ts, status\nfrom app.orders\nwhere status = 'cancelled'\norder by order_ts desc\nlimit 5;",
+          note: "Lima pembatalan terbaru menurut waktu pesan. Urutan bagian query yang kamu kenal sekarang: SELECT, FROM, WHERE, ORDER BY, LIMIT. Urutan ini wajib. Kalau tertukar, query-nya gagal." },
+        `<p>Teks harus persis sama, termasuk huruf besar dan kecilnya. <code>'Cancelled'</code> dengan C besar tidak cocok dengan satu baris pun, dan PostgreSQL tidak memberi peringatan:</p>`,
+        { sql: "select order_id, status\nfrom app.orders\nwhere status = 'Cancelled';", note: "Kosong. Kalau hasilmu kosong padahal kamu yakin datanya ada, periksa ejaan dan huruf besarnya lebih dulu.", expectEmpty: true },
+        `<p>Kesalahan lain: memakai kutip ganda. Di PostgreSQL, <code>"…"</code> berarti nama kolom atau tabel, bukan teks. Jadi database mencari kolom bernama cancelled:</p>`,
+        { sql: "select order_id\nfrom app.orders\nwhere status = \"cancelled\";", galat: "42703" },
       ],
+      cek: {
+        q: "Rekanmu mencari pesanan dari aplikasi Android dengan <code>where channel = 'Android'</code>. Hasilnya kosong, padahal data menulisnya <code>android</code>. Apa penyebabnya?",
+        opsi: [
+          { t: "Belum ada pesanan dari Android", kenapa: "Datanya ada, ditulis <code>android</code>. Hasil kosong di sini hanya berarti tidak ada yang cocok persis." },
+          { t: "Huruf A besar tidak sama dengan a kecil", benar: true, kenapa: "Perbandingan teks di PostgreSQL membedakan huruf besar dan kecil, dan salah huruf tidak memunculkan error." },
+          { t: "Teksnya harus ditulis dengan kutip ganda", kenapa: "Kutip ganda dibaca sebagai nama kolom, sehingga query malah gagal dengan error kolom tidak ditemukan." },
+        ],
+      },
+      latihan: ["sql-02-01", "sql-02-10"],
     },
     {
-      title: "Membandingkan tanggal dan waktu",
-      html: `<p>Tanggal juga ditulis dalam tanda kutip dengan format <code>'YYYY-MM-DD'</code> (tahun-bulan-tanggal), misalnya <code>'2025-10-01'</code>. PostgreSQL selalu membaca format ini dengan benar. Di SQL Server ada pengecualian, yang dibahas di tabel "Di SQL Server" di akhir bab.</p>
-<p>Hati-hati dengan kolom yang berisi tanggal <i>dan</i> jam, seperti <code>order_ts</code> (kapan pesanan dibuat). Tanggal tanpa jam dibaca sebagai jam 00:00:00. Jadi untuk mengambil semua pesanan bulan Oktober 2025, cara yang benar adalah <b>rentang setengah terbuka</b>: mulai dari tanggal 1 Oktober (ikut), sampai sebelum tanggal 1 November (tidak ikut).</p>
-<pre class="sql"><code>where order_ts &gt;= '2025-10-01' and order_ts &lt; '2025-11-01'</code></pre>
-<p>Kalau batas atasnya ditulis <code>&lt;= '2025-10-31'</code>, pesanan tanggal 31 Oktober setelah jam 00:00:00 tidak ikut terhitung, dan kesalahan ini tidak memunculkan pesan error apa pun.</p>`,
-      examples: [{ sql: "select order_id, order_ts, status\nfrom app.orders\nwhere order_ts >= '2025-10-31' and order_ts < '2025-11-01'\norder by order_ts\nlimit 10;", note: "Sepuluh pesanan pertama tanggal 31 Oktober 2025. Perhatikan jam di kolom order_ts." }],
-    },
-    {
-      title: "AND, OR, NOT, dan tanda kurung",
-      html: `<p>Beberapa syarat bisa digabung:</p>
-<ul><li><code>AND</code>: baris disimpan kalau <b>kedua</b> syarat benar.</li>
-<li><code>OR</code>: baris disimpan kalau <b>salah satu</b> syarat benar.</li>
-<li><code>NOT</code>: membalik hasil syarat di belakangnya.</li></ul>
-<p>Kalau AND dan OR dipakai bersamaan, database mengerjakan AND lebih dulu. Akibatnya, <code>channel = 'ios' or channel = 'android' and status = 'cancelled'</code> dibaca sebagai "semua pesanan iOS, ditambah pesanan Android yang dibatalkan". Kalau maksudmu "pesanan iOS atau Android yang dibatalkan", pakai tanda kurung:</p>`,
-      examples: [{ sql: "select order_id, channel, status\nfrom app.orders\nwhere (channel = 'ios' or channel = 'android')\n  and status = 'cancelled'\norder by order_id\nlimit 10;", note: "Tanda kurung memastikan OR dikerjakan lebih dulu. Biasakan memakai kurung setiap kali AND dan OR muncul bersama." }],
-    },
-    {
-      title: "IN dan NOT IN: salah satu dari daftar",
-      html: `<p>Contoh di bawah memakai kolom <code>segment</code>, yaitu tingkat keanggotaan pelanggan: Reguler, Silver, atau Gold.</p>
-<p>Menulis banyak OR untuk kolom yang sama cepat menjadi panjang. <code>IN</code> memeriksa apakah nilai kolom termasuk salah satu isi daftar. <code>NOT IN</code> kebalikannya. Daftar ditulis di dalam tanda kurung, dipisahkan koma.</p>`,
-      examples: [{ sql: "select full_name, segment, city_id\nfrom app.customers\nwhere segment in ('Gold', 'Silver')\n  and city_id in (1, 6, 10)\norder by full_name\nlimit 10;", note: "Pelanggan Gold atau Silver yang tinggal di Jakarta (1), Bandung (6), atau Surabaya (10)." }],
-    },
-    {
-      title: "BETWEEN: rentang nilai",
-      html: `<p><code>BETWEEN a AND b</code> sama dengan <code>&gt;= a AND &lt;= b</code>: kedua batasnya <b>ikut</b>. Cocok untuk angka, misalnya rentang harga. Untuk kolom tanggal-dan-jam, hindari BETWEEN dan pakai rentang setengah terbuka, karena alasan yang dijelaskan di bagian tanggal.</p>`,
-      examples: [{ sql: "select product_name, list_price\nfrom app.products\nwhere list_price between 100000 and 150000\norder by list_price;", note: "Produk dengan harga dari 100.000 sampai 150.000 rupiah, termasuk kedua batasnya." }],
-    },
-    {
-      title: "LIKE dan ILIKE: mencari pola teks",
-      html: `<p><code>LIKE</code> mencocokkan teks dengan sebuah pola. Dua tanda khusus dipakai di dalam pola:</p>
-<ul><li><code>%</code> berarti "teks apa saja, boleh kosong". <code>'%Bluetooth%'</code> cocok dengan semua teks yang mengandung kata Bluetooth.</li>
-<li><code>_</code> berarti "tepat satu karakter apa saja". Karakter adalah satu tanda dalam teks: huruf, angka, spasi, atau tanda baca.</li></ul>
-<p>Seperti tanda sama dengan, <code>LIKE</code> membedakan huruf besar dan kecil. <code>ILIKE</code> sama dengan LIKE, tapi tidak membedakan huruf besar dan kecil. Dokumentasi SQL Server tidak memuat ILIKE; padanannya ada di tabel "Di SQL Server".</p>`,
-      examples: [{ sql: "select sku, product_name\nfrom app.products\nwhere product_name ilike '%bluetooth%'\norder by product_name;", note: "Semua produk yang namanya mengandung kata bluetooth, ditulis dengan huruf besar maupun kecil." }],
-    },
-    {
-      title: "NULL: sel yang tidak berisi nilai",
-      html: `<p>Di Bab 1 kamu sudah melihat NULL: tanda bahwa sebuah sel tidak berisi nilai. Contohnya pelanggan yang tidak mengisi telepon, atau pesanan yang tidak memakai voucher (<code>voucher_code</code>).</p>
-<p>NULL berarti "nilainya tidak diketahui". Karena itu, membandingkan apa pun dengan NULL hasilnya juga <i>tidak diketahui</i>, bukan benar dan bukan salah. Inilah <b>logika tiga nilai</b>. WHERE hanya menyimpan baris yang syaratnya <i>benar</i>, sehingga baris dengan hasil "tidak diketahui" ikut terbuang.</p>
-<p>Akibat pertama: <code>where phone = null</code> tidak pernah menemukan apa pun. Untuk mencari sel kosong, pakai <code>IS NULL</code>, dan untuk kebalikannya <code>IS NOT NULL</code>.</p>`,
-      examples: [
-        { sql: "select customer_id, full_name, phone\nfrom app.customers\nwhere phone = null;", note: "Kosong, walaupun ada pelanggan tanpa telepon. Perbandingan dengan = null selalu tidak diketahui.", expectEmpty: true },
-        { sql: "select customer_id, full_name, phone\nfrom app.customers\nwhere phone is null\norder by customer_id\nlimit 10;", note: "IS NULL adalah cara yang benar untuk mencari sel kosong." },
+      title: "Delapan pesanan Sabtu siang, mana yang ongkirnya mahal?",
+      isi: [
+        `<p>Atasanmu minta delapan pesanan Sabtu siang sampai sore, 21 September 2024, nomor 104487 sampai 104494, diperiksa ulang. Pertanyaan pertamanya: mana yang ongkirnya di atas 12.000 rupiah?</p>`,
+        { tabel: "select order_id, channel, status, shipping_fee from app.orders where order_id between 104487 and 104494 order by order_id",
+          judul: "Pesanan yang diperiksa", kolom: ["Nomor", "Channel", "Status", "Ongkir"] },
+        `<p>Dengan mata, jawabannya dua: 104489 (15.000) dan 104493 (18.000). Untuk menuliskannya, kamu perlu membandingkan dengan cara selain "sama dengan". Tanda untuk itu disebut <b>operator perbandingan</b>:</p>
+<div class="tw"><table class="t"><tr><th>Tanda</th><th>Arti</th></tr>
+<tr><td><code>=</code></td><td>sama dengan</td></tr>
+<tr><td><code>&lt;&gt;</code> atau <code>!=</code></td><td>tidak sama dengan</td></tr>
+<tr><td><code>&lt;</code> dan <code>&gt;</code></td><td>lebih kecil, lebih besar</td></tr>
+<tr><td><code>&lt;=</code> dan <code>&gt;=</code></td><td>lebih kecil atau sama, lebih besar atau sama</td></tr></table></div>
+<p>Angka ditulis polos: tanpa kutip dan tanpa titik ribuan. Tulis <code>12000</code>, bukan <code>12.000</code>. Angka desimal juga memakai titik, misalnya <code>2.5</code>.</p>
+<p>Ada tiga syarat yang harus berlaku sekaligus: nomornya minimal 104487, nomornya paling besar 104494, dan ongkirnya di atas 12.000. Sambungkan dengan <code>AND</code>. Baris disimpan hanya kalau semua syarat yang disambung benar.</p>`,
+        { sql: "select order_id, shipping_fee\nfrom app.orders\nwhere order_id >= 104487\n  and order_id <= 104494\n  and shipping_fee > 12000\norder by order_id;",
+          note: "Cocok dengan hitunganmu: 104489 dan 104493. Ganti <code>&gt;</code> menjadi <code>&gt;=</code> dan 104487 serta 104494 ikut, karena ongkirnya tepat 12.000." },
+        `<h3>Cara pendek untuk rentang</h3>
+<p>Dua syarat <code>&gt;=</code> dan <code>&lt;=</code> pada kolom yang sama bisa ditulis dengan <code>BETWEEN</code>. Kedua batasnya <b>ikut</b>.</p>`,
+        { sql: "select order_id, shipping_fee\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and shipping_fee > 12000\norder by order_id;",
+          note: "Hasilnya sama. <code>and</code> yang pertama milik BETWEEN (memisahkan dua batas), yang kedua menyambung syarat ongkir." },
       ],
+      cek: {
+        q: "Tim pemasaran mau daftar produk berharga \"100 ribu sampai 150 ribu, termasuk batasnya\". Kamu menulis <code>list_price &gt; 100000 and list_price &lt; 150000</code>. Apa akibatnya?",
+        opsi: [
+          { t: "Produk berharga tepat 100.000 atau 150.000 hilang", benar: true, kenapa: "Tanda &gt; dan &lt; tidak mengikutkan nilai batas. Pakai &gt;= dan &lt;=, atau BETWEEN." },
+          { t: "Query gagal karena dua syarat memakai kolom yang sama", kenapa: "Dua syarat pada kolom yang sama sah. Itu cara biasa menulis rentang." },
+          { t: "Hasilnya sama persis dengan memakai BETWEEN", kenapa: "BETWEEN mengikutkan kedua batas, sedangkan &gt; dan &lt; membuangnya." },
+        ],
+      },
+      latihan: ["sql-02-03", "sql-02-11"],
     },
     {
-      title: "Jebakan NULL saat memakai \"tidak sama dengan\"",
-      html: `<p>Akibat kedua lebih sulit terlihat. Misalnya kamu ingin pesanan yang <i>tidak</i> memakai voucher HEMAT10, lalu menulis <code>voucher_code &lt;&gt; 'HEMAT10'</code>. Untuk pesanan tanpa voucher, <code>voucher_code</code> berisi NULL, sehingga hasil perbandingannya tidak diketahui, dan pesanan itu ikut terbuang. Padahal pesanan tanpa voucher jelas tidak memakai HEMAT10.</p>
-<p>Kalau baris kosong harus ikut, tulis secara terang-terangan:</p>
-<pre class="sql"><code>where voucher_code &lt;&gt; 'HEMAT10' or voucher_code is null</code></pre>
-<p>Hal yang sama berlaku untuk <code>NOT IN</code>. Setiap kali kamu menulis syarat "tidak sama dengan" pada kolom yang bisa kosong, tanyakan: apakah baris yang kosong seharusnya ikut?</p>`,
-      examples: [{ sql: "select order_id, voucher_code\nfrom app.orders\nwhere order_ts >= '2025-10-01' and order_ts < '2025-11-01'\n  and (voucher_code <> 'HEMAT10' or voucher_code is null)\norder by order_id\nlimit 10;", note: "Pesanan Oktober 2025 yang tidak memakai HEMAT10, termasuk pesanan tanpa voucher (NULL)." }],
+      title: "Batal atau diretur, tetapi hanya dari web",
+      isi: [
+        `<blockquote class="tiket" lang="en"><b>Customer service lead, chat</b><p>Of those eight Saturday orders, which web orders were cancelled or returned? I need to call those customers.</p></blockquote>
+<p><i>Those eight</i> berarti delapan pesanan tadi. <i>Web orders</i> berarti channel harus web. <i>Cancelled or returned</i> berarti salah satu dari dua status, dibatalkan atau diretur (barang dikirim balik). Kata <i>or</i> ditulis <code>OR</code>: baris disimpan kalau salah satu sisinya benar.</p>
+<p>Jebakannya ada saat <code>AND</code> dan <code>OR</code> bercampur. PostgreSQL mengerjakan AND lebih dulu, seperti perkalian didahulukan dari penjumlahan. Bandingkan dua query ini:</p>`,
+        { judul: "Letak kurung mengubah jawaban", banding: [
+          { nama: "Tanpa kurung di sekitar OR", sql: "select order_id, channel, status\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and (status = 'cancelled'\n   or status = 'returned' and channel = 'web')\norder by order_id;",
+            t: "<p>Di dalam kurung luar, AND dikerjakan dulu, jadi artinya \"batal dari mana saja, atau diretur dari web\". Pesanan 104492 dari android ikut, sehingga hasilnya 3 baris.</p>" },
+          { nama: "Dengan kurung", sql: "select order_id, channel, status\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and (status = 'cancelled' or status = 'returned')\n  and channel = 'web'\norder by order_id;",
+            t: "<p>Kurung membuat OR selesai lebih dulu, baru syarat web diterapkan. Hasilnya 104488 dan 104494, dua pelanggan yang perlu ditelepon.</p>" },
+        ] },
+        `<p>Kalau kamu memakai AND dan OR bersama, beri kurung walaupun menurutmu tidak perlu. Pembaca query berikutnya tidak perlu menebak.</p>
+<p>Ada satu kata lagi: <code>NOT</code>, yang membalik syarat di belakangnya. Permintaan "selain yang selesai" bisa ditulis begini:</p>`,
+        { sql: "select order_id, status\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and not status = 'completed'\norder by order_id;",
+          note: "Tiga baris: 104488, 104492, dan 104494." },
+      ],
+      cek: {
+        q: "Kamu diminta mengambil pesanan dari ios atau android yang dibatalkan. Kamu menulis <code>channel = 'ios' or channel = 'android' and status = 'cancelled'</code>. Apa yang ikut terambil?",
+        opsi: [
+          { t: "Persis yang diminta", kenapa: "AND dikerjakan lebih dulu, jadi syarat batal hanya menempel pada android." },
+          { t: "Semua pesanan ios, ditambah android yang dibatalkan", benar: true, kenapa: "Tanpa kurung, bacaannya ios ATAU (android DAN batal). Pesanan ios yang selesai pun ikut." },
+          { t: "Semua pesanan yang dibatalkan dari channel apa saja", kenapa: "Channel web tidak disebut di syarat mana pun, jadi pesanan web yang batal tidak ikut." },
+        ],
+      },
+      latihan: ["sql-02-04", "sql-02-13"],
     },
     {
-      title: "Kolom benar/salah",
-      html: `<p>Beberapa kolom hanya berisi <code>true</code> (benar) atau <code>false</code> (salah). Tipe ini disebut <i>boolean</i>. Contohnya <code>is_active</code> di tabel produk, yang menandai apakah produk masih dijual. Kolom seperti ini bisa dibandingkan langsung: <code>where is_active = false</code>.</p>`,
-      examples: [{ sql: "select sku, product_name, created_at\nfrom app.products\nwhere is_active = false\norder by created_at;", note: "Produk yang sudah tidak dijual." }],
+      title: "Gudang mengirim daftar nomor",
+      isi: [
+        `<p>Tim gudang mengirim pesan: tolong cek status pesanan 104488, 104492, dan 104494. Kamu bisa menulis tiga <code>=</code> yang disambung OR. Dengan tiga puluh nomor, query-nya jadi panjang sekali.</p>
+<p><code>IN</code> memeriksa apakah nilai kolom ada di dalam sebuah daftar. Daftarnya ditulis di dalam kurung, dipisahkan koma.</p>`,
+        { sql: "select order_id, channel, status\nfrom app.orders\nwhere order_id in (104488, 104492, 104494)\norder by order_id;",
+          note: "Tiga baris. Ini sama dengan <code>order_id = 104488 or order_id = 104492 or order_id = 104494</code>." },
+        `<p>Kebalikannya <code>NOT IN</code>: simpan yang <i>tidak</i> ada di daftar. Untuk delapan pesanan tadi, yang masih beres adalah yang statusnya bukan batal dan bukan retur:</p>`,
+        { sql: "select order_id, status\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and status not in ('cancelled', 'returned')\norder by order_id;",
+          note: "Lima pesanan <code>completed</code> (selesai). Ditambah tiga pesanan bermasalah tadi, jumlahnya kembali delapan." },
+        `<p>IN juga berlaku untuk teks. Tabel pelanggan punya kolom <code>segment</code>, yaitu tingkat keanggotaan: Reguler, Silver, atau Gold. Pemilik tiga pesanan tadi punya nomor pelanggan 1422, 129, dan 974. Siapa di antara mereka anggota Silver atau Gold?</p>`,
+        { sql: "select full_name, segment\nfrom app.customers\nwhere customer_id in (1422, 129, 974)\n  and segment in ('Silver', 'Gold')\norder by full_name;",
+          note: "Putri Wibowo dan Wulan Hakim. Pelanggan 129 tidak ikut karena segmennya Reguler." },
+      ],
+      cek: {
+        q: "Manajer ingin pesanan yang statusnya bukan <code>completed</code> dan bukan <code>shipped</code>. Mana syarat yang tepat?",
+        opsi: [
+          { t: "<code>status not in ('completed', 'shipped')</code>", benar: true, kenapa: "Baris disimpan hanya kalau statusnya tidak ada di daftar, yaitu bukan keduanya." },
+          { t: "<code>status &lt;&gt; 'completed' or status &lt;&gt; 'shipped'</code>", kenapa: "Setiap status pasti berbeda dari salah satunya, jadi semua pesanan lolos. Untuk bukan keduanya, sambungkan dengan AND." },
+          { t: "<code>status in ('completed', 'shipped')</code>", kenapa: "Ini kebalikannya: hanya pesanan yang selesai atau sedang dikirim." },
+        ],
+      },
+      latihan: ["sql-02-05"],
+    },
+    {
+      title: "Matras yoga yang mana?",
+      isi: [
+        `<p>Pelanggan pesanan 104488 menulis: "Matras yoganya rusak." Ia tidak menyebut kode produk. Nama lengkap produk tidak kamu hafal, jadi cari nama yang <i>mengandung</i> kata matras.</p>
+<p><code>LIKE</code> mencocokkan teks dengan sebuah pola. Di dalam pola, <code>%</code> berarti "teks apa saja, boleh kosong". Coba:</p>`,
+        { sql: "select sku, product_name\nfrom app.products\nwhere product_name like '%matras%';", note: "Kosong. Di data namanya ditulis <i>Matras</i> dengan M besar, dan LIKE membedakan huruf besar dan kecil, sama seperti tanda <code>=</code>.", expectEmpty: true },
+        `<p><code>ILIKE</code> bekerja seperti LIKE tanpa membedakan huruf. Ini yang cocok untuk kata yang diketik manusia.</p>`,
+        { sql: "select sku, product_name\nfrom app.products\nwhere product_name ilike '%matras%'\norder by sku;",
+          note: "Empat matras. <code>sku</code> adalah kode produk. Yang dibeli pelanggan 104488 adalah Matras Yoga 6mm Prima Hijau (TK-10826)." },
+        `<p>Tanda khusus kedua adalah <code>_</code>, yang berarti tepat satu karakter. <code>'TK-108_7'</code> cocok dengan kode yang berawalan TK-108, lalu satu karakter apa saja, lalu angka 7.</p>`,
+        { sql: "select sku, product_name\nfrom app.products\nwhere sku like 'TK-108_7';", note: "Satu baris: TK-10847." },
+        `<h3>Masih dijual atau tidak?</h3>
+<p>Sebelum menawarkan barang pengganti, pastikan produknya masih dijual. Kolom <code>is_active</code> hanya berisi <code>true</code> (benar) atau <code>false</code> (salah). Tipe seperti ini disebut <i>boolean</i>, dan bisa dibandingkan langsung.</p>`,
+        { sql: "select sku, product_name\nfrom app.products\nwhere product_name ilike '%matras%'\n  and is_active = true\norder by sku;", note: "Keempatnya masih aktif. Dengan <code>is_active = false</code>, syarat yang sama akan kosong, sedangkan di seluruh tabel ada 9 produk yang sudah tidak dijual." },
+      ],
+      cek: {
+        q: "Kamu ingin semua produk yang namanya <b>diawali</b> kata \"Buku\", ditulis besar atau kecil. Pola mana yang tepat?",
+        opsi: [
+          { t: "<code>ilike '%buku'</code>", kenapa: "Tanda % di depan berarti teks sebelum kata buku bebas, sehingga polanya mencari nama yang diakhiri buku." },
+          { t: "<code>ilike 'buku%'</code>", benar: true, kenapa: "Nama harus mulai dengan buku, sesudahnya bebas. ILIKE menangani huruf besar." },
+          { t: "<code>like 'buku%'</code>", kenapa: "Polanya sudah benar, tetapi LIKE membedakan huruf, jadi nama berawalan \"Buku\" dengan B besar terlewat." },
+        ],
+      },
+      latihan: ["sql-02-07"],
+    },
+    {
+      title: "Semua pesanan hari Sabtu itu",
+      isi: [
+        `<p>Sekarang atasanmu minta seluruh pesanan tanggal 21 September 2024, dari tengah malam sampai tengah malam berikutnya. Tanggal ditulis dalam kutip, formatnya <code>'YYYY-MM-DD'</code> (tahun, bulan, tanggal). Tebakan pertama biasanya BETWEEN:</p>`,
+        { sql: "select order_id, order_ts\nfrom app.orders\nwhere order_ts between '2024-09-21' and '2024-09-21';",
+          tebak: "Hari itu ada pesanan. Berapa baris yang keluar?",
+          note: "Tidak ada. Kolom <code>order_ts</code> berisi tanggal <i>dan</i> jam, sedangkan tanggal tanpa jam dibaca sebagai pukul 00:00:00. Jadi query ini hanya mencari pesanan yang dibuat tepat tengah malam itu.", expectEmpty: true },
+        `<p>Menambal batas atasnya menjadi <code>&lt;= '2024-09-21 23:59'</code> masih meleset. Lihat ekor hari itu:</p>`,
+        { tabel: "select order_id, to_char(order_ts, 'HH24:MI:SS') from app.orders where order_ts >= '2024-09-21 22:00' and order_ts < '2024-09-22' order by order_ts",
+          judul: "Dua pesanan terakhir tanggal 21 September", kolom: ["Nomor", "Jam"], sorot: [2],
+          catatan: "Batas 23:59 berarti 23:59:00, sehingga pesanan pukul 23:59:59 terbuang." },
+        `<p>Cara yang tidak meleset: mulai dari tanggal 21 (ikut), berhenti <b>sebelum</b> tanggal 22 (tidak ikut). Ini disebut <b>rentang setengah terbuka</b>.</p>`,
+        { sql: "select order_id, order_ts, status\nfrom app.orders\nwhere order_ts >= '2024-09-21'\n  and order_ts < '2024-09-22'\norder by order_ts;",
+          note: "19 pesanan, dari 104483 pukul 00.59 sampai 104501 pukul 23.59. Delapan yang tadi ada di tengahnya." },
+        `<p>Untuk satu bulan polanya sama: <code>&gt;= '2025-10-01'</code> dan <code>&lt; '2025-11-01'</code>. Kamu tidak perlu mengingat apakah bulan itu 30 atau 31 hari, dan jam berapa pun di hari terakhir ikut.</p>
+<aside class="kerja"><p>Kesalahan batas tanggal tidak memunculkan error. Angkanya hanya lebih kecil sedikit, dan laporan bulanan seperti itu bisa dipakai lama sebelum ada yang curiga.</p></aside>`,
+      ],
+      cek: {
+        q: "Laporan Oktober 2025 memakai <code>order_ts &gt;= '2025-10-01' and order_ts &lt;= '2025-10-31'</code>. Apa yang terjadi?",
+        opsi: [
+          { t: "Semua pesanan Oktober ikut, karena batasnya pakai &lt;=", kenapa: "Batas <code>'2025-10-31'</code> dibaca sebagai pukul 00:00:00, jadi hari terakhir hampir seluruhnya berada di atasnya." },
+          { t: "Pesanan 31 Oktober setelah pukul 00.00 hilang", benar: true, kenapa: "Tanggal tanpa jam berarti tengah malam di awal hari. Pakai &lt; '2025-11-01'." },
+          { t: "Pesanan 1 Oktober ikut terbuang", kenapa: "Batas bawah &gt;= pukul 00:00 tanggal 1 mengikutkan seluruh hari pertama." },
+        ],
+      },
+      latihan: ["sql-02-06"],
+    },
+    {
+      title: "Pesanan mana yang belum ditangani siapa pun?",
+      isi: [
+        `<p>Kolom <code>handled_by</code> mencatat nomor agen layanan pelanggan yang membantu sebuah pesanan. Di delapan pesanan kita, sebagian besar selnya kosong. Database menandai sel kosong dengan <b>NULL</b>, seperti yang kamu lihat di bab 1.</p>
+<p>Atasanmu minta daftar pesanan yang belum pernah dibantu agen. Wajar kalau kamu menulis <code>= null</code>:</p>`,
+        { sql: "select order_id, handled_by\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and handled_by = null;", note: "Kosong, padahal kamu bisa melihat banyak sel kosong di tabelnya.", expectEmpty: true },
+        `<p>NULL berarti "nilainya tidak diketahui". Kalau ditanya "apakah nilai yang tidak diketahui ini sama dengan nilai yang tidak diketahui itu?", jawaban yang jujur adalah "tidak tahu". Maka perbandingan apa pun dengan NULL, termasuk <code>= null</code>, hasilnya <i>tidak diketahui</i>. WHERE hanya menyimpan baris yang hasilnya <b>benar</b>, sehingga semuanya terbuang.</p>
+<p>Untuk memeriksa sel kosong, SQL punya perintah sendiri: <code>IS NULL</code>, dan kebalikannya <code>IS NOT NULL</code>.</p>`,
+        { judul: "Kosong atau terisi", banding: [
+          { nama: "Belum dibantu", sql: "select order_id, handled_by\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and handled_by is null\norder by order_id;", t: "<p>Enam pesanan yang kolom <code>handled_by</code>-nya kosong.</p>" },
+          { nama: "Sudah dibantu", sql: "select order_id, handled_by\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and handled_by is not null\norder by order_id;", t: "<p>Dua pesanan: 104491 (agen 20) dan 104494 (agen 22).</p>" },
+        ] },
+        `<p>Kolom lain yang sering kosong adalah <code>phone</code> di tabel pelanggan. Cara mencarinya sama, pakai IS NULL.</p>`,
+      ],
+      cek: {
+        q: "Kamu diminta daftar pelanggan yang <b>punya</b> nomor telepon untuk dikirimi pesan. Syarat mana yang benar?",
+        opsi: [
+          { t: "<code>phone &lt;&gt; null</code>", kenapa: "Membandingkan dengan NULL hasilnya tidak diketahui, sehingga tidak ada baris yang lolos." },
+          { t: "<code>phone is not null</code>", benar: true, kenapa: "Ini cara yang benar untuk menyaring sel yang terisi." },
+          { t: "<code>phone = ''</code>", kenapa: "Teks kosong berbeda dengan NULL, dan syarat ini malah mencari nomor yang berupa teks kosong." },
+        ],
+      },
+      latihan: ["sql-02-02", "sql-02-08"],
+    },
+    {
+      title: "Siapa yang tidak memakai voucher gratis ongkir?",
+      isi: [
+        `<p>Tim pemasaran minta pesanan di antara delapan tadi yang <i>tidak</i> memakai voucher GRATISONGKIR. Hanya 104490 yang memakainya, jadi kamu berharap tujuh baris:</p>`,
+        { sql: "select order_id, voucher_code\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and voucher_code <> 'GRATISONGKIR';",
+          tebak: "Tujuh baris? Jalankan dan lihat.",
+          note: "Nol baris. Tujuh pesanan yang tidak memakai voucher itu hilang.", expectEmpty: true },
+        `<p>Lihat apa yang dihitung database untuk setiap baris:</p>`,
+        { tabel: "select order_id, voucher_code, voucher_code <> 'GRATISONGKIR' from app.orders where order_id between 104487 and 104494 order by order_id",
+          judul: "Hasil syarat voucher_code <> 'GRATISONGKIR'", kolom: ["Nomor", "Voucher", "Syaratnya"], sorot: [4],
+          catatan: "false artinya salah. NULL di kolom terakhir artinya tidak diketahui." },
+        `<p>Hanya 104490 yang mendapat jawaban pasti, yaitu salah. Tujuh baris lain punya voucher NULL, sehingga hasilnya tidak diketahui. WHERE hanya mengambil yang <b>benar</b>, jadi delapan-delapannya terbuang. Aturan bahwa sebuah syarat bisa benar, salah, atau tidak diketahui disebut <b>logika tiga nilai</b>.</p>
+<p>Kalau pesanan tanpa voucher harus ikut, tulis terang-terangan:</p>`,
+        { sql: "select order_id, voucher_code\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and (voucher_code <> 'GRATISONGKIR' or voucher_code is null)\norder by order_id;",
+          note: "Tujuh baris, sesuai harapan. Kurungnya penting karena ada AND dan OR dalam satu syarat." },
+        `<aside class="jebak"><p><code>NOT IN</code> mengalami hal yang sama. Di seluruh tabel, 772 pesanan memakai GRATISONGKIR, tetapi <code>voucher_code &lt;&gt; 'GRATISONGKIR'</code> hanya mengembalikan 1.268 baris. Sisanya, 9.967 pesanan tanpa voucher, hilang tanpa pesan apa pun.</p></aside>
+<p>Setiap kali menulis "bukan" atau "tidak sama dengan" pada kolom yang bisa kosong, tanyakan: baris yang kosong seharusnya ikut atau tidak?</p>`,
+      ],
+      cek: {
+        q: "Manajer minta semua pesanan yang tidak dibantu agen 22. Sebagian besar pesanan punya <code>handled_by</code> NULL. Kamu menulis <code>handled_by &lt;&gt; 22</code>. Apa yang salah?",
+        opsi: [
+          { t: "Pesanan tanpa agen ikut hilang", benar: true, kenapa: "NULL &lt;&gt; 22 hasilnya tidak diketahui. Tambahkan <code>or handled_by is null</code>." },
+          { t: "Angka 22 harus ditulis dalam tanda kutip", kenapa: "Angka ditulis tanpa kutip. Itu bukan penyebab baris hilang." },
+          { t: "Tidak ada, karena NULL jelas bukan 22", kenapa: "Bagi database, NULL berarti tidak diketahui, jadi ia tidak bisa memastikan bahwa nilainya bukan 22." },
+        ],
+      },
+      latihan: ["sql-02-09", "sql-02-12"],
     },
   ],
   tsql: [
@@ -110,7 +240,7 @@ export default {
     { pg: "where is_active = true", tsql: "where is_active = 1", note: "Dokumentasi SQL Server memakai tipe BIT untuk nilai benar/salah. BIT berisi 1, 0, atau NULL, dan panduan migrasi Microsoft memetakan tipe boolean PostgreSQL ke BIT." },
     { pg: "<> dan !=", tsql: "<> dan !=", note: "Keduanya dikenali di kedua dialek. <> adalah bentuk standar SQL." },
     { pg: "where order_ts >= '2025-10-01'", tsql: "where order_ts >= '20251001'", note: "Untuk kolom bertipe date dan datetime2, 'YYYY-MM-DD' aman. Untuk tipe lama datetime, cara bacanya bisa berubah mengikuti pengaturan bahasa dan urutan tanggal yang sedang dipakai koneksimu ke SQL Server, jadi tulis 'YYYYMMDD' tanpa tanda minus." },
-    { pg: "is null / is not null", tsql: "is null / is not null", note: "Perilaku NULL sama. Fungsi pengganti NULL dibahas di bab 3." },
+    { pg: "is null / is not null", tsql: "is null / is not null", note: "Perilaku NULL sama." },
   ],
   summary: [
     "<code>WHERE</code> menyimpan hanya baris yang syaratnya benar. Urutan bagian query: SELECT, FROM, WHERE, ORDER BY, LIMIT.",
@@ -119,53 +249,5 @@ export default {
     "AND dikerjakan sebelum OR. Pakai tanda kurung setiap kali keduanya muncul bersama.",
     "Perbandingan dengan NULL hasilnya tidak diketahui. Pakai <code>IS NULL</code>, dan ingat bahwa syarat \"tidak sama dengan\" membuang baris yang kosong.",
   ],
-  drills: [
-    { id: "sql-02-01", kind: "choice", prompt: "Query <code>select city_name from app.cities where island = 'jawa'</code> dijalankan. Apa hasilnya?",
-      options: ["Sebelas kota di Pulau Jawa", "Tidak ada baris, karena 'jawa' berbeda dengan 'Jawa'", "Error, karena teks harus ditulis dengan kutip ganda", "Semua 24 kota"], answer: 1,
-      why: "Perbandingan teks di PostgreSQL membedakan huruf besar dan kecil. Data menulis 'Jawa', jadi syarat 'jawa' tidak cocok dengan baris mana pun.",
-      hint: "Ingat aturan huruf besar dan kecil untuk teks." },
-    { id: "sql-02-02", kind: "choice", prompt: "Kenapa <code>where phone = null</code> tidak menemukan pelanggan tanpa telepon?",
-      options: ["Karena tidak ada pelanggan tanpa telepon", "Karena perbandingan dengan NULL hasilnya tidak diketahui, dan WHERE hanya menyimpan baris yang hasilnya benar", "Karena null harus ditulis 'null' dengan tanda kutip", "Karena kolom phone bertipe angka"], answer: 1,
-      why: "NULL berarti nilainya tidak diketahui, sehingga perbandingan apa pun dengan NULL juga tidak diketahui. Untuk mencari sel kosong, pakai IS NULL.",
-      hint: "Ingat logika tiga nilai." },
-    { id: "sql-02-03", kind: "sql", prompt: "Tampilkan <code>product_name</code> dan <code>list_price</code> untuk produk dengan harga di atas 500.000 rupiah.",
-      solution: "select product_name, list_price from app.products where list_price > 500000",
-      why: "Operator > membandingkan angka. Angka ditulis tanpa titik ribuan.", hint: "where list_price > 500000" },
-    { id: "sql-02-04", kind: "sql", prompt: "Tampilkan <code>order_id</code> dan <code>order_ts</code> untuk pesanan dari aplikasi iOS (<code>channel</code> = 'ios') yang dibatalkan (<code>status</code> = 'cancelled').",
-      solution: "select order_id, order_ts from app.orders where channel = 'ios' and status = 'cancelled'",
-      why: "Kedua syarat harus benar sekaligus, jadi digabung dengan AND.", hint: "Dua syarat, digabung dengan AND." },
-    { id: "sql-02-05", kind: "sql", prompt: "Tampilkan <code>full_name</code> dan <code>segment</code> untuk pelanggan bersegmen Gold atau Silver yang tinggal di kota nomor 1 (Jakarta).",
-      solution: "select full_name, segment from app.customers where segment in ('Gold', 'Silver') and city_id = 1",
-      why: "IN menggantikan dua syarat OR untuk kolom yang sama, sehingga tidak perlu repot dengan tanda kurung. Syarat kota digabung dengan AND.",
-      hint: "segment in (…) and city_id = 1" },
-    { id: "sql-02-06", kind: "sql", prompt: "Tampilkan <code>order_id</code>, <code>order_ts</code>, dan <code>status</code> untuk semua pesanan bulan September 2025. Pastikan pesanan tanggal 30 September jam berapa pun ikut terhitung.",
-      solution: "select order_id, order_ts, status from app.orders where order_ts >= '2025-09-01' and order_ts < '2025-10-01'",
-      why: "Rentang setengah terbuka: mulai tanggal 1 September (ikut) sampai sebelum tanggal 1 Oktober (tidak ikut). Semua jam di tanggal 30 September ikut.",
-      hint: "Batas atasnya tanggal 1 bulan berikutnya, dengan tanda <." },
-    { id: "sql-02-07", kind: "sql", prompt: "Tampilkan <code>sku</code> dan <code>product_name</code> untuk produk yang namanya mengandung kata \"kaos\", ditulis dengan huruf besar maupun kecil.",
-      solution: "select sku, product_name from app.products where product_name ilike '%kaos%'",
-      why: "ILIKE tidak membedakan huruf besar dan kecil, dan % di kedua sisi berarti kata itu boleh berada di mana saja di nama produk.",
-      hint: "ilike dengan tanda % di depan dan di belakang kata." },
-    { id: "sql-02-08", kind: "sql", prompt: "Tampilkan <code>customer_id</code> dan <code>full_name</code> untuk pelanggan yang tidak mengisi nomor telepon.",
-      solution: "select customer_id, full_name from app.customers where phone is null",
-      why: "Sel kosong dicari dengan IS NULL, bukan dengan = null.", hint: "is null" },
-    { id: "sql-02-09", kind: "fix",
-      prompt: "Query ini seharusnya menampilkan pesanan bulan Oktober 2025 yang <b>tidak</b> memakai voucher HEMAT10, termasuk pesanan tanpa voucher. Ternyata pesanan tanpa voucher tidak muncul. Perbaiki.",
-      start: "select order_id, voucher_code\nfrom app.orders\nwhere order_ts >= '2025-10-01' and order_ts < '2025-11-01'\n  and voucher_code <> 'HEMAT10';",
-      solution: "select order_id, voucher_code from app.orders where order_ts >= '2025-10-01' and order_ts < '2025-11-01' and (voucher_code <> 'HEMAT10' or voucher_code is null)",
-      why: "Untuk pesanan tanpa voucher, voucher_code berisi NULL, sehingga <> 'HEMAT10' hasilnya tidak diketahui dan barisnya terbuang. Tambahkan or voucher_code is null di dalam tanda kurung.",
-      hint: "Baris yang voucher_code-nya kosong harus ikut. Jangan lupa tanda kurung karena ada AND dan OR." },
-    { id: "sql-02-10", kind: "number",
-      prompt: "Berapa harga (<code>list_price</code>) produk termurah di kategori nomor 3 (Earphone)? Kolom kategorinya <code>category_id</code>.",
-      answerSql: "select list_price from app.products where category_id = 3 order by list_price limit 1",
-      why: "Saring kategori dengan WHERE, urutkan harga dari kecil ke besar, lalu ambil satu baris teratas.",
-      hint: "where category_id = 3, lalu order by list_price dan limit 1." },
-    { id: "sql-02-11", kind: "sql", prompt: "Tampilkan <code>product_name</code> dan <code>list_price</code> untuk produk dengan harga dari 50.000 sampai 75.000 rupiah, termasuk kedua batasnya.",
-      solution: "select product_name, list_price from app.products where list_price between 50000 and 75000",
-      why: "BETWEEN mengikutkan kedua batas, sama dengan >= 50000 and <= 75000.", hint: "between … and …" },
-    { id: "sql-02-12", kind: "explain",
-      prompt: "Jelaskan dengan kalimatmu sendiri: kenapa <code>where voucher_code &lt;&gt; 'HEMAT10'</code> tidak mengembalikan pesanan yang tidak memakai voucher, dan bagaimana memperbaikinya?",
-      model: "Pesanan tanpa voucher punya voucher_code NULL, artinya nilainya tidak diketahui. Membandingkan NULL dengan apa pun hasilnya juga tidak diketahui, bukan benar. WHERE hanya menyimpan baris yang syaratnya benar, jadi pesanan tanpa voucher terbuang. Perbaikannya, tambahkan syarat untuk baris kosong secara terang-terangan: voucher_code <> 'HEMAT10' or voucher_code is null.",
-      hint: "Pikirkan apa hasil perbandingan NULL <> 'HEMAT10'." },
-  ],
+  drills,
 };

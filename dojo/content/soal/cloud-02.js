@@ -1,0 +1,198 @@
+// Soal bab cloud-02. Id soal dipakai untuk menyimpan progres di browser: jangan diubah.
+export const drills = [
+    {
+      id: "cloud-02-01", kind: "choice",
+      prompt: "Tim penjualan dan tim gudang TokoKita masing-masing ingin \"OneLake sendiri\" di tenant perusahaan. Apa yang benar menurut dokumentasi Fabric?",
+      options: [
+        "Bisa, setiap workspace mendapat OneLake terpisah",
+        "Tidak bisa. Setiap tenant punya tepat satu OneLake; tim memisahkan data dan akses dengan workspace (dan domain)",
+        "Bisa, asalkan setiap tim membeli kapasitas sendiri",
+        "Tidak perlu, karena OneLake hanya untuk Power BI",
+      ],
+      answer: 1,
+      why: "OneLake dibuat otomatis satu per tenant, tidak bisa dihapus, dan tidak bisa dibuat lebih dari satu. Pemisahan kepemilikan dan akses dilakukan dengan workspace, masing-masing dengan admin dan perannya sendiri.",
+      hint: "Ingat akar OneLake: tenant.",
+    },
+    {
+      id: "cloud-02-02", kind: "choice",
+      prompt: "Kamu punya lisensi Power BI Pro, tetapi tombol untuk membuat lakehouse tidak bisa dipakai di workspace-mu. Apa penyebab paling mungkin?",
+      options: [
+        "Lisensi Pro terlalu mahal untuk lakehouse",
+        "Workspace belum dipasangkan ke kapasitas Fabric (F) atau kapasitas trial; Pro tidak menyediakan kapasitas Fabric",
+        "Lakehouse hanya bisa dibuat lewat Azure Portal",
+        "Lakehouse hanya bisa dibuat di My workspace",
+      ],
+      answer: 1,
+      why: "Item non-Power BI seperti lakehouse, warehouse, dan notebook butuh workspace di kapasitas F atau trial. Lisensi Pro dan PPU adalah lisensi per pengguna untuk Power BI, bukan kapasitas.",
+      hint: "Bedakan lisensi per pengguna dan kapasitas.",
+    },
+    {
+      id: "cloud-02-03", kind: "choice",
+      prompt: "Kamu mengunggah <code>orders.csv</code> ke folder <b>Files</b> sebuah lakehouse. Di SQL analytics endpoint, tabelnya tidak muncul. Langkah apa yang benar?",
+      options: [
+        "Tunggu satu jam; metadata endpoint selalu terlambat",
+        "Jalankan CREATE TABLE di SQL analytics endpoint",
+        "Ubah berkas itu menjadi tabel Delta di folder Tables, misalnya dengan Load to tables",
+        "Ganti nama berkas menjadi orders.parquet",
+      ],
+      answer: 2,
+      why: "SQL analytics endpoint hanya menampilkan tabel Delta di folder Tables; berkas di Files tidak pernah tampil. Load to tables mengubah CSV atau Parquet menjadi tabel Delta. CREATE TABLE tidak bisa dijalankan di endpoint, dan Parquet biasa di Files juga tidak tampil.",
+      hint: "Folder mana yang dikenali sebagai tabel?",
+    },
+    {
+      id: "cloud-02-04", kind: "choice",
+      prompt: "Analis menjalankan <code>UPDATE dbo.orders SET status = 'returned' WHERE order_id = 100005</code> di SQL analytics endpoint sebuah lakehouse, dan perintahnya gagal. Kenapa, dan apa jalan keluarnya?",
+      options: [
+        "Salah ketik; T-SQL memakai UPDATE TABLE",
+        "SQL analytics endpoint hanya membaca. Ubah data lewat Spark (notebook) di lakehouse, atau simpan tabelnya di Warehouse kalau timnya bekerja dengan T-SQL",
+        "Tabel lakehouse harus di-refresh dulu",
+        "UPDATE hanya bisa dijalankan oleh Admin workspace",
+      ],
+      answer: 1,
+      why: "Endpoint ini tidak mendukung INSERT, UPDATE, atau DELETE. Dokumentasi menyarankan beralih ke lakehouse dan memakai Spark untuk mengubah data. Warehouse adalah pilihan untuk DML T-SQL.",
+      hint: "Apa arti \"read-only\"?",
+    },
+    {
+      id: "cloud-02-05", kind: "choice", level: "wawancara",
+      prompt: "Gaya DP-700: tim data TokoKita terbiasa T-SQL. Setiap malam mereka memperbarui <code>fact_order_line</code> dan <code>dim_customer</code>, dan kedua tabel harus berubah bersama atau tidak sama sekali. Tempat penyimpanan apa yang dipilih?",
+      options: ["Lakehouse", "Warehouse", "Eventhouse", "Folder Files dengan shortcut"],
+      answer: 1,
+      why: "Panduan keputusan resmi: pengembangan dengan T-SQL → Warehouse, dan butuh transaksi lintas tabel → Warehouse. Lakehouse tidak mendukung transaksi lintas tabel.",
+      hint: "Dua pertanyaan pertama di panduan keputusan: cara mengembangkan dan transaksi.",
+    },
+    {
+      id: "cloud-02-06", kind: "choice",
+      prompt: "Gaya DP-700: tim data science TokoKita mengolah berkas JSON aktivitas pengguna, foto produk, dan CSV dari pemasok. Mereka menulis PySpark (Spark dengan bahasa Python) di notebook. Tempat penyimpanan apa yang dipilih?",
+      options: ["Warehouse", "SQL database di Fabric", "Lakehouse", "Model semantik Power BI"],
+      answer: 2,
+      why: "Data tidak terstruktur dan semi-terstruktur bercampur, dan pengembangannya dengan Spark: panduan resmi mengarah ke Lakehouse.",
+      hint: "Lihat pertanyaan tentang cara mengembangkan dan jenis data.",
+    },
+    {
+      id: "cloud-02-07", kind: "choice",
+      prompt: "Gaya DP-700: aplikasi TokoKita mengirim jutaan catatan log per jam. Tim operasional ingin mencari pola dalam hitungan detik dan menganalisis deret waktu dengan KQL. Tempat penyimpanan apa yang dipilih?",
+      options: ["Warehouse", "Eventhouse", "Lakehouse dengan folder Files", "SQL analytics endpoint"],
+      answer: 1,
+      why: "Panduan pemilihan tempat penyimpanan: data peristiwa yang terus berdatangan dan sangat rinci untuk analisis interaktif → Eventhouse, dengan bahasa query KQL. Dokumentasi Eventhouse menyebut telemetri, log, deret waktu, dan data sensor.",
+      hint: "Item mana yang berisi database KQL?",
+    },
+    {
+      id: "cloud-02-08", kind: "choice",
+      prompt: "Partner logistik menyimpan data pengiriman di bucket Amazon S3 miliknya dan terus memperbaruinya. TokoKita ingin memakainya di lakehouse tanpa menyalin dan tanpa membangun pipeline. Fitur apa yang dipakai?",
+      options: ["Mirroring", "Shortcut Amazon S3", "Load to tables", "Copy activity di pipeline"],
+      answer: 1,
+      why: "Shortcut menunjuk ke lokasi data lain tanpa menyalin, dan perubahan di sumber langsung terlihat. Amazon S3 termasuk sumber shortcut eksternal. Pipeline dan Load to tables menyalin data.",
+      hint: "Fitur mana yang berperilaku seperti symbolic link?",
+    },
+    {
+      id: "cloud-02-09", kind: "choice",
+      prompt: "Database pesanan TokoKita berjalan di Azure SQL Database. Tim analitik ingin salinan yang hampir seketika di OneLake sebagai tabel Delta, tanpa membangun pipeline, supaya query laporan tidak membebani database aplikasi. Fitur apa yang dipakai?",
+      options: ["Shortcut ADLS Gen2", "Database mirroring", "Direct Lake", "Ekspor CSV harian ke Files"],
+      answer: 1,
+      why: "Database mirroring terus-menerus mereplikasi database seperti Azure SQL Database ke OneLake sebagai tabel Delta. Database aplikasi tidak menerima query laporan, karena query diarahkan ke salinan di OneLake.",
+      hint: "Kata kuncinya: salinan, hampir seketika, dari database.",
+    },
+    {
+      id: "cloud-02-10", kind: "choice",
+      prompt: "Di lakehouse ada shortcut <code>Files/pengiriman</code> yang menunjuk ke akun ADLS Gen2 partner, dan kamu punya izin tulis di sana. Mana tindakan yang <b>tidak</b> menghapus data di akun partner?",
+      options: [
+        "Menghapus folder Files/pengiriman/2025-10 di dalam shortcut",
+        "Menghapus berkas Files/pengiriman/2025-10/data.csv",
+        "Menghapus shortcut Files/pengiriman itu sendiri",
+        "Ketiganya sama-sama menghapus data di akun partner",
+      ],
+      answer: 2,
+      why: "Shortcut adalah objek terpisah dari tujuannya. Menghapus shortcut hanya menghapus objek shortcut. Menghapus berkas atau folder di dalam shortcut, kalau kamu punya izin tulis, ikut menghapus data di sumber.",
+      hint: "Bedakan menghapus penunjuknya dan menghapus isi yang ditunjuk.",
+    },
+    {
+      id: "cloud-02-11", kind: "choice",
+      prompt: "Apa yang dikerjakan refresh pada model semantik Direct Lake?",
+      options: [
+        "Menyalin seluruh isi tabel Delta ke model, seperti Import",
+        "Menyalin metadata versi terbaru tabel Delta (framing), sehingga biasanya selesai dalam beberapa detik",
+        "Meneruskan setiap query visual ke database sumber",
+        "Mengubah tabel Delta menjadi CSV",
+      ],
+      answer: 1,
+      why: "Refresh Direct Lake hanya menganalisis metadata versi terbaru tabel Delta dan memperbarui rujukan ke berkasnya di OneLake. Import menyalin seluruh data; DirectQuery meneruskan query ke sumber.",
+      hint: "Ingat istilah framing.",
+    },
+    {
+      id: "cloud-02-12", kind: "choice",
+      prompt: "Mana pernyataan yang benar tentang trial Fabric gratis menurut halaman resmi?",
+      options: [
+        "Berlaku 30 hari dan termasuk Copilot",
+        "Berlaku 60 hari, berupa kapasitas F4 atau F64, penyimpanan sampai 1 TB di OneLake, dan tidak termasuk Copilot",
+        "Berlaku selamanya selama datanya di bawah 1 TB",
+        "Bisa langsung dipakai untuk beban kerja produksi",
+      ],
+      answer: 1,
+      why: "Trial berlaku 60 hari, berupa kapasitas F4 (4 CU) atau F64 (64 CU), dengan penyimpanan sampai 1 TB di OneLake. Copilot tidak tersedia, dan dokumentasi menyebut trial untuk evaluasi, bukan produksi.",
+      hint: "Baca lagi bagian trial.",
+    },
+    {
+      id: "cloud-02-13", kind: "sql",
+      prompt: "Laporan ini nanti dijalankan di SQL analytics endpoint, jadi tulis tanpa fitur khusus PostgreSQL. Dari <code>app.orders</code>, tampilkan <code>channel</code>, jumlah pesanan berstatus <code>completed</code>, dan jumlah <code>shipping_fee</code>-nya per channel.",
+      start: "select channel\nfrom app.orders\n",
+      solution: "select channel, count(*) as jumlah_selesai, sum(shipping_fee) as ongkir_selesai\nfrom app.orders\nwhere status = 'completed'\ngroup by channel",
+      why: "WHERE, GROUP BY, COUNT, dan SUM ditulis sama di PostgreSQL dan T-SQL. Hasilnya android 4.904 pesanan, ios 2.137, web 3.838. Di lakehouse, tabelnya tinggal dirujuk sebagai dbo.orders.",
+      hint: "Saring status dengan WHERE, lalu GROUP BY channel.",
+    },
+    {
+      id: "cloud-02-14", kind: "fix",
+      prompt: "Analis menyalin query ini dari laporan lama. Di PostgreSQL, dan juga di warehouse Fabric dengan collation bawaannya, hasilnya kosong. Perbaiki supaya menghitung pesanan selesai per channel.",
+      start: "select channel, count(*) as jumlah_selesai\nfrom app.orders\nwhere status = 'Completed'\ngroup by channel",
+      solution: "select channel, count(*) as jumlah_selesai\nfrom app.orders\nwhere status = 'completed'\ngroup by channel",
+      why: "Nilai status di app.orders ditulis huruf kecil, dan ada 0 pesanan dengan status 'Completed'. PostgreSQL dan collation bawaan Fabric (Latin1_General_100_BIN2_UTF8) sama-sama membedakan huruf besar dan kecil.",
+      hint: "Periksa penulisan nilai status di kamus data.",
+    },
+    {
+      id: "cloud-02-15", kind: "build",
+      prompt: "Di SQL analytics endpoint kamu tidak bisa membuat tabel, tetapi bisa membuat view. Buat skema <code>gold</code> dan view <code>gold.v_pesanan_per_status</code> berisi kolom <code>status</code>, <code>jumlah_pesanan</code>, dan <code>total_ongkir</code> (jumlah <code>shipping_fee</code>) dari <code>app.orders</code>, satu baris per status.",
+      start: "create schema gold;\ncreate view gold.v_pesanan_per_status as\nselect …;",
+      solution: "create schema gold;\ncreate view gold.v_pesanan_per_status as\nselect status, count(*) as jumlah_pesanan, sum(shipping_fee) as total_ongkir\nfrom app.orders\ngroup by status;",
+      verify: "select status, jumlah_pesanan, total_ongkir from gold.v_pesanan_per_status order by status;",
+      why: "View hanya menyimpan definisi query, jadi boleh dibuat di endpoint yang hanya membaca. Isinya lima baris; terbanyak completed dengan 10.879 pesanan. Di T-SQL, CREATE VIEW harus menjadi perintah pertama di batch-nya (kelompok perintah yang dikirim sekaligus), jadi CREATE SCHEMA dijalankan terpisah lebih dulu.",
+      hint: "create view … as select status, count(*), sum(shipping_fee) … group by status",
+    },
+    {
+      id: "cloud-02-16", kind: "paste",
+      prompt: "Opsional, butuh trial Fabric. (1) Jalankan perintah PowerShell di bawah untuk membuat <code>pesanan_contoh.csv</code> berisi 8 pesanan pertama TokoKita. (2) Di workspace bertipe Fabric Trial, buat lakehouse <code>tokokita_lh</code>, unggah berkas itu ke folder Files, lalu pilih <b>Load to tables</b> → <b>New table</b> dengan nama <code>pesanan_contoh</code> (biarkan header dicentang, pemisah koma). (3) Buka <b>Analyze data with</b> → <b>SQL analytics endpoint</b>, buat <b>New SQL query</b>, jalankan <code>SELECT status, COUNT(*) AS jumlah, SUM(CAST(shipping_fee AS int)) AS ongkir FROM pesanan_contoh GROUP BY status ORDER BY status;</code>, lalu salin baris hasilnya ke sini.",
+      command: `Set-Content -Encoding ascii "$HOME\\Downloads\\pesanan_contoh.csv" "order_id,channel,status,shipping_fee", "100001,web,completed,15000", "100002,web,completed,18000", "100003,android,completed,15000", "100004,ios,completed,12000", "100005,android,cancelled,18000", "100006,android,completed,12000", "100007,web,completed,12000", "100008,ios,completed,12000"`,
+      expect: String.raw`(?=[\s\S]*cancelled\D+1\D+18[.,]?000\b)(?=[\s\S]*completed\D+7\D+96[.,]?000\b)`,
+      sampleOutput: "status\tjumlah\tongkir\ncancelled\t1\t18000\ncompleted\t7\t96000",
+      why: "Load to tables mengubah CSV di Files menjadi tabel Delta di Tables, dan tabel itu langsung muncul di SQL analytics endpoint. Angkanya sama dengan 8 pesanan pertama di app.orders: 1 cancelled dengan ongkir 18.000 dan 7 completed dengan ongkir 96.000. CAST dipakai supaya query tetap jalan apa pun tipe kolom yang ditebak Load to tables.",
+      hint: "Kalau tabel belum muncul, tunggu sebentar lalu muat ulang halaman; metadata endpoint diperbarui otomatis. Nama tabel hanya boleh huruf kecil, angka, dan garis bawah. -Encoding ascii mencegah PowerShell menulis penanda BOM di awal berkas.",
+    },
+    {
+      id: "cloud-02-17", kind: "paste",
+      prompt: "Opsional, butuh trial Fabric. Di workspace yang sama, buat warehouse <code>tokokita_wh</code>, buka <b>New SQL query</b>, jalankan seluruh perintah T-SQL di bawah sekaligus, lalu salin baris hasil SELECT terakhir ke sini.",
+      command: `CREATE TABLE dbo.pesanan_contoh (order_id int NOT NULL, channel varchar(10) NOT NULL, status varchar(20) NOT NULL, shipping_fee decimal(12,2) NOT NULL);
+INSERT INTO dbo.pesanan_contoh VALUES (100001, 'web', 'completed', 15000);
+INSERT INTO dbo.pesanan_contoh VALUES (100002, 'web', 'completed', 18000);
+INSERT INTO dbo.pesanan_contoh VALUES (100003, 'android', 'completed', 15000);
+INSERT INTO dbo.pesanan_contoh VALUES (100004, 'ios', 'completed', 12000);
+INSERT INTO dbo.pesanan_contoh VALUES (100005, 'android', 'cancelled', 18000);
+BEGIN TRAN;
+UPDATE dbo.pesanan_contoh SET status = 'returned' WHERE order_id = 100002;
+ROLLBACK TRAN;
+SELECT status, COUNT(*) AS jumlah FROM dbo.pesanan_contoh GROUP BY status ORDER BY status;`,
+      expect: String.raw`(?![\s\S]*returned)(?=[\s\S]*cancelled\D+1\b)(?=[\s\S]*completed\D+4\b)`,
+      sampleOutput: "status\tjumlah\ncancelled\t1\ncompleted\t4",
+      why: "Warehouse menerima CREATE TABLE, INSERT, dan UPDATE, yang semuanya ditolak SQL analytics endpoint. UPDATE di dalam transaksi dibatalkan oleh ROLLBACK TRAN, jadi pesanan 100002 tetap completed dan tidak ada baris returned. Tipe varchar dan decimal dipakai karena tabel warehouse tidak mendukung nvarchar dan money.",
+      hint: "Kalau CREATE TABLE gagal karena tabel sudah ada, jalankan dulu DROP TABLE dbo.pesanan_contoh. Kalau hasilnya memuat returned, periksa apakah baris ROLLBACK TRAN ikut dijalankan.",
+    },
+    {
+      id: "cloud-02-18", kind: "explain",
+      prompt: "Jelaskan dengan kalimatmu sendiri perbedaan shortcut dan database mirroring di Fabric, dan beri satu contoh kapan TokoKita memakai masing-masing.",
+      model: "Shortcut hanya menunjuk ke data yang sudah ada di tempat lain, di OneLake atau di penyimpanan luar seperti ADLS Gen2 dan Amazon S3. Tidak ada data yang disalin; perubahan di sumber langsung terlihat, dan menghapus shortcut tidak menghapus sumbernya. TokoKita memakai shortcut untuk membaca berkas pengiriman partner di bucket S3, atau tabel gold milik tim lain di workspace berbeda. Database mirroring menyalin isi database operasional, misalnya Azure SQL Database pesanan, secara terus-menerus ke OneLake sebagai tabel Delta. Salinan itu punya SQL analytics endpoint, sehingga laporan membaca salinan dan tidak membebani database aplikasi. Komputasi replikasinya tidak memakai kapasitas, dan ada penyimpanan mirroring gratis sesuai ukuran kapasitas.",
+      hint: "Pertanyaan kuncinya: apakah datanya disalin, dan dari jenis sumber apa?",
+    },
+    {
+      id: "cloud-02-19", kind: "explain", level: "wawancara",
+      prompt: "Pewawancara bertanya: \"Di Fabric, kapan kamu memakai Lakehouse dan kapan Warehouse? Bisakah keduanya dipakai bersama?\"",
+      model: "Keduanya menyimpan data sebagai tabel Delta di OneLake dan memakai mesin SQL yang sama, jadi pilihannya bergantung pada cara kerja tim, kebutuhan transaksi, dan jenis data. Saya memilih Lakehouse kalau tim mengembangkan dengan Spark di notebook, datanya bercampur antara terstruktur dan tidak terstruktur, atau untuk lapisan bronze dan silver. Lakehouse otomatis punya SQL analytics endpoint, tetapi endpoint itu hanya membaca. Saya memilih Warehouse kalau tim bekerja dengan T-SQL, butuh INSERT, UPDATE, DELETE, dan MERGE dengan T-SQL, atau butuh transaksi ACID lintas tabel, misalnya memperbarui tabel fakta dan dimensi sekaligus. Keduanya bisa dipakai bersama: data mendarat dan dibersihkan di lakehouse, lalu warehouse membaca tabel lakehouse di workspace yang sama dengan nama tiga bagian dan membangun star schema untuk Power BI. Saya juga ingat bahwa constraint di Warehouse NOT ENFORCED, jadi uji kualitas data tetap diperlukan.",
+      hint: "Pakai tiga pertanyaan di panduan keputusan resmi, lalu jelaskan pola gabungannya.",
+    },
+  ];

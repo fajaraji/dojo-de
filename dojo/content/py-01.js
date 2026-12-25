@@ -1,18 +1,23 @@
 // Bab 1 Python: nilai, variabel, tipe, operator, teks, dan konversi tipe.
 // Fakta tentang Python dicek lewat Context7: /python/cpython (dokumentasi resmi Python 3), /python/peps (PEP 8),
 // /websites/pyodide_en_stable (Pyodide), /websites/postgresql (ROUND di PostgreSQL), /microsoftdocs/fabric-docs (notebook Fabric).
+// Kasus: pelanggan pesanan 104493 bertanya kenapa ia membayar 745.100.
+import { drills } from "./soal/py-01.js";
+
 export default {
   id: "py-01",
   part: "python",
   title: "Python dasar: nilai, variabel, tipe, operator",
+  topik: "print, variabel, tipe data, operator hitung, round, f-string, metode teks, int, is None",
+  lead: "Seorang pelanggan bertanya kenapa tagihannya sekian, dan layanan pelanggan minta rinciannya ditulis rapi. Di bab ini kamu menulis program pertamamu dengan Python: menghitung tagihan itu, memeriksanya, lalu menyusunnya menjadi pesan yang bisa dikirim.",
   minutes: 60,
   goals: [
     "Menjelaskan kapan data engineer memakai Python di samping SQL.",
     "Menjalankan Python di Dojo, dan tahu cara memasangnya di laptop Windows.",
     "Mencetak hasil dengan <code>print()</code> dan memeriksa tipe nilai dengan <code>type()</code>.",
     "Menyimpan nilai di variabel dengan nama yang mengikuti PEP 8.",
-    "Menghitung dengan operator aritmetika, lalu membulatkan dengan <code>round()</code> dan tahu bedanya dengan ROUND di PostgreSQL.",
-    "Membandingkan nilai, menggabung syarat dengan <code>and</code>/<code>or</code>/<code>not</code>, dan memeriksa None dengan <code>is</code>.",
+    "Menghitung dengan operator hitung, lalu membulatkan dengan <code>round()</code> dan tahu bedanya dengan ROUND di PostgreSQL.",
+    "Membandingkan nilai, menggabung syarat dengan <code>and</code>, <code>or</code>, dan <code>not</code>, dan memeriksa None dengan <code>is</code>.",
     "Merapikan teks dengan f-string dan metode teks, lalu mengubah teks menjadi angka.",
   ],
   terms: [
@@ -27,258 +32,285 @@ export default {
   introduces: ["py:print()","py:type()","py:int()","py:float()","py:str()","py:bool()","py:round()","py:abs()","py:len()","py:True","py:False","py:None","py:and","py:or","py:not","py:in","py:is","py:f-string"],
   sections: [
     {
-      title: "Kenapa data engineer butuh Python",
-      html: `<p>SQL bekerja di dalam database. Banyak pekerjaan data engineer terjadi sebelum data masuk ke database, atau di luar database sama sekali:</p>
-<ul><li><b>Membaca berkas.</b> Sistem lain sering mengirim data sebagai berkas teks atau berkas Excel, bukan sebagai tabel.</li>
-<li><b>Mengambil data dari API.</b> API (<i>application programming interface</i>) adalah alamat web yang mengirim data kalau diminta oleh program lain.</li>
-<li><b>Otomatisasi.</b> Langkah yang sama, misalnya "ambil data, rapikan, simpan", perlu dijalankan setiap hari tanpa diketik ulang.</li></ul>
-<p>Python adalah bahasa pemrograman yang cocok untuk ketiga pekerjaan itu. Python tidak menggantikan SQL. Di kursus ini, Python dipakai untuk mengambil dan merapikan data, lalu SQL dipakai untuk mengolahnya di database.</p>
-<p>Kaitannya dengan DP-700: notebook di Microsoft Fabric (dokumen berisi sel kode yang dijalankan satu per satu) mendukung kernel Python (kernel adalah mesin yang menjalankan kode di notebook), dan PySpark (Python untuk mesin pengolah data besar Spark) termasuk bahasa yang didukung. Jadi Python yang kamu pelajari di sini terpakai juga di Fabric.</p>`,
-    },
-    {
-      title: "Menjalankan Python di Dojo dan di laptop",
-      html: `<p>Di Dojo, kode Python dijalankan oleh <b>Pyodide</b>, yaitu Python resmi (CPython) yang dipindahkan ke WebAssembly (format program yang bisa dijalankan langsung oleh browser) supaya bisa berjalan di browser. Versinya Python 3.14. Saat pertama kali dipakai, browser perlu memuat Pyodide lebih dulu, jadi tunggu sebentar. Setiap contoh dan soal dijalankan dari awal, sehingga variabel dari soal lain tidak terbawa.</p>
-<p>Di laptop Windows, pasang Python lewat <b>Python install manager</b>, alat resmi dari tim Python. Alat ini bisa diunduh dari python.org/downloads atau dipasang dari Microsoft Store; menurut dokumentasi resmi, keduanya sama. Setelah terpasang, buka PowerShell baru. Perintah <code>py install 3.14</code> memasang Python 3.14, versi yang sama dengan Dojo. Kalau belum ada Python sama sekali, mengetik <code>python</code> saja juga memasang versi stabil terbaru secara otomatis.</p>
-<p>Perintah pertama yang perlu kamu kenal adalah <code>print()</code>. Ini <b>fungsi bawaan</b>: fungsi yang sudah tersedia tanpa perlu dibuat. Isi tanda kurung dicetak ke layar. Kalau isinya lebih dari satu nilai dan dipisah koma, nilai-nilai itu dicetak dengan satu spasi di antaranya.</p>
-<p>Teks ditulis di antara tanda kutip, boleh kutip satu (<code>'...'</code>) atau kutip dua (<code>"..."</code>); hasilnya sama. Tanda <code>#</code> memulai <i>komentar</i> (catatan untuk pembaca kode): semua yang ada sesudahnya sampai akhir baris diabaikan Python.</p>`,
-      examples: [
-        { lang: "shell", code: "py install 3.14\npython --version\npy list", note: "Baris pertama memasang Python 3.14. Baris kedua mencetak versinya, misalnya <code>Python 3.14.2</code>. Baris ketiga menampilkan semua versi Python yang terpasang di laptopmu." },
-        { lang: "py", code: `print("Halo, TokoKita")
-print("Ongkir pesanan 100001:", 15000)  # dua nilai, dipisah satu spasi`, note: "Ongkir pesanan 100001 di <code>app.orders</code> memang 15000. Komentar di akhir baris kedua tidak ikut dicetak." },
+      title: "Tono bertanya: kenapa saya ditagih 745.100?",
+      isi: [
+        `<p>Tono Tanjung dari Medan menghubungi layanan pelanggan. Ia membayar 745.100 rupiah untuk pesanan 104493 dan ingin tahu dari mana angkanya. Isi pesanannya dua baris, ditambah ongkir 18.000:</p>`,
+        { tabel: "select p.product_name, oi.qty, oi.unit_price::int, oi.discount::int from app.order_items oi join app.products p using (product_id) where oi.order_id = 104493 order by oi.line_no",
+          judul: "Isi pesanan 104493", kolom: ["Barang", "Jumlah", "Harga satuan", "Potongan"] },
+        `<p>Hitungannya: dua earphone dikurangi potongan, ditambah tiga matras, ditambah ongkir. Kali ini kamu menghitungnya dengan <b>Python</b>, sebuah bahasa pemrograman. Kamu menulis perintah baris demi baris, lalu Python menjalankannya dari atas ke bawah.</p>`,
+        { lang: "py", code: `print("Tagihan pesanan 104493")
+# 2 earphone dikurangi potongan, 3 matras, lalu ongkir
+print(2 * 273900 - 27400 + 3 * 68900 + 18000)`, note: "Cocok dengan uang yang dibayar Tono: 745100. Tanda <code>*</code> berarti kali, dan perkalian dikerjakan sebelum tambah dan kurang." },
+        `<p><code>print()</code> mencetak isi tanda kurung ke layar. Ini <b>fungsi bawaan</b>, yaitu fungsi yang sudah tersedia tanpa perlu kamu buat. Teks ditulis di antara tanda kutip, boleh kutip satu atau kutip dua. Angka ditulis tanpa titik ribuan. Baris yang diawali <code>#</code> adalah <i>komentar</i>, catatan untuk pembaca kode yang diabaikan Python.</p>
+<p>SQL bekerja di dalam database. Python dipakai data engineer untuk pekerjaan di luarnya: membaca berkas kiriman sistem lain, mengambil data dari API (alamat web yang mengirim data kalau diminta program), dan menjalankan langkah yang sama setiap hari tanpa diketik ulang. Python tidak menggantikan SQL.</p>
+<p>Di Dojo, kodemu dijalankan oleh <b>Pyodide</b>: Python resmi (CPython) yang dipindahkan ke WebAssembly, format program yang bisa dijalankan browser. Versinya 3.14. Pemuatan pertama perlu ditunggu sebentar, dan setiap contoh atau soal dijalankan dari awal.</p>
+<h3>Kalau mau mencobanya di laptop</h3>
+<p>Di Windows, pasang <b>Python install manager</b>, alat resmi dari tim Python, dari python.org/downloads atau Microsoft Store (keduanya sama). Setelah itu buka PowerShell baru. Kalau belum ada Python sama sekali, mengetik <code>python</code> saja juga memasang versi stabil terbaru.</p>`,
+        { lang: "shell", code: "py install 3.14\npython --version\npy list", note: "Baris pertama memasang Python 3.14, versi yang sama dengan Dojo. Baris kedua mencetak versinya, misalnya <code>Python 3.14.2</code>. Baris ketiga menampilkan semua versi yang terpasang." },
+        `<aside class="kerja"><p>Notebook di Microsoft Fabric (dokumen berisi sel kode yang dijalankan satu per satu) mendukung kernel Python, yaitu mesin yang menjalankan kodenya. PySpark, Python untuk mesin pengolah data besar Spark, juga didukung. Ini berguna kalau kamu mengejar DP-700, ujian sertifikasi data engineer untuk Fabric.</p></aside>`,
       ],
+      cek: {
+        q: "Rekanmu menulis <code>print(\"2 * 273900\")</code>, lengkap dengan tanda kutipnya. Apa yang tampil di layar?",
+        opsi: [
+          { t: "547800", kenapa: "Itu hasilnya kalau tanpa kutip. Di dalam kutip, Python tidak menghitung apa pun." },
+          { t: "2 * 273900", benar: true, kenapa: "Semua yang di antara tanda kutip adalah teks, jadi dicetak apa adanya." },
+          { t: "Error, karena teks tidak bisa dikali", kenapa: "Tidak ada perkalian di sini. Tanda bintangnya hanya huruf di dalam teks." },
+        ],
+      },
     },
     {
-      title: "Nilai dan tipe data",
-      html: `<p>Setiap nilai di Python punya <b>tipe data</b>. Tipe menentukan operasi apa yang bisa dilakukan pada nilai itu. Lima tipe dasar:</p>
-<div class="tw"><table class="t"><tr><th>Tipe</th><th>Isi</th><th>Contoh</th><th>Padanan di PostgreSQL</th></tr>
-<tr><td><code>int</code></td><td>bilangan bulat</td><td><code>15000</code></td><td><code>integer</code></td></tr>
-<tr><td><code>float</code></td><td>angka desimal perkiraan</td><td><code>450900.0</code></td><td><code>double precision</code></td></tr>
-<tr><td><code>str</code></td><td>teks (<i>string</i>)</td><td><code>"TK-10931"</code></td><td><code>text</code></td></tr>
-<tr><td><code>bool</code></td><td>benar atau salah</td><td><code>True</code>, <code>False</code></td><td><code>boolean</code></td></tr>
-<tr><td><code>NoneType</code></td><td>hanya satu nilai: <code>None</code>, artinya "tidak ada nilai"</td><td><code>None</code></td><td>NULL</td></tr></table></div>
-<p>Angka bertitik seperti <code>450900.0</code> otomatis bertipe float. Teks <code>"15000"</code> bertipe str walaupun isinya angka. <code>True</code>, <code>False</code>, dan <code>None</code> ditulis dengan huruf besar di depan.</p>
-<p>Fungsi bawaan <code>type()</code> memberi tahu tipe sebuah nilai. Fungsi ini sering dipakai saat data tidak sesuai harapan, misalnya angka yang ternyata tersimpan sebagai teks.</p>`,
-      examples: [{ lang: "py", code: `print(type(15000))
-print(type(450900.0))
-print(type("TK-10931"))
-print(type(True))
-print(type(None))`, note: "Nilai diambil dari TokoKita: ongkir 15000, harga produk 1, SKU produk, kolom <code>is_active</code>, dan <code>voucher_code</code> yang kosong (NULL) di pesanan 100001. Hasilnya ditulis dalam bentuk <code>&lt;class 'int'&gt;</code>; kata <i>class</i> di sini cukup dibaca sebagai \"tipe\"." }],
-    },
-    {
-      title: "Variabel dan penamaan",
-      html: `<p><b>Variabel</b> adalah nama yang menunjuk ke sebuah nilai. Tanda <code>=</code> berarti "simpan nilai di kanan ke nama di kiri", bukan "sama dengan". Variabel bisa diberi nilai baru kapan saja, bahkan dengan tipe yang berbeda.</p>
-<p>Aturan nama variabel dari dokumentasi Python:</p>
-<ul><li>Boleh berisi huruf, angka, dan garis bawah <code>_</code>, tetapi tidak boleh diawali angka. <code>ongkir2</code> boleh, <code>2ongkir</code> tidak.</li>
-<li>Huruf besar dan kecil dibedakan: <code>Ongkir</code> dan <code>ongkir</code> adalah dua variabel berbeda.</li>
-<li>Kata kunci Python (kata yang punya arti khusus dalam bahasa Python), misalnya <code>None</code>, <code>True</code>, <code>and</code>, <code>is</code>, tidak boleh dipakai sebagai nama.</li></ul>
-<p><b>PEP 8</b>, panduan gaya resmi Python, menyarankan nama variabel ditulis huruf kecil, dengan kata dipisah garis bawah: <code>harga_satuan</code>, bukan <code>HargaSatuan</code> atau <code>hargasatuan</code>. Gaya ini sering disebut <i>snake_case</i>. Nilai yang tidak pernah diubah (konstanta) ditulis huruf besar semua, misalnya <code>ONGKIR_STANDAR</code>. Gaya ini sama dengan nama kolom TokoKita seperti <code>shipping_fee</code>, sehingga nama di Python dan di database mudah dicocokkan.</p>`,
-      examples: [{ lang: "py", code: `nama_produk = "Earphone Bluetooth Satria Biru"
-harga = 450900
-print(nama_produk, harga)
+      title: "Bagaimana kalau potongannya ternyata salah?",
+      isi: [
+        `<p>Layanan pelanggan bertanya: kalau potongan 27.400 itu tidak ada, berapa tagihannya? Di baris panjang tadi, kamu harus mencari angka mana yang potongan. Lebih enak kalau setiap angka punya nama.</p>
+<p>Nama yang menunjuk ke sebuah nilai disebut <b>variabel</b>. Tanda <code>=</code> berarti "simpan nilai di kanan ke nama di kiri", bukan "sama dengan".</p>`,
+        { lang: "py", code: `harga_earphone = 273900
+harga_matras = 68900
+potongan = 27400
+ONGKIR = 18000
 
-harga = 450900.0   # nilai baru, tipenya juga berubah
-print(harga, type(harga))`, note: "Variabel <code>harga</code> mula-mula berisi int, lalu diganti float. Python tidak melarangnya, jadi kamu yang harus menjaga tipe tetap sesuai maksud." }],
+nilai_barang = 2 * harga_earphone - potongan + 3 * harga_matras
+print(nilai_barang)
+print(nilai_barang + ONGKIR)
+
+potongan = 0
+print(nilai_barang + ONGKIR)`, tebak: "Baris terakhir ditulis setelah potongan diganti menjadi 0. Angka berapa yang keluar?",
+          note: "727100 adalah nilai barang, 745100 adalah tagihan. Baris terakhir tetap 745100. <code>nilai_barang</code> sudah dihitung sebelum <code>potongan</code> diganti, dan Python tidak menghitungnya ulang sendiri." },
+        `<p>Ini beda dengan rumus di spreadsheet. Untuk mendapat tagihan baru, baris <code>nilai_barang = …</code> harus dijalankan lagi setelah <code>potongan</code> diubah.</p>`,
+        { lang: "py", code: `potongan = 0
+nilai_barang = 2 * 273900 - potongan + 3 * 68900
+print(nilai_barang + 18000)`, note: "Tanpa potongan, tagihannya 772500, lebih mahal 27.400." },
+        `<h3>Aturan memberi nama</h3>
+<ul><li>Boleh berisi huruf, angka, dan garis bawah <code>_</code>, tetapi tidak boleh diawali angka. <code>ongkir2</code> boleh, <code>2ongkir</code> tidak.</li>
+<li>Huruf besar dan kecil dibedakan: <code>Ongkir</code> dan <code>ongkir</code> adalah dua variabel.</li>
+<li>Kata yang sudah punya arti di Python, misalnya <code>None</code>, <code>True</code>, <code>and</code>, dan <code>is</code>, tidak bisa dipakai.</li></ul>
+<p><b>PEP 8</b>, panduan gaya resmi Python, menyarankan huruf kecil dengan kata dipisah garis bawah: <code>harga_matras</code>, bukan <code>HargaMatras</code>. Gaya ini sering disebut <i>snake_case</i> dan sama dengan nama kolom TokoKita seperti <code>shipping_fee</code>. Nilai yang tidak akan diubah ditulis huruf besar semua, seperti <code>ONGKIR</code>.</p>
+<p>Variabel boleh diberi nilai baru kapan saja, bahkan dengan tipe lain, misalnya angka diganti teks. Python tidak melarang, jadi kamu yang menjaganya.</p>`,
+      ],
+      cek: {
+        q: "Kamu menulis <code>ongkir = 18000</code>, lalu <code>total = 727100 + ongkir</code>, lalu <code>ongkir = 0</code>, lalu <code>print(total)</code>. Apa yang dicetak?",
+        opsi: [
+          { t: "727100, karena ongkir sekarang 0", kenapa: "<code>total</code> menyimpan hasil hitungan, bukan rumusnya. Mengubah <code>ongkir</code> sesudahnya tidak menyentuhnya." },
+          { t: "745100", benar: true, kenapa: "Penjumlahan dikerjakan saat baris itu dijalankan, ketika ongkir masih 18000." },
+          { t: "Error, karena ongkir diberi nilai dua kali", kenapa: "Memberi nilai baru ke variabel adalah hal biasa di Python." },
+        ],
+      },
+      latihan: ["py-01-16"],
     },
     {
-      title: "Operator aritmetika",
-      html: `<p>Operator hitung di Python:</p>
-<div class="tw"><table class="t"><tr><th>Operator</th><th>Arti</th><th>Contoh</th><th>Hasil</th></tr>
-<tr><td><code>+ - *</code></td><td>tambah, kurang, kali</td><td><code>31900 + 296900</code></td><td><code>328800</code></td></tr>
-<tr><td><code>/</code></td><td>bagi, hasilnya selalu float</td><td><code>7 / 2</code></td><td><code>3.5</code></td></tr>
+      title: "Berapa rata-rata harga per barang?",
+      isi: [
+        `<p>Tono membeli lima barang: dua earphone dan tiga matras. Layanan pelanggan ingin tahu rata-rata harganya, dan bagian gudang ingin tahu berapa kantong yang dibutuhkan kalau satu kantong memuat dua barang.</p>
+<p>Selain <code>+</code>, <code>-</code>, dan <code>*</code>, Python punya tanda hitung lain:</p>
+<div class="tw"><table class="t"><tr><th>Tanda</th><th>Arti</th><th>Contoh</th><th>Hasil</th></tr>
+<tr><td><code>/</code></td><td>bagi, hasilnya selalu angka desimal</td><td><code>7 / 2</code></td><td><code>3.5</code></td></tr>
 <tr><td><code>//</code></td><td>bagi lalu dibulatkan ke bawah</td><td><code>7 // 2</code></td><td><code>3</code></td></tr>
 <tr><td><code>%</code></td><td>sisa bagi</td><td><code>7 % 2</code></td><td><code>1</code></td></tr>
-<tr><td><code>**</code></td><td>pangkat</td><td><code>10 ** 3</code></td><td><code>1000</code></td></tr></table></div>
-<p>Perhatikan bedanya dengan PostgreSQL. Di PostgreSQL, <code>7 / 2</code> dua bilangan bulat hasilnya 3. Di Python, <code>/</code> selalu menghasilkan float, walaupun hasilnya bulat: <code>10 / 2</code> menjadi <code>5.0</code>. Kalau kamu memang ingin hasil bulat, pakai <code>//</code>.</p>
-<p><code>//</code> membulatkan ke bawah, ke arah minus tak hingga. Untuk angka negatif, hasilnya mungkin mengejutkan: <code>-7 // 2</code> adalah <code>-4</code>, bukan -3.</p>
-<p>Urutan hitungnya: <code>**</code> lebih dulu, lalu <code>* / // %</code>, lalu <code>+ -</code>. Pakai tanda kurung kalau ragu. Membagi dengan nol menghasilkan error <code>ZeroDivisionError</code>.</p>`,
-      examples: [{ lang: "py", code: `# isi pesanan 100001: dua barang, masing-masing qty 1
-harga_1 = 31900
-harga_2 = 296900
-ongkir = 15000
+<tr><td><code>**</code></td><td>pangkat</td><td><code>10 ** 3</code></td><td><code>1000</code></td></tr></table></div>`,
+        { lang: "py", code: `nilai_barang = 727100
+jumlah_barang = 5
 
-nilai_barang = harga_1 + harga_2
-print(nilai_barang + ongkir)
-print(nilai_barang / 2)
-print(125 // 12, 125 % 12)`, note: "Angka pesanan diambil dari <code>app.order_items</code> dan <code>app.orders</code>. Baris kedua mencetak <code>164400.0</code>, karena <code>/</code> selalu menghasilkan float. Baris ketiga: 125 barang mengisi 10 kardus isi 12, sisa 5 barang." }],
+print(nilai_barang / jumlah_barang)
+print(nilai_barang // jumlah_barang)
+print(jumlah_barang // 2, jumlah_barang % 2)`, note: "Rata-ratanya 145420.0 dengan <code>/</code>, dan 145420 dengan <code>//</code>. Baris terakhir: dua kantong penuh, sisa satu barang. Dua nilai yang dipisah koma di dalam <code>print()</code> dicetak dengan satu spasi di antaranya." },
+        `<p>Di PostgreSQL, <code>7 / 2</code> antara dua bilangan bulat hasilnya 3. Di Python hasilnya 3.5. Kalau kamu memang ingin hasil bulat, pakai <code>//</code>.</p>
+<p><code>//</code> membulatkan ke bawah, bukan ke arah nol. Jadi <code>-7 // 2</code> adalah <code>-4</code>, bukan -3.</p>
+<p>Urutan hitungnya: <code>**</code> lebih dulu, lalu <code>* / // %</code>, lalu <code>+ -</code>. Kalau ragu, pakai tanda kurung. Membagi dengan nol menghentikan program dengan error <code>ZeroDivisionError</code>.</p>`,
+        { lang: "py", code: `print(727100 + 18000 / 5)
+print((727100 + 18000) / 5)
+print(-7 // 2, 10 ** 3)`, note: "Baris pertama hanya membagi ongkirnya: 730700.0. Baris kedua menjumlah dulu, baru membagi: 149020.0, rata-rata per barang termasuk ongkir." },
+      ],
+      cek: {
+        q: "Gudang punya 29 matras dan satu kardus memuat 6. Berapa kardus yang terisi penuh, dan bagaimana menuliskannya?",
+        opsi: [
+          { t: "<code>29 / 6</code>", kenapa: "Hasilnya angka desimal 4,83. Kardus tidak bisa terisi 0,83 bagian lalu disebut penuh." },
+          { t: "<code>29 % 6</code>", kenapa: "Ini sisanya, 5 matras yang tidak masuk kardus penuh." },
+          { t: "<code>29 // 6</code>", benar: true, kenapa: "Hasilnya 4: pembagian yang dibulatkan ke bawah." },
+        ],
+      },
+      latihan: ["py-01-01", "py-01-05", "py-01-04"],
     },
     {
-      title: "round() dan abs()",
-      html: `<p><code>round(angka)</code> membulatkan ke bilangan bulat dan hasilnya int. <code>round(angka, n)</code> membulatkan ke n digit di belakang titik. n boleh negatif: <code>round(63900, -3)</code> membulatkan ke ribuan terdekat, menjadi <code>64000</code>.</p>
-<p>Ada satu aturan yang berbeda dari pelajaran sekolah. Menurut dokumentasi Python, kalau nilai tepat di tengah dua kandidat, <code>round()</code> memilih kandidat yang <b>genap</b>. Jadi <code>round(0.5)</code> dan <code>round(2.5)</code> menjadi 0 dan 2, sedangkan <code>round(1.5)</code> menjadi 2. Aturan ini disebut <b>pembulatan ke genap</b> (<i>banker's rounding</i>).</p>
-<p>PostgreSQL berbeda. Menurut dokumentasi PostgreSQL, <code>ROUND</code> untuk tipe numeric membulatkan nilai tengah menjauhi nol: <code>round(2.5)</code> menjadi 3, dan <code>round(12500, -3)</code> menjadi 13000. Python memberi 2 dan 12000. Kalau hasil hitungan Python dibandingkan dengan laporan dari SQL, selisih kecil bisa datang dari sini.</p>
-<p>Ada satu jebakan lagi. Float menyimpan angka dalam bentuk biner (susunan angka 0 dan 1), sehingga kebanyakan angka desimal tidak tersimpan tepat. <code>2.675</code> sebenarnya tersimpan sedikit di bawah 2.675, sehingga <code>round(2.675, 2)</code> menjadi 2.67. Dokumentasi Python menyebut ini bukan kesalahan (<i>bug</i>) Python, melainkan akibat cara float menyimpan angka.</p>
-<p><code>abs()</code> memberi nilai mutlak (tanpa tanda minus). Fungsi ini berguna untuk selisih, misalnya selisih harga yang bisa positif atau negatif.</p>`,
-      examples: [{ lang: "py", code: `print(round(0.5), round(1.5), round(2.5), round(3.5))
-print(round(12500, -3), round(13500, -3))
-print(round(2.675, 2))
-print(round(450900 / 7), round(450900 / 7, 2))
-print(abs(296900 - 31900), abs(31900 - 296900))`, note: "Baris pertama: 0 2 2 4. Setiap nilai tengah dibulatkan ke angka genap terdekat. Baris kedua: 12000 dan 14000, dengan aturan yang sama di ribuan. Baris terakhir sama-sama 265000." }],
+      title: "Dari mana datangnya .0 itu?",
+      isi: [
+        `<p>Rata-rata tadi tercetak <code>145420.0</code>, padahal pembagiannya pas. Bagi Python, <code>145420.0</code> dan <code>145420</code> adalah dua jenis nilai. Jenis sebuah nilai disebut <b>tipe data Python</b>, dan fungsi bawaan <code>type()</code> menyebutkannya.</p>`,
+        { lang: "py", code: `print(type(727100))
+print(type(727100 / 5))
+print(type("727100"))
+print(type(True))
+print(type(None))`, note: "Kata <i>class</i> di keluaran cukup dibaca \"tipe\". <code>/</code> menghasilkan <code>float</code> walaupun pembagiannya pas. <code>\"727100\"</code> yang berkutip adalah teks, bukan angka." },
+        `<div class="tw"><table class="t"><tr><th>Tipe</th><th>Isi</th><th>Contoh</th><th>Di PostgreSQL</th></tr>
+<tr><td><code>int</code></td><td>bilangan bulat</td><td><code>18000</code></td><td><code>integer</code></td></tr>
+<tr><td><code>float</code></td><td>angka desimal perkiraan</td><td><code>145420.0</code></td><td><code>double precision</code></td></tr>
+<tr><td><code>str</code></td><td>teks (<i>string</i>)</td><td><code>"TK-10070"</code></td><td><code>text</code></td></tr>
+<tr><td><code>bool</code></td><td>benar atau salah</td><td><code>True</code>, <code>False</code></td><td><code>boolean</code></td></tr>
+<tr><td><code>NoneType</code></td><td>hanya satu nilai, <code>None</code>: tidak ada nilainya</td><td><code>None</code></td><td>NULL</td></tr></table></div>
+<p>Angka bertitik otomatis menjadi float. <code>True</code>, <code>False</code>, dan <code>None</code> diawali huruf besar.</p>
+<h3>Kenapa tipe perlu diperhatikan</h3>
+<p>Tipe menentukan apa yang dilakukan sebuah tanda. Tebak dulu yang ini:</p>`,
+        { lang: "py", code: `print(5 + 5)
+print("5" + "5")`, tebak: "Dua baris ini tampak hampir sama. Apa keluarannya?",
+          note: "10, lalu 55. Pada angka, <code>+</code> menjumlahkan. Pada teks, <code>+</code> menempelkan teks kedua di belakang teks pertama, seperti <code>||</code> di SQL." },
+        `<aside class="jebak"><p>Angka dari berkas atau formulir sering datang sebagai teks. Kalau total tagihanmu tiba-tiba panjang sekali, periksa tipenya dengan <code>type()</code>.</p></aside>`,
+      ],
+      cek: {
+        q: "Program menerima ongkir <code>\"18000\"</code> sebagai teks, lalu menjalankan <code>print(ongkir + ongkir)</code>. Apa yang tampil?",
+        opsi: [
+          { t: "36000", kenapa: "Itu hasil kalau ongkirnya angka. Teks tidak dijumlahkan walaupun isinya angka." },
+          { t: "1800018000", benar: true, kenapa: "Dua teks ditempelkan berurutan. Tidak ada error, sehingga kesalahan seperti ini mudah lolos." },
+          { t: "Error, karena teks tidak bisa dipakai dengan <code>+</code>", kenapa: "Teks dengan teks boleh. Python menempelkannya." },
+        ],
+      },
+      latihan: ["py-01-03"],
     },
     {
-      title: "Perbandingan dan logika",
-      html: `<p>Operator perbandingan menghasilkan bool: <code>==</code> (sama dengan), <code>!=</code> (tidak sama), <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>. Ingat, satu <code>=</code> berarti menyimpan, dua <code>==</code> berarti membandingkan. Perbandingan boleh dirangkai: <code>100000 &lt;= harga &lt;= 500000</code> sama dengan BETWEEN di SQL.</p>
-<p>Syarat digabung dengan <code>and</code>, <code>or</code>, dan <code>not</code>, seperti AND, OR, NOT di SQL. Urutannya: <code>not</code> dulu, lalu <code>and</code>, lalu <code>or</code>.</p>
-<p>Setiap nilai juga punya arti benar atau salah. Yang dianggap salah: <code>False</code>, <code>None</code>, angka nol (<code>0</code>, <code>0.0</code>), dan teks kosong <code>""</code>. Semua nilai lain dianggap benar.</p>
-<p><code>and</code> dan <code>or</code> tidak selalu menghasilkan True/False; keduanya mengembalikan salah satu nilai yang dibandingkan. <code>x or y</code> memberi <code>x</code> kalau x dianggap benar, dan <code>y</code> kalau tidak. Ini bisa dipakai untuk nilai pengganti, mirip COALESCE: <code>voucher or "TANPA VOUCHER"</code>. Bedanya, COALESCE hanya mengganti NULL, sedangkan <code>or</code> juga mengganti <code>0</code> dan <code>""</code>. Di <code>app.orders</code> ada 772 pesanan dengan <code>shipping_fee</code> 0. Untuk pesanan seperti itu, <code>ongkir or 15000</code> memberi 15000, padahal ongkirnya memang 0.</p>
-<p>Jebakan klasik di wawancara: <code>0.1 + 0.2 == 0.3</code> hasilnya <code>False</code>. Seperti 2.675 tadi, 0.1 dan 0.2 tidak tersimpan tepat, sehingga jumlahnya <code>0.30000000000000004</code>. Jangan membandingkan float dengan <code>==</code>; bulatkan dulu, atau simpan rupiah sebagai int. Int di Python selalu tepat, berapa pun besarnya.</p>`,
-      examples: [{ lang: "py", code: `harga = 450900
-aktif = True
-print(harga > 400000 and aktif)
-print(100000 <= harga <= 500000)
-print(not aktif)
-print("" or "TANPA VOUCHER", "HEMAT10" or "TANPA VOUCHER")
-print(0.1 + 0.2, 0.1 + 0.2 == 0.3, round(0.1 + 0.2, 2) == 0.3)`, note: "Baris keempat mencetak TANPA VOUCHER lalu HEMAT10: teks kosong dianggap salah, jadi <code>or</code> memberi nilai kedua. Baris terakhir menunjukkan jebakan float dan cara amannya." }],
+      title: "Tono bilang: bulatkan saja ke ribuan",
+      isi: [
+        `<p>Untuk pesan singkat, layanan pelanggan ingin menulis tagihan "sekitar 745.000". <code>round(angka, n)</code> membulatkan ke n digit di belakang titik. Kalau n negatif, yang dibulatkan digit di depan titik: <code>-3</code> berarti ribuan. Tanpa n, hasilnya bilangan bulat (int).</p>
+<p><code>abs()</code> membuang tanda minus, berguna untuk selisih yang bisa positif atau negatif.</p>`,
+        { lang: "py", code: `total = 745100
+kira_kira = round(total, -3)
+print(kira_kira)
+print(abs(kira_kira - total))`, note: "Dibulatkan menjadi 745000. Selisihnya -100, dan <code>abs()</code> menampilkannya sebagai 100." },
+        `<h3>Kalau angkanya tepat di tengah</h3>
+<p>Di sekolah, 2,5 dibulatkan menjadi 3. Menurut dokumentasi Python, <code>round()</code> memilih kandidat yang <b>genap</b> kalau nilainya tepat di tengah. Aturan ini disebut <b>pembulatan ke genap</b> (<i>banker's rounding</i>).</p>`,
+        { lang: "py", code: `print(round(0.5), round(1.5), round(2.5), round(3.5))
+print(round(12500, -3), round(13500, -3))`, note: "Baris pertama: 0 2 2 4. Baris kedua: 12000 dan 14000, aturan yang sama di ribuan." },
+        `<p>PostgreSQL membulatkan nilai tengah menjauhi nol untuk tipe numeric. Kalau hitungan Python dibandingkan dengan laporan SQL, selisih kecil bisa datang dari sini.</p>`,
+        { sql: "select round(2.5) as dua_setengah,\n       round(12500, -3) as ribuan;", note: "3 dan 13000, sedangkan Python memberi 2 dan 12000." },
+        `<h3>Float menyimpan perkiraan</h3>
+<p>Komputer menyimpan float dalam biner (susunan 0 dan 1), sehingga kebanyakan angka desimal tidak tersimpan tepat. Untuk memeriksa apakah dua nilai sama, tulis dua tanda <code>==</code>.</p>`,
+        { lang: "py", code: `print(round(2.675, 2))
+print(0.1 + 0.2)
+print(0.1 + 0.2 == 0.3)
+print(round(0.1 + 0.2, 2) == 0.3)`, note: "<code>2.675</code> tersimpan sedikit di bawah 2.675, jadi hasilnya 2.67. <code>0.1 + 0.2</code> menjadi 0.30000000000000004, sehingga tidak sama dengan 0.3. Setelah dibulatkan, baru sama." },
+        `<p>Dokumentasi Python menegaskan ini bukan kesalahan Python, melainkan cara float menyimpan angka. Simpan rupiah sebagai int, yang selalu tepat berapa pun besarnya.</p>`,
+      ],
+      cek: {
+        q: "Laporan SQL menulis ongkir rata-rata yang tepat 10.500 sebagai 11.000 setelah <code>round(10500, -3)</code>. Skrip Python dengan perintah yang sama memberi angka lain. Berapa, dan kenapa?",
+        opsi: [
+          { t: "10000, karena Python memilih kandidat genap", benar: true, kenapa: "10500 tepat di tengah 10000 dan 11000. Python memilih 10 ribu karena 10 genap." },
+          { t: "11000, karena Python dan PostgreSQL selalu sama", kenapa: "Keduanya berbeda persis pada nilai tengah seperti ini." },
+          { t: "10500, karena int tidak bisa dibulatkan", kenapa: "<code>round()</code> dengan n negatif membulatkan int ke puluhan, ratusan, atau ribuan." },
+        ],
+      },
+      latihan: ["py-01-02", "py-01-12", "py-01-13"],
     },
     {
-      title: "in, is, dan None",
-      html: `<p><code>in</code> memeriksa apakah sebuah teks ada di dalam teks lain, mirip <code>LIKE '%...%'</code> di SQL. Huruf besar dan kecil dibedakan, jadi <code>"bluetooth" in "Earphone Bluetooth"</code> hasilnya False. <code>not in</code> adalah kebalikannya.</p>
-<p><code>None</code> dipakai untuk "tidak ada nilai", seperti NULL. Cara memeriksanya: <code>x is None</code> atau <code>x is not None</code>. <code>is</code> memeriksa apakah dua nama menunjuk ke <b>objek yang sama persis</b> (objek adalah satu nilai yang tersimpan selama program berjalan), sedangkan <code>==</code> memeriksa apakah <b>nilainya</b> sama. Hanya ada satu objek None di seluruh program, jadi <code>is None</code> selalu tepat. PEP 8 menulis bahwa perbandingan dengan None sebaiknya selalu memakai <code>is</code> atau <code>is not</code>, tidak pernah <code>==</code>.</p>
-<p>Bedanya dengan SQL: di SQL, <code>NULL = NULL</code> hasilnya NULL (tidak diketahui). Di Python, <code>None == None</code> hasilnya True. Walau begitu, tetap tulis <code>is None</code>. Ini mengikuti PEP 8, dan sama dengan kebiasaan IS NULL di SQL.</p>
-<p>Jangan memakai <code>is</code> untuk membandingkan angka atau teks. Untuk itu selalu pakai <code>==</code>.</p>`,
-      examples: [{ lang: "py", code: `nama_produk = "Earphone Bluetooth Satria Biru"
-print("Bluetooth" in nama_produk, "bluetooth" in nama_produk)
-print("TWS" not in nama_produk)
+      title: "Menyusun balasan untuk Tono",
+      isi: [
+        `<blockquote class="tiket" lang="en"><b>Customer service lead, chat</b><p>Please send Mr Tanjung a short breakdown of order 104493, with the total in rupiah. If there is no voucher, say so.</p></blockquote>
+<p><i>Breakdown</i> berarti rincian baris demi baris, bukan satu angka saja. <i>In rupiah</i> berarti angkanya ditulis seperti rupiah, dengan titik ribuan. <i>Say so</i> berarti kalau tidak ada voucher, tulis bahwa memang tidak ada.</p>
+<p>Percobaan pertama, menempelkan teks dan angka:</p>`,
+        { lang: "py", code: `total = 745100
+print("Total: " + total)`, galat: "TypeError" },
+        `<p>Python tidak mengubah angka menjadi teks diam-diam. <code>str()</code> mengubahnya atas permintaanmu. Cara yang lebih rapi adalah <b>f-string</b>: teks diawali huruf <code>f</code>, dan isi kurung kurawal <code>{}</code> dihitung lalu dimasukkan ke teks. Sesudah titik dua di dalam kurawal, kamu bisa mengatur tampilan angka: <code>{total:,}</code> memberi pemisah ribuan, <code>{total:,.2f}</code> menambah dua angka desimal, dan <code>{persen:.1f}</code> menyisakan satu desimal.</p>`,
+        { lang: "py", code: `total = 745100
+persen_potongan = 27400 / 754500 * 100
 
-voucher = None          # pesanan 100001 tanpa voucher
-print(voucher is None, voucher is not None)`, note: "Pesanan 100001 di <code>app.orders</code> punya <code>voucher_code</code> NULL; di Python nilai itu menjadi None." }],
+print("Total: " + str(total))
+print(f"Total: {total:,}")
+print(f"Total: {total:,.2f}")
+print(f"Potongan: {persen_potongan:.1f}%")`, note: "754.500 adalah nilai barang sebelum dipotong. Pemisah ribuan bawaan Python adalah koma: 745,100." },
+        `<p>Rupiah memakai titik. Ganti komanya dengan <code>.replace(a, b)</code>, yang mengganti setiap <code>a</code> menjadi <code>b</code>. Fungsi yang menempel pada sebuah nilai dan dipanggil dengan titik seperti ini disebut <b>metode</b>.</p>
+<p>Satu fungsi bawaan lagi, <code>len()</code>, menghitung jumlah karakter termasuk spasi, seperti LENGTH di SQL. Berguna kalau pesan dibatasi panjangnya.</p>`,
+        { lang: "py", code: `total = 745100
+total_rp = f"{total:,}".replace(",", ".")
+pesan = f"Halo Pak Tono, total pesanan 104493 Rp {total_rp}."
+print(pesan)
+print(len("Tono Tanjung"), len(pesan))`, note: "<code>len(\"Tono Tanjung\")</code> bernilai 12: sebelas huruf dan satu spasi." },
+      ],
+      cek: {
+        q: "Kamu menulis <code>print(\"Total: {total:,}\")</code> tanpa huruf <code>f</code>, dengan <code>total = 745100</code>. Apa yang diterima Tono?",
+        opsi: [
+          { t: "Total: 745,100", kenapa: "Itu hasil f-string. Tanpa huruf <code>f</code>, kurawal tidak punya arti khusus." },
+          { t: "Total: {total:,}", benar: true, kenapa: "Teks biasa dicetak apa adanya, termasuk kurawalnya. Tidak ada error, jadi periksa pesannya sebelum dikirim." },
+          { t: "Error, karena total tidak diubah menjadi teks", kenapa: "Tidak ada penggabungan teks dengan angka di sini. Seluruhnya satu teks." },
+        ],
+      },
+      latihan: ["py-01-11", "py-01-06"],
     },
     {
-      title: "Teks: menggabung, f-string, dan len()",
-      html: `<p>Dua teks bisa digabung dengan <code>+</code>, seperti <code>||</code> di SQL. Tetapi teks dan angka tidak bisa digabung langsung. Python tidak mengubah angka menjadi teks diam-diam:</p>
-<pre>print("Ongkir: " + 15000)
-TypeError: can only concatenate str (not "int") to str</pre>
-<p>Cara yang lebih rapi adalah <b>f-string</b>: teks yang diawali huruf <code>f</code>. Ekspresi di dalam kurung kurawal <code>{}</code> dihitung, lalu hasilnya dimasukkan ke teks. Sesudah titik dua di dalam kurung kurawal, kamu bisa menulis format angka:</p>
-<ul><li><code>{harga:,}</code>: pemisah ribuan dengan koma, <code>450,900</code>.</li>
-<li><code>{harga:,.2f}</code>: pemisah ribuan dan dua digit desimal, <code>450,900.00</code>.</li>
-<li><code>{persen:.1f}</code>: satu digit desimal.</li></ul>
-<p>Pemisah ribuan bawaan Python selalu koma, dengan kelompok tiga digit. Untuk format rupiah dengan titik, ganti komanya dengan <code>.replace(",", ".")</code> (dijelaskan di bagian berikutnya).</p>
-<p><code>len()</code> menghitung jumlah karakter sebuah teks, termasuk spasi. Fungsi ini sama dengan LENGTH di SQL.</p>`,
-      examples: [{ lang: "py", code: `nama_produk = "Earphone Bluetooth Satria Biru"
-harga = 450900
-ongkir = 15000
-
-print("Ongkir: " + str(ongkir))
-print(f"{nama_produk}: {harga:,}")
-print(f"Total: {harga + ongkir:,.2f}")
-print(f"Rp {harga:,}".replace(",", "."))
-print(len(nama_produk), len(" tk-10931"))`, note: "<code>str(ongkir)</code> mengubah angka menjadi teks supaya bisa digabung. Baris terakhir mencetak 30 dan 9: spasi di depan <code>\" tk-10931\"</code> ikut dihitung." }],
-    },
-    {
-      title: "Metode teks",
-      html: `<p><b>Metode</b> adalah fungsi yang menempel pada sebuah nilai dan dipanggil dengan titik: <code>nilai.metode()</code>. Lima metode teks yang paling sering dipakai saat merapikan data:</p>
-<div class="tw"><table class="t"><tr><th>Metode</th><th>Arti</th><th>Padanan SQL</th></tr>
-<tr><td><code>.upper()</code>, <code>.lower()</code></td><td>huruf besar semua, huruf kecil semua</td><td>UPPER, LOWER</td></tr>
+      title: "Tono menyalin angka dari dompet digitalnya",
+      isi: [
+        `<p>Tono membalas dengan menempelkan angka dari aplikasi dompetnya: <code>" Rp 745.100"</code>, lengkap dengan spasi di depan. Kamu ingin mencocokkannya dengan hitunganmu. <code>int()</code> mengubah teks menjadi bilangan bulat, seperti CAST di SQL:</p>`,
+        { lang: "py", code: `dari_tono = " Rp 745.100"
+print(int(dari_tono))`, galat: "ValueError" },
+        `<p><code>ValueError</code> berarti teksnya tidak berbentuk angka. Buang dulu yang mengganggu dengan metode teks:</p>
+<div class="tw"><table class="t"><tr><th>Metode</th><th>Arti</th><th>Di SQL</th></tr>
 <tr><td><code>.strip()</code></td><td>membuang spasi di awal dan akhir</td><td>TRIM</td></tr>
 <tr><td><code>.replace(a, b)</code></td><td>mengganti setiap <code>a</code> dengan <code>b</code></td><td>REPLACE</td></tr>
-<tr><td><code>.split(pemisah)</code></td><td>memecah teks di setiap pemisah; tanpa pemisah, dipecah di spasi</td><td>mirip SPLIT_PART</td></tr></table></div>
-<p>Metode teks tidak mengubah teks aslinya. Metode itu membuat teks baru, jadi simpan hasilnya ke variabel kalau ingin dipakai lagi. Beberapa metode boleh dirangkai: <code>sku.strip().upper()</code> dijalankan dari kiri ke kanan.</p>
-<p>Contoh di bawah memakai nilai asli dari <code>raw.supplier_price_upload</code>, berkas harga dari pemasok yang formatnya tidak seragam. Baris 1 berisi SKU <code>" tk-10931"</code> (dengan spasi di depan) dan harga <code>"Rp 63.900"</code>. Baris 9 berisi nama pemasok <code>" pt sumber elektronik"</code>.</p>
-<p>Hasil <code>.split()</code> dicetak di dalam kurung siku, misalnya <code>['2025', '09', '16']</code>: beberapa teks yang berurutan. Cara mengambil isinya satu per satu dibahas di bab berikutnya.</p>`,
-      examples: [{ lang: "py", code: `sku = " tk-10931"
-pemasok = " pt sumber elektronik"
-harga_teks = "Rp 63.900"
-
-print(sku.strip().upper())
-print(pemasok.strip().upper())
-print(harga_teks.replace("Rp", "").replace(".", "").strip())
-print("2025-09-16".split("-"))
-print(sku)`, note: "Baris terakhir masih mencetak SKU dengan spasi di depan: <code>sku</code> tidak berubah, karena hasil <code>.strip().upper()</code> tidak disimpan. Tanggal <code>2025-09-16</code> berasal dari kolom <code>effective_date_text</code> baris 2." }],
+<tr><td><code>.upper()</code>, <code>.lower()</code></td><td>huruf besar semua, huruf kecil semua</td><td>UPPER, LOWER</td></tr>
+<tr><td><code>.split(pemisah)</code></td><td>memecah teks di setiap pemisah; tanpa pemisah, di spasi</td><td>mirip SPLIT_PART</td></tr></table></div>`,
+        { lang: "py", code: `dari_tono = " Rp 745.100"
+bersih = dari_tono.replace("Rp", "").replace(".", "").strip()
+angka = int(bersih)
+print(angka, type(angka))
+print(dari_tono)`, note: "Metode dijalankan dari kiri ke kanan. Teks aslinya tidak berubah: baris terakhir masih mencetak spasi dan Rp. Metode teks membuat teks baru, jadi simpan hasilnya ke variabel." },
+        `<p>Teks seperti ini ada di data sungguhan. Tabel <code>raw.supplier_price_upload</code> berisi harga dari pemasok dengan format campur aduk:</p>`,
+        { lang: "py", code: `print(" tk-10931".strip().upper())
+print(" pt sumber elektronik".strip().upper())
+print("TK-10931".lower())
+print("2025-09-16".split("-"))`, note: "Hasil <code>.split()</code> tampil di dalam kurung siku: beberapa teks yang berurutan." },
+        `<h3>Teman-teman int()</h3>
+<p><code>float()</code> mengubah ke angka desimal, <code>str()</code> ke teks, dan <code>bool()</code> ke True atau False. <code>int()</code> dari float <b>membuang</b> angka di belakang titik, tidak membulatkan. Teks <code>"12.5"</code> atau teks kosong <code>""</code> ditolak <code>int()</code> dengan <code>ValueError</code>, dan <code>float("Rp 63.900")</code> juga. Teks kosong itu nyata: <code>price_text</code> di baris kedua tabel pemasok.</p>`,
+        { lang: "py", code: `print(int(" 42 "), int(63.9), float("63.9"), str(15000) + "!")
+print(bool(0), bool(""), bool("0"), bool(None))`, note: "Baris pertama: 42 63 63.9 15000!. Baris kedua: False False True False. Teks <code>\"0\"</code> dianggap benar karena tidak kosong." },
+        `<aside class="tips"><p>Di laptop, error tampil sebagai beberapa baris yang diawali <code>Traceback</code>. Baca baris terakhirnya dulu: di situ jenis error dan penyebabnya.</p></aside>`,
+      ],
+      cek: {
+        q: "Harga dari pemasok berisi <code>\"370.900\"</code>, artinya 370.900 rupiah. Kamu menjalankan <code>float(\"370.900\")</code>. Apa yang terjadi?",
+        opsi: [
+          { t: "Error <code>ValueError</code>, karena ada titik", kenapa: "Satu titik adalah tanda desimal yang sah bagi Python, jadi tidak ada error." },
+          { t: "Hasilnya 370.9, seribu kali lebih kecil, tanpa error", benar: true, kenapa: "Python membaca titik sebagai koma desimal. Buang titik ribuannya dulu dengan <code>.replace(\".\", \"\")</code>." },
+          { t: "Hasilnya 370900.0", kenapa: "Python tidak tahu bahwa titik itu pemisah ribuan gaya Indonesia." },
+        ],
+      },
+      latihan: ["py-01-07", "py-01-08", "py-01-14"],
     },
     {
-      title: "Konversi tipe dan ValueError",
-      html: `<p>Data dari berkas hampir selalu datang sebagai teks. Sebelum dihitung, teks harus diubah ke tipe yang benar, seperti CAST di SQL:</p>
-<ul><li><code>int(x)</code>: menjadi bilangan bulat. Spasi di awal dan akhir boleh, jadi <code>int(" 42 ")</code> menjadi 42. Dari float, angka di belakang titik <b>dibuang</b>, bukan dibulatkan: <code>int(63.9)</code> menjadi 63.</li>
-<li><code>float(x)</code>: menjadi angka desimal.</li>
-<li><code>str(x)</code>: menjadi teks.</li>
-<li><code>bool(x)</code>: menjadi True/False dengan aturan benar-salah tadi. Hati-hati, <code>bool("0")</code> adalah True, karena <code>"0"</code> teks yang tidak kosong.</li></ul>
-<p>Kalau teksnya tidak berbentuk angka, Python berhenti dengan error <code>ValueError</code>. Tiga contoh:</p>
-<pre>int("12.5")
-ValueError: invalid literal for int() with base 10: '12.5'
+      title: "Periksa dulu sebelum dikirim",
+      isi: [
+        `<p>Sebelum menekan kirim, kamu ingin memastikan tiga hal: angkanya sama dengan angka Tono, pesanannya memang tanpa voucher, dan barangnya benar earphone Bluetooth. Perbandingan menghasilkan <code>True</code> atau <code>False</code>: <code>==</code> sama, <code>!=</code> tidak sama, lalu <code>&lt; &gt; &lt;= &gt;=</code>. Syarat digabung dengan <code>and</code>, <code>or</code>, dan <code>not</code>, seperti AND, OR, NOT di SQL. Urutannya <code>not</code>, lalu <code>and</code>, lalu <code>or</code>.</p>`,
+        { lang: "py", code: `total = 745100
+nama_barang = "Earphone Bluetooth Kirana"
 
-int("")
-ValueError: invalid literal for int() with base 10: ''
+print(total == 745100)
+print(500000 <= total <= 1000000)
+print(total > 500000 and not total != 745100)
+print("Bluetooth" in nama_barang, "bluetooth" in nama_barang)
+print("Matras" not in nama_barang)`, note: "Perbandingan berantai di baris kedua sama dengan BETWEEN. <code>in</code> mencari teks di dalam teks, seperti <code>LIKE '%…%'</code>, dan membedakan huruf besar kecil. Untuk mengabaikannya seperti ILIKE, pakai <code>.lower()</code> dulu." },
+        `<h3>Voucher yang tidak ada</h3>
+<p><code>voucher_code</code> pesanan 104493 kosong di database (NULL). Di Python nilai itu menjadi <code>None</code>, diperiksa dengan <code>is None</code> atau <code>is not None</code>. <code>==</code> memeriksa apakah nilainya sama, sedangkan <code>is</code> apakah dua nama menunjuk benda yang sama persis. None hanya ada satu di seluruh program, dan PEP 8 menyarankan selalu memakai <code>is</code>. Berbeda dengan <code>NULL = NULL</code> di SQL, <code>None == None</code> hasilnya True. Untuk angka dan teks, tetap pakai <code>==</code>.</p>
+<p>Untuk menulis "tanpa voucher", pakai <code>or</code>. <code>x or y</code> memberi <code>x</code> kalau x dianggap benar, dan <code>y</code> kalau tidak. Yang dianggap salah: <code>False</code>, <code>None</code>, angka nol, dan teks kosong.</p>`,
+        { lang: "py", code: `voucher = None
+total_rp = f"{745100:,}".replace(",", ".")
 
-float("Rp 63.900")
-ValueError: could not convert string to float: 'Rp 63.900'</pre>
-<p>Dua contoh terakhir nyata di <code>raw.supplier_price_upload</code>: kolom <code>price_text</code> di baris 2 berisi teks kosong, dan di baris 1 berisi <code>Rp 63.900</code>. Cara membaca error: di laptop, Python mencetak beberapa baris yang diawali <code>Traceback</code>. Baris terakhirlah yang paling penting, berisi jenis error dan penyebabnya. Jenis error yang lain yang sudah kamu lihat: <code>TypeError</code> (tipe tidak cocok untuk operasi itu) dan <code>ZeroDivisionError</code> (membagi dengan nol).</p>
-<p>Cara mengatasinya: rapikan teks dulu dengan metode teks, baru ubah tipenya. Cara menangani error tanpa menghentikan program dibahas di bab tersendiri nanti.</p>`,
-      examples: [{ lang: "py", code: `harga_teks = "Rp 63.900"
-bersih = harga_teks.replace("Rp", "").replace(".", "").strip()
-harga = int(bersih)
-print(harga + 3000, type(harga))
-
-print(int(" 42 "), int(63.9), float("63.9"), str(15000) + "!")
-print(bool(0), bool(""), bool("0"), bool(None))`, note: "Setelah dibersihkan dan diubah menjadi int, harga bisa dihitung. Baris terakhir mencetak False False True False." }],
-    },
-    {
-      title: "Padanan SQL yang sudah kamu kenal",
-      html: `<div class="tw"><table class="t"><tr><th>PostgreSQL</th><th>Python</th><th>Catatan</th></tr>
-<tr><td><code>CAST(x AS int)</code>, <code>x::int</code></td><td><code>int(x)</code></td><td>Python tidak menerima <code>"12.5"</code> untuk int.</td></tr>
-<tr><td><code>ROUND(x, n)</code></td><td><code>round(x, n)</code></td><td>Nilai tengah: PostgreSQL menjauhi nol, Python ke genap.</td></tr>
-<tr><td><code>7 / 2</code> (hasil 3)</td><td><code>7 // 2</code></td><td><code>7 / 2</code> di Python memberi 3.5.</td></tr>
-<tr><td><code>'TK' || '-10931'</code></td><td><code>"TK" + "-10931"</code></td><td>Angka harus diubah dengan <code>str()</code> atau ditulis lewat f-string.</td></tr>
-<tr><td>NULL, <code>IS NULL</code></td><td><code>None</code>, <code>is None</code></td><td><code>None == None</code> di Python True.</td></tr>
-<tr><td><code>COALESCE(x, 'y')</code></td><td><code>x or "y"</code></td><td><code>or</code> juga mengganti 0 dan teks kosong.</td></tr>
-<tr><td><code>=</code>, <code>&lt;&gt;</code></td><td><code>==</code>, <code>!=</code></td><td>Satu <code>=</code> di Python berarti menyimpan ke variabel.</td></tr>
-<tr><td><code>LIKE '%Bluetooth%'</code></td><td><code>"Bluetooth" in x</code></td><td>Keduanya membedakan huruf besar dan kecil. Padanan ILIKE: ubah dulu dengan <code>.lower()</code>.</td></tr>
-<tr><td>UPPER, LOWER, TRIM, REPLACE, LENGTH</td><td><code>.upper()</code>, <code>.lower()</code>, <code>.strip()</code>, <code>.replace()</code>, <code>len()</code></td><td></td></tr></table></div>`,
+print(voucher is None, voucher is not None)
+print(f"Total: Rp {total_rp}")
+print(f"Voucher: {voucher or 'TANPA VOUCHER'}")`, note: "Balasanmu siap: total dengan titik ribuan, dan keterangan bahwa tidak ada voucher." },
+        `<aside class="jebak"><p><code>or</code> mirip COALESCE, tetapi juga mengganti <code>0</code> dan <code>""</code>. Ada 772 pesanan yang ongkirnya memang 0, dan <code>ongkir or 15000</code> akan mengubahnya menjadi 15000.</p></aside>`,
+      ],
+      cek: {
+        q: "Pesanan 104490 gratis ongkir, jadi <code>ongkir = 0</code>. Apa hasil <code>ongkir or 15000</code>?",
+        opsi: [
+          { t: "0, karena ongkirnya ada isinya", kenapa: "Bagi <code>or</code>, angka 0 dianggap salah, walaupun nilainya ada." },
+          { t: "15000", benar: true, kenapa: "Sisi kiri dianggap salah, jadi sisi kanan yang diberikan. Ongkir gratis berubah menjadi 15000." },
+          { t: "True", kenapa: "<code>or</code> mengembalikan salah satu dari dua nilai, bukan selalu True atau False." },
+        ],
+      },
+      latihan: ["py-01-09", "py-01-10", "py-01-15"],
     },
   ],
   tsql: [],
   summary: [
     "Python melengkapi SQL untuk berkas, API, dan otomatisasi. Di Dojo, Python berjalan di browser lewat Pyodide; di laptop, pasang lewat Python install manager.",
-    "Tipe dasar: int, float, str, bool, dan None. Periksa dengan <code>type()</code>.",
-    "Nama variabel memakai snake_case sesuai PEP 8. <code>=</code> menyimpan, <code>==</code> membandingkan.",
+    "Variabel menyimpan hasil, bukan rumus. Nama memakai snake_case sesuai PEP 8. <code>=</code> menyimpan, <code>==</code> membandingkan.",
+    "Tipe dasar: int, float, str, bool, dan None. Periksa dengan <code>type()</code>. <code>\"5\" + \"5\"</code> menjadi <code>\"55\"</code>.",
     "<code>/</code> selalu menghasilkan float, <code>//</code> membagi lalu membulatkan ke bawah, <code>%</code> sisa bagi, <code>**</code> pangkat.",
     "<code>round()</code> membulatkan nilai tengah ke genap (<code>round(2.5)</code> = 2), berbeda dengan ROUND numeric di PostgreSQL (3).",
-    "Float tidak tepat: <code>0.1 + 0.2 == 0.3</code> False. Simpan rupiah sebagai int.",
-    "Periksa None dengan <code>is None</code>. <code>x or nilai_pengganti</code> mirip COALESCE, tetapi juga mengganti 0 dan teks kosong.",
-    "f-string dengan format <code>:,</code> dan <code>:,.2f</code> merapikan angka. Metode teks membuat teks baru, bukan mengubah yang lama.",
-    "<code>int()</code>/<code>float()</code> menghasilkan ValueError kalau teksnya bukan angka. Rapikan teks dulu, baru ubah tipenya.",
+    "Float menyimpan perkiraan: <code>0.1 + 0.2 == 0.3</code> False. Simpan rupiah sebagai int.",
+    "f-string dengan <code>:,</code> merapikan angka. Metode teks membuat teks baru. <code>int()</code> dan <code>float()</code> gagal dengan ValueError kalau teksnya bukan angka.",
+    "Periksa None dengan <code>is None</code>. <code>x or pengganti</code> mirip COALESCE, tetapi juga mengganti 0 dan teks kosong.",
   ],
-  drills: [
-    { id: "py-01-01", kind: "choice", prompt: "Apa yang dicetak <code>print(7 / 2)</code> di Python?", options: ["3", "3.5", "3.0", "Error, karena 7 dan 2 bilangan bulat"], answer: 1, why: "Di Python, <code>/</code> selalu menghasilkan float, jadi 7 / 2 = 3.5. Ini berbeda dengan PostgreSQL, yang memberi 3 untuk dua bilangan bulat. Hasil 3 di Python didapat dengan <code>7 // 2</code>.", hint: "Ingat bedanya <code>/</code> dan <code>//</code>." },
-    { id: "py-01-02", kind: "choice", prompt: "Apa yang dicetak <code>print(round(2.5))</code> di Python?", options: ["2", "3", "2.0", "2.5"], answer: 0, why: "Nilai 2.5 tepat di tengah 2 dan 3. <code>round()</code> memilih yang genap, yaitu 2, dan hasilnya int karena n tidak diisi. ROUND untuk numeric di PostgreSQL memberi 3.", hint: "Pembulatan ke genap." },
-    { id: "py-01-03", kind: "py", prompt: "Cetak tipe dari empat nilai ini, satu per baris dan sesuai urutan: <code>15000</code>, <code>15000.0</code>, <code>\"15000\"</code>, dan <code>None</code>. Keluarannya empat baris seperti <code>&lt;class 'int'&gt;</code>.", start: "# cetak tipe setiap nilai dengan type()\n", solution: `print(type(15000))
-print(type(15000.0))
-print(type("15000"))
-print(type(None))`, why: "Angka tanpa titik bertipe int, angka bertitik float, apa pun di dalam tanda kutip str, dan None bertipe NoneType.", hint: "Masukkan setiap nilai ke <code>type()</code>, lalu bungkus dengan <code>print()</code>." },
-    { id: "py-01-04", kind: "py", prompt: "Pesanan 100001 berisi dua barang (qty 1) seharga 31900 dan 296900, dengan ongkir 15000. Cetak dua baris: (1) total yang dibayar (harga kedua barang ditambah ongkir), (2) rata-rata harga kedua barang memakai <code>/</code>. Hasilnya <code>343800</code> lalu <code>164400.0</code>.", start: "harga_1 = 31900\nharga_2 = 296900\nongkir = 15000\n", solution: `harga_1 = 31900
-harga_2 = 296900
-ongkir = 15000
-print(harga_1 + harga_2 + ongkir)
-print((harga_1 + harga_2) / 2)`, why: "Tanda kurung memastikan kedua harga dijumlah dulu sebelum dibagi. Tanpa kurung, hanya <code>harga_2</code> yang dibagi 2. <code>/</code> selalu menghasilkan float, sehingga tercetak 164400.0.", hint: "Rata-rata = (harga_1 + harga_2) / 2. Perhatikan urutan hitung." },
-    { id: "py-01-05", kind: "py", prompt: "Gudang punya 125 barang yang dikemas ke kardus isi 12. Cetak dua baris: jumlah kardus yang terisi penuh, lalu sisa barang yang tidak masuk kardus penuh. Hasilnya <code>10</code> lalu <code>5</code>.", start: "barang = 125\nisi_kardus = 12\n", solution: `barang = 125
-isi_kardus = 12
-print(barang // isi_kardus)
-print(barang % isi_kardus)`, why: "<code>//</code> memberi hasil bagi yang dibulatkan ke bawah (10), dan <code>%</code> memberi sisanya (5). Kalau diperiksa: 10 × 12 + 5 = 125.", hint: "Satu operator untuk hasil bagi bulat, satu lagi untuk sisa bagi." },
-    { id: "py-01-06", kind: "py", prompt: "Cetak satu baris persis seperti ini: <code>Earphone Bluetooth Satria Biru: Rp 450.900</code>. Pakai f-string dengan variabel <code>nama_produk</code> dan <code>harga</code>, dan pemisah ribuan titik.", start: "nama_produk = \"Earphone Bluetooth Satria Biru\"\nharga = 450900\n", solution: `nama_produk = "Earphone Bluetooth Satria Biru"
-harga = 450900
-harga_teks = f"{harga:,}".replace(",", ".")
-print(f"{nama_produk}: Rp {harga_teks}")`, why: "<code>{harga:,}</code> memberi <code>450,900</code> dengan pemisah koma. <code>.replace(\",\", \".\")</code> menggantinya dengan titik sesuai format rupiah. Harga ini adalah <code>list_price</code> produk 1 di <code>app.products</code>.", hint: "Buat dulu teks harganya dengan format <code>:,</code>, ganti komanya, lalu gabungkan di f-string kedua." },
-    { id: "py-01-07", kind: "py", prompt: "Dua nilai dari <code>raw.supplier_price_upload</code> perlu dirapikan. Cetak dua baris: SKU tanpa spasi dan dengan huruf besar (<code>TK-10931</code>), lalu nama pemasok tanpa spasi dan dengan huruf besar (<code>PT SUMBER ELEKTRONIK</code>).", start: "sku = \" tk-10931\"\npemasok = \" pt sumber elektronik\"\n", solution: `sku = " tk-10931"
-pemasok = " pt sumber elektronik"
-print(sku.strip().upper())
-print(pemasok.strip().upper())`, why: "<code>.strip()</code> membuang spasi di depan, lalu <code>.upper()</code> mengubah semua huruf menjadi besar. Metode dirangkai dari kiri ke kanan.", hint: "Rangkai dua metode teks dengan titik." },
-    { id: "py-01-08", kind: "py", prompt: "Ubah <code>harga_teks = \"Rp 63.900\"</code> menjadi bilangan bulat. Cetak dua baris: nilainya (<code>63900</code>), lalu tipenya (<code>&lt;class 'int'&gt;</code>).", start: "harga_teks = \"Rp 63.900\"\n", solution: `harga_teks = "Rp 63.900"
-harga = int(harga_teks.replace("Rp", "").replace(".", "").strip())
-print(harga)
-print(type(harga))`, why: "<code>int(\"Rp 63.900\")</code> langsung gagal dengan ValueError. Buang dulu <code>Rp</code> dan titik ribuan, lalu spasi, baru ubah dengan <code>int()</code>. Baris tipe membuktikan hasilnya angka, bukan teks <code>\"63900\"</code>.", hint: "Bersihkan teks dengan <code>.replace()</code> dan <code>.strip()</code>, lalu bungkus dengan <code>int()</code>." },
-    { id: "py-01-09", kind: "py", prompt: "Pesanan 100001 tidak memakai voucher (<code>voucher_1 = None</code>), pesanan 100002 memakai <code>\"HEMAT10\"</code>. Cetak tiga baris: (1) hasil pemeriksaan apakah <code>voucher_1</code> None dengan cara yang disarankan PEP 8 (<code>True</code>), (2) <code>voucher_1</code> dengan pengganti <code>TANPA VOUCHER</code> kalau kosong, (3) <code>voucher_2</code> dengan pengganti yang sama (<code>HEMAT10</code>).", start: "voucher_1 = None\nvoucher_2 = \"HEMAT10\"\n", solution: `voucher_1 = None
-voucher_2 = "HEMAT10"
-print(voucher_1 is None)
-print(voucher_1 or "TANPA VOUCHER")
-print(voucher_2 or "TANPA VOUCHER")`, why: "PEP 8 menyarankan <code>is None</code>. <code>or</code> memberi nilai pertama kalau nilai itu dianggap benar, dan nilai kedua kalau tidak; None dianggap salah, jadi baris kedua mencetak TANPA VOUCHER.", hint: "Pakai <code>is</code> untuk baris pertama, dan <code>or</code> untuk dua baris berikutnya." },
-    { id: "py-01-10", kind: "py", prompt: "Cetak tiga baris bool untuk produk ini: (1) apakah nama mengandung <code>Bluetooth</code> DAN harga di atas 400000 (<code>True</code>), (2) apakah nama mengandung <code>bluetooth</code> huruf kecil (<code>False</code>), (3) apakah nama yang sudah diubah ke huruf kecil mengandung <code>bluetooth</code> (<code>True</code>).", start: "nama_produk = \"Earphone Bluetooth Satria Biru\"\nharga = 450900\n", solution: `nama_produk = "Earphone Bluetooth Satria Biru"
-harga = 450900
-print("Bluetooth" in nama_produk and harga > 400000)
-print("bluetooth" in nama_produk)
-print("bluetooth" in nama_produk.lower())`, why: "<code>in</code> membedakan huruf besar dan kecil, jadi <code>bluetooth</code> tidak ditemukan di nama aslinya. Mengubah nama ke huruf kecil dulu membuat pencarian tidak peka huruf besar, mirip ILIKE di PostgreSQL.", hint: "Baris ketiga: pakai <code>.lower()</code> pada nama produk sebelum <code>in</code>." },
-    { id: "py-01-11", kind: "py", prompt: "Kode ini error dengan <code>TypeError</code>. Perbaiki supaya mencetak <code>Ongkir: 15000</code>.", start: "ongkir = 15000\nprint(\"Ongkir: \" + ongkir)\n", solution: `ongkir = 15000
-print("Ongkir: " + str(ongkir))`, why: "Teks dan int tidak bisa digabung dengan <code>+</code>. Ubah angkanya menjadi teks dengan <code>str()</code>. Cara lain yang sama hasilnya: <code>print(f\"Ongkir: {ongkir}\")</code>.", hint: "Salah satu sisi <code>+</code> harus diubah tipenya." },
-    { id: "py-01-12", kind: "number", prompt: "Ongkir 12500 dibulatkan ke ribuan terdekat dengan <code>round(12500, -3)</code> di Python. Berapa hasilnya?", answerPy: "print(round(12500, -3))", why: "12500 tepat di tengah 12000 dan 13000. Python memilih kandidat genap (12 genap), jadi hasilnya 12000. PostgreSQL <code>round(12500, -3)</code> memberi 13000.", hint: "Nilai tengah dibulatkan ke kandidat genap." },
-    { id: "py-01-13", kind: "choice", level: "wawancara", prompt: "Apa yang dicetak <code>print(0.1 + 0.2 == 0.3)</code>?", options: ["True", "False", "Error", "0.3"], answer: 1, why: "Float disimpan dalam bentuk biner, dan 0.1 maupun 0.2 tidak tersimpan tepat. Jumlahnya 0.30000000000000004, jadi tidak sama dengan 0.3. Bandingkan setelah dibulatkan, misalnya <code>round(0.1 + 0.2, 2) == 0.3</code>, atau simpan uang sebagai int.", hint: "Coba cetak <code>0.1 + 0.2</code> saja." },
-    { id: "py-01-14", kind: "choice", prompt: "Apa yang terjadi saat <code>int(\"12.5\")</code> dijalankan?", options: ["Hasilnya 12", "Hasilnya 12.5", "Hasilnya 13", "Error ValueError"], answer: 3, why: "<code>int()</code> dari teks hanya menerima teks bilangan bulat. Teks <code>\"12.5\"</code> ditolak dengan ValueError. Kalau angkanya sudah float, <code>int(12.5)</code> memberi 12 (angka di belakang titik dibuang).", hint: "Bedakan int dari teks dan int dari float." },
-    { id: "py-01-15", kind: "explain", level: "wawancara", prompt: "Jelaskan bedanya <code>is</code> dan <code>==</code> di Python, dan kenapa memeriksa None ditulis <code>x is None</code>, bukan <code>x == None</code>.", model: "<code>==</code> membandingkan nilai: apakah isinya sama. <code>is</code> membandingkan identitas: apakah dua nama menunjuk ke objek yang sama persis. None hanya ada satu di seluruh program, jadi <code>x is None</code> tepat dan jelas maksudnya. PEP 8 menyarankan perbandingan dengan None selalu memakai <code>is</code> atau <code>is not</code>, tidak pernah <code>==</code>. Untuk angka dan teks, pakai <code>==</code>, karena dua nilai yang sama belum tentu objek yang sama.", hint: "Satu memeriksa isi, satu memeriksa apakah bendanya sama. Sebut juga aturan PEP 8." },
-  ],
+  drills,
 };

@@ -1,0 +1,14 @@
+{
+"0-1": {"out":"WARNING:root:berkas pemasok berisi 61 baris\nselesai"},
+"1-1": {"out":"INFO dibaca 12007 pesanan\nWARNING 747 pesanan dibatalkan\n20 WARNING"},
+"2-1": {"out":"2026-12-25 07:13:10 INFO __main__: baris 1: harga 63900\n2026-12-25 07:13:10 ERROR __main__: baris 2: harga tidak bisa dibaca\nTraceback (most recent call last):\n  File \"kodemu.py\", line 15, in <module>\n    harga = int(teks.replace(\"Rp\", \"\").replace(\".\", \"\").strip())\nValueError: invalid literal for int() with base 10: ''\n2026-12-25 07:13:10 INFO __main__: baris 3: harga 229900\n--- isi berkas log, baris pertama ---\n2026-12-25 07:13:10 INFO __main__: baris 1: harga 63900"},
+"3-1": {"out":"isi rapikan.py dibaca, __name__ = rapikan\nPT SUMBER ELEKTRONIK\n__name__ di skrip ini: __main__"},
+"4-1": {"out":"sys.argv di Dojo: ['']\nERROR pemakaian: py hitung_pesanan.py YYYY-MM-DD\ntanpa argumen: 2\nINFO pesanan 2025-10-30: 18"},
+"5-1": {"out":"2025-10-31 INFO /data/app/orders.csv\n2025-10-30 DEBUG /data/raw/web_events.csv\nTrue Konfigurasi"},
+"6-1": {"out":"Rp 63.900 -> 63900\ndilewati: harga kosong\nditolak: invalid literal for int() with base 10: '129OO'\nTrue"},
+"7-1": {"out":"TK-10553 True\nTK10812 True\ntk-10931 True\nTK-1093 False\nTK-10553X False\n<re.Match object; span=(3, 8), match='10553'> None\ncocok apa adanya: 26 cocok setelah strip: 61"},
+"8-1": {"out":"2025-09-29 2025-09-16\n['141', '900', '00'] 14190000\n11372 150"},
+"9-1": {"out":"{'completed': 2, 'cancelled': 1}\n319\nke buffer\ntertangkap juga"},
+"10-1": {"out":"..F                                                                      [100%]\n=================================== FAILURES ===================================\n______________________________ test_harapan_salah ______________________________\n\n    def test_harapan_salah():\n>       assert bersihkan_sku(\"TK-10553\") == \"TK10553\"\nE       AssertionError: assert 'TK-10553' == 'TK10553'\nE\nE         - TK10553\nE         + TK-10553\nE         ?   +\n\ntest_harga.py:11: AssertionError\n=========================== short test summary info ============================\nFAILED test_harga.py::test_harapan_salah - AssertionError: assert 'TK-10553' ...\n1 failed, 2 passed in 0.05s\n\nkode keluar: 1","ubah":1},
+"11-1": {"out":"kode keluar: 0\n7 passed"}
+}

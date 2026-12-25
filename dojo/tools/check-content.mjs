@@ -1,6 +1,9 @@
 // Pemeriksa materi Dojo. Menjalankan semua contoh dan solusi di PostgreSQL (PGlite), lalu memeriksa
 // urutan materi (tidak ada perintah/istilah sebelum diajarkan), kelengkapan soal, panjang teks, dan kata terlarang.
-// Pemakaian: node dojo/tools/check-content.mjs [--dir <folder content>] [--lesson <id>]
+// Hasil contoh yang tampil di halaman (content/hasil/<id>.json) dicocokkan dengan hasil menjalankannya sekarang.
+// Pemakaian: node dojo/tools/check-content.mjs [--dir <folder content>] [--lesson <id>[,<id>]] [--rekam] [--potongan 1/3]
+//   --rekam      menulis ulang rekaman hasil contoh, lalu tetap memeriksa isinya
+//   --potongan   memeriksa sebagian bab saja, supaya beberapa proses bisa jalan bersamaan
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
@@ -9,6 +12,10 @@ import { pyFeatures, isKnownPyFeature, localModules } from "./lib/py-features.mj
 import { writeData, prepare, runCode } from "../app/py-core.js";
 import { normalizeStdout } from "../app/drills.js";
 import { compareResults } from "../app/checker.js";
+import { blocksOf, examplesOf, htmlOf, itemsOf } from "../app/bagian.js";
+import { toSnapshot } from "../app/tabel.js";
+import { tracebackTail } from "../app/galat.js";
+import { checkV3 } from "./lib/periksa-v3.mjs";
 import { TRACKED_TERMS } from "../content/terms.js";
 import { PG_PARSERS } from "../app/pg-options.js";
 import { PGlite } from "../vendor-npm/node_modules/@electric-sql/pglite/dist/index.js";
@@ -16,7 +23,9 @@ import { PGlite } from "../vendor-npm/node_modules/@electric-sql/pglite/dist/ind
 const here = path.dirname(fileURLToPath(import.meta.url));
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const dir = path.resolve(arg("--dir") || path.join(here, "../content"));
-const only = arg("--lesson");
+const wanted = arg("--lesson") ? arg("--lesson").split(",") : null;
+const [slice, slices] = (arg("--potongan") || "1/1").split("/").map(Number);
+const record = process.argv.includes("--rekam");
 
 const { LESSON_ORDER, PREREQ = {} } = await import(pathToFileURL(path.join(dir, "index.js")).href);
 const lessons = [];
@@ -29,8 +38,8 @@ for (const id of LESSON_ORDER) {
 const problems = [], drafts = [];
 const report = (id, msg) => problems.push(`${id}: ${msg}`);
 const stripHtml = (h) => String(h || "").replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ");
-const BANNED = [/\bcaveat\b/i, /\bmenyempit\b/i, /\bworth noting\b/i];
-const MIN_WORDS = 700, MAX_WORDS = 2000;
+const BANNED = [/\bcaveat\b/i, /\bmenyempit\b/i, /\bworth noting\b/i, /\u2014/];
+const isV3 = (L) => (L.sections || []).some(x => x.isi);
 
 // di bab mana setiap fitur SQL dan istilah diajarkan
 const taughtAt = new Map(), definedAt = new Map();
@@ -51,7 +60,7 @@ async function runTx(setup, sql) {
     const shaped = res.map(r => ({ columns: (r.fields || []).map(f => ({ name: f.name, typeId: f.dataTypeID })), rows: r.rows || [] }));
     return { ok: true, last: [...shaped].reverse().find(r => r.columns.length) || null };
   } catch (e) {
-    return { ok: false, error: e.message };
+    return { ok: false, error: e.message, code: e.code };
   } finally {
     try { await db.exec("rollback"); } catch { /* sudah selesai */ }
   }
@@ -80,12 +89,21 @@ function drillCodes(d) {
   return [d.start, d.solution, d.answerSql].filter(Boolean).map(code => ({ lang: "sql", code }));
 }
 
+// rekaman hasil contoh: baris yang ditampilkan dibatasi supaya halaman tetap ringan
+const MAX_ROWS = 8, MAX_TABLE = 14, MAX_LINES = 30;
+const shape = (r, max) => r.last ? toSnapshot(r.last, r.last.rows.length <= MAX_TABLE ? MAX_TABLE : max) : null;
+function shapePy(r) {
+  const lines = normalizeStdout(r.stdout).split("\n");
+  return { out: lines.slice(0, MAX_LINES).join("\n"), ...(lines.length > MAX_LINES ? { lebih: 1 } : {}) };
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const snapFile = (id) => path.join(dir, "hasil", id + ".json");
+const checkedIds = lessons.filter(L => wanted ? wanted.includes(L.id) : !L.draft).map(L => L.id).filter((_, k) => k % slices === slice - 1);
+
 for (let i = 0; i < lessons.length; i++) {
   const L = lessons[i];
-  if (only && L.id !== only) continue;
+  if (!checkedIds.includes(L.id)) { if (L.draft && !wanted) drafts.push(L.id); continue; }
   if (L.missing) { report(L.id, `berkas ${L.id}.js belum ada`); continue; }
-  // bab kerangka (draft) hanya diperiksa kalau diminta langsung dengan --lesson
-  if (L.draft && !only) { drafts.push(L.id); continue; }
 
   // fitur SQL yang boleh dipakai: bab-bab sampai prasyarat, ditambah bab ini sendiri
   const base = PREREQ[L.id] ? LESSON_ORDER.indexOf(PREREQ[L.id]) : i - 1;
@@ -94,12 +112,12 @@ for (let i = 0; i < lessons.length; i++) {
   for (const f of L.introduces || []) if (!KNOWN_FEATURES.has(f) && !isKnownPyFeature(f)) report(L.id, `daftar introduces berisi "${f}" yang tidak dikenal pemeriksa`);
 
   const codes = [];
-  for (const s of L.sections || []) for (const ex of s.examples || []) { const c = exampleCode(ex); if (c) codes.push(c); }
+  for (const s of L.sections || []) for (const ex of examplesOf(s)) { const c = exampleCode(ex); if (c) codes.push(c); }
   for (const d of L.drills || []) codes.push(...drillCodes(d));
   const flagged = new Set();
   // modul yang kodenya ditulis sendiri oleh bab ini ke /kerja boleh di-import tanpa diajarkan
   const ownMods = localModules([...codes.filter(c => c && c.lang === "py").map(c => c.code),
-    ...(L.sections || []).flatMap(s => (s.examples || []).map(e => e.setup)), ...(L.drills || []).map(d => d.setup)]);
+    ...(L.sections || []).flatMap(s => examplesOf(s).map(e => e.setup)), ...(L.drills || []).map(d => d.setup)]);
   for (const { lang, code } of codes.filter(c => c && c.code)) {
     for (const f of lang === "py" ? pyFeatures(code) : sqlFeatures(code)) {
       if (allowed.has(f) || flagged.has(f)) continue;
@@ -111,7 +129,9 @@ for (let i = 0; i < lessons.length; i++) {
   }
 
   // istilah yang dilacak tidak boleh muncul sebelum bab yang menjelaskannya
-  const text = [L.title, ...(L.goals || []), ...(L.summary || []), ...(L.sections || []).flatMap(s => [s.title, stripHtml(s.html), ...(s.examples || []).map(e => e.note)]),
+  const text = [L.title, ...(L.goals || []), ...(L.summary || []), L.lead, L.topik, ...(L.sections || []).flatMap(s => [s.title, stripHtml(htmlOf(s)), ...examplesOf(s).flatMap(e => [e.note, e.tebak]),
+    ...blocksOf(s).filter(b => b.tabel).flatMap(b => [b.judul, b.catatan, b.tambah && b.tambah.judul, ...(b.tambah ? b.tambah.isi : [])]),
+    ...(s.cek ? [s.cek.q, ...s.cek.opsi.flatMap(o => [o.t, o.kenapa])] : [])]),
     ...(L.drills || []).flatMap(d => [stripHtml(d.prompt), d.hint, d.why, d.model, ...(d.options || [])]),
     ...(L.tsql || []).map(t => stripHtml(t.note)), ...(L.terms || []).map(t => stripHtml(t.def))].filter(Boolean).join("\n");
   for (const t of TRACKED_TERMS) {
@@ -122,23 +142,52 @@ for (let i = 0; i < lessons.length; i++) {
   }
 
   // panjang penjelasan dan kata terlarang
-  const words = (L.sections || []).map(s => stripHtml(s.html)).join(" ").split(/\s+/).filter(Boolean).length;
-  if (words < MIN_WORDS || words > MAX_WORDS) report(L.id, `teks penjelasan ${words} kata (harus ${MIN_WORDS}–${MAX_WORDS})`);
-  for (const re of BANNED) if (re.test(text)) report(L.id, `memakai kata terlarang ${re.source.replace(/\\b/g, "")}`);
+  const words = (L.sections || []).map(s => stripHtml(htmlOf(s))).join(" ").split(/\s+/).filter(Boolean).length;
+  const [min, max] = isV3(L) ? [700, 3600] : [700, 2000];
+  if (words < min || words > max) report(L.id, `teks penjelasan ${words} kata (harus ${min}–${max})`);
+  for (const re of BANNED) if (re.test(text)) report(L.id, `memakai kata terlarang ${re.source.replace(/\\b/g, "").replace("\\u2014", "tanda pisah panjang")}`);
+  if (isV3(L)) for (const msg of checkV3(L, allowed)) report(L.id, msg);
 
-  // contoh harus jalan dan menghasilkan tabel (SQL) atau keluaran (Python); contoh shell hanya ditampilkan
-  for (const s of L.sections || []) for (const ex of s.examples || []) {
-    if (ex.lang === "shell") { if (!ex.code) report(L.id, `contoh shell di "${s.title}" kosong`); continue; }
-    if (ex.lang === "file") { if (!ex.code || !ex.filename) report(L.id, `contoh file di "${s.title}" harus punya code dan filename`); continue; }
-    if (ex.lang === "py") {
-      const r = await runPy(ex.code, { setup: ex.setup || "" });
-      if (!r.ok) report(L.id, `contoh Python di "${s.title}" gagal: ${r.error.message}`);
-      else if (!ex.expectEmpty && !normalizeStdout(r.stdout)) report(L.id, `contoh Python di "${s.title}" tidak mencetak apa pun`);
-      continue;
+  // contoh harus jalan dan menghasilkan tabel (SQL) atau keluaran (Python); contoh shell hanya ditampilkan.
+  // Hasilnya dicocokkan dengan rekaman yang tampil di halaman.
+  const old = fs.existsSync(snapFile(L.id)) ? JSON.parse(fs.readFileSync(snapFile(L.id), "utf8")) : {}, now = {};
+  for (const { key, section: s, block: b, panel } of itemsOf(L)) {
+    const at = `bagian "${s.title}"`;
+    if (b.lang === "shell") { if (!b.code) report(L.id, `contoh shell di ${at} kosong`); continue; }
+    if (b.lang === "file") { if (!b.code || !b.filename) report(L.id, `contoh file di ${at} harus punya code dan filename`); continue; }
+    const once = async () => {
+      if (b.lang === "py") {
+        const r = await runPy(b.code, { setup: b.setup || "" });
+        if (r.ok) return { ok: true, snap: shapePy(r) };
+        return { ok: false, error: r.error.message, kind: (/^(\w+)/.exec(r.error.message) || [])[1], snap: { ...shapePy(r), galat: { message: r.error.message, traceback: tracebackTail(r.error) } } };
+      }
+      const r = await runTx(b.setup, b.tabel || b.sql);
+      return r.ok ? { ok: true, snap: shape(r, MAX_ROWS) } : { ...r, kind: r.code, snap: { galat: { code: r.code, message: r.error } } };
+    };
+    const r = await once();
+    // contoh yang sengaja gagal: errornya harus persis yang disebut di "galat"
+    if (b.galat && (r.ok || r.kind !== b.galat)) { report(L.id, `contoh di ${at} seharusnya gagal dengan ${b.galat}, tetapi ${r.ok ? "berhasil" : `gagal dengan ${r.kind}: ${r.error}`}`); continue; }
+    if (!r.ok && !b.galat) { report(L.id, `${b.tabel ? "tabel" : "contoh"} di ${at} gagal: ${r.error}`); continue; }
+    const empty = b.galat ? false : b.lang === "py" ? !r.snap.out : !r.snap || !r.snap.n;
+    if (empty && !b.expectEmpty) report(L.id, `${b.tabel ? "tabel" : "contoh"} di ${at} ${b.lang === "py" ? "tidak mencetak apa pun" : "tidak menghasilkan baris"}`);
+    if (b.tabel || (panel && b.lang !== "py" && !b.galat)) {
+      if (r.snap && r.snap.n > MAX_TABLE) report(L.id, `tabel di ${at} berisi ${r.snap.n} baris (paling banyak ${MAX_TABLE})`);
+      if (b.tambah && r.snap && b.tambah.isi.length !== r.snap.n) report(L.id, `tabel di ${at}: kolom tambahan berisi ${b.tambah.isi.length} nilai untuk ${r.snap.n} baris`);
+      if (r.snap && (b.sorot || []).some(x => x < 1 || x > r.snap.n)) report(L.id, `tabel di ${at}: sorot menunjuk baris yang tidak ada`);
+      if (b.batang && r.snap && !r.snap.k.includes(b.batang)) report(L.id, `tabel di ${at}: kolom batang "${b.batang}" tidak ada`);
+      if (b.kolom && r.snap && b.kolom.length !== r.snap.k.length) report(L.id, `tabel di ${at}: ${b.kolom.length} judul kolom untuk ${r.snap.k.length} kolom`);
     }
-    const r = await runTx(ex.setup, ex.sql);
-    if (!r.ok) report(L.id, `contoh di "${s.title}" gagal: ${r.error}`);
-    else if (!ex.expectEmpty && (!r.last || !r.last.rows.length)) report(L.id, `contoh di "${s.title}" tidak menghasilkan baris`);
+    if (!r.snap) continue;
+    if (record) {
+      // dijalankan dua kali: hasil yang berubah-ubah (misalnya waktu eksekusi) ditandai supaya tidak dicocokkan
+      const again = await once();
+      now[key] = again.ok === r.ok && same(again.snap, r.snap) ? r.snap : { ...r.snap, ubah: 1 };
+    } else if (!old[key]) report(L.id, `rekaman hasil di ${at} belum ada (jalankan dengan --rekam)`);
+    else if (!old[key].ubah && !same(old[key], r.snap)) report(L.id, `rekaman hasil di ${at} sudah basi (jalankan dengan --rekam)`);
+  }
+  if (record) {
+    fs.mkdirSync(path.join(dir, "hasil"), { recursive: true });
+    fs.writeFileSync(snapFile(L.id), "{\n" + Object.entries(now).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n}\n");
   }
 
   // soal
@@ -194,7 +243,7 @@ for (let i = 0; i < lessons.length; i++) {
 }
 await db.close();
 
-const checked = lessons.filter(L => (!only || L.id === only) && !(L.draft && !only)).length;
+const checked = checkedIds.length;
 for (const p of problems) console.log(p);
 if (drafts.length) console.log(`Masih kerangka (tidak tampil, tidak diperiksa): ${drafts.join(", ")}`);
 console.log(problems.length ? `\n${problems.length} masalah di ${checked} bab.` : `Semua ${checked} bab lulus pemeriksaan.`);

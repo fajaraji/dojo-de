@@ -20,7 +20,10 @@ export const LESSON_ORDER = [
 // PREREQ[id] = bab terakhir yang boleh dipakai sebagai dasar. Kalau tidak ada, dasarnya bab sebelumnya.
 export const PREREQ = {};
 
+/** Satu bab lengkap beserta soalnya. */
+export const loadLesson = (id) => import(`./${id}.js`).then(m => m.default);
+
+/** Semua bab sekaligus. Dipakai pemeriksa; halaman memakai content/daftar.json lalu memuat satu bab saat dibuka. */
 export async function loadLessons() {
-  const mods = await Promise.all(LESSON_ORDER.map(id => import(`./${id}.js`)));
-  return mods.map(m => m.default).filter(L => !L.draft);
+  return (await Promise.all(LESSON_ORDER.map(loadLesson))).filter(L => !L.draft);
 }

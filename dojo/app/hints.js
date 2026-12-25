@@ -63,13 +63,17 @@ const PY_ERRORS = {
   FileNotFoundError: ["Berkas tidak ditemukan", "Berkas di alamat itu tidak ada. Data latihan ada di /data/app/ dan /data/raw/, misalnya /data/app/orders.csv."],
   ModuleNotFoundError: ["Pustaka tidak tersedia", "Modul atau pustaka itu tidak ada di mesin latihan. Di browser hanya tersedia pustaka standar Python, pandas, numpy, pyarrow, dan pytest. Pustaka lain dipasang di laptopmu dengan pip."],
   ImportError: ["Gagal meng-import", "Nama yang di-import tidak ada di modul itu. Cek ejaan dan nama modulnya."],
+  JSONDecodeError: ["Teksnya bukan JSON yang benar", "Python tidak bisa membaca teks itu sebagai JSON. Periksa tanda kutip ganda, koma, dan kurung kurawalnya, atau apakah teksnya kosong."],
+  UnicodeDecodeError: ["Pengodean huruf tidak cocok", "Berkas itu ditulis dengan pengodean huruf (encoding) yang berbeda dari yang dipakai untuk membacanya. Sebutkan encoding yang benar saat membuka berkas."],
+  RecursionError: ["Fungsi memanggil dirinya terus", "Fungsi memanggil dirinya sendiri tanpa syarat berhenti, sehingga Python menghentikannya."],
   AssertionError: ["Pemeriksaan assert gagal", "Syarat di perintah assert bernilai salah. Biasanya ini berarti tes menemukan hasil yang tidak sesuai."],
 };
 
 /** Penjelasan error Python dalam bahasa Indonesia. error.message berbentuk "NamaError: pesan". */
 export function explainPyError(error) {
-  const message = String(error && error.message || "");
-  const name = (/^(\w+(?:Error|Exception))\b/.exec(message.trim()) || [])[1];
+  // nama error terakhir di awal baris; modulnya boleh ikut tertulis, misalnya json.decoder.JSONDecodeError
+  const teks = String(error && (error.traceback || error.message) || "");
+  const name = ([...teks.matchAll(/^(?:\w+\.)*(\w+(?:Error|Exception))\b/gm)].pop() || [])[1];
   const [judul, isi] = PY_ERRORS[name] || ["Kode gagal dijalankan", "Baca baris terakhir pesan error dari Python: nama error dan keterangannya biasanya menunjukkan masalahnya."];
   return { judul, isi };
 }

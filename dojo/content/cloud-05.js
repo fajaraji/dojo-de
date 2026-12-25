@@ -1,31 +1,28 @@
 // Bagian 6, bab 5: Fabric untuk DP-700 (tiket C05, rencana docs/superpowers/plans/2026-11-26-dojo-bagian-3-8.md).
 // Disusun mengikuti study guide resmi DP-700 (diambil 27 Nov 2026). Setiap klaim tentang Fabric dicek ke learn.microsoft.com;
 // catatan sumber: docs/riset/2026-11-27-sumber-cloud-05.md. Angka TokoKita dihitung dengan tools/query.mjs.
+import { drills, WILAYAH, RLS_SUMATERA, WATERMARK } from "./soal/cloud-05.js";
 
-// Tabel latihan untuk keamanan baris: satu baris per pesanan, dengan pulau tempat tinggal pelanggan saat ini.
-const WILAYAH = `create schema latihan;
-create table latihan.pesanan_wilayah as
-select o.order_id, ci.island, o.status, o.order_ts
-from app.orders as o
-join app.customers as cu on cu.customer_id = o.customer_id
-join app.cities as ci on ci.city_id = cu.city_id;`;
+// Dua analis dengan aturan baris masing-masing, di atas tabel latihan satu baris per pesanan.
+const DUA_ANALIS = `${RLS_SUMATERA}
+create role analis_jawa;
+grant usage on schema latihan to analis_jawa;
+grant select on latihan.pesanan_wilayah to analis_jawa;
+create policy hanya_jawa on latihan.pesanan_wilayah
+  for select to analis_jawa
+  using (island = 'Jawa');
+alter table latihan.pesanan_wilayah enable row level security;`;
 
-const RLS_SUMATERA = `${WILAYAH}
-create role analis_sumatera;
-grant usage on schema latihan to analis_sumatera;
-grant select on latihan.pesanan_wilayah to analis_sumatera;
-create policy hanya_sumatera on latihan.pesanan_wilayah
-  for select to analis_sumatera
-  using (island = 'Sumatera');`;
+const DELAPAN = "select order_id, island, status\nfrom latihan.pesanan_wilayah\nwhere order_id between 104487 and 104494\norder by order_id;";
 
-const WATERMARK = `create schema etl;
-create table etl.load_watermark (table_name text primary key, last_loaded_at timestamp not null);
-insert into etl.load_watermark values ('dw.fact_order', timestamp '2025-11-03 00:00:00');`;
+const TIM_CS = "create role tim_cs;\ngrant usage on schema app to tim_cs;\ngrant select (customer_id, full_name, segment) on app.customers to tim_cs;";
 
 export default {
   id: "cloud-05",
   part: "cloud",
   title: "Fabric untuk DP-700: ingest, transformasi, keamanan, monitoring",
+  topik: "peran workspace, RLS, CLS, masking, Git integration, deployment pipeline, copy job, monitoring",
+  lead: "Mulai Senin kamu memegang workspace produksi TokoKita di Fabric. Dalam seminggu ada yang minta akses, ada perubahan yang harus naik ke produksi, pipeline malam gagal, dan laporan melambat. Kejadian seperti itu juga yang ditanyakan ujian DP-700.",
   minutes: 75,
   goals: [
     "Menyebut tiga domain ujian DP-700 beserta bobotnya, persis seperti di study guide resmi.",
@@ -57,142 +54,244 @@ export default {
   introduces: [],
   sections: [
     {
-      title: "Peta ujian DP-700",
-      html: `<p><b>DP-700</b> adalah ujian Microsoft untuk sertifikasi <i>Fabric Data Engineer Associate</i>. Isinya ditentukan oleh <b><i>study guide</i></b> (panduan belajar resmi) di learn.microsoft.com, dan bab ini mengikuti urutannya.</p>
-<p>Study guide mencantumkan tiga domain (kelompok keterampilan) dengan bobot yang sama:</p>
-<ul><li><b>Implement and manage an analytics solution (30–35%)</b>: pengaturan workspace, pengelolaan perubahan, keamanan, dan orkestrasi.</li>
-<li><b>Ingest and transform data (30–35%)</b>: pola memuat data, memuat dan mengubah data <i>batch</i> (sekumpulan data sekaligus), dan data yang datang terus-menerus.</li>
-<li><b>Monitor and optimize an analytics solution (30–35%)</b>: memantau item, menemukan dan memperbaiki error, dan mempercepat kinerja.</li></ul>
-<p>Badan halaman study guide (dibaca 27 November 2026) tidak menulis tanggal "berlaku sejak". Data halamannya mencatat pembaruan terakhir 5 November 2026, dan halaman sertifikasinya menulis <i>Last Updated</i> 19 Oktober 2026. Periksa lagi sebelum ujian.</p>
-<p>Nilai lulus minimal 700 dan waktu ujian 100 menit. Kandidat diharapkan mahir dengan SQL, PySpark, dan KQL. Kebanyakan soal membahas fitur yang sudah <i>general availability</i> (rilis resmi), tetapi fitur <i>preview</i> (masa uji coba) yang sering dipakai bisa muncul.</p>`,
-      examples: [],
-    },
-    {
-      title: "Pengaturan workspace",
-      html: `<p>Study guide menyebut empat kelompok pengaturan workspace. Semuanya ada di menu <b>Workspace settings</b>:</p>
-<ul><li><b>Spark</b> (menu Data Engineering/Science): <i>pool</i> bawaan (kumpulan mesin Spark). <i>Starter pool</i> sudah menyala sehingga sesi mulai sekitar 5–10 detik; <i>custom pool</i> bisa diatur ukuran dan jumlah mesinnya, tetapi mulainya sekitar 3 menit. Di sini juga ada <i>environment</i> bawaan (versi Spark dan pustaka), mode <i>high concurrency</i>, dan batas waktu sesi (bawaannya 20 menit). Hanya Admin workspace yang bisa mengubah pengaturan Spark.</li>
-<li><b>Domain</b>: <i>domain</i> mengelompokkan workspace menurut bagian bisnis, misalnya Keuangan. Fabric admin membuat domain; Admin workspace yang menjadi <i>domain contributor</i> bisa memasukkan workspace-nya. Domain tidak mengubah hak akses.</li>
-<li><b>OneLake</b>: tab OneLake, misalnya untuk menyalakan <i>cache</i> (salinan sementara) shortcut ke Amazon S3, Google Cloud Storage, dan sejenisnya, dengan masa simpan 1–28 hari.</li>
-<li><b>Data workflow</b> (Apache Airflow Runtime Settings): starter pool Airflow mati sendiri setelah 20 menit tanpa aktivitas dan disarankan untuk pengembangan; custom pool selalu menyala dan disarankan untuk produksi.</li></ul>`,
-      examples: [],
-    },
-    {
-      title: "Mengelola perubahan: Git integration dan deployment pipeline",
-      html: `<p>Dua alat yang sering tertukar:</p>
-<ul><li><b>Git integration</b> menghubungkan satu workspace ke satu branch repo Git di Azure DevOps, GitHub, atau GitHub Enterprise (yang berbasis cloud saja). Definisi item seperti notebook, pipeline, lakehouse, warehouse, dan Dataflow Gen2 bisa di-commit dan diambil kembali. Yang tercatat adalah definisinya, bukan isi data. Hanya Admin workspace yang bisa menghubungkan workspace ke repo.</li>
-<li><b>Deployment pipeline</b> menyalin item dari satu tahap ke tahap berikutnya. Bawaannya tiga tahap (Development, Test, Production) dan bisa diatur 2–10 tahap; setiap tahap adalah satu workspace. Item yang <i>paired</i> (dipasangkan) di tahap tujuan ditimpa; item yang tidak dipasangkan dibuat sebagai salinan baru.</li></ul>
-<p>Pola umumnya: workspace Development terhubung ke Git, perubahan ditinjau lewat pull request, lalu dipindahkan ke Test dan Production dengan deployment pipeline.</p>
-<p>Study guide juga menyebut <b><i>database project</i></b>: skema warehouse (tabel, view, prosedur) disimpan sebagai berkas <code>.sql</code> dalam proyek <code>.sqlproj</code> di Visual Studio Code, di-<i>build</i> (diperiksa dan dirakit menjadi berkas <code>.dacpac</code>), lalu di-<i>publish</i> ke warehouse. Saat publish, alat itu membuat skrip yang menyamakan warehouse dengan proyek. Untuk warehouse Fabric, fitur ini masih preview.</p>`,
-      examples: [],
-    },
-    {
-      title: "Akses: peran workspace dan izin item",
-      html: `<p>Lapisan pertama keamanan Fabric adalah <b>peran workspace</b>. Ada empat:</p>
-<ul><li><b>Admin</b>: semua hak, termasuk menghapus workspace, menambah atau mengeluarkan orang, dan menghubungkan workspace ke Git.</li>
-<li><b>Member</b>: membuat dan mengubah item, serta menambah orang dengan peran Member atau lebih rendah.</li>
-<li><b>Contributor</b>: membuat, mengubah, dan menjalankan item seperti notebook dan pipeline.</li>
-<li><b>Viewer</b>: membaca isi item. Viewer bisa membaca data lakehouse dan warehouse lewat T-SQL, tetapi tidak lewat Spark atau OneLake API.</li></ul>
-<p>Kalau seseorang hanya butuh satu item, pakai <b>izin item</b> lewat tombol <b>Share</b>. Izin Read selalu diberikan saat berbagi. Izin tambahannya bergantung pada jenis item, misalnya <i>Read all with SQL analytics endpoint</i> (membaca data lewat T-SQL), <i>Read all with Apache Spark</i> (membaca lewat Spark dan OneLake), <i>Build</i> (membuat laporan dari semantic model), dan <i>Share</i> (meneruskan akses).</p>
-<p>Prinsipnya <i>least privilege</i> (hak paling kecil yang cukup): analis yang hanya membaca cukup diberi Viewer atau izin item.</p>`,
-      examples: [],
-    },
-    {
-      title: "Row-level security",
-      html: `<p><b>Row-level security</b> (RLS) membatasi baris yang boleh dibaca seseorang. Aturannya disimpan di database, jadi berlaku dari aplikasi mana pun, termasuk Power BI.</p>
-<p>Di Fabric Warehouse dan SQL analytics endpoint, RLS dibuat dengan fungsi yang mengembalikan satu baris kalau baris data boleh dilihat, lalu <code>CREATE SECURITY POLICY</code> yang memasangnya sebagai <i>filter predicate</i> (syarat penyaring). Kodenya ada di bagian SQL Server. Baris yang tersaring hilang diam-diam dari SELECT, UPDATE, dan DELETE. Kebijakan ini juga berlaku untuk pemilik database.</p>
-<p>PostgreSQL punya fitur yang sama. Contoh di bawah memakai tabel <code>latihan.pesanan_wilayah</code> (satu baris per pesanan, dengan pulau tempat tinggal pelanggan saat ini) yang dibuat di <i>setup</i>, beserta:</p>
-<ul><li><code>CREATE ROLE analis_sumatera</code>: membuat <i>role</i> (akun database) untuk analis wilayah Sumatera.</li>
-<li><code>GRANT</code>: memberi izin memakai skema dan membaca tabel.</li>
-<li><code>CREATE POLICY ... USING (island = 'Sumatera')</code>: aturan baris untuk role itu.</li>
-<li><code>ALTER TABLE ... ENABLE ROW LEVEL SECURITY</code>: menyalakan RLS di tabel. Tanpa perintah ini, policy tidak berlaku.</li></ul>
-<p><code>SET ROLE</code> menjalankan sisa query sebagai role itu. Ini perlu karena akun latihan adalah <i>superuser</i> (akun dengan semua hak), yang selalu melewati RLS. Hasilnya hanya Sumatera: 1.624 dari 12.007 pesanan.</p>`,
-      examples: [
-        { setup: `${RLS_SUMATERA}\nalter table latihan.pesanan_wilayah enable row level security;`, sql: "set role analis_sumatera;\n\nselect island, count(*) as pesanan\nfrom latihan.pesanan_wilayah\ngroup by island;", note: "Query tidak menulis WHERE apa pun, tetapi hanya baris Sumatera yang kembali. Penyaringnya dipasang oleh policy, bukan oleh query." },
+      title: "Rekan baru minta akses. Diberi apa?",
+      isi: [
+        `<p>Hari pertamamu, seorang analis keuangan yang baru bergabung mengirim pesan:</p>
+<blockquote class="tiket" lang="en"><b>New analyst, chat</b><p>I only need to read the sales warehouse with SQL for my monthly report. I should not be able to change or run anything.</p></blockquote>
+<p>Tiga potongan menentukan jawabannya. <i>Only need to read</i>: cukup hak baca. <i>The sales warehouse</i>: satu benda saja, bukan seluruh isi workspace. <i>Should not be able to change or run</i>: jangan beri hak yang lebih tinggi "supaya praktis".</p>
+<p>Di Fabric ada dua cara memberi akses. Cara pertama memasukkan orangnya ke workspace dengan salah satu dari empat <b>peran workspace</b>. Peran itu berlaku untuk semua item di dalamnya.</p>
+<div class="tw"><table class="t"><tr><th>Peran</th><th>Boleh apa</th></tr>
+<tr><td>Admin</td><td>Semuanya, termasuk menghapus workspace, menambah atau mengeluarkan orang, dan menghubungkan workspace ke Git (tempat menyimpan versi kode)</td></tr>
+<tr><td>Member</td><td>Membuat dan mengubah item, serta menambah orang dengan peran Member atau lebih rendah</td></tr>
+<tr><td>Contributor</td><td>Membuat, mengubah, dan menjalankan item seperti notebook dan pipeline</td></tr>
+<tr><td>Viewer</td><td>Membaca isi item. Data lakehouse dan warehouse bisa dibaca lewat T-SQL, tetapi tidak lewat Spark atau OneLake API (jalur untuk membuka berkasnya langsung)</td></tr></table></div>
+<p>Cara kedua lebih sempit. Buka warehouse-nya, tekan <b>Share</b>, dan ia mendapat <b>izin item</b>: akses ke item itu saja. Izin Read selalu ikut. Izin tambahannya tergantung jenis item, misalnya <i>Read all with SQL analytics endpoint</i> (membaca data lewat T-SQL), <i>Read all with Apache Spark</i> (membaca lewat Spark dan OneLake), <i>Build</i> (membuat laporan dari semantic model, yaitu model data yang dipakai Power BI), dan <i>Share</i> (meneruskan akses).</p>
+<div class="tw"><table class="t"><tr><th>Kebutuhan</th><th>Pilihan</th><th>Kenapa</th></tr>
+<tr><td>Membaca satu warehouse</td><td>Izin item</td><td>Item lain di workspace tetap tertutup</td></tr>
+<tr><td>Membaca semua item di workspace</td><td>Viewer</td><td>Peran paling rendah yang mencakup semuanya</td></tr>
+<tr><td>Membuat dan menjalankan notebook</td><td>Contributor</td><td>Viewer tidak bisa menjalankan</td></tr></table></div>
+<p>Kebiasaan memberi hak paling kecil yang cukup ini disebut <i>least privilege</i>.</p>`,
       ],
+      cek: {
+        q: "Data engineer baru akan menulis dan menjalankan notebook di workspace Development, tetapi tidak perlu mengatur siapa yang boleh masuk. Peran apa yang kamu berikan?",
+        opsi: [
+          { t: "Admin, supaya ia tidak perlu minta izin lagi", kenapa: "Admin bisa menghapus workspace dan mengeluarkan orang. Hak sebesar itu tidak dibutuhkan untuk menulis notebook." },
+          { t: "Contributor", benar: true, kenapa: "Contributor bisa membuat, mengubah, dan menjalankan item, tanpa hak mengelola anggota." },
+          { t: "Viewer, ditambah Share untuk setiap notebook", kenapa: "Viewer hanya membaca, dan notebook yang belum dibuat tidak bisa dibagikan. Ia tetap tidak bisa mulai bekerja." },
+        ],
+      },
+      latihan: ["cloud-05-02"],
     },
     {
-      title: "Kolom, objek, file, dan penyamaran data",
-      html: `<p>Selain baris, study guide menyebut tiga lapisan lain:</p>
-<ul><li><b>Column-level security</b> (CLS): <code>GRANT SELECT ON tabel(kolom1, kolom2) TO [pengguna]</code>. Query yang menyebut kolom lain ditolak. Di contoh PostgreSQL di bawah, tim layanan pelanggan hanya boleh membaca tiga kolom <code>app.customers</code>; <code>select email</code> ditolak dengan <code>permission denied for table customers</code>.</li>
-<li><b>Object-level security</b>: <code>GRANT</code>, <code>DENY</code>, dan <code>REVOKE</code> pada tabel, view, atau skema. Di Fabric Warehouse, <code>CREATE USER</code> tidak bisa dijalankan; pengguna database dibuat otomatis saat GRANT atau DENY.</li>
-<li><b>File-level</b>: OneLake security membuat role berisi tabel atau folder lakehouse dengan izin Read atau ReadWrite. Izin di folder berlaku ke isinya. Admin, Member, dan Contributor tetap punya akses lewat hak tulis mereka.</li></ul>
-<p><b>Dynamic data masking</b> (DDM) menyamarkan kolom di hasil query tanpa mengubah data tersimpan. Ada empat fungsi: <code>default()</code> (samaran penuh), <code>email()</code> (bentuk <code>aXXX@XXXX.com</code>), <code>random()</code> (angka acak untuk kolom angka), dan <code>partial()</code> (awalan dan akhiran tetap terlihat).</p>
-<ul><li>Admin, Member, dan Contributor workspace punya izin CONTROL, jadi melihat data asli. Pengguna lain butuh izin <code>UNMASK</code>.</li>
-<li>Dokumentasi memperingatkan bahwa DDM bisa ditebak dengan WHERE berulang, misalnya mencari rentang gaji. DDM mencegah data terlihat tidak sengaja, bukan pengganti RLS dan CLS.</li></ul>`,
-      examples: [
-        { setup: "create role tim_cs;\ngrant usage on schema app to tim_cs;\ngrant select (customer_id, full_name, segment) on app.customers to tim_cs;", sql: "set role tim_cs;\n\nselect customer_id, full_name, segment\nfrom app.customers\norder by customer_id\nlimit 3;", note: "Tiga kolom yang diizinkan bisa dibaca. Ganti salah satunya dengan email dan jalankan lagi: query ditolak." },
+      title: "Analis Sumatera hanya boleh melihat Sumatera",
+      isi: [
+        `<p>Permintaan berikutnya datang dari direktur: analis wilayah Sumatera dan analis wilayah Jawa memakai tabel pesanan yang sama, tetapi masing-masing hanya boleh melihat pesanan pelanggan di pulaunya. Membuat dua salinan tabel berarti dua pipeline dan dua angka yang bisa berbeda.</p>
+<p>Yang lebih rapi: satu tabel, dan database sendiri yang menyaring barisnya menurut siapa yang bertanya. Ini namanya <b>row-level security</b> (RLS). Aturannya disimpan di database, jadi berlaku dari aplikasi mana pun, termasuk Power BI.</p>
+<p>PostgreSQL punya fitur yang sama, jadi kamu bisa melihatnya di sini. Tabel latihan <code>latihan.pesanan_wilayah</code> berisi satu baris per pesanan beserta pulau tempat tinggal pelanggannya. Dua akun database (<b>role</b>) disiapkan, masing-masing dengan satu aturan (<b>policy</b>). Klik bergantian: query-nya sama persis, hanya orangnya yang berbeda.</p>`,
+        { judul: "Delapan pesanan yang sama, dilihat dua orang", banding: [
+          { nama: "Analis Sumatera", setup: DUA_ANALIS, sql: `set role analis_sumatera;\n\n${DELAPAN}`, t: "<p>Dua baris: 104489 (Oki) dan 104493 (Tono), keduanya dari Medan. Enam pesanan lain tidak muncul, tanpa pesan apa pun.</p>" },
+          { nama: "Analis Jawa", setup: DUA_ANALIS, sql: `set role analis_jawa;\n\n${DELAPAN}`, t: "<p>Empat baris: 104488, 104491, 104492, dan 104494. Pesanan dari Banjarmasin (104487) dan Denpasar (104490) tidak terlihat oleh keduanya.</p>" },
+        ] },
+        `<p><code>set role</code> artinya "jalankan sisanya sebagai orang ini". Aturannya sendiri ditulis sekali oleh pemilik tabel:</p>
+<pre>create policy hanya_sumatera on latihan.pesanan_wilayah
+  for select to analis_sumatera
+  using (island = 'Sumatera');
+
+alter table latihan.pesanan_wilayah enable row level security;</pre>
+<p>Baris <code>alter table</code> itu sakelarnya. Tanpa dinyalakan, policy tidak berlaku dan semua baris terlihat. Untuk seluruh tabel, analis Sumatera mendapat 1.624 dari 12.007 pesanan.</p>
+<p>Di Fabric Warehouse dan SQL analytics endpoint (pintu SQL milik lakehouse), bentuknya lain: kamu menulis fungsi yang mengembalikan satu baris kalau baris data boleh dilihat, lalu memasangnya dengan <code>CREATE SECURITY POLICY</code> sebagai <i>filter predicate</i> (syarat penyaring). Contoh T-SQL-nya ada di bagian SQL Server. Baris yang tersaring hilang diam-diam dari SELECT, UPDATE, dan DELETE, dan aturannya juga berlaku untuk pemilik database. Di PostgreSQL, akun serba bisa (<i>superuser</i>) selalu melewati RLS, itu sebabnya contoh di atas memakai <code>set role</code>.</p>`,
       ],
+      cek: {
+        q: "Policy untuk analis Jawa sudah dibuat dan izin SELECT sudah diberikan, tetapi ia masih melihat pesanan dari semua pulau. Apa yang paling mungkin terlewat?",
+        opsi: [
+          { t: "RLS belum dinyalakan di tabel dengan ALTER TABLE", benar: true, kenapa: "Policy tanpa sakelar tidak berbuat apa-apa. Izin SELECT saja membuat seluruh baris terbaca." },
+          { t: "Analis harus menulis WHERE di setiap query", kenapa: "Kalau penyaringan bergantung pada query analis, itu bukan keamanan. Ia tinggal menghapus WHERE." },
+          { t: "Tabelnya harus disalin dulu per pulau", kenapa: "RLS dibuat justru supaya satu tabel cukup. Menyalin hanya menambah tempat yang harus dijaga." },
+        ],
+      },
+      latihan: ["cloud-05-13", "cloud-05-12"],
     },
     {
-      title: "Sensitivity label dan endorsement",
-      html: `<p><b>Sensitivity label</b> berasal dari Microsoft Purview Information Protection. Label dipasang lewat menu di judul item atau di pengaturan item. Syaratnya lisensi Power BI Pro atau Premium Per User dan izin Edit pada item. Label yang tidak bisa dipilih berarti kamu belum diberi izin memakainya.</p>
-<p><b>Endorsement</b> menandai mutu item dengan lencana:</p>
-<ul><li><b>Promoted</b>: pembuat menganggap item siap dipakai ulang. Siapa pun yang punya izin tulis bisa memasangnya.</li>
-<li><b>Certified</b>: peninjau yang ditunjuk Fabric admin menyatakan item memenuhi standar organisasi.</li>
-<li><b>Master data</b>: item berisi data inti yang dijadikan acuan, misalnya daftar produk. Hanya pengguna yang ditunjuk Fabric admin yang bisa memasangnya.</li></ul>`,
-      examples: [],
-    },
-    {
-      title: "Orkestrasi: pipeline, notebook, jadwal, dan pemicu",
-      html: `<p>Study guide meminta kamu bisa memilih antara pipeline dan notebook:</p>
-<ul><li><b>Pipeline</b> merangkai aktivitas dengan sedikit atau tanpa kode, misalnya Copy data, Notebook, dan Dataflow. Cocok sebagai pengatur urutan.</li>
-<li><b>Notebook</b> berisi kode PySpark atau Spark SQL. Cocok untuk transformasi rumit. Satu notebook bisa menjalankan notebook lain dengan <code>notebookutils.notebook.run()</code>, atau beberapa sekaligus dengan <code>runMultiple()</code>.</li></ul>
-<p>Pipeline bisa dijalankan dengan tiga cara: manual, <b>jadwal</b> (tanggal mulai dan selesai wajib diisi, plus frekuensi dan zona waktu, sampai 20 jadwal per pipeline), dan <b>pemicu peristiwa</b>, misalnya saat berkas baru tiba di OneLake atau Azure Blob Storage. Pemicu dibuat lewat tombol Trigger dan memakai Activator (pendeteksi peristiwa Fabric).</p>
-<p><b>Parameter</b> mengirim nilai dari luar ke pipeline, misalnya nama tabel. <b>Ekspresi dinamis</b> dihitung saat pipeline berjalan dan diawali <code>@</code>, misalnya <code>@pipeline().parameters.nama_tabel</code> atau <code>@utcNow()</code> (waktu sekarang sebagai teks). Notebook menerima parameter lewat sel yang ditandai <i>Toggle parameter cell</i>; aktivitas Notebook di pipeline mengisinya lewat <b>Base parameters</b>.</p>
-<pre>@concat('raw/orders/', formatDateTime(utcNow(), 'yyyy-MM-dd'), '.csv')</pre>`,
-      examples: [],
-    },
-    {
-      title: "Memuat data: penuh, bertahap, dan alat yang dipilih",
-      html: `<p>Load penuh dan load bertahap dengan watermark sudah dibahas di bab load bertahap. Di Fabric, polanya sama; yang berbeda alatnya:</p>
-<ul><li><b>Copy activity</b> di pipeline: menyalin data antar penyimpanan dengan transformasi ringan.</li>
-<li><b>Copy job</b>: menyalin tanpa membuat pipeline. Mode <i>full copy</i> menyalin semua data setiap kali jalan. Mode <i>incremental copy</i> menyalin semuanya di putaran pertama, lalu hanya data baru atau berubah, berdasarkan kolom watermark (tanggal-waktu, tanggal, bilangan bulat, ROWVERSION) atau CDC (pencatatan perubahan di database sumber). Cara menulis ke tujuan: <i>append</i> (tambah, bawaan), <i>merge</i> (perbarui berdasarkan kolom kunci), <i>overwrite</i> (timpa), atau SCD tipe 2.</li>
-<li><b>Dataflow Gen2</b>: Power Query Online (penyunting transformasi tanpa kode) dengan 300+ fungsi.</li>
-<li><b>Notebook</b>: PySpark untuk data besar dan logika rumit.</li>
-<li><b>T-SQL di Warehouse</b>: <code>COPY INTO</code> untuk memuat berkas (paling cepat menurut dokumentasi), serta <code>INSERT ... SELECT</code> dan <code>CREATE TABLE AS SELECT</code> dari warehouse atau lakehouse lain di workspace yang sama. <code>MERGE</code> sudah rilis resmi.</li></ul>
-<p>Pilihan penyimpanan: <b>lakehouse</b> untuk data apa pun dengan Spark; <b>warehouse</b> untuk star schema dan T-SQL; <b>eventhouse</b> untuk peristiwa yang datang terus-menerus.</p>
-<p>Contoh di bawah meniru satu putaran incremental copy dengan watermark <code>updated_at</code> 3 November 2025 pukul 00:00 dan cara tulis merge: dari 203 baris terbaca, 21 diperbarui dan 182 ditambahkan.</p>`,
-      examples: [
-        { setup: WATERMARK, sql: "select case when o.order_id is null then 'tambah' else 'perbarui' end as aksi_merge,\n       count(*) as baris\nfrom raw.orders_batch2 as b\nleft join app.orders as o on o.order_id = b.order_id\nwhere b.updated_at >= (select last_loaded_at from etl.load_watermark\n                       where table_name = 'dw.fact_order')\ngroup by 1\norder by 1;", note: "app.orders berperan sebagai tabel tujuan. Merge memakai order_id sebagai kolom kunci: nomor yang sudah ada diperbarui, nomor baru ditambahkan." },
+      title: "Layanan pelanggan boleh lihat nama, jangan email",
+      isi: [
+        `<p>RLS memilih baris. Tim layanan pelanggan butuh yang lain: semua pelanggan boleh mereka lihat, tetapi tidak semua kolom. Membatasi kolom disebut <b>column-level security</b> (CLS), dan caranya cukup dengan menyebut nama kolom saat memberi izin. Di Fabric Warehouse bentuknya <code>GRANT SELECT ON tabel(kolom1, kolom2) TO [pengguna]</code>. Di PostgreSQL daftar kolomnya ditulis setelah kata SELECT, seperti <code>grant select (customer_id, full_name, segment)</code>.</p>`,
+        { setup: TIM_CS, sql: "set role tim_cs;\n\nselect customer_id, full_name, segment\nfrom app.customers\nwhere customer_id in (129, 778, 784)\norder by customer_id;", note: "Tiga kolom yang diizinkan bisa dibaca: Budi, Tono, dan Wulan dari delapan pesanan tadi." },
+        `<p>Sekarang seseorang di tim itu iseng menambahkan <code>email</code>:</p>`,
+        { setup: TIM_CS, sql: "set role tim_cs;\n\nselect customer_id, full_name, email\nfrom app.customers\nwhere customer_id = 129;", galat: "42501" },
+        `<p>Di PostgreSQL pesannya <code>permission denied for table customers</code>. Di Fabric Warehouse, query semacam itu gagal dengan Msg 230, <code>The SELECT permission was denied on the column</code>.</p>
+<p>Ada kebutuhan yang lebih lunak: emailnya boleh tampak sebagian, asal tidak utuh. Itu <b>dynamic data masking</b> (DDM). Data tersimpan tidak berubah, hanya hasil query yang disamarkan. Fungsinya empat: <code>default()</code> (samar penuh), <code>email()</code> (bentuk <code>aXXX@XXXX.com</code>), <code>random()</code> (angka acak untuk kolom angka), dan <code>partial()</code> (awal dan akhir tetap terlihat). Admin, Member, dan Contributor workspace punya izin CONTROL (kendali penuh), jadi tetap melihat data asli. Orang lain butuh izin <code>UNMASK</code> untuk itu.</p>
+<div class="tw"><table class="t"><tr><th>Kebutuhan</th><th>Pilihan</th><th>Yang dialami pengguna</th></tr>
+<tr><td>Hanya baris wilayahnya</td><td>RLS</td><td>Baris lain hilang diam-diam</td></tr>
+<tr><td>Kolom tertentu tertutup</td><td>CLS</td><td>Query ditolak</td></tr>
+<tr><td>Satu tabel, view, atau skema tertutup</td><td><i>Object-level security</i>: GRANT, DENY, REVOKE</td><td>Objeknya tidak bisa dibuka</td></tr>
+<tr><td>Folder atau tabel lakehouse tertentu</td><td>OneLake security</td><td>Hanya yang ada di role-nya yang terbuka</td></tr>
+<tr><td>Jangan sampai terlihat tidak sengaja</td><td>DDM</td><td>Nilainya tersamar</td></tr></table></div>
+<p>Dua rincian Fabric: <code>CREATE USER</code> tidak bisa dijalankan di Warehouse, karena pengguna dibuat otomatis saat kamu GRANT atau DENY. Di OneLake security kamu membuat role berisi tabel atau folder dengan izin Read atau ReadWrite. Izin folder berlaku ke isinya, sedangkan Admin, Member, dan Contributor tetap masuk lewat hak tulis mereka.</p>
+<aside class="jebak"><p><b>DDM bukan kunci.</b> Orang yang boleh query bisa menebak nilai asli dengan WHERE berulang, misalnya mencoba rentang gaji. Untuk benar-benar menutup, pakai CLS atau RLS.</p></aside>
+<h3>Label dan lencana</h3>
+<p>Tabel pelanggan itu juga perlu ditandai. <b>Sensitivity label</b>, misalnya Rahasia, berasal dari Microsoft Purview Information Protection dan dipasang dari judul item atau pengaturannya. Syaratnya lisensi Power BI Pro atau Premium Per User dan izin Edit pada item. Label yang tidak bisa dipilih berarti kamu belum diberi izin memakainya.</p>
+<p>Lencana mutu disebut <b>endorsement</b>. <i>Promoted</i>: pembuatnya menganggap item siap dipakai ulang, dan siapa pun dengan izin tulis bisa memasangnya. <i>Certified</i>: peninjau yang ditunjuk Fabric admin menyatakan item memenuhi standar organisasi. <i>Master data</i>: data acuan seperti daftar produk, hanya dipasang pengguna yang ditunjuk Fabric admin.</p>`,
       ],
+      cek: {
+        q: "Kolom email sudah diberi mask. Seorang analis berperan Viewer menjalankan <code>SELECT COUNT(*) FROM app.customers WHERE email LIKE 'budi%'</code>. Apa risikonya?",
+        opsi: [
+          { t: "Tidak ada, karena WHERE bekerja pada teks samaran", kenapa: "Mask hanya mengubah tampilan hasil. Syarat di WHERE tetap membandingkan nilai asli." },
+          { t: "Ia bisa menebak isi email sedikit demi sedikit", benar: true, kenapa: "Jumlah baris yang cocok membocorkan isinya. Kalau email harus benar-benar tertutup, pakai CLS." },
+          { t: "Query ditolak karena kolom bermasker tidak boleh dipakai di WHERE", kenapa: "Penolakan seperti itu terjadi pada CLS, bukan pada masking." },
+        ],
+      },
+      latihan: ["cloud-05-11", "cloud-05-14"],
     },
     {
-      title: "Data yang datang terus-menerus, sekilas",
-      html: `<p>Sebagian data datang per peristiwa, misalnya klik di aplikasi TokoKita:</p>
-<ul><li><b>Eventstream</b> menerima peristiwa (misalnya dari Azure Event Hubs atau Apache Kafka), mengubahnya tanpa kode (menyaring, menjumlah dalam jendela waktu), lalu mengirimnya ke eventhouse, lakehouse, atau Activator.</li>
-<li><b>Eventhouse</b> adalah database untuk peristiwa berbasis waktu seperti log dan telemetri, yang di-query dengan <b>KQL</b>.</li></ul>
-<p>Query KQL hanya membaca. Langkahnya dirangkai dengan tanda pipa <code>|</code>, seperti pipa di PowerShell. <code>summarize</code> mirip GROUP BY, dan <code>bin()</code> membulatkan waktu ke bawah ke kelipatan tertentu. Query di bawah (tidak bisa dijalankan di sini) menghitung aktivitas per jam:</p>
+      title: "Perubahanmu harus lewat dev, test, lalu prod",
+      isi: [
+        `<p>Rabu pagi, data engineer senior menegurmu: "Jangan mengedit notebook langsung di produksi." Ada tiga workspace: Development untuk mencoba, Test untuk menguji, dan Production yang dibaca orang. Perubahanmu berjalan seperti ini:</p>`,
+        { judul: "Perjalanan satu perbaikan notebook", langkah: [
+          { t: "<p>Workspace Development dihubungkan ke satu <i>branch</i> repo Git. Ini <b>Git integration</b>, dan hanya Admin workspace yang bisa menghubungkannya. Repo-nya boleh di Azure DevOps, GitHub, atau GitHub Enterprise (yang berbasis cloud saja).</p>" },
+          { t: "<p>Kamu memperbaiki notebook, lalu <i>commit</i>. Yang tercatat adalah definisi item (notebook, pipeline, lakehouse, warehouse, Dataflow Gen2), bukan isi datanya.</p>" },
+          { t: "<p>Rekanmu meninjau perubahan itu lewat pull request. Kalau ternyata salah, versi lama masih bisa diambil kembali.</p>" },
+          { t: "<p><b>Deployment pipeline</b> menyalin item dari Development ke Test. Bawaannya tiga tahap (Development, Test, Production), bisa diatur 2 sampai 10, dan setiap tahap adalah satu workspace.</p>" },
+          { t: "<p>Sesudah diuji, deploy lagi ke Production. Item yang <i>paired</i> (dipasangkan dengan item di tahap sebelumnya) ditimpa. Item yang tidak berpasangan dibuat sebagai salinan baru.</p>" },
+        ] },
+        `<p>Jadi Git integration menjawab "apa yang berubah dan siapa yang mengubah", deployment pipeline menjawab "bagaimana versi itu sampai ke produksi".</p>
+<p>Untuk warehouse ada jalan tambahan yang disebut <b><i>database project</i></b>: tabel, view, dan prosedur disimpan sebagai berkas <code>.sql</code> dalam proyek <code>.sqlproj</code> di Visual Studio Code. Proyek itu di-<i>build</i> (diperiksa dan dirakit menjadi berkas <code>.dacpac</code>), lalu di-<i>publish</i>, dan alatnya membuat skrip yang menyamakan warehouse dengan proyek. Untuk warehouse Fabric fitur ini masih <i>preview</i> (masa uji coba).</p>
+<h3>Selagi membuka pengaturan workspace</h3>
+<p>Saat menyiapkan workspace baru, buka <b>Workspace settings</b>. Study guide menyebut empat kelompok:</p>
+<div class="tw"><table class="t"><tr><th>Pengaturan</th><th>Yang diatur</th></tr>
+<tr><td>Spark</td><td><i>Pool</i> (kumpulan mesin Spark) bawaan. <i>Starter pool</i> sudah menyala sehingga sesi mulai sekitar 5–10 detik, <i>custom pool</i> bisa diatur ukurannya tetapi mulainya sekitar 3 menit. Juga <i>environment</i> bawaan (versi Spark dan pustaka), mode <i>high concurrency</i> (beberapa notebook berbagi satu sesi), dan batas waktu sesi, bawaannya 20 menit. Hanya Admin yang bisa mengubah</td></tr>
+<tr><td>Domain</td><td>Pengelompokan workspace menurut bagian bisnis, misalnya Keuangan. Fabric admin membuat domain, Admin workspace yang menjadi <i>domain contributor</i> memasukkan workspace-nya. Hak akses tidak berubah</td></tr>
+<tr><td>OneLake</td><td>Misalnya <i>cache</i> (salinan sementara) untuk shortcut ke Amazon S3, Google Cloud Storage, dan sejenisnya, disimpan 1–28 hari</td></tr>
+<tr><td>Data workflow</td><td>Untuk Apache Airflow (alat pengatur jadwal pekerjaan). Starter pool mati sendiri setelah 20 menit menganggur dan disarankan untuk pengembangan, custom pool selalu menyala untuk produksi</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Notebook di Production menghasilkan angka salah sejak deploy kemarin. Kamu ingin tahu baris kode mana yang berubah. Ke mana kamu melihat?",
+        opsi: [
+          { t: "Riwayat Git dari branch yang terhubung ke Development", benar: true, kenapa: "Git menyimpan setiap versi definisi notebook beserta pengubahnya, jadi selisih barisnya bisa dibandingkan." },
+          { t: "Daftar tahap di deployment pipeline", kenapa: "Deployment pipeline memindahkan item antartahap. Ia bukan tempat menyimpan riwayat baris kode." },
+          { t: "Sensitivity label di notebook itu", kenapa: "Label menandai kerahasiaan item, tidak mencatat perubahan isinya." },
+        ],
+      },
+      latihan: ["cloud-05-06", "cloud-05-15"],
+    },
+    {
+      title: "Salin semua pesanan lagi, atau yang berubah saja?",
+      isi: [
+        `<p>Pipeline pertama yang kamu urus menyalin pesanan dari database aplikasi. Menyalin seluruh tabel setiap kali (<b>penuh</b>) itu mudah, tetapi makin lama makin berat. Yang <b>bertahap</b> hanya mengambil baris baru atau berubah sejak putaran terakhir, dengan penanda batas yang disebut <i>watermark</i>, seperti di bab load bertahap.</p>
+<p>Misalkan watermark-nya 3 November 2025 pukul 00:00. Ini enam perubahan yang menunggu di <code>raw.orders_batch2</code>:</p>`,
+        { tabel: "select b.order_id, to_char(b.order_ts, 'DD/MM HH24.MI') as dipesan, to_char(b.updated_at, 'DD/MM HH24.MI') as diubah, o.status as di_tujuan, b.status as kiriman_baru from raw.orders_batch2 as b left join app.orders as o on o.order_id = b.order_id where b.order_id in (111941, 111978, 111983, 112053, 112118, 112129) order by b.order_id",
+          judul: "Enam baris kiriman dan isi tabel tujuan", kolom: ["Nomor", "Dipesan", "Diubah", "Status di tujuan", "Status di kiriman"], sorot: [1, 2, 3] },
+        `<p>Tiga baris yang disorot dipesan pada akhir Oktober, sebelum watermark, tetapi statusnya baru berubah pada 3 November. Kalau watermark dipasang di <code>order_ts</code>, ketiganya terlewat. Karena itu yang dipakai <code>updated_at</code>.</p>
+<p>Keputusan kedua: cara menulisnya. Ketiga pesanan itu sudah ada di tujuan. Kalau kiriman sekadar ditempel di bawah (<b>append</b>), masing-masing tercatat dua kali. Dengan <b>merge</b>, baris bernomor sama diperbarui dan sisanya ditambahkan. Contoh di bawah menghitungnya untuk satu putaran penuh, dengan <code>app.orders</code> sebagai tujuan:</p>`,
+        { setup: WATERMARK, sql: "select case when o.order_id is null then 'tambah' else 'perbarui' end as aksi_merge,\n       count(*) as baris\nfrom raw.orders_batch2 as b\nleft join app.orders as o on o.order_id = b.order_id\nwhere b.updated_at >= (select last_loaded_at from etl.load_watermark\n                       where table_name = 'dw.fact_order')\ngroup by 1\norder by 1;", note: "Terbaca 203 baris: 21 memperbarui pesanan yang sudah ada, 182 pesanan baru. Kolom kuncinya order_id." },
+        `<p>Di Fabric, item bernama <b>copy job</b> melakukan ini tanpa kamu menulis kode dan tanpa membuat pipeline. Pilihannya:</p>
+<ul><li><i>Full copy</i>: semua data disalin setiap kali jalan.</li>
+<li><i>Incremental copy</i>: putaran pertama menyalin semua, sesudahnya hanya yang baru atau berubah. Penandanya kolom watermark (tanggal-waktu, tanggal, bilangan bulat, atau ROWVERSION, penanda versi baris), atau <b>CDC</b> (catatan perubahan milik database sumber).</li>
+<li>Cara tulis: <i>append</i> (bawaan), <i>merge</i> berdasarkan kolom kunci, <i>overwrite</i> (timpa), atau SCD tipe 2 (versi lama disimpan sebagai baris sendiri).</li></ul>`,
+      ],
+      cek: {
+        q: "Tabel sumber hanya pernah ditambah, tidak pernah diubah atau dihapus, dan punya nomor urut yang selalu naik. Pengaturan copy job mana yang cukup?",
+        opsi: [
+          { t: "Full copy dengan overwrite setiap jam", kenapa: "Hasilnya benar, tetapi seluruh tabel disalin lagi setiap jam dan bebannya terus membesar." },
+          { t: "Incremental copy, watermark di nomor urut, cara tulis append", benar: true, kenapa: "Tidak ada baris lama yang berubah, jadi menambahkan yang nomornya lebih besar sudah cukup." },
+          { t: "Incremental copy dengan watermark di kolom nama pelanggan", kenapa: "Watermark harus naik seiring waktu. Urutan nama tidak menunjukkan mana yang baru." },
+        ],
+      },
+      latihan: ["cloud-05-09", "cloud-05-10", "cloud-05-03"],
+    },
+    {
+      title: "Siapa yang mengerjakan, dan kapan jalan?",
+      isi: [
+        `<p>Data pesanan sudah tersalin. Masih ada yang harus membersihkannya, menyusun tabel laporan, dan menekan tombol jalan setiap malam. Fabric punya beberapa alat yang mirip, jadi pilih dari kebutuhannya:</p>
+<div class="tw"><table class="t"><tr><th>Kebutuhan</th><th>Pilihan</th><th>Kenapa</th></tr>
+<tr><td>Mengatur urutan beberapa langkah</td><td><b>Pipeline</b></td><td>Merangkai aktivitas seperti Copy data, Notebook, dan Dataflow dengan sedikit atau tanpa kode</td></tr>
+<tr><td>Menyalin antar penyimpanan dengan perubahan ringan</td><td>Copy activity di pipeline</td><td>Jadi bagian dari urutan itu</td></tr>
+<tr><td>Membersihkan data tanpa kode</td><td><b>Dataflow Gen2</b></td><td>Power Query Online (penyunting yang sama gayanya dengan Power Query di Excel), 300+ fungsi</td></tr>
+<tr><td>Data besar, logika rumit</td><td>Notebook PySpark atau Spark SQL</td><td>Kode penuh. Satu notebook bisa memanggil yang lain dengan <code>notebookutils.notebook.run()</code>, atau beberapa sekaligus dengan <code>runMultiple()</code></td></tr>
+<tr><td>Memuat dan mengubah di warehouse</td><td>T-SQL</td><td><code>COPY INTO</code> untuk berkas (paling cepat menurut dokumentasi), <code>INSERT ... SELECT</code> dan <code>CREATE TABLE AS SELECT</code> dari warehouse atau lakehouse di workspace yang sama, serta <code>MERGE</code> (sudah rilis resmi)</td></tr></table></div>
+<p>Tempat menyimpannya tetap seperti di bab Fabric sebelumnya: lakehouse untuk data apa pun dengan Spark, warehouse untuk star schema dan T-SQL, eventhouse untuk peristiwa yang datang terus-menerus.</p>
+<h3>Menjalankannya</h3>
+<p>Pipeline bisa dijalankan manual, menurut <b>jadwal</b> (wajib ada tanggal mulai dan selesai, frekuensi, zona waktu, dan paling banyak 20 jadwal per pipeline), atau oleh <b>pemicu peristiwa</b>, misalnya saat berkas tiba di OneLake atau Azure Blob Storage. Pemicu dibuat dengan tombol Trigger dan memakai Activator, pendeteksi peristiwa Fabric.</p>
+<p>Supaya satu pipeline bisa dipakai untuk banyak tabel, kirim nilainya sebagai <b>parameter</b>. Nilai yang dihitung saat berjalan disebut ekspresi dinamis dan diawali <code>@</code>, misalnya <code>@pipeline().parameters.nama_tabel</code> atau <code>@utcNow()</code> (waktu sekarang sebagai teks). Yang ini menyusun nama berkas harian:</p>
+<pre>@concat('raw/orders/', formatDateTime(utcNow(), 'yyyy-MM-dd'), '.csv')</pre>
+<p>Notebook menerima parameter lewat sel yang ditandai <i>Toggle parameter cell</i>, dan pipeline mengisinya lewat <b>Base parameters</b> di aktivitas Notebook.</p>
+<h3>Kalau datanya tidak pernah berhenti</h3>
+<p>Klik pengunjung aplikasi TokoKita datang satu per satu sepanjang hari. Untuk itu ada <b>Eventstream</b>: menerima peristiwa (misalnya dari Azure Event Hubs atau Apache Kafka), menyaring atau menjumlahnya per jendela waktu tanpa kode, lalu mengirimnya ke eventhouse, lakehouse, atau Activator. Eventhouse ditanya dengan <b>KQL</b>, bahasa yang hanya membaca dan merangkai langkah dengan tanda pipa, seperti pipa di PowerShell. <code>summarize</code> mirip GROUP BY, <code>bin()</code> membulatkan waktu ke bawah:</p>
 <pre>web_events
 | summarize aktivitas = count() by event_type, jam = bin(event_ts, 1h)</pre>
-<p>Study guide juga menyebut Spark structured streaming dan <i>windowing function</i> (penghitungan per jendela waktu).</p>`,
-      examples: [],
+<p>Query itu hanya untuk dibaca, tidak bisa dijalankan di sini.</p>`,
+      ],
+      cek: {
+        q: "Setiap malam: salin pesanan, lalu jalankan notebook transformasi, dan kirim kabar kalau gagal. Alat apa yang menjadi pengatur urutannya?",
+        opsi: [
+          { t: "Pipeline", benar: true, kenapa: "Pipeline merangkai aktivitas salin dan notebook, bisa dijadwalkan, dan bisa mengirim email saat gagal." },
+          { t: "Deployment pipeline", kenapa: "Itu untuk memindahkan item antar workspace, bukan untuk menjalankan pekerjaan data tiap malam." },
+          { t: "Dataflow Gen2", kenapa: "Dataflow mengubah data. Ia cocok sebagai salah satu langkah, bukan pengatur seluruh urutan." },
+        ],
+      },
+      latihan: ["cloud-05-04", "cloud-05-05"],
     },
     {
-      title: "Monitoring dan memperbaiki error",
-      html: `<ul><li><b>Monitor hub</b>: satu tempat untuk riwayat <i>job run</i> (setiap kali item dijalankan), peringatan, dan pemakaian kapasitas. Kamu hanya melihat item yang boleh kamu buka. Saat dibaca, versi barunya masih berlabel preview.</li>
-<li><b>Riwayat pipeline</b>: tab Output atau <i>View run history</i>. Detail run menampilkan status, error, dan input-output setiap aktivitas. Pipeline terjadwal bisa mengirim email saat gagal (menu Schedule).</li>
-<li><b>Capacity Metrics app</b>: aplikasi untuk memantau pemakaian <b><i>capacity unit</i></b> (CU, satuan daya komputasi) kapasitas Fabric, dengan tampilan 14 hari. Di sini kamu melihat <b><i>throttling</i></b>, yaitu saat operasi memakai lebih banyak CU-detik daripada yang diizinkan ukuran kapasitas. Fabric lebih dulu melakukan <i>smoothing</i>: pemakaian satu operasi dirata-ratakan ke waktu sesudahnya.</li>
-<li><b>Query insights</b> di Warehouse: view di skema <code>queryinsights</code>, misalnya <code>exec_requests_history</code> dan <code>long_running_queries</code>, berisi riwayat query 30 hari.</li></ul>
-<p>Saat ada yang gagal, cari aktivitas pertama yang gagal dan baca pesan aslinya. Contohnya, query ke kolom yang dilarang CLS gagal dengan Msg 230 <code>The SELECT permission was denied on the column</code>.</p>`,
-      examples: [],
+      title: "Kamis pagi: pipeline gagal, lalu laporan melambat",
+      isi: [
+        `<p>Kamis pagi ada email: pipeline terjadwal gagal. Email semacam ini kamu nyalakan sendiri di menu Schedule. Jangan langsung menjalankan ulang. Cari dulu di mana putusnya.</p>`,
+        { judul: "Menelusuri satu kegagalan", langkah: [
+          { t: "<p>Buka <b>Monitor hub</b>, satu tempat berisi riwayat <i>job run</i> (setiap kali sebuah item dijalankan), peringatan, dan pemakaian kapasitas. Yang tampil hanya item yang boleh kamu buka. Saat dokumentasinya dibaca, versi barunya masih berlabel preview.</p>" },
+          { t: "<p>Buka run yang gagal lewat tab <b>Output</b> di pipeline atau <b>View run history</b>. Setiap aktivitas punya status, pesan error, serta masukan dan keluarannya.</p>" },
+          { t: "<p>Cari aktivitas <b>pertama</b> yang gagal. Yang sesudahnya sering hanya ikut gagal atau tidak jalan.</p>" },
+          { t: "<p>Baca pesan aslinya. Misalnya Msg 230, <code>The SELECT permission was denied on the column</code>: akun yang menjalankan langkah itu tidak diberi izin kolom yang dibacanya. Dugaan pertama yang layak dicek: ada yang baru memasang CLS.</p>" },
+        ] },
+        `<p>Perbaikannya lalu jelas: beri akun itu izin kolom yang memang dibutuhkan, atau hapus kolom itu dari query kalau tidak dibutuhkan. Mengangkat akun itu menjadi Admin memang membuat errornya hilang, tetapi sekaligus membuka hal lain yang tidak perlu.</p>
+<aside class="kerja"><p>Di laporan insiden, tulis tiga hal: aktivitas yang gagal, pesan errornya apa adanya, dan apa yang kamu ubah. Orang berikutnya yang kena error sama akan mencarinya dengan teks pesan itu.</p></aside>`,
+        `<h3>Pukul 08.00: semuanya melambat</h3>
+<p>Belum sempat minum kopi, tim penjualan menulis:</p>
+<blockquote class="tiket" lang="en"><b>Sales team, email</b><p>Every morning around eight, reports are slow and some requests are rejected across the whole capacity. Where can we see what is using it up?</p></blockquote>
+<p>Kata penentunya <i>whole capacity</i> dan <i>rejected</i>. Ini bukan satu query yang lambat. Tenaga komputasi yang dipakai bersama sedang kehabisan jatah.</p>
+<p>Daya kapasitas Fabric diukur dalam <b>capacity unit</b> (CU): F4 punya 4, F64 punya 64. Kalau operasi memakai lebih banyak CU-detik (CU dikali lamanya) daripada yang diizinkan, Fabric memperlambat atau menolaknya. Itu disebut <b>throttling</b>. Sebelum sampai ke sana Fabric melakukan <i>smoothing</i>: pemakaian satu operasi dirata-ratakan ke waktu sesudahnya, sehingga lonjakan pendek tidak langsung kena hukuman.</p>
+<div class="tw"><table class="t"><tr><th>Pertanyaanmu</th><th>Lihat di</th><th>Isinya</th></tr>
+<tr><td>Kapasitasnya habis? Sejak kapan?</td><td><b>Capacity Metrics app</b></td><td>Pemakaian CU dan kejadian throttling, tampilan 14 hari</td></tr>
+<tr><td>Query warehouse mana yang lama?</td><td><b>Query insights</b></td><td>View di skema <code>queryinsights</code>, misalnya <code>exec_requests_history</code> dan <code>long_running_queries</code>, riwayat 30 hari</td></tr>
+<tr><td>Job mana yang jalan dan gagal?</td><td>Monitor hub</td><td>Riwayat run per item</td></tr></table></div>
+<h3>Sesudah tahu pelakunya</h3>
+<div class="tw"><table class="t"><tr><th>Yang lambat</th><th>Perbaikan dasar</th></tr>
+<tr><td>Tabel lakehouse</td><td>Menu Maintenance di Lakehouse explorer: memadatkan berkas kecil, V-Order (susunan berkas yang mempercepat pembacaan), dan VACUUM (menghapus berkas lama, batas bawaannya 7 hari)</td></tr>
+<tr><td>Warehouse</td><td>Jangan banyak INSERT, UPDATE, atau DELETE kecil. Muat per kelompok besar dengan COPY INTO atau CTAS (CREATE TABLE AS SELECT). Pakai <code>varchar(n)</code>, bukan <code>char(n)</code>, kecuali panjangnya memang tetap. Hindari <code>SELECT *</code>. Statistik dan pemadatan data berjalan otomatis</td></tr>
+<tr><td>Pipeline</td><td>Di copy activity: pengaturan <i>Degree of copy parallelism</i> (jumlah salinan paralel) dan <i>Intelligent throughput optimization</i></td></tr>
+<tr><td>Spark</td><td>Starter pool supaya sesi cepat mulai, <i>high concurrency</i> supaya beberapa notebook (bawaannya sampai lima) berbagi satu sesi, dan <i>native execution engine</i> yang dinyalakan di environment (tab Acceleration)</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Hanya satu laporan yang lambat, dan hanya sejak query-nya diubah. Kapasitas terlihat longgar. Ke mana kamu melihat lebih dulu?",
+        opsi: [
+          { t: "Capacity Metrics app, lalu membeli kapasitas yang lebih besar", kenapa: "Kapasitasnya longgar, jadi menambahnya membayar lebih tanpa menyentuh penyebabnya." },
+          { t: "Query insights, untuk melihat riwayat query itu", benar: true, kenapa: "Masalahnya di satu query. Query insights mencatat riwayat query warehouse, termasuk yang lama." },
+          { t: "Git integration, untuk mematikan laporannya", kenapa: "Git integration mencatat versi item. Ia tidak mengukur kinerja query." },
+        ],
+      },
+      latihan: ["cloud-05-08", "cloud-05-07"],
     },
     {
-      title: "Optimasi",
-      html: `<ul><li><b>Tabel lakehouse</b>: menu Maintenance di Lakehouse explorer menjalankan pemadatan berkas kecil, V-Order, dan VACUUM (menghapus berkas lama; batas bawah bawaannya 7 hari), seperti di bab Delta Lake.</li>
-<li><b>Warehouse</b>: hindari banyak INSERT, UPDATE, atau DELETE kecil; muat data per kelompok besar dengan COPY INTO atau CTAS. Pakai <code>varchar(n)</code>, bukan <code>char(n)</code>, kecuali panjangnya memang tetap. Hindari <code>SELECT *</code>. Statistik dan pemadatan data berjalan otomatis.</li>
-<li><b>Pipeline</b>: copy activity punya pengaturan <i>Degree of copy parallelism</i> (jumlah salinan paralel) dan <i>Intelligent throughput optimization</i>.</li>
-<li><b>Spark</b>: starter pool mempercepat mulai sesi; <i>high concurrency</i> membuat beberapa notebook (bawaannya sampai lima) berbagi satu sesi Spark; <i>native execution engine</i> dinyalakan di environment (Acceleration).</li></ul>
-`,
-      examples: [],
-    },
-    {
-      title: "Cara belajar resmi",
-      html: `<ul><li><b>Learning path</b> (rangkaian modul belajar gratis) dari kursus resmi DP-700T00: <i>Ingest data with Microsoft Fabric</i>, <i>Implement a Lakehouse with Microsoft Fabric</i>, <i>Implement Real-Time Intelligence with Microsoft Fabric</i>, <i>Implement a data warehouse with Microsoft Fabric</i>, dan <i>Manage a Microsoft Fabric environment</i>.</li>
-<li><b>Practice assessment</b> (ujian latihan) gratis dan boleh diulang. Versi barunya ada di AI Skills Navigator (perlu masuk akun, tautan <code>aka.ms/DP700-PA</code>); versi lama di Microsoft Learn (<code>aka.ms/DP700-LearnPA</code>) tidak diperbarui lagi. Soalnya berbeda dengan soal ujian.</li>
-<li><b>Exam sandbox</b> (<code>aka.ms/examdemo</code>): mencoba tampilan ujian sebelum hari-H.</li>
-<li><b>Trial Fabric</b>: gratis 60 hari, kapasitas F4 atau F64, dan OneLake sampai 1 TB. Mulai dari foto profil di app.fabric.microsoft.com, lalu Start trial. Admin organisasi bisa mematikan trial, dan jumlah trial per organisasi dibatasi.</li></ul>
-<p>Saran: kerjakan practice assessment dulu untuk mencari domain terlemah, pelajari learning path-nya, praktikkan di trial, lalu ulangi practice assessment.</p>`,
-      examples: [],
+      title: "Jumat sore: bisakah kamu lulus DP-700?",
+      isi: [
+        `<p>Data engineer senior melihat seminggumu dan bertanya, "Kenapa tidak sekalian ambil ujiannya?" Yang dimaksud <b>DP-700</b>, ujian Microsoft untuk sertifikasi <i>Fabric Data Engineer Associate</i>. Isinya ditentukan <b>study guide</b> (panduan belajar resmi) di learn.microsoft.com. Tiga domain (kelompok keterampilan) bobotnya sama, dan minggu ini kamu sudah menyentuh ketiganya:</p>
+<div class="tw"><table class="t"><tr><th>Domain</th><th>Bobot</th><th>Kejadian minggu ini</th></tr>
+<tr><td>Implement and manage an analytics solution</td><td>30–35%</td><td>Akses, pengaturan workspace, jalur dev ke prod, orkestrasi (mengatur urutan dan jadwal)</td></tr>
+<tr><td>Ingest and transform data</td><td>30–35%</td><td>Penuh atau bertahap, pilihan alat. Termasuk data <i>batch</i> (sekumpulan sekaligus) dan yang datang terus-menerus, dengan eventstream, Spark structured streaming, KQL, dan <i>windowing function</i> (perhitungan per jendela waktu)</td></tr>
+<tr><td>Monitor and optimize an analytics solution</td><td>30–35%</td><td>Pipeline gagal dan laporan lambat</td></tr></table></div>
+<p>Nilai lulus minimal 700, waktunya 100 menit, dan kandidat diharapkan mahir SQL, PySpark, serta KQL. Kebanyakan soal tentang fitur yang sudah <i>general availability</i> (rilis resmi), tetapi fitur preview yang sering dipakai bisa muncul. Angka di sini dibaca dari study guide pada 27 November 2026 (pembaruan halamannya 5 November 2026). Buka lagi halamannya sebelum ujian, karena Microsoft bisa mengubahnya.</p>
+<h3>Cara belajar dari sumber resmi</h3>
+<ol><li><b>Practice assessment</b> (ujian latihan) gratis dan boleh diulang, untuk mencari domain terlemahmu. Versi baru ada di AI Skills Navigator (perlu masuk akun, <code>aka.ms/DP700-PA</code>). Versi lama di Microsoft Learn (<code>aka.ms/DP700-LearnPA</code>) tidak diperbarui lagi. Soalnya berbeda dengan soal ujian.</li>
+<li><b>Learning path</b> (rangkaian modul gratis) dari kursus DP-700T00: <i>Ingest data with Microsoft Fabric</i>, <i>Implement a Lakehouse with Microsoft Fabric</i>, <i>Implement Real-Time Intelligence with Microsoft Fabric</i>, <i>Implement a data warehouse with Microsoft Fabric</i>, dan <i>Manage a Microsoft Fabric environment</i>.</li>
+<li><b>Trial Fabric</b> untuk praktik: gratis 60 hari, kapasitas F4 atau F64, OneLake sampai 1 TB. Mulai dari foto profil di app.fabric.microsoft.com, lalu Start trial. Admin organisasi bisa mematikannya, dan jumlah trial per organisasi dibatasi.</li>
+<li><b>Exam sandbox</b> (<code>aka.ms/examdemo</code>) untuk mencoba tampilan ujian, lalu ulangi practice assessment.</li></ol>`,
+      ],
+      cek: {
+        q: "Kamu lancar memuat data tetapi belum pernah membuka alat pemantauan. Waktu belajarmu terbatas. Apa yang masuk akal?",
+        opsi: [
+          { t: "Lewati pemantauan, karena bobotnya paling kecil", kenapa: "Ketiga domain sama-sama 30–35%. Melewati satu berarti melepas sekitar sepertiga ujian." },
+          { t: "Kerjakan practice assessment, lalu utamakan domain pemantauan", benar: true, kenapa: "Hasil latihan memberi bukti di mana lemahnya, dan domain itu bobotnya sebesar yang lain." },
+          { t: "Hafalkan soal practice assessment sampai nilainya penuh", kenapa: "Soal ujian berbeda dengan soal latihan, jadi hafalan tidak terbawa." },
+        ],
+      },
+      latihan: ["cloud-05-01"],
     },
   ],
   tsql: [
@@ -211,166 +310,5 @@ export default {
     "Monitor hub untuk riwayat run, Capacity Metrics app untuk CU dan throttling, query insights untuk riwayat query warehouse.",
     "Belajar dari sumber resmi: learning path DP-700T00, practice assessment gratis, exam sandbox, dan trial Fabric 60 hari.",
   ],
-  drills: [
-    {
-      id: "cloud-05-01", kind: "choice",
-      prompt: "Menurut study guide DP-700, bagaimana bobot ketiga domain ujiannya?",
-      options: [
-        "Ingest and transform data 50%, dua domain lain masing-masing 25%",
-        "Ketiga domain masing-masing 30–35%",
-        "Implement and manage 40–45%, dua domain lain masing-masing 25–30%",
-        "Bobot tidak diumumkan",
-      ],
-      answer: 1,
-      why: "Bagian Skills at a glance di study guide menulis ketiga domain dengan bobot 30–35%. Jadi tidak ada domain yang boleh dilewati.",
-      hint: "Baca lagi daftar di bagian Peta ujian DP-700.",
-    },
-    {
-      id: "cloud-05-02", kind: "choice",
-      prompt: "Analis keuangan TokoKita perlu membaca tabel di warehouse lewat T-SQL untuk laporan, tanpa mengubah notebook atau pipeline apa pun di workspace. Peran workspace mana yang paling sesuai?",
-      options: ["Admin", "Member", "Contributor", "Viewer"],
-      answer: 3,
-      why: "Viewer bisa terhubung ke warehouse dan membaca datanya lewat T-SQL, tetapi tidak bisa menulis atau menjalankan item. Contributor ke atas memberi hak mengubah yang tidak dibutuhkan, melanggar prinsip hak paling kecil.",
-      hint: "Cari peran terendah yang masih bisa membaca data lewat T-SQL.",
-    },
-    {
-      id: "cloud-05-03", kind: "choice",
-      prompt: "Tabel pesanan di database sumber TokoKita punya kolom <code>updated_at</code> yang diperbarui setiap kali status berubah. Kamu ingin menyalinnya ke lakehouse setiap jam, tanpa menulis kode dan tanpa menggandakan pesanan yang statusnya berubah. Pilihan mana yang paling tepat?",
-      options: [
-        "Copy job mode full copy dengan cara tulis append",
-        "Copy job mode incremental copy dengan watermark <code>updated_at</code> dan cara tulis merge berkunci <code>order_id</code>",
-        "Copy job mode incremental copy dengan watermark <code>order_ts</code> dan cara tulis append",
-        "Dataflow Gen2 yang membaca seluruh tabel setiap jam lalu menambahkannya",
-      ],
-      answer: 1,
-      why: "Incremental copy hanya mengambil baris baru atau berubah sejak putaran terakhir. updated_at ikut berubah saat status berubah, sedangkan order_ts tidak. Merge dengan kunci order_id memperbarui pesanan yang sudah ada, sedangkan append akan menambah baris kembar.",
-      hint: "Dua keputusan: kolom watermark mana yang berubah saat status berubah, dan cara tulis mana yang tidak menggandakan baris.",
-    },
-    {
-      id: "cloud-05-04", kind: "choice",
-      prompt: "Tim pemasaran TokoKita terbiasa dengan Power Query di Excel. Mereka ingin membersihkan data kampanye berukuran kecil sampai sedang lalu menulisnya ke lakehouse, tanpa kode. Alat mana yang paling cocok?",
-      options: ["Notebook PySpark", "Dataflow Gen2", "Eventstream", "Database project di Visual Studio Code"],
-      answer: 1,
-      why: "Dataflow Gen2 memakai Power Query Online tanpa kode dengan 300+ fungsi transformasi, dan bisa menulis ke lakehouse. Notebook butuh kode, eventstream untuk peristiwa yang datang terus-menerus, dan database project untuk skema warehouse.",
-      hint: "Alat mana yang memakai tampilan yang sama dengan Power Query?",
-    },
-    {
-      id: "cloud-05-05", kind: "choice",
-      prompt: "Pemasok mengunggah berkas harga ke folder OneLake pada waktu yang tidak tentu. Pipeline pemuat harga harus jalan segera setelah berkas tiba. Apa yang dipasang?",
-      options: [
-        "Jadwal setiap menit sampai tahun 2099",
-        "Pemicu peristiwa (event trigger) untuk berkas baru di OneLake",
-        "Deployment pipeline",
-        "Starter pool Spark",
-      ],
-      answer: 1,
-      why: "Pemicu peristiwa menjalankan pipeline saat peristiwa terjadi, misalnya berkas dibuat di OneLake. Nama berkasnya bisa dibaca di pipeline lewat @pipeline()?.TriggerEvent?.FileName. Jadwal berjalan pada waktu tetap, bukan saat berkas tiba, sehingga bisa jalan tanpa berkas baru atau terlambat setelah berkas tiba.",
-      hint: "Ada tiga cara menjalankan pipeline: manual, jadwal, dan satu lagi.",
-    },
-    {
-      id: "cloud-05-06", kind: "choice",
-      prompt: "Notebook dan pipeline TokoKita sudah diuji di workspace Development. Sekarang versi itu harus dipindahkan ke workspace Test, lalu ke Production. Alat apa yang dipakai untuk memindahkannya?",
-      options: ["Git integration", "Deployment pipeline", "Sensitivity label", "Shortcut OneLake"],
-      answer: 1,
-      why: "Deployment pipeline menyalin item dari satu tahap (workspace) ke tahap berikutnya. Git integration mencatat versi definisi item di satu workspace yang terhubung ke satu branch; keduanya sering dipakai bersama, tetapi yang memindahkan antartahap adalah deployment pipeline.",
-      hint: "Alat mana yang punya tahap Development, Test, dan Production?",
-    },
-    {
-      id: "cloud-05-07", kind: "choice",
-      prompt: "Sebuah skrip memuat pesanan ke Fabric Warehouse dengan satu perintah INSERT per pesanan, ribuan kali setiap malam. Prosesnya lambat dan query sesudahnya juga lambat. Perbaikan mana yang sesuai panduan resmi?",
-      options: [
-        "Tambahkan lebih banyak INSERT paralel, satu baris per perintah",
-        "Muat per kelompok besar, misalnya dari berkas dengan COPY INTO atau dari tabel staging dengan INSERT ... SELECT / CTAS",
-        "Ganti semua kolom varchar menjadi char",
-        "Matikan statistik otomatis",
-      ],
-      answer: 1,
-      why: "Panduan Warehouse meminta menghindari banyak INSERT, UPDATE, dan DELETE kecil karena merusak susunan berkas dan kinerja query. COPY INTO memberi kecepatan muat tertinggi. Panduan yang sama menyarankan varchar daripada char, dan statistik dikelola otomatis.",
-      hint: "Masalahnya ada pada banyaknya perintah kecil.",
-    },
-    {
-      id: "cloud-05-08", kind: "choice",
-      prompt: "Setiap pukul 08:00 laporan TokoKita terasa lambat dan beberapa operasi ditolak. Kamu curiga kapasitas Fabric kehabisan daya. Di mana kamu memeriksa pemakaian CU dan kejadian throttling kapasitas itu?",
-      options: ["Capacity Metrics app", "Query insights", "Lakehouse explorer", "Git integration"],
-      answer: 0,
-      why: "Capacity Metrics app menampilkan pemakaian CU, tren utilisasi, dan kejadian throttling kapasitas, dengan tampilan 14 hari. Query insights hanya berisi riwayat query di satu warehouse atau SQL analytics endpoint.",
-      hint: "Masalahnya di tingkat kapasitas, bukan satu query.",
-    },
-    {
-      id: "cloud-05-09", kind: "sql",
-      setup: WATERMARK,
-      prompt: "Tabel <code>etl.load_watermark</code> (dibuat otomatis) menyimpan watermark terakhir untuk <code>dw.fact_order</code>. Tiru satu putaran incremental copy: dari <code>raw.orders_batch2</code>, hitung baris yang <code>updated_at</code>-nya tidak lebih awal dari watermark itu, dan watermark baru (nilai <code>updated_at</code> terbesar dari baris yang terbaca). Tampilkan dua kolom: <code>baris_dibaca</code> dan <code>watermark_baru</code>. Ambil watermark dengan subquery, jangan ketik tanggalnya.",
-      start: "select count(*) as baris_dibaca,\n       max(updated_at) as watermark_baru\nfrom raw.orders_batch2\nwhere ",
-      solution: "select count(*) as baris_dibaca,\n       max(updated_at) as watermark_baru\nfrom raw.orders_batch2\nwhere updated_at >= (select last_loaded_at\n                     from etl.load_watermark\n                     where table_name = 'dw.fact_order');",
-      checkNames: true,
-      why: "Watermark 3 November 2025 pukul 00:00 meloloskan 203 baris, dan watermark baru menjadi 8 November 2025 pukul 00:02. Syarat >= membaca ulang baris yang waktunya sama dengan watermark; itu aman karena cara tulisnya merge.",
-      hint: "Subquery skalar: (select last_loaded_at from etl.load_watermark where table_name = 'dw.fact_order').",
-    },
-    {
-      id: "cloud-05-10", kind: "sql",
-      setup: WATERMARK,
-      prompt: "Masih dengan watermark yang sama, perkirakan apa yang dilakukan cara tulis merge berkunci <code>order_id</code> kalau tabel tujuannya <code>app.orders</code>. Untuk setiap baris batch2 yang lolos watermark, beri label <code>'perbarui'</code> kalau nomor pesanannya sudah ada di <code>app.orders</code> dan <code>'tambah'</code> kalau belum. Tampilkan <code>aksi</code> dan <code>baris</code> (jumlah baris), urut menurut <code>aksi</code> dari A ke Z.",
-      solution: "select case when o.order_id is null then 'tambah' else 'perbarui' end as aksi,\n       count(*) as baris\nfrom raw.orders_batch2 as b\nleft join app.orders as o on o.order_id = b.order_id\nwhere b.updated_at >= (select last_loaded_at from etl.load_watermark\n                       where table_name = 'dw.fact_order')\ngroup by 1\norder by 1;",
-      ordered: true,
-      why: "21 baris punya nomor yang sudah ada sehingga diperbarui, dan 182 baris adalah pesanan baru sehingga ditambahkan. Dengan append, 21 pesanan itu akan muncul dua kali di tujuan.",
-      hint: "LEFT JOIN ke app.orders; kalau o.order_id NULL, pesanannya belum ada.",
-    },
-    {
-      id: "cloud-05-11", kind: "sql",
-      prompt: "Tiru hasil fungsi masking <code>email()</code> Fabric untuk lima pelanggan dengan <code>customer_id</code> terkecil: huruf pertama email diikuti teks <code>XXX@XXXX.com</code>. Tampilkan <code>customer_id</code> dan <code>email_samaran</code>, urut menurut <code>customer_id</code>.",
-      solution: "select customer_id,\n       left(email, 1) || 'XXX@XXXX.com' as email_samaran\nfrom app.customers\norder by customer_id\nlimit 5;",
-      ordered: true, checkNames: true,
-      why: "Fungsi email() menampilkan huruf pertama dan akhiran tetap .com, misalnya aXXX@XXXX.com. Bedanya, di Fabric penyamaran dipasang di kolom dan berlaku otomatis, sedangkan di sini kamu menulisnya di query.",
-      hint: "LEFT(teks, 1) mengambil huruf pertama, || menyambung teks.",
-    },
-    {
-      id: "cloud-05-12", kind: "sql",
-      setup: `${WILAYAH}\ncreate role analis_jawa;\ngrant usage on schema latihan to analis_jawa;\ngrant select on latihan.pesanan_wilayah to analis_jawa;\nalter table latihan.pesanan_wilayah enable row level security;`,
-      prompt: "Tabel <code>latihan.pesanan_wilayah</code> dan role <code>analis_jawa</code> sudah dibuat, izin baca sudah diberikan, dan RLS sudah dinyalakan, tetapi belum ada policy. Buat policy untuk SELECT oleh <code>analis_jawa</code> yang hanya meloloskan <code>island = 'Jawa'</code>. Lalu jalankan <code>set role analis_jawa;</code> dan tampilkan <code>island</code> dan <code>pesanan</code> (jumlah baris) per pulau.",
-      start: "create policy hanya_jawa on latihan.pesanan_wilayah\n  for select to analis_jawa\n  using ( );\n\nset role analis_jawa;\n\nselect island, count(*) as pesanan\nfrom latihan.pesanan_wilayah\ngroup by island;",
-      solution: "create policy hanya_jawa on latihan.pesanan_wilayah\n  for select to analis_jawa\n  using (island = 'Jawa');\n\nset role analis_jawa;\n\nselect island, count(*) as pesanan\nfrom latihan.pesanan_wilayah\ngroup by island;",
-      why: "Analis Jawa hanya melihat 8.137 pesanan dari pulau Jawa. Tanpa policy sama sekali, tabel ber-RLS tidak menampilkan baris apa pun untuk role itu, karena PostgreSQL memakai aturan tolak bawaan.",
-      hint: "Isi USING dengan syarat yang sama seperti di WHERE.",
-    },
-    {
-      id: "cloud-05-13", kind: "fix",
-      setup: RLS_SUMATERA,
-      prompt: "Policy <code>hanya_sumatera</code> sudah dibuat di setup, tetapi analis Sumatera masih melihat semua pulau. Perbaiki supaya query di bawah hanya mengembalikan pulau Sumatera. Tampilkan <code>island</code> dan <code>pesanan</code>.",
-      start: "set role analis_sumatera;\n\nselect island, count(*) as pesanan\nfrom latihan.pesanan_wilayah\ngroup by island;",
-      solution: "alter table latihan.pesanan_wilayah enable row level security;\n\nset role analis_sumatera;\n\nselect island, count(*) as pesanan\nfrom latihan.pesanan_wilayah\ngroup by island;",
-      why: "Policy baru berlaku setelah RLS dinyalakan di tabel dengan ALTER TABLE ... ENABLE ROW LEVEL SECURITY. Perintah itu dijalankan sebelum SET ROLE, oleh akun pemilik tabel. Hasilnya satu baris: Sumatera, 1.624 pesanan.",
-      hint: "Ada satu perintah ALTER TABLE yang wajib ada selain CREATE POLICY.",
-    },
-    {
-      id: "cloud-05-14", kind: "explain",
-      prompt: "Jelaskan dengan kalimatmu sendiri perbedaan row-level security, column-level security, dan dynamic data masking, lalu kenapa dynamic data masking saja tidak cukup untuk melindungi email pelanggan TokoKita.",
-      model: "Row-level security menyaring baris: misalnya analis Sumatera hanya melihat pesanan pelanggan Sumatera, dan baris lain hilang diam-diam dari hasil. Column-level security menolak akses ke kolom tertentu: kalau tim layanan pelanggan tidak diberi izin kolom email, query yang menyebut email gagal dengan error izin. Dynamic data masking tidak menolak dan tidak menyaring; ia hanya menampilkan kolom dalam bentuk samaran, misalnya aXXX@XXXX.com, sementara data tersimpan tetap utuh. Karena kolomnya masih bisa dipakai di WHERE, orang yang boleh query bisa menebak isi aslinya dengan syarat berulang, misalnya mencari email yang diawali huruf tertentu dan berakhiran domain tertentu. Selain itu, Admin, Member, dan Contributor workspace tetap melihat data asli. Jadi DDM cocok untuk mencegah data terlihat tidak sengaja, sedangkan perlindungan sungguhan butuh CLS atau RLS dan pemberian hak sekecil mungkin.",
-      hint: "Untuk tiap fitur, tanyakan: barisnya hilang, query-nya ditolak, atau hanya tampilannya yang diubah?",
-    },
-    {
-      id: "cloud-05-15", kind: "explain",
-      prompt: "Jelaskan dengan kalimatmu sendiri beda Git integration dan deployment pipeline di Fabric, dan bagaimana keduanya dipakai bersama.",
-      model: "Git integration menghubungkan satu workspace ke satu branch repo Git, sehingga definisi item seperti notebook, pipeline, dan warehouse tercatat versinya, bisa ditinjau lewat pull request, dan bisa dikembalikan ke versi lama. Datanya sendiri tidak masuk Git. Deployment pipeline memindahkan item antartahap, misalnya dari workspace Development ke Test lalu ke Production, dengan menimpa item yang sudah dipasangkan di tahap tujuan. Polanya: tim bekerja di workspace Development yang terhubung ke Git, perubahan ditinjau dan digabung di repo, lalu deployment pipeline membawa versi yang sudah diuji ke Test dan Production.",
-      hint: "Satu alat menjawab \"versi mana dan siapa yang mengubah\", satu lagi menjawab \"bagaimana pindah dari Test ke Production\".",
-    },
-    {
-      id: "cloud-05-16", kind: "choice", level: "wawancara",
-      prompt: "Pewawancara bertanya: \"Kolom email di warehouse sudah diberi mask <code>email()</code>. Tetapi kepala tim layanan pelanggan, yang perannya Contributor di workspace, tetap melihat email lengkap. Kenapa, dan apa yang kamu lakukan?\" Jawaban mana yang paling tepat?",
-      options: [
-        "Mask-nya rusak; hapus lalu pasang ulang.",
-        "Admin, Member, dan Contributor punya izin CONTROL di warehouse, sehingga melihat data asli. Kalau ia tidak perlu mengubah item, turunkan ke Viewer atau beri izin item saja, lalu jangan beri UNMASK.",
-        "Email hanya bisa disamarkan dengan sensitivity label.",
-        "DDM hanya berlaku di lakehouse, bukan warehouse.",
-      ],
-      answer: 1,
-      why: "Dokumentasi DDM Fabric menyebut pengguna di peran Admin, Member, atau Contributor punya CONTROL pada database sehingga melihat data tanpa samaran. Perbaikannya adalah hak paling kecil: peran yang cukup untuk membaca, tanpa UNMASK.",
-      hint: "Siapa saja yang menurut dokumentasi melihat data asli secara bawaan?",
-    },
-    {
-      id: "cloud-05-17", kind: "explain", level: "wawancara",
-      prompt: "Pewawancara meminta: \"Rancang pemuatan harian pesanan TokoKita dari PostgreSQL ke Fabric, sampai siap dipakai laporan. Sebutkan alat, pola load, keamanan, dan cara kamu tahu kalau ada yang gagal.\"",
-      model: "Saya memakai copy job dengan incremental copy dari tabel pesanan ke lakehouse lapisan mentah, dengan watermark updated_at karena kolom itu berubah setiap kali status berubah, dan cara tulis merge berkunci order_id supaya koreksi status tidak menggandakan pesanan. Pipeline harian lalu menjalankan copy job itu, diikuti notebook PySpark atau prosedur T-SQL yang membangun tabel fakta dan dimensi di warehouse. Pipeline dijadwalkan setiap pagi, dengan parameter tanggal untuk backfill dan email pemberitahuan kegagalan. Untuk keamanan, analis mendapat peran Viewer atau izin item saja, RLS membatasi baris per wilayah, CLS atau DDM menutup email dan telepon, dan tabel inti diberi sensitivity label. Definisi item disimpan lewat Git integration dan dipindahkan dari Development ke Production dengan deployment pipeline. Untuk pemantauan, saya memeriksa riwayat run di Monitor hub, pemakaian CU di Capacity Metrics app, dan query lambat lewat query insights. Saya juga menambahkan uji jumlah baris setelah muat, supaya selisih dengan sumber langsung terlihat.",
-      hint: "Urutkan jawabanmu: ambil data, ubah data, jadwal, keamanan, perpindahan antartahap, pemantauan.",
-    },
-  ],
+  drills,
 };

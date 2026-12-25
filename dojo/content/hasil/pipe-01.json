@@ -1,0 +1,12 @@
+{
+"2-1": {"out":"<class 'bytes'> b'order_id,customer_id,order_ts,'\n['_state', 'mart', 'raw', 'staging']\n26947 26947"},
+"3-1": {"out":"INFO mulai: 2026-12-25 02:49:17\nINFO extract: orders 12007 baris, order_items 28495 baris, 0.20 detik","ubah":1},
+"4-1": {"out":"{\"order_id\":111920,\"customer_id\":465,\"order_ts\":\"2025-10-27 11:18:49\",\"channel\":\"android\",\"status\":\"completed\",\"shipping_fee\":12000,\"voucher_code\":\"HEMAT10\",\"updated_at\":\"2025-11-01 19:00:00\"}\n365 365\n             dari CSV       dari JSON\norder_id        int64           int64\ncustomer_id     int64           int64\norder_ts          str             str\nchannel           str             str\nstatus            str             str\nshipping_fee    int64           int64\nvoucher_code      str             str\nupdated_at        str  datetime64[us]"},
+"5-1": {"out":"INFO extract: orders 12007 baris, order_items 28495 baris, 0.09 detik\nINFO transform: 28495 baris isi pesanan -> 22 bulan, 0.21 detik\n22\n year  month  order_count  customer_count  qty  gross_amount  discount  net_amount\n 2025      9          544             409 1877     262913300   3174900   259738400\n 2025     10          590             454 1924     277461600   3132500   274329100","ubah":1},
+"5-2": {"k":["year","month","order_count","customer_count","qty","net_amount"],"a":[1,1,1,1,1,1],"n":2,"r":[["2025","10","590","454","1924","274329100.00"],["2025","9","544","409","1877","259738400.00"]]},
+"6-1": {"out":"   baris\n0      4\n   baris\n0      2"},
+"7-1": {"out":"sumber: 1134 baris\n/kerja/salah 4 berkas, 2268 baris\n/kerja/benar 2 berkas, 1134 baris"},
+"8-1": {"out":"12007 365 12297 12297\n334 334\ndisambung dua kali: 12737"},
+"9-1": {"out":"e751c23e2ff436ff13997e60b6ba8bd23021b3b539948e618c32a7cd1ae4d42c\n64\nTrue\nFalse"},
+"10-1": {"out":"INFO muatan pertama: 12007 baris dari app.orders\nINFO staging.orders: 12007 lama + 365 masuk = 12297 baris, watermark 2025-11-08 00:02:00, 0.37 detik\nINFO dilewati: isi /data/raw/orders_batch2.csv sudah pernah diproses\n12297 630\n2025-11-08 00:02:00","ubah":1}
+}

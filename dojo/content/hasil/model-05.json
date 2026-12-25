@@ -1,0 +1,14 @@
+{
+"0-1": {"k":["pesanan_di_aplikasi","baris_ekstrak_susulan"],"a":[1,1],"n":1,"r":[["12007","365"]]},
+"1-1": {"k":["sudah_ada","status_lama","status_baru","baris"],"a":[0,0,0,1],"n":6,"r":[["false",null,"completed","25"],["false",null,"processing","109"],["false",null,"shipped","156"],["true","completed","returned","15"],["true","processing","shipped","12"],["true","shipped","completed","48"]]},
+"1-2": {"k":["sudah_ada","dipesan_oktober","baris","pesanan_paling_awal","pesanan_paling_akhir","berubah_paling_awal","berubah_paling_akhir"],"a":[0,0,1,0,0,0,0],"n":3,"r":[["false","false","250","2025-11-01 00:31:00","2025-11-07 23:49:00","2025-11-01 00:47:00","2025-11-08 00:02:00"],["false","true","40","2025-10-25 00:06:00","2025-10-29 23:01:00","2025-11-01 01:00:00","2025-11-02 16:00:00"],["true","true","75","2025-10-02 21:19:43","2025-10-31 20:42:31","2025-11-01 02:00:00","2025-11-06 17:00:00"]]},
+"2-1": {"k":["table_name","last_loaded_at","pesanan_di_fakta"],"a":[0,0,1],"n":1,"r":[["dw.fact_order","2025-10-31 23:20:33","12007"]]},
+"3-1": {"k":["baris","nomor_pesanan"],"a":[1,1],"n":1,"r":[["730","365"]]},
+"4-1": {"k":["lolos_order_ts","lolos_order_id","lolos_updated_at"],"a":[1,1,1],"n":1,"r":[["250","290","365"]]},
+"4-2": {"k":["pesanan","returned","watermark"],"a":[1,1,0],"n":1,"r":[["12297","334","2025-11-08 00:02:00"]]},
+"5-1": {"k":["pakai_lebih_besar","pakai_lebih_besar_sama","tepat_di_watermark"],"a":[1,1,1],"n":1,"r":[["342","347","5"]]},
+"6-1": {"k":["tindakan","baris"],"a":[0,1],"n":2,"r":[["INSERT","5"],["UPDATE","12"]]},
+"7-1": {"k":["pesanan_tanpa_pelanggan"],"a":[1],"n":1,"r":[["365"]]},
+"8-1": {"k":["status","pesanan_oktober","baris_mart"],"a":[0,1,1],"n":5,"r":[["cancelled","33","20"],["completed","540","31"],["processing","1","1"],["returned","28","18"],["shipped","28","7"]]},
+"9-1": {"k":["pesanan_oktober","pesanan_november","watermark"],"a":[1,1,0],"n":1,"r":[["630","0","2025-10-31 23:20:33"]]}
+}

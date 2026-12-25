@@ -1,0 +1,5 @@
+{
+"2-1-0": {"k":["order_id","channel","status","shipping_fee"],"a":[1,0,0,1],"n":8,"r":[["100001","web","completed","15000.00"],["100002","web","completed","18000.00"],["100003","android","completed","15000.00"],["100004","ios","completed","12000.00"],["100005","android","cancelled","18000.00"],["100006","android","completed","12000.00"],["100007","web","completed","12000.00"],["100008","ios","completed","12000.00"]]},
+"2-1-3": {"k":["channel","pesanan"],"a":[0,1],"n":3,"r":[["android","3"],["ios","2"],["web","3"]]},
+"3-1": {"k":["channel","jumlah_pesanan","total_ongkir"],"a":[0,1,1],"n":3,"r":[["android","5426","68837000.00"],["ios","2361","29839000.00"],["web","4220","52456000.00"]]}
+}

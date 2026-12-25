@@ -1,0 +1,17 @@
+{
+"0-1": {"out":"(12007, 9)\n['order_id', 'customer_id', 'order_ts', 'channel', 'status', 'shipping_fee', 'voucher_code', 'handled_by', 'updated_at']\n   order_id  channel     status  shipping_fee\n0    100001      web  completed         15000\n1    100002      web  completed         18000\n2    100003  android  completed         15000"},
+"1-1": {"out":"<class 'pandas.DataFrame'>\nRangeIndex: 12007 entries, 0 to 12006\nData columns (total 9 columns):\n #   Column        Non-Null Count  Dtype\n---  ------        --------------  -----\n 0   order_id      12007 non-null  int64\n 1   customer_id   12007 non-null  int64\n 2   order_ts      12007 non-null  str\n 3   channel       12007 non-null  str\n 4   status        12007 non-null  str\n 5   shipping_fee  12007 non-null  int64\n 6   voucher_code  2040 non-null   str\n 7   handled_by    1418 non-null   float64\n 8   updated_at    12007 non-null  str\ndtypes: float64(1), int64(3), str(5)\nmemory usage: 609.8 KB"},
+"1-2": {"out":"float64\n[87883032573.0, 82000004700.0, 86244533898.0]\n65"},
+"2-1": {"out":"<class 'pandas.Series'>\n<class 'pandas.DataFrame'>\n151132000 35000\n order_id    status\n   100001 completed\n   100002 completed\n   100003 completed"},
+"3-1": {"out":"3838\n1066\n4865\n1128\n3838"},
+"4-1": {"out":"[4, 17, 22]\n100005 100005\n[100003, 100004, 100005] [100003, 100004]\n0 9108000"},
+"5-1": {"out":" order_id  qty  unit_price  discount  line_total\n   100001    1       31900         0       31900\n   100001    1      296900         0      296900\n   100002    1       31900      3200       28700\n5782717000"},
+"6-1": {"out":" product_id                       product_name  list_price\n         22 Speaker Bluetooth Mini Garuda Home      834900\n         19     Speaker Bluetooth Mini Cendana      643900\n         60      Spatula Silikon Cendana Hijau      551900"},
+"7-1": {"out":"channel  jumlah  total_ongkir  rata_ongkir\nandroid    4904      62330000     12710.03\n    ios    2137      26994000     12631.73\n    web    3838      47805000     12455.71\n1410"},
+"8-1": {"out":"voucher_code\nGRATISONGKIR     772\nHEMAT10         1044\nRAMADAN25        224\ndtype: int64\nvoucher_code\nGRATISONGKIR     772\nHEMAT10         1044\nRAMADAN25        224\nNaN             9967\ndtype: int64"},
+"9-1": {"out":"28495\n  brand  baris      omzet\nLumbung   5734 1178909900\nCendana   2217  855098700\n Kirana   4640  742612700"},
+"10-1": {"out":"519\ncancelled 513\nshipped 4\nprocessing 2"},
+"11-1": {"out":"11715 147559000\n11488 144809000\nMergeError"},
+"12-1": {"out":"1410\nandroid 664\nweb 476\nios 270"},
+"13-1": {"out":"False 0 9967\nnan False\nTANPA VOUCHER 9967\nHEMAT10 1044\nGRATISONGKIR 772\nRAMADAN25 224"}
+}

@@ -1,0 +1,13 @@
+{
+"1-1": {"k":["table_schema","table_name","column_name"],"a":[0,0,0],"n":6,"r":[["app","customers","email"],["app","customers","full_name"],["app","customers","phone"],["app","staff","full_name"],["raw","customer_snapshot","email"],["raw","customer_snapshot","full_name"]]},
+"2-1": {"k":["column_name","keterangan"],"a":[0,0],"n":7,"r":[["customer_id",null],["full_name","Kelas: data pribadi."],["email","Kelas: data pribadi."],["phone","Kelas: data pribadi. NULL kalau tidak diisi."],["city_id",null],["segment","Kelas: internal."],["signup_date",null]]},
+"3-1": {"k":["current_user","jumlah_pesanan"],"a":[0,1],"n":1,"r":[["analis_laporan","12007"]]},
+"3-2": {"k":["tabel","boleh_baca"],"a":[0,0],"n":3,"r":[["app.orders","false"],["app.order_items","true"],["app.customers","false"]]},
+"4-1": {"k":["segment","jumlah"],"a":[0,1],"n":3,"r":[["Gold","144"],["Reguler","841"],["Silver","515"]]},
+"5-1": {"k":["current_user","pelanggan_terlihat"],"a":[0,1],"n":1,"r":[["tim_jawa","1030"]]},
+"6-1": {"k":["customer_id","email_samaran","telepon_samaran"],"a":[1,0,0],"n":5,"r":[["1","si***@surel.example","********2573"],["2","nu***@mail.example","********4700"],["3","ci***@mail.example","********3898"],["4","de***@mail.example","tidak diisi"],["5","ba***@mail.example","********4974"]]},
+"7-1": {"k":["customer_id","kode_pelanggan","segment"],"a":[1,0,0],"n":3,"r":[["1","cf6013db11f6363e","Silver"],["2","d7a07175b8573909","Reguler"],["3","eaa861f07215ea8d","Silver"]]},
+"7-2": {"out":"['cf6013db11f6363e', 'd7a07175b8573909', 'eaa861f07215ea8d']\npelanggan: 1500 kode berbeda: 1500\ngaram lain: 0c9d7a57976cd045"},
+"9-1": {"k":["pipeline","status","finished_at","rows_loaded","kondisi"],"a":[0,0,0,1,0],"n":2,"r":[["muat_orders","success","2025-10-31 23:58:00","17","terlambat dari SLA"],["muat_web_events","success","2025-10-31 23:12:00","0","sukses tapi kosong"]]},
+"11-1": {"k":["name","setting"],"a":[0,0],"n":3,"r":[["log_connections",""],["log_disconnections","off"],["log_statement","none"]]}
+}

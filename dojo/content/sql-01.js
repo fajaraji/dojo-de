@@ -1,8 +1,12 @@
 // Bab 1 SQL: data, tabel, dan SELECT pertama.
+import { drills } from "./soal/sql-01.js";
+
 export default {
   id: "sql-01",
   part: "sql",
   title: "Data, tabel, dan SELECT pertama",
+  topik: "SELECT, FROM, AS, ORDER BY, LIMIT, dan OFFSET",
+  lead: "Hari pertamamu di TokoKita, sebuah toko online. Rekan-rekanmu mulai minta daftar: pesanan, produk, pelanggan. Di bab ini kamu belajar mengambil daftar itu sendiri dari database, walaupun sebelumnya kamu hanya pernah membuka spreadsheet.",
   minutes: 60,
   goals: [
     "Menjelaskan apa itu database, tabel, baris, kolom, dan skema.",
@@ -20,100 +24,206 @@ export default {
     { term: "SQL", def:"<i>Structured Query Language</i>, bahasa untuk meminta dan mengolah data di database." },
     { term: "query", def: "Satu perintah SQL, misalnya perintah untuk mengambil daftar kota." },
     { term: "dialek", def: "Variasi SQL milik satu produk database. Dasarnya sama, tapi beberapa perintah berbeda." },
-    { term: "NULL", def:"Tanda bahwa sebuah sel tidak berisi nilai apa pun. Di hasil query tertulis NULL. Bab 2 membahasnya lebih dalam." },
+    { term: "NULL", def:"Tanda bahwa sebuah sel tidak berisi nilai apa pun. Di hasil query tertulis NULL." },
   ],
   introduces: ["SELECT", "FROM", "SELECT *", "AS", "LIMIT", "OFFSET", "ORDER BY", "ASC", "DESC"],
   sections: [
     {
-      title: "Data disimpan dalam tabel",
-      html: `<p>Toko online seperti TokoKita mencatat banyak hal: siapa pelanggannya, produk apa yang dijual, dan pesanan apa saja yang masuk. Semua catatan itu disebut <b>data</b>, dan disimpan di sebuah <b>database</b>.</p>
-<p>Di dalam database, data disusun dalam <b>tabel</b>. Satu tabel berisi satu jenis data. Ada tabel untuk kota, tabel untuk pelanggan, tabel untuk produk, dan seterusnya. Berikut tiga baris pertama tabel kota TokoKita:</p>
-<div class="tw"><table class="t"><tr><th>city_id</th><th>city_name</th><th>province</th><th>island</th></tr>
-<tr><td class="num">1</td><td>Jakarta</td><td>DKI Jakarta</td><td>Jawa</td></tr>
-<tr><td class="num">2</td><td>Bogor</td><td>Jawa Barat</td><td>Jawa</td></tr>
-<tr><td class="num">3</td><td>Depok</td><td>Jawa Barat</td><td>Jawa</td></tr></table></div>
-<p>Setiap <b>baris</b> mewakili satu kota. Setiap <b>kolom</b> berisi satu jenis keterangan tentang kota itu: nomor kota (<code>city_id</code>), nama kota (<code>city_name</code>), provinsi (<code>province</code>), dan pulau (<code>island</code>). Tabel ini berisi 24 baris, satu untuk setiap kota tempat pelanggan TokoKita tinggal.</p>
-<p>Nama kolom di sini ditulis dalam bahasa Inggris dengan huruf kecil dan garis bawah, misalnya <code>city_name</code>. Cara ini umum di perusahaan, jadi biasakan membacanya. Arti setiap kolom bisa kamu lihat di halaman <a href="#kamus">Kamus data TokoKita</a>.</p>
-<p>Ada satu hal yang perlu kamu kenali sejak awal: kadang sebuah sel tidak berisi apa-apa. Misalnya pelanggan yang tidak mengisi nomor telepon. Database menandai sel kosong seperti itu dengan <b>NULL</b>. Kalau kamu melihat tulisan NULL di hasil query, artinya selnya tidak berisi nilai.</p>`,
-    },
-    {
-      title: "Skema: kelompok tabel",
-      html: `<p>Database perusahaan bisa berisi ratusan tabel. Supaya rapi, tabel dikelompokkan ke dalam <b>skema</b>. Tabel TokoKita disimpan di dua skema:</p>
-<ul><li><code>app</code>: tabel yang dipakai aplikasi toko setiap hari, misalnya <code>app.customers</code> (pelanggan) dan <code>app.orders</code> (pesanan).</li>
-<li><code>raw</code>: data mentah yang datang dari berkas atau sistem lain, misalnya <code>raw.supplier_price_upload</code> (berkas harga dari pemasok).</li></ul>
-<p>Saat menulis query, sebut tabel dengan nama lengkapnya: nama skema, titik, lalu nama tabel. Jadi tabel kota ditulis <code>app.cities</code>. Kalau kamu hanya menulis <code>cities</code>, PostgreSQL akan menjawab bahwa tabel itu tidak ditemukan.</p>`,
-    },
-    {
-      title: "SQL, query, dan dialek",
-      html: `<p>Untuk meminta data dari database, kita memakai <b>SQL</b> (<i>Structured Query Language</i>). Satu perintah SQL disebut <b>query</b>. Query ditulis dalam bahasa yang mirip kalimat bahasa Inggris pendek, lalu database menjalankannya dan mengembalikan <b>hasil query</b> berupa tabel.</p>
-<p>Ada banyak produk database. Yang paling sering kamu temui adalah PostgreSQL dan SQL Server. Keduanya memakai SQL, tapi masing-masing punya <b>dialek</b>: sebagian besar perintah sama, sebagian kecil berbeda. Dialek SQL Server disebut T-SQL (<i>Transact-SQL</i>).</p>
-<p>Semua query di kursus ini dijalankan oleh PostgreSQL sungguhan di browsermu. Di akhir setiap bab ada tabel "Di SQL Server" yang menunjukkan padanan T-SQL untuk perintah yang baru kamu pelajari, supaya kamu bisa memakainya di SSMS (<i>SQL Server Management Studio</i>, aplikasi untuk menulis query di SQL Server).</p>`,
-    },
-    {
-      title: "SELECT dan FROM: mengambil kolom",
-      html: `<p>Query paling dasar terdiri dari dua bagian:</p>
-<ul><li><code>SELECT</code> diikuti daftar kolom yang ingin ditampilkan, dipisahkan koma.</li>
-<li><code>FROM</code> diikuti nama tabel tempat kolom itu berada.</li></ul>
-<p>Jalankan contoh di bawah. Query ini meminta nama kota dan provinsinya dari tabel <code>app.cities</code>.</p>`,
-      examples: [{ sql: "select city_name, province\nfrom app.cities;", note: "Hasilnya 24 baris dengan dua kolom, sesuai urutan yang ditulis di SELECT. Kolom lain (city_id dan island) tidak ikut tampil karena tidak diminta." }],
-    },
-    {
-      title: "Aturan penulisan query",
-      html: `<p>Beberapa aturan yang berlaku untuk semua query:</p>
-<ul><li><b>Huruf besar atau kecil sama saja untuk kata perintah.</b> <code>select</code>, <code>SELECT</code>, dan <code>Select</code> dibaca sama. Di kursus ini kata perintah kadang ditulis besar di penjelasan supaya mudah dibedakan dari nama kolom.</li>
-<li><b>Spasi dan baris baru bebas.</b> Query boleh ditulis dalam satu baris atau beberapa baris. Menulis setiap bagian di baris sendiri membuat query panjang lebih mudah dibaca.</li>
-<li><b>Titik koma (<code>;</code>) menandai akhir query.</b> Kalau hanya ada satu query, titik koma boleh dihilangkan. Kalau ada beberapa query sekaligus, titik koma memisahkan satu dengan yang lain.</li>
-<li><b>Koma memisahkan nama kolom.</b> Lupa koma adalah salah tulis yang mudah terjadi, dan akibatnya akan kamu lihat di bagian AS.</li>
-<li><b>Komentar</b> adalah catatan untuk manusia, tidak dijalankan. Tulis dua tanda minus (<code>--</code>), lalu semua teks setelahnya sampai akhir baris diabaikan database.</li></ul>`,
-      examples: [{ sql: "-- nama dan email pelanggan\nselect full_name, email\nfrom app.customers\nlimit 5;", note: "Baris pertama adalah komentar, jadi database langsung membaca dari kata select. Bagian limit 5 dijelaskan di subbab berikutnya." }],
-    },
-    {
-      title: "LIMIT: membatasi jumlah baris",
-      html: `<p>Tabel <code>app.customers</code> berisi 1.500 pelanggan, dan tabel pesanan berisi lebih dari 12 ribu baris. Saat kamu baru ingin melihat isi sebuah tabel, menampilkan semuanya tidak perlu. <code>LIMIT n</code> di akhir query membatasi hasil menjadi paling banyak n baris.</p>
-<p>Ada satu hal penting: tanpa perintah pengurutan, database <b>tidak menjamin baris mana</b> yang keluar duluan. <code>LIMIT 5</code> hanya menjamin jumlahnya paling banyak 5. Kalau kamu butuh "5 yang pertama menurut sesuatu", misalnya 5 pelanggan yang paling awal mendaftar, kamu harus mengurutkannya dulu dengan <code>ORDER BY</code>, yang dibahas sebentar lagi.</p>`,
-      examples: [{ sql: "select full_name, segment\nfrom app.customers\nlimit 5;", note: "Hasilnya 5 baris. Baris mana yang keluar tidak dijamin, jadi jangan memakai hasil seperti ini untuk menjawab pertanyaan seperti \"siapa pelanggan pertama\"." }],
-    },
-    {
-      title: "SELECT *: semua kolom",
-      html: `<p>Tanda bintang (<code>*</code>) setelah SELECT berarti "semua kolom", dengan urutan sesuai susunan tabelnya. Cara ini praktis untuk melihat isi tabel yang belum kamu kenal.</p>
-<p>Salah satu kolom yang muncul adalah <code>sku</code> (<i>stock keeping unit</i>), yaitu kode unik produk yang tertulis di kemasan dan dipakai pemasok, misalnya TK-10007.</p>
-<p>Di pekerjaan nyata, sebutkan kolom yang memang dibutuhkan. Query dengan <code>*</code> ikut mengambil kolom yang tidak dipakai, sehingga hasilnya lebih besar dari yang perlu. Hasilnya juga bisa berubah diam-diam kalau suatu hari tabel itu ditambah kolom baru.</p>`,
-      examples: [{ sql: "select *\nfrom app.products\nlimit 3;", note: "Semua delapan kolom tabel produk tampil: product_id, sku, product_name, category_id, brand, list_price, is_active, dan created_at." }],
-    },
-    {
-      title: "AS: memberi nama lain pada kolom hasil",
-      html: `<p>Nama kolom di database sering singkat atau berbahasa Inggris. Untuk laporan, kamu bisa memberi nama lain pada kolom hasil dengan <code>AS</code>. Nama lain ini disebut <b>alias</b>. Alias hanya mengubah judul kolom di hasil query; isi dan nama kolom di tabel aslinya tidak berubah.</p>
-<p>Kata <code>AS</code> sebenarnya boleh dihilangkan, selama aliasnya bukan kata perintah SQL seperti <code>from</code>: <code>select product_name nama_produk</code> juga memberi alias. Inilah sebabnya lupa koma berbahaya. Kalau kamu menulis <code>select product_name list_price</code> (tanpa koma), PostgreSQL tidak menganggapnya salah. Ia menampilkan <i>satu</i> kolom berisi nama produk, dengan judul <code>list_price</code>. Selalu tulis <code>AS</code> supaya maksudmu jelas.</p>`,
-      examples: [{ sql: "select product_name as nama_produk,\n       list_price as harga\nfrom app.products\nlimit 5;", note: "Judul kolom hasil berubah menjadi nama_produk dan harga. Alias yang terdiri dari satu kata dengan huruf kecil bisa ditulis tanpa tanda kutip." }],
-    },
-    {
-      title: "ORDER BY: mengurutkan hasil",
-      html: `<p><code>ORDER BY</code> mengurutkan baris hasil berdasarkan satu atau beberapa kolom. Letaknya setelah FROM.</p>
-<ul><li><code>ASC</code> (<i>ascending</i>) berarti dari kecil ke besar: angka kecil ke besar, tanggal lama ke baru, huruf A ke Z. Ini urutan bawaan, jadi <code>ASC</code> boleh tidak ditulis.</li>
-<li><code>DESC</code> (<i>descending</i>) berarti dari besar ke kecil.</li></ul>`,
-      examples: [
-        { sql: "select product_name, list_price\nfrom app.products\norder by list_price asc\nlimit 5;", note: "Lima produk termurah, dari yang paling murah." },
-        { sql: "select product_name, list_price\nfrom app.products\norder by list_price desc\nlimit 5;", note: "Lima produk termahal, dari yang paling mahal." },
+      title: "Hari pertama: delapan pesanan di layar",
+      isi: [
+        `<p>Selamat datang di TokoKita. Data engineer senior di meja sebelah membuka layarnya dan menunjukkan delapan pesanan dari Sabtu, 21 September 2024. "Kenali dulu bentuknya," katanya.</p>`,
+        { tabel: "select order_id, order_ts, channel, status, shipping_fee, voucher_code from app.orders where order_id between 104487 and 104494 order by order_id",
+          judul: "Delapan pesanan, Sabtu 21 September 2024" },
+        `<p>Kalau kamu pernah membuka spreadsheet seperti Excel, bentuk ini sudah akrab. Catatan seperti ini, tentang pesanan, pelanggan, atau produk, disebut <b>data</b>. Data disimpan secara teratur di sebuah <b>database</b>, dan di dalamnya disusun menjadi <b>tabel</b>.</p>
+<p>Setiap <b>baris</b> di atas adalah satu pesanan. Setiap <b>kolom</b> adalah satu jenis keterangan yang dimiliki semua pesanan:</p>
+<ul><li><code>order_id</code>: nomor pesanan.</li>
+<li><code>order_ts</code>: tanggal dan jam pesanan dibuat.</li>
+<li><code>channel</code>: jalur pesanan, yaitu web, android, atau ios.</li>
+<li><code>status</code>: nasib pesanan, misalnya <code>completed</code> (selesai), <code>cancelled</code> (dibatalkan), atau <code>returned</code> (barang dikirim balik).</li>
+<li><code>shipping_fee</code>: ongkos kirim dalam rupiah.</li>
+<li><code>voucher_code</code>: kode voucher yang dipakai.</li></ul>
+<p>Nama kolomnya berbahasa Inggris, huruf kecil, dengan garis bawah. Itu kebiasaan umum di perusahaan, jadi biasakan membacanya.</p>
+<p>Lihat kolom voucher. Hanya pesanan 104490 yang terisi. Di baris lain tertulis <b>NULL</b>, tanda bahwa sel itu tidak berisi nilai apa pun. Pesanannya memang tidak memakai voucher. NULL berbeda dengan angka 0: ongkir pesanan 104490 adalah 0, dan itu angka sungguhan.</p>`,
       ],
+      cek: {
+        q: "Tabel pesanan tadi punya delapan baris dan enam kolom. Kalau besok TokoKita ingin mencatat cara bayar setiap pesanan di tabel yang sama, apa yang bertambah?",
+        opsi: [
+          { t: "Satu kolom baru", benar: true, kenapa: "Cara bayar adalah jenis keterangan baru yang dimiliki setiap pesanan. Jenis keterangan berarti kolom." },
+          { t: "Satu baris baru", kenapa: "Baris baru berarti ada satu pesanan lagi. Yang diminta keterangan tambahan untuk pesanan yang sudah ada." },
+          { t: "Satu database baru", kenapa: "Database adalah tempat semua tabel disimpan. Satu keterangan tambahan tidak butuh tempat baru." },
+        ],
+      },
     },
     {
-      title: "Mengurutkan dengan beberapa kolom",
-      html: `<p>Kamu bisa menulis beberapa kolom di ORDER BY, dipisahkan koma. Database mengurutkan berdasarkan kolom pertama dulu. Kolom kedua hanya dipakai untuk baris yang nilai kolom pertamanya sama.</p>
-<p>Ini juga cara menangani nilai yang sama persis, misalnya dua produk dengan harga yang sama. Tanpa kolom kedua, urutan di antara keduanya tidak dijamin, dan hasil "5 produk termahal" bisa berbeda dari satu kali menjalankan ke kali berikutnya. Kolom kedua seperti ini disebut <b>penentu urutan</b> (<i>tie-breaker</i>).</p>`,
-      examples: [{ sql: "select province, city_name\nfrom app.cities\norder by province, city_name;", note: "Kota diurutkan per provinsi dari A ke Z. Di dalam provinsi yang sama, misalnya Jawa Barat, kotanya diurutkan dari A ke Z juga." }],
+      title: "Bagaimana cara memintanya sendiri?",
+      isi: [
+        `<p>Senior tadi tidak menyalin delapan baris itu dengan tangan. Ia memintanya ke database dengan <b>SQL</b> (<i>Structured Query Language</i>), bahasa untuk meminta dan mengolah data. Satu perintah SQL disebut <b>query</b>.</p>
+<p>Query paling dasar punya dua bagian: <code>SELECT</code> diikuti kolom yang kamu mau, dipisahkan koma, lalu <code>FROM</code> diikuti tabel tempat kolom itu berada. Bacanya seperti kalimat: "Ambil nomor, channel, dan status, dari tabel pesanan."</p>`,
+        { sql: "select order_id, channel, status\nfrom app.orders;",
+          note: "Hasilnya 12.007 baris, semua pesanan TokoKita, dan yang tampil di sini hanya beberapa yang pertama. Delapan pesanan Sabtu tadi ada di tengahnya. Cara memintanya kamu temui di akhir bab ini." },
+        `<p>Hasil di bawah kode sudah tampil. Tekan <b>Jalankan</b> untuk menjalankannya sendiri. Tekan <b>Ubah</b> untuk mengutak-atik isinya, misalnya menghapus <code>, status</code>, lalu Jalankan lagi. Kamu tidak bisa merusak apa pun: database-nya berjalan di browsermu sendiri, dan perubahan apa pun dibatalkan begitu query selesai.</p>
+<p>Perhatikan <code>app.orders</code>. Database perusahaan bisa punya ratusan tabel, jadi tabel dikelompokkan ke dalam <b>skema</b>, mirip folder. Tabel TokoKita ada di dua skema: <code>app</code> untuk tabel yang dipakai aplikasi toko setiap hari, dan <code>raw</code> untuk data mentah dari berkas atau sistem lain, misalnya <code>raw.supplier_price_upload</code> (berkas harga dari pemasok). Nama lengkap tabel ditulis skema, titik, tabel.</p>
+<p>Coba tabel lain. Ini daftar kota tempat pelanggan tinggal:</p>`,
+        { sql: "select city_id, city_name, province, island\nfrom app.cities;",
+          note: "24 baris, satu untuk setiap kota. Kolom tampil mengikuti urutan yang kamu tulis di SELECT. Arti setiap kolom ada di halaman Kamus data TokoKita." },
+        `<p>Daftar semua tabel dan kolom ada di <a href="#kamus">Kamus data TokoKita</a>. Ada banyak produk database, dan yang sering kamu temui adalah PostgreSQL (dipakai kursus ini) dan SQL Server. Keduanya memakai SQL, tetapi masing-masing punya <b>dialek</b>: sebagian besar perintah sama, sebagian kecil berbeda. Dialek SQL Server disebut T-SQL, dan di akhir setiap bab ada padanannya.</p>`,
+      ],
+      cek: {
+        q: "Rekanmu menulis <code>select province from app.cities</code>. Apa yang ia dapat?",
+        opsi: [
+          { t: "Kolom provinsi saja, satu baris untuk setiap kota", benar: true, kenapa: "SELECT menentukan kolom. Jumlah barisnya tetap mengikuti isi tabel, yaitu 24, sehingga satu provinsi bisa muncul berkali-kali." },
+          { t: "Daftar provinsi tanpa nama yang berulang", kenapa: "SELECT tidak membuang nilai yang sama. Setiap kota tetap menyumbang satu baris." },
+          { t: "Semua kolom, dengan provinsi ditaruh paling depan", kenapa: "Kolom yang tidak disebut di SELECT tidak ikut tampil sama sekali." },
+        ],
+      },
+      latihan: ["sql-01-01", "sql-01-03"],
     },
     {
-      title: "OFFSET: melewati beberapa baris",
-      html: `<p><code>OFFSET n</code> melewati n baris pertama sebelum mulai menampilkan hasil. Bersama <code>LIMIT</code>, perintah ini dipakai untuk membuat halaman, seperti daftar produk di toko online yang menampilkan 5 produk per halaman.</p>
-<p>Urutan bacanya: urutkan dulu (<code>ORDER BY</code>), lewati n baris (<code>OFFSET</code>), lalu ambil paling banyak sejumlah baris tertentu (<code>LIMIT</code>). Karena itu OFFSET hanya masuk akal kalau ada ORDER BY.</p>`,
-      examples: [{ sql: "select product_name, list_price\nfrom app.products\norder by list_price desc, product_name\nlimit 5 offset 5;", note: "Ini \"halaman kedua\" daftar produk termahal: peringkat 6 sampai 10." }],
+      title: "Kenapa database menolak query-ku?",
+      isi: [
+        `<p>Cepat atau lambat kamu akan salah ketik, lalu muncul kotak merah berisi <i>error</i>, yaitu pesan bahwa query-mu tidak bisa dijalankan. Itu wajar, dan orang berpengalaman pun mengalaminya setiap hari. Pesannya justru membantu, karena menunjuk tempat masalahnya.</p>
+<p>Ada tiga yang paling sering dialami pemula. Klik satu per satu:</p>`,
+        { judul: "Tiga salah ketik, tiga pesan", banding: [
+          { nama: "Koma berlebih", sql: "select order_id, channel,\nfrom app.orders;", galat: "42601",
+            t: "<p>Ada koma setelah <code>channel</code>, jadi database menunggu nama kolom berikutnya, tetapi yang datang <code>from</code>. Pesan <i>syntax error</i> berarti susunan kalimatnya salah. Hapus koma itu.</p>" },
+          { nama: "Salah ketik kolom", sql: "select order_id, chanel\nfrom app.orders;", galat: "42703",
+            t: "<p>Kolom <code>chanel</code> tidak ada, yang benar <code>channel</code> dengan dua n. Kalau ragu soal ejaan, buka Kamus data.</p>" },
+          { nama: "Lupa skema", sql: "select order_id\nfrom orders;", galat: "42P01",
+            t: "<p>Tanpa <code>app.</code> di depan, database tidak menemukan tabelnya. Tulis <code>app.orders</code>.</p>" },
+        ] },
+        `<p>Ada juga hal yang tidak membuat error, jadi kamu boleh santai soal ini:</p>
+<ul><li>Huruf besar atau kecil sama saja untuk kata perintah. <code>select</code> dan <code>SELECT</code> dibaca sama.</li>
+<li>Spasi dan baris baru bebas. Satu bagian per baris membuat query lebih mudah dibaca.</li>
+<li>Titik koma (<code>;</code>) menandai akhir query. Kalau hanya ada satu query, boleh dihilangkan.</li>
+<li>Teks setelah dua tanda minus (<code>--</code>) adalah <b>komentar</b>, catatan untuk manusia yang diabaikan database.</li></ul>`,
+        { sql: "-- kota dan pulaunya\nSELECT city_name, island\nFROM app.cities",
+          note: "Huruf besar, tanpa titik koma, dengan komentar di atasnya. Tetap berjalan." },
+      ],
+      cek: {
+        q: "Query <code>select full_name, emial from app.customers</code> gagal. Kolom di tabel bernama <code>email</code>. Apa yang perlu diperbaiki?",
+        opsi: [
+          { t: "Tulis nama kolomnya dengan ejaan yang persis, <code>email</code>", benar: true, kenapa: "Database hanya mengenal nama yang ada di tabel. Ia tidak menebak maksudmu dari ejaan yang mirip." },
+          { t: "Tambahkan titik koma di akhir query", kenapa: "Titik koma hanya menandai akhir query. Tidak ada hubungannya dengan nama kolom yang salah." },
+          { t: "Ganti <code>select</code> menjadi huruf besar semua", kenapa: "Huruf besar kecil pada kata perintah tidak berpengaruh sama sekali." },
+        ],
+      },
+    },
+    {
+      title: "Mengintip tabel tanpa membanjiri layar",
+      isi: [
+        `<p>Senior memintamu melihat-lihat tabel produk. "Intip saja, jangan tarik semuanya." Kamu belum hafal nama kolomnya, jadi pakai tanda bintang (<code>*</code>), yang berarti "semua kolom". Untuk membatasi jumlah baris, tambahkan <code>LIMIT</code> di akhir query.</p>`,
+        { sql: "select *\nfrom app.products\nlimit 3;",
+          note: "Tiga baris dengan semua delapan kolom: product_id, sku, product_name, category_id, brand, list_price, is_active, dan created_at. Ada kolom sku (stock keeping unit), yaitu kode unik produk di kemasan, misalnya TK-10007." },
+        `<p><code>LIMIT 3</code> berarti "paling banyak tiga baris". Berguna sekali untuk tabel besar: tabel pelanggan berisi 1.500 baris, tabel pesanan 12.007 baris.</p>
+<p>Ada satu hal penting. LIMIT menjamin <i>jumlah</i> barisnya, tetapi tidak menjamin <i>baris mana</i> yang keluar. Tabel di database tidak punya urutan tetap seperti spreadsheet yang kamu lihat di layar. Jadi tiga produk di atas tidak boleh disebut "tiga produk pertama" atau "tiga produk termurah".</p>
+<aside class="kerja"><p><code>select *</code> enak untuk mengintip. Di query yang disimpan untuk dipakai berulang, sebutkan kolomnya satu per satu. Query dengan <code>*</code> ikut membawa kolom yang tidak dipakai, dan hasilnya berubah diam-diam kalau tabel itu ditambah kolom baru.</p></aside>`,
+      ],
+      cek: {
+        q: "Kamu diminta menyebut pelanggan yang paling awal mendaftar. Rekanmu menyarankan <code>select full_name from app.customers limit 1</code>. Apa masalahnya?",
+        opsi: [
+          { t: "Baris yang keluar tidak dijamin yang paling awal mendaftar", benar: true, kenapa: "Tidak ada perintah pengurutan, jadi database boleh mengembalikan baris mana saja. Jawabannya bisa kelihatan masuk akal tetapi salah." },
+          { t: "LIMIT tidak boleh diisi angka 1", kenapa: "Angka 1 sah. Query-nya berjalan tanpa error, hanya saja jawabannya belum tentu benar." },
+          { t: "Harus memakai <code>select *</code> supaya database tahu urutannya", kenapa: "Memilih semua kolom tidak mengubah urutan baris sama sekali." },
+        ],
+      },
+      latihan: ["sql-01-02", "sql-01-04"],
+    },
+    {
+      title: "Tim keuangan tidak mengerti shipping_fee",
+      isi: [
+        `<p>Kamu mengirim daftar pesanan ke tim keuangan. Balasannya: "shipping_fee itu apa?" Judul kolom di database cocok untuk programmer, belum tentu untuk mereka. Dengan <code>AS</code> kamu memberi judul lain pada kolom hasil.</p>`,
+        { sql: "select order_id as nomor_pesanan,\n       shipping_fee as ongkir\nfrom app.orders\nlimit 5;",
+          note: "Judul hasilnya nomor_pesanan dan ongkir. Nama baru seperti ini disebut alias. Yang berubah hanya judul di hasil, sedangkan tabelnya tetap sama." },
+        `<p>Kata <code>AS</code> sebenarnya boleh dihilangkan. Kedengarannya enak, tetapi di sinilah jebakannya: kalau kamu lupa satu koma, database menyangka nama kedua adalah alias. Bandingkan:</p>`,
+        { judul: "Satu koma yang hilang", banding: [
+          { nama: "Dengan koma", sql: "select product_name, list_price\nfrom app.products\nlimit 3;",
+            t: "<p>Dua kolom: nama produk dan harganya (<code>list_price</code>).</p>" },
+          { nama: "Lupa koma", sql: "select product_name list_price\nfrom app.products\nlimit 3;",
+            t: "<p>Hanya satu kolom, berjudul <code>list_price</code>, berisi nama produk. Tidak ada error, jadi mudah terlewat.</p>" },
+        ] },
+        `<p>Tulis <code>AS</code> setiap kali memberi alias, supaya koma yang hilang lebih gampang ketahuan. Kalau hasil query punya kolom lebih sedikit dari yang kamu minta, periksa komanya dulu.</p>`,
+      ],
+      cek: {
+        q: "Hasil query <code>select full_name email from app.customers</code> ternyata hanya satu kolom berjudul <code>email</code>. Isi kolom itu apa?",
+        opsi: [
+          { t: "Nama pelanggan", benar: true, kenapa: "Tanpa koma, <code>email</code> dibaca sebagai alias untuk <code>full_name</code>. Isinya tetap nama." },
+          { t: "Alamat email pelanggan", kenapa: "Kolom email di tabel tidak diambil. Kata <code>email</code> di situ hanya judul." },
+          { t: "Nama dan email digabung dalam satu sel", kenapa: "Tidak ada yang digabung. Satu kolom diambil, lalu judulnya diganti." },
+        ],
+      },
+      latihan: ["sql-01-05"],
+    },
+    {
+      title: "Lima pesanan paling baru, tolong",
+      isi: [
+        `<p>Layanan pelanggan mengirim pesan dalam bahasa Inggris:</p>
+<blockquote class="tiket" lang="en"><b>Customer service, chat</b><p>Can you send me the five most recent orders? Order number, time and status, newest first.</p></blockquote>
+<p><i>Most recent</i> berarti paling baru, <i>newest first</i> berarti yang terbaru ditaruh paling atas, dan <i>five</i> berarti cukup lima. LIMIT saja tidak bisa, karena barisnya harus diurutkan dulu. Tugas itu milik <code>ORDER BY</code>, yang ditulis setelah FROM dan sebelum LIMIT.</p>`,
+        { sql: "select order_id, order_ts, status\nfrom app.orders\norder by order_ts desc\nlimit 5;",
+          note: "Urutkan pesanan menurut waktu, dari yang terbaru, lalu ambil lima. Pesanan 112007 di urutan teratas, dibuat 31 Oktober 2025. Itu tanggal terakhir di data." },
+        `<p><code>DESC</code> (<i>descending</i>) berarti dari besar ke kecil. Untuk tanggal, "besar" berarti baru. Lawannya <code>ASC</code> (<i>ascending</i>), dari kecil ke besar: angka kecil dulu, tanggal lama dulu, huruf A ke Z. ASC adalah urutan bawaan, jadi boleh tidak ditulis.</p>
+<p>Ganti <code>desc</code> menjadi <code>asc</code> lewat tombol Ubah, dan lima pesanan <i>pertama</i> TokoKita muncul, semuanya dari 1 Januari 2024.</p>`,
+      ],
+      cek: {
+        q: "Gudang minta lima produk yang <b>paling murah</b>. Mana yang benar?",
+        opsi: [
+          { t: "<code>order by list_price limit 5</code>", benar: true, kenapa: "Tanpa ASC atau DESC, urutannya dari kecil ke besar, jadi lima teratas adalah yang termurah." },
+          { t: "<code>order by list_price desc limit 5</code>", kenapa: "DESC menaruh harga terbesar di atas, sehingga yang keluar justru lima termahal." },
+          { t: "<code>limit 5</code> tanpa ORDER BY", kenapa: "Jumlahnya memang lima, tetapi produknya bisa yang mana saja." },
+        ],
+      },
+      latihan: ["sql-01-10"],
+    },
+    {
+      title: "Kalau nilainya sama, siapa di atas?",
+      isi: [
+        `<p>Perhatikan delapan pesanan tadi kalau diurutkan dari ongkir termahal:</p>`,
+        { tabel: "select order_id, shipping_fee from app.orders where order_id between 104487 and 104494 order by shipping_fee desc, order_id",
+          judul: "Ongkir delapan pesanan, dari termahal", kolom: ["Nomor", "Ongkir"], sorot: [3, 4] },
+        `<p>Pesanan 104487 dan 104494 sama-sama membayar 12.000. Siapa yang nomor tiga? Kalau query-mu hanya berkata "urutkan menurut ongkir", database bebas menaruh salah satunya dulu, dan lain kali bisa terbalik.</p>
+<p>Tambahkan kolom kedua di ORDER BY, dipisahkan koma. Kolom pertama mengurutkan, dan kolom kedua baru dipakai untuk baris yang nilai pertamanya sama. Kolom kedua ini disebut <b>penentu urutan</b> (<i>tie-breaker</i>).</p>`,
+        { sql: "select order_id, channel, shipping_fee\nfrom app.orders\norder by shipping_fee desc, order_id\nlimit 5;",
+          note: "Banyak pesanan punya ongkir 35.000, jadi order_id yang menentukan siapa masuk lima besar: nomor terkecil dulu." },
+        `<p>Arah urutan berlaku per kolom. Di sini <code>desc</code> hanya untuk ongkir, sedangkan <code>order_id</code> tetap dari kecil ke besar.</p>
+<aside class="jebak"><p>Daftar "5 teratas" tanpa penentu urutan bisa terlihat benar saat kamu coba, lalu berbeda saat dipakai orang lain. Kalau nilai kolom pertama bisa kembar, beri kolom kedua.</p></aside>`,
+      ],
+      cek: {
+        q: "Kamu membuat daftar kota dengan <code>order by province, city_name</code>. Apa peran <code>city_name</code>?",
+        opsi: [
+          { t: "Mengurutkan kota di dalam provinsi yang sama", benar: true, kenapa: "Kolom kedua hanya bekerja untuk baris yang provinsinya sama, misalnya semua kota di Jawa Barat." },
+          { t: "Mengurutkan ulang seluruh daftar menurut nama kota", kenapa: "Urutan provinsi tetap yang utama. Kota dari provinsi lain tidak akan bercampur." },
+          { t: "Membuang kota yang provinsinya kembar", kenapa: "ORDER BY hanya mengatur urutan. Tidak ada baris yang dibuang." },
+        ],
+      },
+      latihan: ["sql-01-07", "sql-01-06", "sql-01-09"],
+    },
+    {
+      title: "Kembali ke delapan pesanan itu",
+      isi: [
+        `<p>Di awal hari senior menunjukkan delapan pesanan dari tengah tabel. Sekarang kamu sudah punya alat untuk memintanya sendiri. Yang kurang satu: cara melewati baris. Namanya <code>OFFSET</code>, dan <code>offset 5</code> berarti "lewati lima baris pertama".</p>
+<p>Nomor pesanan TokoKita dimulai dari 100001 dan berurutan tanpa lompatan. Jadi pesanan 104487 ada di urutan ke-4.487, dan yang harus dilewati 4.486 baris.</p>`,
+        { sql: "select order_id, order_ts, channel, status, shipping_fee, voucher_code\nfrom app.orders\norder by order_id\nlimit 8 offset 4486;",
+          tebak: "Nomor pesanan berapa yang muncul paling atas?",
+          note: "Urutkan menurut nomor, lewati 4.486 baris, ambil delapan. Itu dia, 104487 sampai 104494, persis tabel pertama yang kamu lihat." },
+        `<p>Urutan kerjanya: urutkan dulu (<code>ORDER BY</code>), lewati (<code>OFFSET</code>), lalu ambil (<code>LIMIT</code>). Karena itu OFFSET hanya masuk akal bersama ORDER BY. Tanpa urutan, "lewati lima baris pertama" tidak jelas maksudnya.</p>
+<p>Pasangan LIMIT dan OFFSET juga dipakai untuk halaman. Daftar produk di toko online yang menampilkan 5 produk per halaman mengambil halaman kedua dengan <code>limit 5 offset 5</code>.</p>`,
+      ],
+      cek: {
+        q: "Daftar produk ditampilkan 10 per halaman, diurutkan dengan ORDER BY. Query mana yang mengambil halaman ketiga?",
+        opsi: [
+          { t: "<code>limit 10 offset 20</code>", benar: true, kenapa: "Dua halaman sebelumnya berisi 20 baris. Lewati semuanya, lalu ambil 10." },
+          { t: "<code>limit 10 offset 30</code>", kenapa: "Ini melewati tiga halaman, sehingga yang keluar halaman keempat." },
+          { t: "<code>limit 30 offset 10</code>", kenapa: "Angkanya tertukar peran: LIMIT adalah banyaknya baris yang diambil, jadi ini mengembalikan paling banyak 30 baris." },
+        ],
+      },
+      latihan: ["sql-01-08"],
     },
   ],
   tsql: [
     { pg: "SELECT … LIMIT 5", tsql: "SELECT TOP (5) …", note: "Di SQL Server, jumlah baris ditulis tepat setelah SELECT. Sintaks SELECT di dokumentasi SQL Server tidak memuat LIMIT. Tulis angkanya di dalam kurung; TOP 5 tanpa kurung masih diterima, tetapi dokumentasinya menyarankan untuk tidak memakainya." },
     { pg: "ORDER BY … LIMIT 5 OFFSET 5", tsql: "ORDER BY … OFFSET 5 ROWS FETCH NEXT 5 ROWS ONLY", note: "Di SQL Server, OFFSET wajib ditulis bersama ORDER BY." },
     { pg: "\"nama kolom\"", tsql: "[nama kolom] atau \"nama kolom\"", note: "Tanda ini dipakai untuk nama yang mengandung spasi. SQL Server menerima kutip ganda dengan pengaturan bawaannya, sedangkan [ ] selalu diterima apa pun pengaturannya. Di PostgreSQL, nama tanpa tanda kutip selalu dibaca sebagai huruf kecil." },
-    { pg: "app.cities", tsql: "dbo.cities", note: "Skema bawaan SQL Server bernama dbo. Nama lengkap di SQL Server bisa tiga bagian: database.skema.tabel." },
+    { pg: "app.cities", tsql: "dbo.cities", note: "Skema bawaan SQL Server bernama dbo. Nama lengkap di SQL Server bisa tiga bagian: database.skema.tabel. Aplikasi untuk menulis query di SQL Server bernama SSMS (<i>SQL Server Management Studio</i>)." },
     { pg: "-- komentar", tsql: "-- komentar", note: "Sama di kedua dialek." },
   ],
   summary: [
@@ -124,57 +234,5 @@ export default {
     "<code>ORDER BY</code> mengurutkan (<code>ASC</code> kecil ke besar, <code>DESC</code> besar ke kecil). Tambahkan kolom kedua sebagai penentu urutan.",
     "<code>LIMIT</code> membatasi jumlah baris, <code>OFFSET</code> melewati baris. Tanpa ORDER BY, baris mana yang keluar tidak dijamin.",
   ],
-  drills: [
-    { id: "sql-01-01", kind: "choice", prompt: "Di tabel <code>app.cities</code>, satu baris mewakili apa?",
-      options: ["Satu provinsi", "Satu kota", "Satu pulau", "Satu pelanggan"], answer: 1,
-      why: "Tabel kota berisi satu baris untuk setiap kota. Provinsi dan pulau hanyalah keterangan (kolom) dari kota itu, sehingga satu provinsi bisa muncul di beberapa baris.",
-      hint: "Lihat contoh tabel di awal bab: apa yang berbeda di setiap baris?" },
-    { id: "sql-01-02", kind: "choice", prompt: "Query <code>select product_name from app.products limit 5</code> dijalankan dua kali. Apa yang dijamin oleh database?",
-      options: ["Kelima baris dan urutannya selalu sama", "Hanya jumlah barisnya (paling banyak 5), bukan baris mana yang keluar", "Selalu lima produk termurah", "Selalu lima produk yang paling baru"], answer: 1,
-      why: "Tanpa ORDER BY, database bebas mengembalikan baris mana pun. LIMIT hanya membatasi jumlahnya. Untuk \"5 yang pertama menurut sesuatu\", urutkan dulu dengan ORDER BY.",
-      hint: "Ingat bagian LIMIT: apa yang terjadi kalau tidak ada perintah pengurutan?" },
-    { id: "sql-01-03", kind: "sql", prompt: "Tampilkan nama kota (<code>city_name</code>) dan pulaunya (<code>island</code>) untuk semua kota di tabel <code>app.cities</code>.",
-      start: "select \nfrom app.cities;", solution: "select city_name, island from app.cities",
-      why: "SELECT menyebut kolom yang diminta, dipisahkan koma. FROM menyebut tabelnya lengkap dengan skema.",
-      hint: "Tulis dua nama kolom setelah select, dipisahkan koma." },
-    { id: "sql-01-04", kind: "sql", prompt: "Tampilkan semua kolom untuk semua karyawan di tabel <code>app.staff</code>.",
-      solution: "select * from app.staff",
-      why: "Tanda * berarti semua kolom. Karena tidak ada LIMIT, semua 25 karyawan ikut tampil.",
-      hint: "Ada satu tanda yang berarti \"semua kolom\"." },
-    { id: "sql-01-05", kind: "sql", checkNames: true,
-      prompt: "Untuk semua produk, tampilkan <code>sku</code> dengan judul kolom <code>kode</code>, dan <code>product_name</code> dengan judul kolom <code>nama</code>. Soal ini memeriksa judul kolom juga.",
-      start: "select sku, product_name\nfrom app.products;", solution: "select sku as kode, product_name as nama from app.products",
-      why: "AS memberi alias pada kolom hasil. Isi kolomnya tetap sama, hanya judulnya yang berubah.",
-      hint: "Tambahkan as kode setelah sku, dan as nama setelah product_name." },
-    { id: "sql-01-06", kind: "sql", ordered: true,
-      prompt: "Tampilkan 5 pelanggan yang paling awal mendaftar: kolom <code>full_name</code> dan <code>signup_date</code>, urut dari tanggal paling awal. Kalau tanggal daftarnya sama, urutkan berdasarkan <code>customer_id</code> dari kecil ke besar.",
-      solution: "select full_name, signup_date from app.customers order by signup_date, customer_id limit 5",
-      why: "Urutkan dulu berdasarkan tanggal (ASC, dari paling awal), lalu customer_id sebagai penentu urutan untuk tanggal yang sama. Baru setelah itu batasi 5 baris.",
-      hint: "Pakai order by dengan dua kolom: signup_date lalu customer_id. LIMIT ditulis paling akhir." },
-    { id: "sql-01-07", kind: "sql", ordered: true,
-      prompt: "Tampilkan 5 produk termahal: <code>product_name</code> dan <code>list_price</code>, dari yang paling mahal. Kalau harganya sama, urutkan <code>product_name</code> dari A ke Z.",
-      solution: "select product_name, list_price from app.products order by list_price desc, product_name limit 5",
-      why: "DESC mengurutkan dari besar ke kecil. product_name menjadi penentu urutan untuk harga yang sama, dengan urutan bawaan A ke Z.",
-      hint: "order by list_price desc, product_name" },
-    { id: "sql-01-08", kind: "sql", ordered: true,
-      prompt: "Lanjutan soal sebelumnya: tampilkan produk termahal peringkat 6 sampai 10, dengan kolom dan urutan yang sama.",
-      solution: "select product_name, list_price from app.products order by list_price desc, product_name limit 5 offset 5",
-      why: "OFFSET 5 melewati lima produk teratas, lalu LIMIT 5 mengambil lima berikutnya.",
-      hint: "Sama dengan soal sebelumnya, ditambah offset." },
-    { id: "sql-01-09", kind: "fix", ordered: true,
-      prompt: "Query ini seharusnya menampilkan nama dan harga 5 produk termahal. Ternyata hasilnya hanya satu kolom berjudul <code>list_price</code> yang isinya nama produk. Perbaiki query-nya. Kalau harga sama, urutkan nama produk dari A ke Z.",
-      start: "select product_name list_price\nfrom app.products\norder by list_price desc\nlimit 5;",
-      solution: "select product_name, list_price from app.products order by list_price desc, product_name limit 5",
-      why: "Tanpa koma, list_price dibaca sebagai alias untuk product_name. Tambahkan koma, dan tambahkan product_name sebagai penentu urutan.",
-      hint: "Ada satu tanda baca yang hilang di baris SELECT." },
-    { id: "sql-01-10", kind: "number",
-      prompt: "Berapa harga produk termahal di TokoKita (dalam rupiah)? Cari dengan query di Ruang coba SQL, lalu tulis angkanya.",
-      answerSql: "select list_price from app.products order by list_price desc limit 1",
-      why: "Urutkan harga dari besar ke kecil, lalu ambil satu baris teratas: select list_price from app.products order by list_price desc limit 1.",
-      hint: "Gabungkan ORDER BY … DESC dengan LIMIT 1." },
-    { id: "sql-01-11", kind: "explain",
-      prompt: "Jelaskan dengan kalimatmu sendiri: kenapa query yang memakai LIMIT untuk mencari \"yang teratas\" harus memakai ORDER BY, dan kapan perlu kolom kedua di ORDER BY?",
-      model: "LIMIT hanya membatasi jumlah baris. Tanpa ORDER BY, database bebas memilih baris mana yang keluar, sehingga hasil \"5 teratas\" bisa salah atau berubah-ubah. ORDER BY menentukan urutannya, baru LIMIT mengambil bagian atasnya. Kolom kedua diperlukan kalau kolom pertama bisa berisi nilai yang sama, supaya urutan di antara nilai yang sama juga pasti.",
-      hint: "Pikirkan apa yang dijamin LIMIT, dan apa yang terjadi pada dua baris dengan nilai yang sama." },
-  ],
+  drills,
 };

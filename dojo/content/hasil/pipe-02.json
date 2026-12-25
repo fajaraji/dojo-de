@@ -1,0 +1,12 @@
+{
+"1-1": {"out":"q=sapu+lantai+%26+pel&page=2&per_page=50\nhttps api.tokokita.example /v1/products/search\n{'q': ['sapu lantai & pel'], 'page': ['2'], 'per_page': ['50']}"},
+"3-1": {"out":"GET https://api.github.com/repos/python/cpython\n[('Accept', 'application/vnd.github+json'), ('User-agent', 'latihan-dojo')]\n<class 'bytes'> main\n{\"full_name\": \"python/cpython\", \"default_branch\": \"main\"}"},
+"5-1": {"out":"{\"data\": [{\"product_id\": 1, \"sku\": \"TK-10007\", \"product_name\": \"Earphone Bluetooth Satria Biru\", \"list_price\": 450900.0, \"is_active\": true}, {\"product_id\": 2, \"sku\": \"TK-10014\", \"product_name\": \"Earbuds TWS Cendana\", \"list_price\": 243900.0, \"is_active\": true}], \"page\": 1, \"per_page\": 2, \"total\": 150, \"total_pages\": 75}\n150 75 Earphone Bluetooth Satria Biru\ngagal: 404 Not Found application/json"},
+"6-1": {"out":"halaman 1 isi 40\nhalaman 2 isi 40\nhalaman 3 isi 40\nhalaman 4 isi 30\nproduk: 150 permintaan: 4"},
+"6-2": {"out":"5 c111995\n5 c112000\n5 c112005\n2 None\npesanan: 17 111991 112007"},
+"7-1": {"out":"[112007, 112006, 112005, 112005, 112004, 112003]\nkembar: 1"},
+"8-1": {"out":"batas 60 sisa 58 terpakai 2\npulih pada 2026-11-26 20:06:25+00:00"},
+"9-1": {"out":"coba 1 gagal: 503, tunggu 1 detik\ncoba 2 gagal: timed out, tunggu 2 detik\ncoba 3 gagal: 429, tunggu 5 detik\nberhasil: 5 produk; jeda: [1, 2, 5]\ntidak diulang: 404"},
+"10-1": {"out":"['page_1.json', 'page_2.json', 'page_3.json'] aktif: 141"},
+"11-1": {"out":"tanpa kunci: 401 Unauthorized\ndengan kunci: 3 produk\npanjang kunci: 11"}
+}

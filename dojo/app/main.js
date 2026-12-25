@@ -3,14 +3,16 @@ import { createEngine } from "./engine.js";
 import { selfTest, selfTestPython } from "./selftest.js";
 import { createPyEngine } from "./py-engine.js";
 import { SCHEMA_DOC } from "../data/tokokita.js";
-import { loadLessons } from "../content/index.js";
+import { loadLesson } from "../content/index.js";
 import { load, save } from "./store.js";
-import { explainPgError, explainPyError } from "./hints.js";
 import { checkDrill } from "./drills.js";
-import { lessonHtml } from "./lesson.js";
+import { exampleResultHtml, lessonHtml } from "./lesson.js";
+import { groupsOf, pagesOf, itemByKey } from "./bagian.js";
+import { esc, resultHtml, toSnapshot } from "./tabel.js";
+import { homeHtml } from "./beranda.js";
+import { pgErrorHtml as errorHtml, pyErrorHtml } from "./galat.js";
 
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 const statusEl = $("status");
 const engine = createEngine({
@@ -25,16 +27,18 @@ const pyEngine = createPyEngine({
   onStatus: (text, bad) => { statusEl.textContent = text; statusEl.classList.toggle("bad", !!bad); },
 });
 
-const state = { progress: load("progress", {}), tries: load("tries", {}), drafts: load("drafts", {}), exam: load("exam", {}) };
-let lessons = [];
-let current = "mulai";
+const state = { progress: load("progress", {}), tries: load("tries", {}), drafts: load("drafts", {}), exam: load("exam", {}), baca: load("baca", {}), posisi: load("posisi", null) };
+let lessons = []; // daftar isi ringkas (content/daftar.json)
+let lesson = null; // bab lengkap yang sedang dibuka
+let current = "mulai", page = 1; // bab atau halaman yang terbuka, dan nomor bagiannya ("semua" = baca utuh)
+const snaps = new Map(); // rekaman hasil contoh per bab
 let draftTimer = null;
 let examTimer = null;
 
 /* ---------- penghitung waktu bab ujian ---------- */
 function tickExam() {
   const clock = $("exam-clock");
-  const L = lessons.find(x => x.id === current);
+  const L = lesson;
   if (!clock || !L || !L.exam) { clearInterval(examTimer); examTimer = null; return; }
   const total = L.exam.minutes * 60, start = state.exam[L.id];
   const left = start ? Math.max(0, total - Math.floor((Date.now() - start) / 1000)) : total;
@@ -49,35 +53,10 @@ function startExamClock() {
 }
 
 /* ---------- tampilan hasil query ---------- */
-const DATE = 1082;
-const NUMERIC_TYPES = new Set([20, 21, 23, 700, 701, 1700]);
-function cell(v, typeId) {
-  if (v === null || v === undefined) return { text: "NULL", cls: "null" };
-  if (v instanceof Date) { const iso = v.toISOString(); return { text: typeId === DATE ? iso.slice(0, 10) : iso.slice(0, 19).replace("T", " "), cls: "" }; }
-  if (typeof v === "boolean") return { text: v ? "true" : "false", cls: "" };
-  if (typeof v === "object") return { text: JSON.stringify(v), cls: "" }; // jsonb/json
-  return { text: String(v), cls: NUMERIC_TYPES.has(typeId) ? "num" : "" };
-}
-function resultHtml(result, max = 200) {
-  if (!result || !result.columns || !result.columns.length) return '<p class="meta">Perintah berhasil dijalankan dan tidak mengembalikan tabel.</p>';
-  const rows = result.rows.slice(0, max);
-  return `<p class="meta">${result.rows.length.toLocaleString("id-ID")} baris${result.rows.length > max ? ` (ditampilkan ${max} pertama)` : ""}</p>
-<div class="tw"><table class="t"><tr>${result.columns.map(c => `<th>${esc(c.name)}</th>`).join("")}</tr>
-${rows.map(r => `<tr>${r.map((v, i) => { const c = cell(v, result.columns[i].typeId); return `<td class="${c.cls}">${esc(c.text)}</td>`; }).join("")}</tr>`).join("")}</table></div>`;
-}
-function errorHtml(r, sql) {
-  if (r.timedOut) return `<div class="fb bad"><b>Query dihentikan.</b> ${esc(r.error.message)}</div>`;
-  const ex = explainPgError(r.error, sql);
-  return `<div class="fb bad"><b>${esc(ex.judul)}.</b> ${esc(ex.isi).replace(/\n/g, "<br>")}<br><span class="kbd">Pesan asli PostgreSQL: ${esc(r.error.message)}</span></div>`;
-}
+const MAX_ROWS = 200;
+const liveHtml = (result) => resultHtml(result && result.columns && result.columns.length ? toSnapshot(result, MAX_ROWS) : null, { live: true });
 const lastTable = (r) => [...r.results].reverse().find(x => x.columns && x.columns.length) || r.results[r.results.length - 1];
 
-function pyErrorHtml(r) {
-  if (r.timedOut) return `<div class="fb bad"><b>Kode dihentikan.</b> ${esc(r.error.message)}</div>`;
-  const ex = explainPyError(r.error);
-  const tb = r.error.traceback ? r.error.traceback.trim().split("\n").slice(-4).join("\n") : r.error.message;
-  return `<div class="fb bad"><b>${esc(ex.judul)}.</b> ${esc(ex.isi)}<br><span class="kbd">Pesan asli Python:</span><pre class="pyout">${esc(tb)}</pre></div>`;
-}
 // stderr (misalnya pesan logging tanpa stream=sys.stdout, atau peringatan) ditampilkan terpisah;
 // penilaian soal tetap hanya memakai stdout
 const stderrHtml = (r) => r.stderr && r.stderr.trim()
@@ -103,15 +82,42 @@ async function runInto(key, sql, setup = "") {
   const r = await engine.run(sql, { setup });
   if (!r.ok) { fb.innerHTML = errorHtml(r, sql); return r; }
   fb.innerHTML = `<p class="meta">Selesai dalam ${r.ms} ms.</p>`;
-  out.innerHTML = resultHtml(lastTable(r));
+  out.innerHTML = liveHtml(lastTable(r));
   return r;
 }
 
+/* ---------- contoh di dalam bab ---------- */
+const exampleOf = (key) => itemByKey(lesson, key).block;
+function runExample(key) {
+  const ex = exampleOf(key), ed = $("ed-" + key);
+  const code = ed ? ed.value : ex.lang ? ex.code : ex.sql;
+  const guess = $("ex-" + key).querySelector(".tebak");
+  if (guess && !guess.hidden) { guess.hidden = true; guess.nextElementSibling.hidden = false; }
+  return ex.lang === "py" ? runPyInto(key, code, ex.setup || "") : runInto(key, code, ex.setup || "");
+}
+// "Ubah" mengganti tampilan kode menjadi editor; "Kembalikan" mengembalikannya
+function editExample(key) {
+  const box = $("ex-" + key), ex = exampleOf(key), pre = box.querySelector("pre"), old = $("ed-" + key);
+  const btn = box.querySelector('[data-act="ubah"]');
+  if (old) {
+    old.remove(); pre.hidden = false; btn.textContent = "Ubah";
+    const snap = (snaps.get(current) || {})[key];
+    $("fb-" + key).innerHTML = ""; $("out-" + key).innerHTML = snap ? exampleResultHtml(snap, ex) : "";
+    return;
+  }
+  const code = ex.lang ? ex.code : ex.sql;
+  const ed = document.createElement("textarea");
+  ed.className = "ed" + (ex.lang === "py" ? " py" : ""); ed.id = "ed-" + key; ed.dataset.run = key; ed.dataset.contoh = "1"; ed.spellcheck = false;
+  ed.setAttribute("aria-label", "Kode contoh yang bisa diubah (Ctrl+Enter untuk menjalankan)");
+  ed.value = code; ed.rows = Math.min(24, code.split("\n").length + 1);
+  pre.after(ed); pre.hidden = true; btn.textContent = "Kembalikan"; ed.focus();
+}
+
 /* ---------- progres ---------- */
-const allDrills = () => lessons.flatMap(L => L.drills.map(d => ({ ...d, lesson: L })));
-const findDrill = (id) => allDrills().find(d => d.id === id);
+const findDrill = (id) => lesson && lesson.drills.find(d => d.id === id);
+const isPy = (key, d) => key === "coba-py" || !!(d && (d.kind === "py" || d.answerPy));
 function updateMeter() {
-  const all = allDrills(), done = all.filter(d => state.progress[d.id]).length;
+  const all = lessons.flatMap(L => L.soal), done = all.filter(id => state.progress[id]).length;
   $("pbar").style.width = all.length ? (100 * done / all.length) + "%" : "0";
   $("ptext").textContent = `${done} dari ${all.length} latihan`;
 }
@@ -128,43 +134,27 @@ function bumpTry(id) {
 const fbSet = (id, cls, html) => { const el = $("fb-" + id); if (el) el.innerHTML = `<div class="fb ${cls}">${html}</div>`; };
 
 /* ---------- navigasi ---------- */
+const TOOLS = [["kamus", "Kamus data TokoKita"], ["coba", "Ruang coba SQL"], ["coba-py", "Ruang coba Python"], ["uji", "Uji mesin"]];
+const doneCount = (L) => L.soal.filter(id => state.progress[id]).length;
 function renderRail() {
-  let html = `<a href="#mulai" class="${current === "mulai" ? "on" : ""}"><span class="n">⌂</span>Mulai di sini</a>`;
-  // bab SQL dan modeling sengaja diselang-seling (urutan belajar), jadi bagian ditandai per bab, bukan dengan judul kelompok
-  let grp = "";
-  lessons.forEach((L, i) => {
-    const g = { sql: "Bagian 1–2 · SQL & Modeling", model: "Bagian 1–2 · SQL & Modeling", capstone: "Capstone A", tools: "Bagian 3 · Alat kerja",
-      python: "Bagian 4 · Python", pipeline: "Bagian 5 · Pipeline", cloud: "Bagian 6 · Cloud & big data", advanced: "Bagian 7 · Lanjutan", career: "Bagian 8 · Karier" }[L.part] || L.part;
-    if (g !== grp) { grp = g; html += `<div class="grp">${esc(g)}</div>`; }
-    const tag = { sql: "SQL", model: "Modeling" }[L.part];
-    const n = L.drills.length, d = L.drills.filter(x => state.progress[x.id]).length;
-    html += `<a href="#${L.id}" class="${current === L.id ? "on" : ""}"><span class="n">${String(i + 1).padStart(2, "0")}</span><span class="tt">${esc(L.title)}${tag ? `<span class="pt">${tag}</span>` : ""}</span><span class="ck">${d}/${n}</span></a>`;
-  });
-  html += `<div class="grp">Alat</div>
-<a href="#kamus" class="${current === "kamus" ? "on" : ""}"><span class="n">▤</span>Kamus data TokoKita</a>
-<a href="#coba" class="${current === "coba" ? "on" : ""}"><span class="n">▷</span>Ruang coba SQL</a>
-<a href="#coba-py" class="${current === "coba-py" ? "on" : ""}"><span class="n">▷</span>Ruang coba Python</a>
-<a href="#uji" class="${current === "uji" ? "on" : ""}"><span class="n">✓</span>Uji mesin</a>`;
+  const open = current === "mulai" || TOOLS.some(t => t[0] === current) ? (state.posisi || (lessons[0] && lessons[0].id) || "").split("/")[0] : current;
+  let html = `<a href="#mulai" class="${current === "mulai" ? "on" : ""}">Halaman depan</a>`;
+  for (const g of groupsOf(lessons)) { // hanya kelompok yang sedang dibuka yang terbentang
+    const all = g.items.reduce((n, x) => n + x.L.soal.length, 0), done = g.items.reduce((n, x) => n + doneCount(x.L), 0);
+    html += `<details class="grp"${g.items.some(x => x.L.id === open) ? " open" : ""}><summary><span>${esc(g.name)}</span><span class="ck">${Math.round(100 * done / all)}%</span></summary>${g.items.map(({ L, i }) => {
+      const n = L.soal.length, d = doneCount(L);
+      return `<a href="#${L.id}" class="${current === L.id ? "on" : ""}"${current === L.id ? ' aria-current="page"' : ""}><span class="n">${i + 1}</span><span class="tt">${esc(L.title)}</span><span class="ck">${d === n ? "✓" : d ? `${d}/${n}` : ""}</span></a>`;
+    }).join("")}</details>`;
+  }
+  html += `<div class="alat"><b>Alat</b>${TOOLS.map(([id, t]) => `<a href="#${id}" class="${current === id ? "on" : ""}">${t}</a>`).join("")}</div>`;
   $("rail").innerHTML = html;
   const sel = $("mobsel");
-  sel.innerHTML = `<option value="mulai">Mulai di sini</option>` + lessons.map((L, i) => `<option value="${L.id}">${i + 1}. ${esc(L.title)}</option>`).join("") +
-    `<option value="kamus">Kamus data TokoKita</option><option value="coba">Ruang coba SQL</option><option value="coba-py">Ruang coba Python</option><option value="uji">Uji mesin</option>`;
+  sel.innerHTML = `<option value="mulai">Halaman depan</option>` + groupsOf(lessons).map(g => `<optgroup label="${esc(g.name)}">${g.items.map(({ L, i }) => `<option value="${L.id}">${i + 1}. ${esc(L.title)}</option>`).join("")}</optgroup>`).join("") +
+    `<optgroup label="Alat">${TOOLS.map(([id, t]) => `<option value="${id}">${t}</option>`).join("")}</optgroup>`;
   sel.value = current;
 }
 
 /* ---------- halaman ---------- */
-function pageHome() {
-  return `<div class="eyebrow">Selamat datang</div>
-<h1>Dojo Data Engineer</h1>
-<p class="lede">Kursus berbahasa Indonesia untuk menjadi data engineer, mulai dari nol. Setiap query di sini dijalankan oleh PostgreSQL sungguhan di browsermu, dan setiap bab membahas padanannya di SQL Server.</p>
-<div class="callout"><b class="lab">Cara belajar</b><ol>
-<li>Baca penjelasan dan jalankan setiap contoh. Perhatikan hasilnya sebelum lanjut.</li>
-<li>Kerjakan latihan berurutan. Tombol solusi baru aktif setelah dua kali cek; kalau membukanya, ketik ulang jawabannya dari ingatan.</li>
-<li>Kerjakan soal "Jelaskan". Kalau kamu belum bisa menjelaskan dengan kalimat sendiri, berarti belum paham.</li>
-<li>Progres tersimpan di browser ini saja.</li></ol></div>
-${lessons.length ? `<p>Mulai dari <a href="#${lessons[0].id}">Bab 1: ${esc(lessons[0].title)}</a>.</p>` : `<div class="callout"><b class="lab">Status</b>Bab materi sedang ditulis. Sementara itu kamu bisa melihat data latihan di Kamus data TokoKita dan mencoba query di Ruang coba SQL.</div>`}`;
-}
-
 function pageDictionary() {
   return `<div class="eyebrow">Alat</div><h1>Kamus data TokoKita</h1>
 <p class="lede">TokoKita adalah toko online fiktif. Skema <code>app</code> berisi tabel aplikasi toko; skema <code>raw</code> berisi data mentah dari berkas dan sistem lain. Klik nama tabel untuk melihat arti setiap kolom dan 5 baris contoh.</p>
@@ -205,16 +195,48 @@ async function runSelfTest() {
   el.dataset.done = res.every(r => r.ok) ? "lulus" : "gagal";
 }
 
-function show(id) {
-  current = id || "mulai";
+async function snapsOf(id) {
+  if (!snaps.has(id)) {
+    try { const r = await fetch(new URL(`../content/hasil/${id}.json`, import.meta.url)); snaps.set(id, r.ok ? await r.json() : {}); }
+    catch { return {}; } // jaringan putus: halaman tetap terbuka, hasil contoh muncul setelah tombol Jalankan diklik
+  }
+  return snaps.get(id);
+}
+const failHtml = (e) => `<h1>Materi belum bisa dimuat</h1><p class="lede">Biasanya karena koneksi internet terputus. Periksa koneksimu, lalu muat ulang halaman ini.</p><p class="meta">Pesan asli: ${esc(e.message)}</p>`;
+let turn = 0;
+async function show(hash) {
+  const mine = ++turn;
+  const [id, part] = (hash || "mulai").split("/");
+  const i = lessons.findIndex(L => L.id === id);
   const main = $("main");
-  const i = lessons.findIndex(L => L.id === current);
-  if (i >= 0) { main.innerHTML = lessonHtml(lessons[i], i, lessons.length, lessons[i - 1], lessons[i + 1], state); if (lessons[i].exam) startExamClock(); }
-  else if (current === "kamus") main.innerHTML = pageDictionary();
-  else if (current === "coba") main.innerHTML = pagePlayground();
-  else if (current === "coba-py") main.innerHTML = pagePlaygroundPy();
-  else if (current === "uji") { main.innerHTML = pageSelfTest(); runSelfTest(); }
-  else { current = "mulai"; main.innerHTML = pageHome(); }
+  let title = "";
+  if (i >= 0) {
+    let L, data;
+    try { [L, data] = await Promise.all([loadLesson(id), snapsOf(id)]); }
+    catch (e) { if (mine === turn) main.innerHTML = failHtml(e); return; }
+    const n = pagesOf(L).length;
+    const at = part === "semua" ? "semua" : part ? Number(part) : (state.baca[L.id] && state.baca[L.id].p) || 1;
+    if (mine !== turn) return; // pengguna sudah pindah halaman lagi
+    lesson = L; current = L.id;
+    page = at === "semua" ? "semua" : Math.min(n, Math.max(1, Number.isInteger(at) ? at : 1));
+    main.innerHTML = lessonHtml(L, { index: i, total: lessons.length, prev: lessons[i - 1], next: lessons[i + 1], at: page, state, snaps: data });
+    title = page === "semua" ? L.title : pagesOf(L)[page - 1].title;
+    if (page !== "semua") {
+      state.baca[L.id] = { selesai: [], ...state.baca[L.id], p: page };
+      state.posisi = `${L.id}/${page}`;
+      save("baca", state.baca); save("posisi", state.posisi);
+    }
+    if (L.exam) startExamClock();
+  } else {
+    current = TOOLS.some(t => t[0] === id) ? id : "mulai";
+    if (current === "kamus") main.innerHTML = pageDictionary();
+    else if (current === "coba") main.innerHTML = pagePlayground();
+    else if (current === "coba-py") main.innerHTML = pagePlaygroundPy();
+    else if (current === "uji") { main.innerHTML = pageSelfTest(); runSelfTest(); }
+    else main.innerHTML = homeHtml(lessons, state);
+    title = (TOOLS.find(t => t[0] === current) || ["", ""])[1];
+  }
+  document.title = (title ? title + " · " : "") + "Dojo Data Engineer";
   renderRail();
   window.scrollTo(0, 0);
 }
@@ -243,17 +265,41 @@ document.addEventListener("click", async (e) => {
   const act = b.dataset.act, id = b.dataset.id;
   if (act === "run") {
     const t = b.dataset.target, d = findDrill(t);
-    if (t === "coba-py" || (d && d.kind === "py")) runPyInto(t, $("ed-" + t).value, d && d.setup || "");
+    if (isPy(t, d)) runPyInto(t, $("ed-" + t).value, d && d.setup || "");
     else runInto(t, $("ed-" + t).value, d && d.setup || "");
   } else if (act === "ex") {
-    const [, si, ei] = b.dataset.key.split("-").map(Number);
-    const L = lessons.find(x => x.id === current);
-    const ex = L.sections[si].examples[ei];
-    if (ex.lang === "py") runPyInto(b.dataset.key, ex.code, ex.setup || "");
-    else runInto(b.dataset.key, ex.sql, ex.setup || "");
+    runExample(b.dataset.key);
+  } else if (act === "ubah") {
+    editExample(b.dataset.key);
+  } else if (act === "tebak") {
+    b.parentElement.hidden = true; b.parentElement.nextElementSibling.hidden = false;
+  } else if (act === "langkah") {
+    const box = b.closest(".peraga"), steps = box.querySelectorAll(".peraga-l");
+    const at = Math.min(steps.length - 1, Math.max(0, Number(box.dataset.at) + Number(b.dataset.d)));
+    box.dataset.at = at;
+    steps.forEach((x, k) => { x.hidden = k !== at; });
+    box.querySelector("[data-hitung]").textContent = `Langkah ${at + 1} dari ${steps.length}`;
+    box.querySelector('[data-d="-1"]').disabled = at === 0;
+    box.querySelector('[data-d="1"]').disabled = at === steps.length - 1;
+  } else if (act === "banding") {
+    const box = b.closest(".banding");
+    box.querySelectorAll('[data-act="banding"]').forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    box.querySelectorAll(".banding-l").forEach((x, k) => { x.hidden = k !== Number(b.dataset.i); });
+  } else if (act === "lanjut") {
+    const L = lesson;
+    if (L && page !== "semua") {
+      const r = state.baca[L.id] || { p: page, selesai: [] };
+      if (!r.selesai.includes(page)) r.selesai.push(page);
+      state.baca[L.id] = r; save("baca", state.baca);
+    }
+  } else if (act === "cek") {
+    const o = lesson.sections[Number(b.dataset.s)].cek.opsi[Number(b.dataset.i)];
+    b.parentElement.querySelectorAll(".opt").forEach(x => x.classList.remove("right", "wrong"));
+    b.classList.add(o.benar ? "right" : "wrong");
+    fbSet("cek-" + b.dataset.s, o.benar ? "good" : "bad", `<b>${o.benar ? "Tepat." : "Belum tepat."}</b> ${o.kenapa}`);
   } else if (act === "copy" || act === "copy-cmd") {
     let text, key;
-    if (act === "copy") { const [, si, ei] = b.dataset.key.split("-").map(Number); text = lessons.find(x => x.id === current).sections[si].examples[ei].code; key = b.dataset.key; }
+    if (act === "copy") { key = b.dataset.key; text = exampleOf(key).code; }
     else { text = findDrill(id).command; key = id; }
     try { await navigator.clipboard.writeText(text); fbSet(key, "info", b.textContent.includes("berkas") ? "Isi berkas disalin. Tempel di editor teks, lalu simpan dengan nama berkas di atas." : "Perintah disalin. Tempel di terminal laptopmu."); }
     catch { fbSet(key, "info", "Browser tidak mengizinkan menyalin otomatis. Pilih teks perintahnya lalu tekan Ctrl+C."); }
@@ -278,7 +324,7 @@ document.addEventListener("click", async (e) => {
     const d = findDrill(id), i = Number(b.dataset.i);
     b.parentElement.querySelectorAll(".opt").forEach(o => o.classList.remove("right", "wrong"));
     if (i === d.answer) { b.classList.add("right"); fbSet(id, "good", `<b>Benar.</b> ${d.why}`); markDone(id); }
-    else { b.classList.add("wrong"); bumpTry(id); fbSet(id, "bad", "<b>Belum tepat.</b> Baca lagi pertanyaannya, lalu pilih jawaban lain."); }
+    else { b.classList.add("wrong"); bumpTry(id); fbSet(id, "bad", `<b>Belum tepat.</b> ${state.tries[id] >= 2 ? d.why : d.hint}`); }
   } else if (act === "explain") {
     const d = findDrill(id), text = ($("note-" + id).value || "").trim();
     if (text.split(/\s+/).length < 8) { fbSet(id, "bad", "Tulis jawabanmu dulu, minimal satu atau dua kalimat. Membandingkan setelah menulis jauh lebih bermanfaat daripada langsung membaca contoh."); return; }
@@ -292,7 +338,8 @@ document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
     e.preventDefault();
     const k = t.dataset.run, d = findDrill(k);
-    if (k === "coba-py" || (d && d.kind === "py")) runPyInto(k, t.value, d && d.setup || "");
+    if (t.dataset.contoh) runExample(k);
+    else if (isPy(k, d)) runPyInto(k, t.value, d && d.setup || "");
     else runInto(k, t.value, d && d.setup || "");
   }
   else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); t.setRangeText(t.classList.contains("py") ? "    " : "  ", t.selectionStart, t.selectionEnd, "end"); }
@@ -311,11 +358,19 @@ document.addEventListener("toggle", async (e) => {
   box.dataset.loaded = "1";
   box.innerHTML = '<p class="meta">Mengambil 5 baris contoh…</p>';
   const r = await engine.run(`select * from ${d.dataset.table} limit 5`);
-  box.innerHTML = r.ok ? resultHtml(lastTable(r)) : errorHtml(r, "");
+  box.innerHTML = r.ok ? liveHtml(lastTable(r)) : errorHtml(r, "");
 }, true);
 $("mobsel").addEventListener("change", (e) => { location.hash = e.target.value; });
-window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 
-lessons = await loadLessons();
+try {
+  const r = await fetch(new URL("../content/daftar.json", import.meta.url));
+  if (!r.ok) throw new Error(`daftar bab: HTTP ${r.status}`);
+  lessons = await r.json();
+} catch (e) {
+  $("main").innerHTML = failHtml(e);
+  throw e;
+}
 updateMeter();
+// pindah halaman baru didengarkan setelah materinya ada; alamat yang berubah selama memuat tetap terbaca di bawah
+window.addEventListener("hashchange", async () => { await show(location.hash.slice(1)); const h = document.querySelector("main h1"); if (h) h.focus({ preventScroll: true }); });
 show(location.hash.slice(1));

@@ -1,0 +1,15 @@
+{
+"0-1": {"k":["order_id","channel","status"],"a":[1,0,0],"n":8,"r":[["100001","web","completed"],["100002","web","completed"],["100003","android","completed"],["100004","ios","completed"],["100005","android","cancelled"],["100006","android","completed"],["100007","web","completed"],["100008","ios","completed"]]},
+"1-1-0": {"k":["order_id","channel"],"a":[1,0],"n":8,"r":[["100001","web"],["100002","web"],["100003","android"],["100004","ios"],["100005","android"],["100006","android"],["100007","web"],["100008","ios"]]},
+"1-1-1": {"k":["partisi","order_id","channel"],"a":[0,1,0],"n":8,"r":[["partisi 1","100001","web"],["partisi 1","100002","web"],["partisi 1","100003","android"],["partisi 1","100004","ios"],["partisi 2","100005","android"],["partisi 2","100006","android"],["partisi 2","100007","web"],["partisi 2","100008","ios"]]},
+"1-1-3": {"k":["pekerja","channel","jumlah"],"a":[0,0,1],"n":6,"r":[["executor 1","android","1"],["executor 1","ios","1"],["executor 1","web","2"],["executor 2","android","2"],["executor 2","ios","1"],["executor 2","web","1"]]},
+"2-1-0": {"k":["pekerja","channel","jumlah"],"a":[0,0,1],"n":6,"r":[["executor 1","android","1"],["executor 1","ios","1"],["executor 1","web","2"],["executor 2","android","2"],["executor 2","ios","1"],["executor 2","web","1"]]},
+"2-1-1": {"k":["channel","dari","jumlah"],"a":[0,0,1],"n":6,"r":[["android","executor 1","1"],["android","executor 2","2"],["ios","executor 1","1"],["ios","executor 2","1"],["web","executor 1","2"],["web","executor 2","1"]]},
+"2-1-2": {"k":["channel","jumlah"],"a":[0,1],"n":3,"r":[["android","3"],["ios","2"],["web","3"]]},
+"2-3": {"out":"sebagian: {'android': 1, 'ios': 1, 'web': 2}\nsebagian: {'android': 2, 'ios': 1, 'web': 1}\ntotal: {'android': 3, 'ios': 2, 'web': 3}"},
+"3-3": {"k":["channel","jumlah"],"a":[0,1],"n":3,"r":[["android","2"],["ios","2"],["web","3"]]},
+"3-6": {"out":"2919\n order_id  product_id  qty  line_total\n   100004          47    3      332700\n   100010         118    3      161700\n   100011          26    3      806700"},
+"4-1": {"out":"filter sudah ditulis\nmemeriksa 100005\nmemeriksa 100006\nmemeriksa 100007\njumlah: 2"},
+"5-2": {"k":["island","jumlah"],"a":[0,1],"n":3,"r":[["Jawa","4"],["Bali","2"],["Sumatera","2"]]},
+"6-2": {"k":["channel","jumlah"],"a":[0,1],"n":3,"r":[["android","2"],["ios","2"],["web","3"]]}
+}

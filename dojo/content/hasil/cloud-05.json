@@ -1,0 +1,8 @@
+{
+"1-1-0": {"k":["order_id","island","status"],"a":[1,0,0],"n":2,"r":[["104489","Sumatera","completed"],["104493","Sumatera","completed"]]},
+"1-1-1": {"k":["order_id","island","status"],"a":[1,0,0],"n":4,"r":[["104488","Jawa","returned"],["104491","Jawa","completed"],["104492","Jawa","cancelled"],["104494","Jawa","returned"]]},
+"2-1": {"k":["customer_id","full_name","segment"],"a":[1,0,0],"n":3,"r":[["129","Budi Ramadhan","Reguler"],["778","Tono Tanjung","Silver"],["784","Wulan Kusuma","Silver"]]},
+"2-3": {"galat":{"code":"42501","message":"permission denied for table customers"}},
+"4-1": {"k":["order_id","dipesan","diubah","di_tujuan","kiriman_baru"],"a":[1,0,0,0,0],"n":6,"r":[["111941","28/10 13.57","03/11 04.00","shipped","completed"],["111978","30/10 16.08","03/11 01.00","shipped","completed"],["111983","30/10 20.36","03/11 05.00","processing","shipped"],["112053","03/11 03.52","03/11 04.12",null,"shipped"],["112118","03/11 02.03","03/11 02.30",null,"shipped"],["112129","03/11 02.41","03/11 02.41",null,"processing"]]},
+"4-3": {"k":["aksi_merge","baris"],"a":[0,1],"n":2,"r":[["perbarui","21"],["tambah","182"]]}
+}

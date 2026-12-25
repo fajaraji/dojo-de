@@ -3,11 +3,15 @@
 // Fakta tentang Python dicek lewat Context7 (/python/cpython: Doc/tutorial/controlflow.rst,
 // Doc/tutorial/datastructures.rst, Doc/tutorial/introduction.rst, Doc/builtins/functions.rst, Doc/builtins/stdtypes.rst);
 // fakta tentang PostgreSQL lewat Context7 (/websites/postgresql/18).
-// Data contoh: enam pesanan pertama app.orders (order_id 100001–100006), ongkos kirim ditulis sebagai bilangan bulat.
+// Kasus: delapan pesanan Sabtu, 21 September 2024 (order_id 104487–104494).
+import { drills } from "./soal/py-02.js";
+
 export default {
   id: "py-02",
   part: "python",
   title: "Alur program dan koleksi: if, for, list, dict, set",
+  topik: "if, for, while, list, tuple, dict, set, comprehension, enumerate, zip",
+  lead: "Tim operasional TokoKita memintamu memeriksa delapan pesanan hari Sabtu: mana yang harus ditindaklanjuti, berapa ongkirnya per channel, dan dari kota mana saja. Di SQL kamu menjawabnya dengan WHERE dan GROUP BY. Di bab ini kamu menjawabnya dengan Python, sambil belajar membuat program memilih dan mengulang.",
   minutes: 75,
   goals: [
     "Memilih blok kode yang dijalankan dengan <code>if</code>, <code>elif</code>, dan <code>else</code>, dan menulis indentasi dengan benar.",
@@ -32,290 +36,321 @@ export default {
   introduces: ["py:if","py:elif","py:else","py:for","py:while","py:break","py:continue","py:range()","py:list()","py:dict()","py:set()","py:tuple()","py:enumerate()","py:zip()","py:sorted()","py:sum()","py:min()","py:max()","py:comprehension","py:pass"],
   sections: [
     {
-      title: "Memilih jalan: if, elif, else",
-      html: `<p>Sejauh ini setiap baris kode dijalankan berurutan dari atas ke bawah. Pernyataan <code>if</code> membuat sebuah blok kode hanya dijalankan kalau syaratnya bernilai <code>True</code>. <code>elif</code> (singkatan dari <i>else if</i>, artinya "kalau tidak, kalau") memberi syarat berikutnya. <code>else</code> ("kalau tidak") menangkap semua sisanya.</p>
-<p>Python memeriksa syarat dari atas ke bawah dan hanya menjalankan blok pertama yang syaratnya benar. Sesudah itu syarat lain tidak diperiksa lagi. <code>elif</code> boleh tidak ada atau ada banyak, dan <code>else</code> boleh tidak ditulis.</p>
-<p>Baris <code>if</code>, <code>elif</code>, dan <code>else</code> diakhiri titik dua. Baris di bawahnya ditulis menjorok ke dalam. Jarak menjorok ini disebut <b>indentasi</b>, dan Python memakainya untuk menentukan baris mana yang termasuk satu blok. Semua baris dalam satu blok harus menjorok sama jauh. Panduan gaya resmi Python (PEP 8) menyarankan 4 spasi per tingkat, tanpa tab.</p>`,
-      examples: [
+      title: "104492 dibatalkan. Apa yang harus dilakukan?",
+      isi: [
+        `<p>Tim operasional mengirim delapan pesanan hari Sabtu, 21 September 2024, dan minta setiap pesanan diberi tindak lanjut. Yang selesai tidak perlu apa-apa, yang batal uangnya dikembalikan, yang diretur barangnya diperiksa.</p>`,
+        { tabel: "select order_id, channel, status, shipping_fee::int from app.orders where order_id between 104487 and 104494 order by order_id",
+          judul: "Delapan pesanan Sabtu", kolom: ["Nomor", "Channel", "Status", "Ongkir"], sorot: [6] },
+        `<p>Sampai sekarang programmu menjalankan setiap baris dari atas ke bawah. Kali ini sebagian baris hanya boleh jalan kalau syaratnya terpenuhi. Mulai dari satu pesanan, 104492:</p>`,
         { lang: "py", code: `status = "cancelled"
-ongkir = 18000
 
 if status == "completed":
-    print("Pesanan selesai")
+    print("Tidak perlu apa-apa")
 elif status == "cancelled":
-    print("Pesanan dibatalkan")
-    print("Ongkir yang dikembalikan:", ongkir)
+    print("Kembalikan uang pelanggan")
+    print("Catat di laporan pengembalian uang")
 else:
-    print("Pesanan masih berjalan")
-print("Pemeriksaan selesai")`,
-          note: "Syarat pertama bernilai False, syarat <code>elif</code> bernilai True, jadi dua baris di blok <code>elif</code> dijalankan dan blok <code>else</code> dilewati. Baris terakhir tidak menjorok, sehingga bukan bagian blok mana pun dan selalu dijalankan." },
-      ],
-    },
-    {
-      title: "Kesalahan indentasi dan pass",
-      html: `<p>Kalau baris sesudah titik dua lupa dijorokkan, atau tab dan spasi dicampur, Python menolak menjalankan kode dan menampilkan <code>IndentationError</code>.</p>
-<p>Kadang sebuah blok sengaja dibiarkan kosong, misalnya karena isinya belum ditulis. Python tidak menerima blok kosong, jadi isi dengan <code>pass</code>: pernyataan yang tidak melakukan apa-apa.</p>`,
-      examples: [
+    print("Periksa barang yang kembali")
+print("Selesai diperiksa")`, note: "Syarat <code>if</code> salah, syarat <code>elif</code> benar, jadi dua baris di bawahnya dijalankan dan <code>else</code> dilewati. Baris terakhir tidak menjorok, sehingga selalu dijalankan." },
+        `<p><code>if</code> berarti "kalau". <code>elif</code> (singkatan <i>else if</i>) berarti "kalau tidak, kalau". <code>else</code> menangkap semua sisanya. Python memeriksa dari atas dan menjalankan <b>hanya blok pertama</b> yang syaratnya benar. <code>elif</code> boleh banyak atau tidak ada, dan <code>else</code> boleh tidak ditulis.</p>
+<p>Ketiga baris itu diakhiri titik dua, dan baris di bawahnya menjorok ke dalam. Jarak menjorok ini disebut <b>indentasi</b>, dan itulah cara Python tahu baris mana yang termasuk satu blok. PEP 8 menyarankan 4 spasi per tingkat, tanpa tab. Kalau lupa menjorokkan:</p>`,
+        { lang: "py", code: `status = "cancelled"
+if status == "cancelled":
+print("Kembalikan uang pelanggan")`, galat: "IndentationError" },
+        `<p>Kadang sebuah blok belum ada isinya, misalnya penanganan retur belum diputuskan. Python menolak blok kosong, jadi tulis <code>pass</code>, pernyataan yang tidak melakukan apa-apa.</p>`,
         { lang: "py", code: `status = "returned"
-
 if status == "returned":
-    pass  # penanganan retur belum ditulis
-else:
-    print("Bukan retur")
-print("Selesai")`,
-          note: "Blok <code>if</code> dijalankan, tetapi <code>pass</code> tidak melakukan apa-apa. Yang tercetak hanya baris terakhir." },
+    pass  # belum diputuskan
+print("Lanjut")`, note: "Yang tercetak hanya <code>Lanjut</code>." },
       ],
+      cek: {
+        q: "Programmu punya blok <code>if ongkir &lt; 15000:</code> yang mencetak <code>murah</code>, disusul <code>elif ongkir == 0:</code> yang mencetak <code>gratis</code>. Pesanan 104490 berongkir 0. Apa yang tercetak?",
+        opsi: [
+          { t: "gratis", kenapa: "Python tidak sampai ke <code>elif</code>, karena syarat di atasnya sudah benar." },
+          { t: "murah", benar: true, kenapa: "0 lebih kecil dari 15000, jadi blok pertama dijalankan dan sisanya dilewati. Taruh syarat yang lebih sempit di atas." },
+          { t: "murah, lalu gratis", kenapa: "Dalam satu rangkaian if dan elif, paling banyak satu blok yang dijalankan." },
+        ],
+      },
+      latihan: ["py-02-17"],
     },
     {
-      title: "Mengulang dengan for dan range()",
-      html: `<p><b>Perulangan</b> (<i>loop</i>) menjalankan sebuah blok berulang kali. <code>for</code> mengambil isi sebuah koleksi satu per satu, sesuai urutannya, lalu menjalankan bloknya sekali untuk setiap isi. Variabel sesudah kata <code>for</code> berisi nilai yang sedang diproses.</p>
-<p>Fungsi <code>range()</code> membuat deretan bilangan bulat untuk diulang. <code>range(4)</code> berisi 0, 1, 2, 3. <code>range(1, 4)</code> berisi 1, 2, 3. Angka ketiga adalah langkahnya: <code>range(0, 10, 3)</code> berisi 0, 3, 6, 9. Angka akhir tidak pernah ikut.</p>
-<p>Pola yang sering dipakai adalah menjumlahkan di dalam perulangan. Variabel penampung diisi 0 sebelum perulangan, lalu ditambah di setiap putaran. <code>total += fee</code> adalah cara singkat menulis <code>total = total + fee</code>.</p>`,
-      examples: [
-        { lang: "py", code: `for i in range(1, 4):
-    print("Putaran", i)
-
+      title: "Sekarang kedelapan pesanan",
+      isi: [
+        `<p>Menyalin blok tadi delapan kali tidak masuk akal. Kumpulkan dulu datanya. <b>list</b> adalah koleksi berurutan yang ditulis di antara kurung siku. Lalu suruh Python mengulang untuk setiap isinya.</p>
+<p>Mengulang sebuah blok berkali-kali disebut <b>perulangan</b> (<i>loop</i>). <code>for</code> mengambil isi list satu per satu, menyimpannya di variabel sesudah kata <code>for</code>, lalu menjalankan blok yang menjorok.</p>`,
+        { lang: "py", code: `ongkir = [12000, 9000, 15000, 0, 9000, 9000, 18000, 12000]
 total = 0
-for fee in [15000, 18000, 15000]:
+for fee in ongkir:
     total += fee
     print("Tambah", fee, "menjadi", total)
-print("Total ongkir:", total)`,
-          note: "Perulangan pertama berjalan tiga kali dengan <code>i</code> bernilai 1, 2, dan 3; angka 4 tidak ikut. Perulangan kedua mengambil setiap ongkos kirim dan menambahkannya ke <code>total</code>. Baris terakhir tidak menjorok, jadi baru dijalankan sekali sesudah perulangan selesai." },
-      ],
-    },
-    {
-      title: "while, break, dan continue",
-      html: `<p><code>while</code> mengulang bloknya selama syaratnya bernilai True. Pakai <code>while</code> kalau jumlah putaran belum diketahui di awal, misalnya "coba lagi sampai berhasil, paling banyak tiga kali". Pastikan ada sesuatu di dalam blok yang suatu saat membuat syaratnya False. Kalau tidak, perulangan berjalan tanpa ujung, dan mesin latihan menghentikannya setelah batas waktu.</p>
-<p><code>break</code> menghentikan perulangan terdalam saat itu juga. <code>continue</code> melompati sisa blok dan langsung ke putaran berikutnya. Keduanya bisa dipakai di <code>for</code> maupun <code>while</code>.</p>`,
-      examples: [
-        { lang: "py", code: `percobaan = 1
-batas = 3
-while percobaan <= batas:
-    print(f"Percobaan ke-{percobaan}")
-    percobaan += 1
-
-for fee in [15000, 0, 12000, 0, 9000]:
-    if fee == 0:
-        print("Ketemu pesanan gratis ongkir")
-        break
-    print("Ongkir", fee)`,
-          note: "<code>percobaan += 1</code> membuat syarat <code>while</code> akhirnya False setelah putaran ketiga. Di perulangan kedua, <code>break</code> berjalan pada angka 0 yang pertama, jadi 12000, 0, dan 9000 sesudahnya tidak diproses sama sekali." },
-        { lang: "py", code: `statuses = ["completed", "cancelled", "completed", "returned", "completed"]
-selesai = 0
-for s in statuses:
+print("Total ongkir:", total)`, note: "<code>total += fee</code> singkatan dari <code>total = total + fee</code>. Total 84000, sama dengan <code>sum(shipping_fee)</code> di SQL. Baris terakhir tidak menjorok, jadi jalan sekali setelah perulangan selesai." },
+        `<p><code>range()</code> membuat deretan bilangan bulat untuk diulang. <code>range(4)</code> berisi 0, 1, 2, 3. <code>range(1, 4)</code> berisi 1, 2, 3. Angka ketiga adalah langkahnya, jadi <code>range(0, 10, 3)</code> berisi 0, 3, 6, 9. Angka akhir <b>tidak pernah</b> ikut.</p>`,
+        { lang: "py", code: `for i in range(1, 4):
+    print("Putaran", i)
+print(list(range(3)))`, note: "<code>list()</code> mengubah koleksi lain menjadi list, di sini <code>[0, 1, 2]</code>." },
+        `<p>Kadang kamu perlu membangun list baru dari hasil pemeriksaan. Mulai dengan list kosong <code>[]</code>, lalu tambahkan dengan <code>.append()</code>:</p>`,
+        { lang: "py", code: `status = ["completed", "returned", "completed", "completed",
+          "completed", "cancelled", "completed", "returned"]
+masalah = []
+for s in status:
     if s != "completed":
-        continue
-    selesai += 1
-print("Pesanan selesai:", selesai)`,
-          note: "Untuk status selain completed, <code>continue</code> melompati baris <code>selesai += 1</code>. Hasilnya 3." },
+        masalah.append(s)
+print(masalah)
+print(len(masalah))`, note: "Tiga pesanan perlu ditindaklanjuti: dua retur, satu batal. <code>len()</code> menghitung isinya. Isi <code>if</code> yang berada di dalam <code>for</code> menjorok dua tingkat." },
       ],
+      cek: {
+        q: "Rekanmu menulis <code>total = 0</code> di <b>dalam</b> blok <code>for</code>, sebelum <code>total += fee</code>. Apa isi <code>total</code> setelah perulangan atas delapan ongkir tadi?",
+        opsi: [
+          { t: "84000", kenapa: "Itu kalau <code>total = 0</code> di luar perulangan." },
+          { t: "12000", benar: true, kenapa: "Setiap putaran total dikembalikan ke 0, jadi yang tersisa hanya ongkir pesanan terakhir." },
+          { t: "0", kenapa: "Setelah dijadikan 0, fee putaran terakhir masih ditambahkan." },
+        ],
+      },
+      latihan: ["py-02-01", "py-02-02"],
     },
     {
-      title: "list: indeks dan slicing",
-      html: `<p><b>list</b> adalah koleksi berurutan yang ditulis di antara kurung siku, misalnya <code>["web", "android", "ios"]</code>. Isinya boleh kembar dan boleh berbeda tipe. Setiap isi punya <b>indeks</b> (nomor posisi) yang dimulai dari 0, jadi isi pertama ada di indeks 0. Indeks negatif dihitung dari belakang: <code>-1</code> adalah isi terakhir.</p>
-<p><b>Slicing</b> (mengiris) mengambil sebagian list dengan <code>daftar[awal:akhir]</code>. Posisi awal ikut, posisi akhir tidak, sama seperti <code>range()</code>. Kalau awal tidak ditulis, irisan mulai dari 0; kalau akhir tidak ditulis, irisan sampai ujung. Hasil slicing selalu list baru.</p>
-<p><code>len()</code> menghitung jumlah isi list, dan <code>in</code> memeriksa apakah sebuah nilai ada di dalamnya.</p>`,
-      examples: [
-        { lang: "py", code: `ongkir = [15000, 18000, 15000, 12000, 18000, 12000]
-print(ongkir[0])
-print(ongkir[-1])
+      title: "Mana yang pertama, mana yang terakhir?",
+      isi: [
+        `<p>Atasanmu minta ongkir pesanan pertama, terakhir, dan beberapa di antaranya. Setiap isi list punya <b>indeks</b>, nomor posisi yang mulai dari <b>0</b>. Indeks negatif dihitung dari belakang. Mengambil sebagian list disebut <b>slicing</b>: <code>daftar[awal:akhir]</code>, awal ikut, akhir tidak.</p>`,
+        { lang: "py", code: `ongkir = [12000, 9000, 15000, 0, 9000, 9000, 18000, 12000]
+print(ongkir[0], ongkir[-1])
 print(ongkir[1:3])
 print(ongkir[:2])
 print(ongkir[-2:])
-print(len(ongkir))
-print(9000 in ongkir)`,
-          note: "<code>ongkir[1:3]</code> mengambil indeks 1 dan 2, tidak termasuk indeks 3. <code>ongkir[-2:]</code> mengambil dua isi terakhir. Ada 6 isi, jadi indeks terbesar adalah 5." },
-      ],
-    },
-    {
-      title: "Kesalahan indeks",
-      html: `<p>Mengambil indeks yang tidak ada, misalnya <code>ongkir[6]</code> pada list berisi 6 nilai, menghasilkan <code>IndexError</code>. Kesalahan ini sering terjadi karena lupa bahwa indeks dimulai dari 0. Slicing tidak pernah memberi error seperti ini: posisi di luar batas dipotong ke batas list, sehingga <code>ongkir[4:100]</code> hanya berisi dua isi terakhir.</p>`,
-      examples: [],
-    },
-    {
-      title: "Mengubah list: append, extend, pop",
-      html: `<p>list bisa diubah setelah dibuat. <code>.append(x)</code> menambah satu nilai di ujung. <code>.extend(koleksi)</code> menambah semua isi koleksi lain di ujung. <code>.pop()</code> membuang isi terakhir dan mengembalikannya, sedangkan <code>.pop(0)</code> membuang isi di indeks 0. Nilai di posisi tertentu diganti dengan <code>daftar[i] = nilai_baru</code>.</p>
-<p>Fungsi <code>list()</code> membuat list dari koleksi lain, misalnya <code>list(range(3))</code> menghasilkan <code>[0, 1, 2]</code>.</p>
-<p>Kesalahan umum: menulis <code>cadangan = kanal</code> lalu mengira sudah punya salinan. Tanda <code>=</code> tidak pernah menyalin list. Kedua nama menunjuk list yang sama, jadi perubahan lewat satu nama terlihat dari nama lain. Untuk membuat salinan, pakai <code>kanal[:]</code> atau <code>kanal.copy()</code>.</p>`,
-      examples: [
-        { lang: "py", code: `kanal = ["web", "android"]
-kanal.append("ios")
-kanal.extend(["web", "web"])
-print(kanal)
-terakhir = kanal.pop()
-print(terakhir, kanal)
-print(list(range(3)))
+print(9000 in ongkir)`, note: "<code>[1:3]</code> mengambil indeks 1 dan 2. <code>[:2]</code> mulai dari awal, <code>[-2:]</code> dua isi terakhir. Hasil slicing selalu list baru." },
+        `<p>Delapan isi berarti indeks 0 sampai 7. Meminta indeks 8 gagal dengan <code>IndexError</code>:</p>`,
+        { lang: "py", code: `ongkir = [12000, 9000, 15000, 0, 9000, 9000, 18000, 12000]
+print(ongkir[8])`, galat: "IndexError" },
+        `<p>Slicing tidak pernah memberi error ini: <code>ongkir[6:100]</code> cukup mengembalikan dua isi terakhir.</p>
+<h3>Mengubah list</h3>
+<p>Selain <code>.append(x)</code>, ada <code>.extend(koleksi)</code> yang menambah semua isi koleksi lain, dan <code>.pop()</code> yang membuang isi terakhir sambil mengembalikannya (<code>.pop(0)</code> yang pertama). Satu posisi diganti dengan <code>daftar[i] = nilai</code>. Hati-hati dengan <code>=</code>, karena ia tidak menyalin list.</p>`,
+        { lang: "py", code: `channel = ["android", "web"]
+channel.extend(["android", "ios"])
+terakhir = channel.pop()
+print(terakhir, channel)
 
-cadangan = kanal
-salinan = kanal[:]
-kanal.append("toko")
+cadangan = channel
+salinan = channel[:]
+channel.append("web")
 print(cadangan)
-print(salinan)`,
-          note: "<code>cadangan</code> ikut berisi <code>'toko'</code> karena ia list yang sama dengan <code>kanal</code>. <code>salinan</code> dibuat dengan slicing, jadi ia list baru dan tidak berubah." },
-      ],
-    },
-    {
-      title: "Mengurutkan: sorted() dan .sort()",
-      html: `<p><code>sorted(koleksi)</code> mengembalikan list <b>baru</b> yang sudah urut dan membiarkan aslinya. Metode <code>.sort()</code> mengurutkan list itu sendiri dan mengembalikan <code>None</code>. Keduanya menerima <code>reverse=True</code> untuk mengurutkan dari besar ke kecil. Teks diurutkan huruf demi huruf menurut nomor Unicode-nya (Unicode adalah standar yang memberi setiap huruf sebuah nomor).</p>
-<p>Kesalahan umum: menulis <code>urut = ongkir.sort()</code>. Isi <code>urut</code> menjadi <code>None</code>, karena <code>.sort()</code> tidak mengembalikan list. Pakai <code>sorted()</code> kalau butuh list urut yang baru.</p>`,
-      examples: [
-        { lang: "py", code: `ongkir = [15000, 18000, 0, 12000]
-print(sorted(ongkir))
+print(salinan)`, note: "<code>cadangan</code> ikut bertambah karena ia list yang sama. <code>salinan</code> (bisa juga <code>channel.copy()</code>) list baru yang tidak berubah." },
+        `<h3>Mengurutkan</h3>
+<p><code>sorted(koleksi)</code> membuat list baru yang urut. <code>.sort()</code> mengurutkan list itu sendiri dan mengembalikan <code>None</code>. Keduanya menerima <code>reverse=True</code> untuk besar ke kecil. Teks diurutkan menurut nomor Unicode hurufnya (standar penomoran huruf).</p>`,
+        { lang: "py", code: `ongkir = [15000, 9000, 0, 12000]
 print(sorted(ongkir, reverse=True))
 print(ongkir)
-
 hasil = ongkir.sort()
-print(hasil)
-print(ongkir)`,
-          note: "Dua baris pertama tidak mengubah <code>ongkir</code>. Sesudah <code>.sort()</code>, isi <code>ongkir</code> sendiri yang berubah, sedangkan <code>hasil</code> berisi None." },
+print(hasil, ongkir)`, note: "<code>sorted()</code> membiarkan aslinya. Setelah <code>.sort()</code>, <code>ongkir</code> berubah dan <code>hasil</code> berisi None." },
       ],
+      cek: {
+        q: "Dari list delapan ongkir, kamu ingin tiga pesanan terakhir. Mana yang tepat?",
+        opsi: [
+          { t: "<code>ongkir[-3:]</code>", benar: true, kenapa: "Mulai dari isi ketiga dari belakang sampai ujung." },
+          { t: "<code>ongkir[-3]</code>", kenapa: "Ini satu nilai saja, yaitu isi ketiga dari belakang." },
+          { t: "<code>ongkir[5:7]</code>", kenapa: "Posisi akhir tidak ikut, jadi hanya indeks 5 dan 6. Pesanan terakhir tertinggal." },
+        ],
+      },
+      latihan: ["py-02-05", "py-02-06"],
     },
     {
-      title: "tuple: urutan yang tidak bisa diubah",
-      html: `<p><b>tuple</b> mirip list, tetapi isinya tidak bisa diubah setelah dibuat. tuple ditulis sebagai nilai yang dipisah koma, biasanya di dalam kurung biasa, misalnya <code>("web", 3)</code>. Mencoba mengganti isinya menghasilkan <code>TypeError</code>. tuple cocok untuk nilai yang selalu datang bersama, misalnya pasangan (kanal, jumlah pesanan). Fungsi <code>tuple()</code> membuat tuple dari koleksi lain.</p>
-<p>Isi tuple bisa dibongkar ke beberapa variabel sekaligus, misalnya <code>kanal, jumlah = ("web", 3)</code>. Cara ini disebut <i>unpacking</i> (membongkar), dan jumlah variabel di kiri harus sama dengan jumlah isi.</p>
-<p>Dua tuple dibandingkan isi demi isi dari kiri. Karena itu <code>sorted()</code> pada list berisi tuple mengurutkan menurut isi pertama, lalu menurut isi kedua kalau isi pertamanya sama.</p>`,
-      examples: [
-        { lang: "py", code: `pasangan = ("web", 3)
-kanal, jumlah = pasangan
-print(kanal, jumlah)
-print(tuple(["ios", 2]))
-
-ringkas = [("web", 3), ("android", 3), ("ios", 2), ("android", 1)]
-print(sorted(ringkas))`,
-          note: "Kedua tuple <code>android</code> diurutkan menurut angka kedua, karena isi pertamanya sama." },
+      title: "Berhenti begitu ketemu",
+      isi: [
+        `<p>Gudang hanya perlu tahu pesanan retur <b>pertama</b> untuk dicek hari ini. Memeriksa sisanya tidak perlu. <code>break</code> menghentikan perulangan terdalam saat itu juga.</p>`,
+        { lang: "py", code: `status = ["completed", "returned", "completed", "completed",
+          "completed", "cancelled", "completed", "returned"]
+for s in status:
+    if s == "returned":
+        print("Ketemu retur, berhenti")
+        break
+    print("Lewat:", s)`, note: "Pesanan pertama lewat, pesanan kedua (104488) retur, lalu perulangan berhenti. Enam pesanan sesudahnya tidak pernah diperiksa." },
+        `<p>Kebalikannya <code>continue</code>: lewati sisa blok dan langsung ke putaran berikutnya.</p>`,
+        { lang: "py", code: `status = ["completed", "returned", "completed", "completed",
+          "completed", "cancelled", "completed", "returned"]
+selesai = 0
+for s in status:
+    if s != "completed":
+        continue
+    selesai += 1
+print("Pesanan selesai:", selesai)`, note: "Tiga pesanan dilewati, hasilnya 5." },
+        `<h3>while: ulang selama syaratnya benar</h3>
+<p><code>for</code> berjalan sebanyak isi koleksi. <code>while</code> mengulang <b>selama syaratnya True</b>, cocok kalau jumlah putaran belum diketahui, misalnya "coba sambungkan lagi, paling banyak tiga kali". Contoh ini mencari posisi retur pertama:</p>`,
+        { lang: "py", code: `status = ["completed", "returned", "completed", "completed"]
+i = 0
+while i < len(status):
+    if status[i] == "returned":
+        break
+    i += 1
+print("Retur pertama di indeks", i)`, note: "Indeks 1, yaitu pesanan kedua (104488). <code>i += 1</code> menjamin syarat suatu saat menjadi False." },
+        `<aside class="jebak"><p>Kalau tidak ada yang mengubah syaratnya, <code>while</code> berputar tanpa ujung. Di sini mesin latihan menghentikannya setelah batas waktu.</p></aside>
+<p>Kedua perintah itu, <code>break</code> dan <code>continue</code>, bisa dipakai di <code>for</code> maupun <code>while</code>.</p>`,
       ],
+      cek: {
+        q: "Kamu memeriksa delapan pesanan dengan <code>for</code> untuk mengirim email ke <b>semua</b> yang retur. Kamu menulis <code>break</code> setelah mengirim email. Apa akibatnya?",
+        opsi: [
+          { t: "Semua pesanan retur tetap dapat email", kenapa: "<code>break</code> mengakhiri perulangan, bukan hanya putaran itu." },
+          { t: "Hanya pesanan retur pertama yang dapat email", benar: true, kenapa: "Setelah 104488, perulangan berhenti, sehingga 104494 tidak pernah diperiksa." },
+          { t: "Tidak ada email yang terkirim", kenapa: "Baris kirim dijalankan sebelum <code>break</code>, jadi satu email sempat terkirim." },
+        ],
+      },
+      latihan: ["py-02-04"],
     },
     {
-      title: "dict: pasangan kunci dan nilai",
-      html: `<p><b>dict</b> (<i>dictionary</i>) menyimpan pasangan <b>kunci</b> dan nilai, ditulis <code>{"kunci": nilai}</code>. Kunci dalam satu dict selalu unik; menyimpan ke kunci yang sudah ada menimpa nilai lamanya. Nilai diambil dengan <code>d["kunci"]</code>, dan pasangan baru ditambah dengan <code>d["kunci_baru"] = nilai</code>. Teks, angka, dan tuple boleh menjadi kunci; list dan dict tidak boleh.</p>
-<p>Mengambil kunci yang tidak ada dengan kurung siku menghasilkan <code>KeyError</code>. Metode <code>.get(kunci)</code> mengembalikan None kalau kuncinya tidak ada, dan <code>.get(kunci, nilai_bawaan)</code> mengembalikan nilai bawaan yang kamu tentukan. <code>in</code> memeriksa apakah sebuah kunci ada.</p>
-<p><code>.keys()</code>, <code>.values()</code>, dan <code>.items()</code> memberi kunci, nilai, dan pasangan (kunci, nilai) untuk diulang. Sejak Python 3.7, dict dijamin menyimpan urutan saat kunci dimasukkan. Mengganti nilai kunci yang sudah ada tidak mengubah urutannya. Fungsi <code>dict()</code> juga bisa membuat dict, misalnya dari list berisi pasangan tuple.</p>`,
-      examples: [
-        { lang: "py", code: `p = {"order_id": 100005, "status": "cancelled", "channel": "android"}
+      title: "Satu pesanan punya banyak keterangan",
+      isi: [
+        `<p>List ongkir dan list status terpisah gampang tertukar urutannya. Lebih aman kalau keterangan satu pesanan disatukan, dan setiap nilai punya nama.</p>
+<p><b>dict</b> (<i>dictionary</i>) menyimpan pasangan <b>kunci</b> dan nilai di antara kurung kurawal. Nilai diambil dengan <code>p["status"]</code>, ditambah atau diubah dengan <code>p["kunci"] = nilai</code>. Kunci selalu unik: menyimpan ke kunci yang sudah ada menimpa nilai lamanya. Teks dan angka bisa jadi kunci, list dan dict tidak.</p>`,
+        { lang: "py", code: `p = {"order_id": 104490, "status": "completed", "channel": "ios"}
+p["shipping_fee"] = 0
 print(p["status"])
-p["status"] = "returned"
-p["shipping_fee"] = 18000
-print(p)
 print(p.get("voucher_code"))
 print(p.get("voucher_code", "tanpa voucher"))
 print("channel" in p)
-
-for kunci, nilai in p.items():
-    print(kunci, "=", nilai)
-print(list(p.keys()))
-print(dict([("web", 3), ("ios", 2)]))`,
-          note: "Mengganti <code>status</code> tidak memindahkan posisinya; <code>shipping_fee</code> masuk paling akhir karena paling akhir ditambahkan. Kunci <code>voucher_code</code> tidak ada, jadi <code>.get()</code> memberi None atau nilai bawaan, bukan error." },
-      ],
-    },
-    {
-      title: "Menghitung frekuensi dengan dict",
-      html: `<p>Pola dict yang paling sering dipakai adalah dict penghitung: kuncinya kelompok, nilainya jumlah. Untuk setiap data, ambil hitungan lama dengan <code>.get(kunci, 0)</code>, tambah 1, lalu simpan lagi. Nilai bawaan 0 membuat kelompok yang baru pertama kali muncul tidak menimbulkan KeyError.</p>
-<p>Hasilnya sama dengan <code>SELECT channel, count(*) FROM app.orders GROUP BY channel</code>. Bedanya, dict menyimpan urutan kemunculan pertama setiap kunci, sedangkan PostgreSQL tidak menjamin urutan baris tanpa ORDER BY. Dengan cara yang sama, dict penjumlah (nilai ditambah ongkos kirim, bukan 1) setara dengan <code>sum(shipping_fee)</code> per kelompok.</p>`,
-      examples: [
-        { lang: "py", code: `kanal = ["web", "web", "android", "ios", "android", "android"]
-hitung = {}
-for k in kanal:
-    hitung[k] = hitung.get(k, 0) + 1
-print(hitung)
-
-for k, n in sorted(hitung.items()):
-    print(k, n)`,
-          note: "Ini kanal enam pesanan pertama TokoKita. <code>sorted(hitung.items())</code> mengurutkan pasangan tuple menurut nama kanal, mirip <code>ORDER BY channel</code>." },
-      ],
-    },
-    {
-      title: "set: nilai unik dan operasi himpunan",
-      html: `<p><b>set</b> (himpunan) adalah koleksi tanpa nilai kembar dan tanpa urutan. Set dibuat dengan kurung kurawal, misalnya <code>{151, 322}</code>, atau dengan <code>set(koleksi)</code> yang sekaligus membuang nilai kembar. <code>{}</code> yang kosong membuat dict, bukan set; set kosong ditulis <code>set()</code>. Metode <code>.add(x)</code> menambah satu nilai.</p>
-<p>Karena set tidak berurutan, mencetak set atau mengulangnya bisa menampilkan isi dalam urutan yang tidak kamu duga. Kalau urutan penting, ubah dulu dengan <code>sorted()</code>.</p>
-<p>Operasi himpunan di set punya padanan langsung di SQL. <code>a | b</code> (gabungan) berisi nilai yang ada di salah satu atau keduanya, seperti UNION. <code>a &amp; b</code> (irisan) berisi nilai yang ada di keduanya, seperti INTERSECT. <code>a - b</code> (selisih) berisi nilai di <code>a</code> yang tidak ada di <code>b</code>, seperti EXCEPT. Ketiga perintah SQL itu juga membuang baris kembar kalau tidak ditulis ALL, sama dengan set.</p>`,
-      examples: [
-        { lang: "py", code: `beli_oktober = [151, 322, 633, 151, 369]
-beli_november = [322, 211, 633, 124]
-a = set(beli_oktober)
-b = set(beli_november)
-print(len(beli_oktober), len(a))
-print(sorted(a | b))
-print(sorted(a & b))
-print(sorted(a - b))`,
-          note: "Data ini contoh buatan: nomor pelanggan yang membeli di dua bulan. Pelanggan 151 muncul dua kali di list, tetapi sekali di set, jadi isi set 4 bukan 5. Pelanggan 322 dan 633 membeli di kedua bulan." },
-      ],
-    },
-    {
-      title: "enumerate() dan zip()",
-      html: `<p><code>enumerate(koleksi)</code> memberi pasangan (nomor urut, isi) di setiap putaran. Nomornya mulai dari 0, atau dari angka lain dengan <code>start=</code>. <code>zip(a, b)</code> memasangkan isi beberapa koleksi berdasarkan posisinya: isi pertama dengan isi pertama, isi kedua dengan isi kedua, dan seterusnya. <code>zip()</code> berhenti di koleksi yang paling pendek, dan sisa koleksi yang lebih panjang diabaikan tanpa pesan.</p>`,
-      examples: [
-        { lang: "py", code: `produk = ["Earphone Bluetooth Satria Biru", "Earbuds TWS Cendana", "Headset Kabel Kirana"]
-harga = [450900, 243900, 105900]
-for no, nama in enumerate(produk, start=1):
-    print(no, nama)
-for nama, h in zip(produk, harga):
-    print(nama, "->", h)
-print(list(zip(["a", "b", "c"], [1, 2])))`,
-          note: "Nama dan harga ini tiga produk pertama di <code>app.products</code>. Baris terakhir menunjukkan zip berhenti di koleksi terpendek: <code>'c'</code> tidak punya pasangan sehingga hilang." },
-      ],
-    },
-    {
-      title: "sum(), min(), max()",
-      html: `<p><code>sum()</code> menjumlahkan semua angka di sebuah koleksi. <code>min()</code> dan <code>max()</code> mengambil nilai terkecil dan terbesar. Ketiganya padanan SUM, MIN, dan MAX di SQL. Perilakunya berbeda pada koleksi kosong: <code>sum([])</code> menghasilkan 0, sedangkan <code>min([])</code> dan <code>max([])</code> menghasilkan <code>ValueError</code>. Untuk menghindarinya, beri <code>default=</code>, nilai yang dikembalikan kalau koleksinya kosong.</p>`,
-      examples: [
-        { lang: "py", code: `ongkir = [15000, 18000, 15000, 12000, 18000, 12000]
-print(sum(ongkir), min(ongkir), max(ongkir))
-print(sum([]))
-print(max([], default=0))`,
-          note: "Jumlah enam ongkos kirim adalah 90000, terkecil 12000, terbesar 18000." },
-      ],
-    },
-    {
-      title: "Comprehension",
-      html: `<p><b>Comprehension</b> adalah cara singkat membuat list atau dict dari perulangan, dalam satu ekspresi. <code>[ekspresi for x in koleksi if syarat]</code>, dengan ekspresi berarti potongan kode yang menghasilkan nilai, artinya: untuk setiap <code>x</code> yang memenuhi syarat, hitung ekspresinya dan kumpulkan ke list baru. Bagian <code>if</code> boleh tidak ditulis. Bentuk dict-nya <code>{kunci: nilai for x in koleksi}</code>.</p>
-<p>Comprehension tidak bisa melakukan apa pun yang tidak bisa dilakukan <code>for</code> dengan <code>.append()</code>; tulisannya saja yang lebih pendek. Urutan <code>for</code> dan <code>if</code> di dalamnya sama dengan urutan kalau ditulis sebagai blok biasa.</p>`,
-      examples: [
-        { lang: "py", code: `ongkir = [15000, 18000, 0, 12000, 0]
-berbayar = [f for f in ongkir if f > 0]
-print(berbayar)
-
-ribuan = []
-for f in ongkir:
-    if f > 0:
-        ribuan.append(f // 1000)
-print(ribuan)
-print([f // 1000 for f in ongkir if f > 0])
-
-kode = {k: len(k) for k in ["web", "android", "ios"]}
-print(kode)`,
-          note: "Blok <code>for</code> di tengah dan comprehension di bawahnya menghasilkan list yang sama. <code>//</code> adalah pembagian yang membuang bagian pecahan (pembulatan ke bawah), jadi 15000 // 1000 menjadi 15." },
-      ],
-    },
-    {
-      title: "Data baris: list of dict dan padanannya di SQL",
-      html: `<p>Data berbentuk tabel sering dibawa di Python sebagai <b>list of dict</b>: satu list yang setiap isinya sebuah dict, satu dict untuk satu baris, dengan nama kolom sebagai kunci. Bentuk ini juga yang kamu dapat saat membaca data JSON, format teks yang umum dipakai API (layanan yang memberi data kepada program lain lewat internet) untuk mengirim data. Menurut dokumentasi Python, objek JSON dibaca menjadi dict dan array JSON menjadi list.</p>
-<p>Perintah SQL yang sudah kamu kenal punya padanan langsung:</p>
-<ul><li><code>WHERE status = 'completed'</code> sama dengan <code>if p["status"] == "completed"</code> di dalam <code>for</code>.</li>
-<li><code>SELECT order_id</code> sama dengan <code>[p["order_id"] for p in pesanan]</code>.</li>
-<li><code>GROUP BY channel</code> dengan <code>count(*)</code> atau <code>sum()</code> sama dengan dict penghitung atau dict penjumlah.</li>
-<li><code>DISTINCT</code> sama dengan <code>set()</code>, dan <code>ORDER BY</code> sama dengan <code>sorted()</code>.</li></ul>`,
-      examples: [
+print(p)`, note: "Kunci <code>voucher_code</code> belum ada, tetapi <code>.get()</code> tidak error: ia memberi None, atau nilai pengganti yang kamu tulis. <code>in</code> memeriksa apakah kuncinya ada." },
+        `<p>Dengan kurung siku, kunci yang tidak ada membuat program berhenti:</p>`,
+        { lang: "py", code: `p = {"order_id": 104490, "status": "completed"}
+print(p["voucher_code"])`, galat: "KeyError" },
+        `<h3>Delapan dict dalam satu list</h3>
+<p>Satu baris tabel menjadi satu dict, dan semuanya ditaruh dalam list. Bentuk ini disebut <b>list of dict</b>. Data JSON (format teks yang umum dikirim API) juga terbaca begini: menurut dokumentasi Python, objek JSON menjadi dict dan array JSON menjadi list.</p>`,
         { lang: "py", code: `pesanan = [
-    {"order_id": 100001, "customer_id": 151, "status": "completed", "channel": "web", "shipping_fee": 15000},
-    {"order_id": 100002, "customer_id": 322, "status": "completed", "channel": "web", "shipping_fee": 18000},
-    {"order_id": 100003, "customer_id": 633, "status": "completed", "channel": "android", "shipping_fee": 15000},
-    {"order_id": 100004, "customer_id": 1291, "status": "completed", "channel": "ios", "shipping_fee": 12000},
-    {"order_id": 100005, "customer_id": 369, "status": "cancelled", "channel": "android", "shipping_fee": 18000},
-    {"order_id": 100006, "customer_id": 211, "status": "completed", "channel": "android", "shipping_fee": 12000},
+    {"order_id": 104487, "status": "completed", "shipping_fee": 12000},
+    {"order_id": 104488, "status": "returned",  "shipping_fee": 9000},
+    {"order_id": 104489, "status": "completed", "shipping_fee": 15000},
+    {"order_id": 104490, "status": "completed", "shipping_fee": 0},
+    {"order_id": 104491, "status": "completed", "shipping_fee": 9000},
+    {"order_id": 104492, "status": "cancelled", "shipping_fee": 9000},
+    {"order_id": 104493, "status": "completed", "shipping_fee": 18000},
+    {"order_id": 104494, "status": "returned",  "shipping_fee": 12000},
 ]
-
-ongkir_per_kanal = {}
 for p in pesanan:
     if p["status"] != "completed":
-        continue
-    k = p["channel"]
-    ongkir_per_kanal[k] = ongkir_per_kanal.get(k, 0) + p["shipping_fee"]
-
-for k, total in sorted(ongkir_per_kanal.items()):
-    print(k, total)`,
-          note: "Isinya enam pesanan pertama <code>app.orders</code>. Kodenya setara dengan <code>select channel, sum(shipping_fee) from app.orders where status = 'completed' group by channel order by channel</code> untuk enam baris itu. Pesanan 100005 dibatalkan, jadi ongkir android hanya 15000 + 12000 = 27000." },
+        print(p["order_id"], p["status"])`, note: "Sama dengan <code>SELECT order_id, status … WHERE status &lt;&gt; 'completed'</code>. <code>for</code> membaca baris, <code>if</code> berperan sebagai WHERE. Yang keluar: 104488, 104492, dan 104494." },
       ],
+      cek: {
+        q: "Hanya sebagian pesanan punya kunci <code>voucher_code</code>. Kamu mau mencetak voucher setiap pesanan tanpa membuat program berhenti. Mana yang tepat?",
+        opsi: [
+          { t: "<code>p[\"voucher_code\"]</code>", kenapa: "Pesanan pertama yang tidak punya kunci itu memicu <code>KeyError</code>." },
+          { t: "<code>p.get(\"voucher_code\", \"tanpa voucher\")</code>", benar: true, kenapa: "Yang tidak punya voucher mendapat tanda pengganti, dan perulangan jalan terus." },
+          { t: "<code>p.voucher_code</code>", kenapa: "Kunci dict tidak diambil dengan titik. Python akan mengatakan dict tidak punya atribut itu." },
+        ],
+      },
+      latihan: ["py-02-03"],
+    },
+    {
+      title: "Berapa pesanan di setiap channel?",
+      isi: [
+        `<blockquote class="tiket" lang="en"><b>Operations manager, chat</b><p>Can you give me the number of orders and the total shipping fee per channel for that Saturday? Skip anything that was cancelled.</p></blockquote>
+<p><i>Per channel</i> berarti satu angka untuk setiap channel, seperti GROUP BY. <i>Skip</i> berarti pesanan batal dibuang dulu, seperti WHERE. Untuk menghitung per kelompok, pakai dict yang kuncinya nama channel dan nilainya jumlah. Ikuti isinya:</p>`,
+        { judul: "Isi dict di setiap putaran", langkah: [
+          { t: "<p>Mulai dengan dict kosong: <code>hitung = {}</code>.</p>" },
+          { t: "<p>104487 dari android. Kunci <code>android</code> belum ada, jadi <code>hitung.get(\"android\", 0)</code> memberi 0, lalu ditambah 1: <code>{'android': 1}</code>.</p>" },
+          { t: "<p>104488 dari web, kunci baru lagi: <code>{'android': 1, 'web': 1}</code>.</p>" },
+          { t: "<p>104489 dari android. Kali ini kuncinya sudah ada, jadi nilai lama 1 ditambah 1: <code>{'android': 2, 'web': 1}</code>.</p>" },
+          { t: "<p>Setelah delapan putaran: <code>{'android': 3, 'web': 4, 'ios': 1}</code>. Pesanan batal masih ikut di sini.</p>" },
+        ] },
+        { lang: "py", code: `channel = ["android", "web", "android", "ios", "web", "android", "web", "web"]
+status = ["completed", "returned", "completed", "completed",
+          "completed", "cancelled", "completed", "returned"]
+ongkir = [12000, 9000, 15000, 0, 9000, 9000, 18000, 12000]
+
+hitung = {}
+total = {}
+for i in range(len(channel)):
+    if status[i] == "cancelled":
+        continue
+    c = channel[i]
+    hitung[c] = hitung.get(c, 0) + 1
+    total[c] = total.get(c, 0) + ongkir[i]
+
+for c, n in sorted(hitung.items()):
+    print(c, n, total[c])`, note: "Android 2 pesanan (27000), ios 1 (0), web 4 (48000). Dict pertama menghitung seperti <code>count(*)</code>, yang kedua menjumlah seperti <code>sum(shipping_fee)</code>." },
+        `<p><code>.items()</code> memberi pasangan (kunci, nilai). Ada juga <code>.keys()</code> dan <code>.values()</code>. Sejak Python 3.7, dict menyimpan urutan saat kunci dimasukkan, sedangkan PostgreSQL tidak menjamin urutan tanpa ORDER BY.</p>
+<h3>tuple: pasangan yang tidak bisa diubah</h3>
+<p>Setiap pasangan dari <code>.items()</code> adalah <b>tuple</b>: urutan seperti list, tetapi isinya tidak bisa diubah setelah dibuat (mencobanya memberi <code>TypeError</code>). Tuple juga bisa jadi kunci dict. Isinya bisa dibongkar ke beberapa variabel sekaligus, seperti <code>c, n</code> di atas. <code>sorted()</code> membandingkan tuple dari isi pertama, lalu isi kedua kalau yang pertama sama.</p>`,
+        { lang: "py", code: `pasangan = ("web", 4)
+c, n = pasangan
+print(c, n)
+print(tuple(["ios", 1]))
+print(sorted([("web", 4), ("android", 3), ("android", 1)]))
+print(dict([("web", 4), ("ios", 1)]))`, note: "<code>tuple()</code> membuat tuple dari koleksi lain, <code>dict()</code> membuat dict dari pasangan." },
+      ],
+      cek: {
+        q: "Kamu menulis <code>hitung[c] += 1</code> di dalam perulangan, dengan <code>hitung = {}</code> di awal. Apa yang terjadi?",
+        opsi: [
+          { t: "Berjalan, semua channel dihitung dari 0", kenapa: "Python tidak menganggap kunci yang belum ada bernilai 0." },
+          { t: "Berhenti dengan <code>KeyError</code> di putaran pertama", benar: true, kenapa: "Untuk menambah 1, nilai lama harus dibaca dulu, padahal kuncinya belum ada. Pakai <code>.get(c, 0)</code>." },
+          { t: "Semua jumlahnya menjadi 1", kenapa: "Itu terjadi kalau kamu menulis <code>hitung[c] = 1</code>." },
+        ],
+      },
+      latihan: ["py-02-07", "py-02-14"],
+    },
+    {
+      title: "Laporan pendek untuk manajer",
+      isi: [
+        `<p>Manajer minta laporan singkat: ongkir yang benar-benar dibayar (yang gratis dibuang), ringkasannya, dan daftar bernomor pesanan web. Menyaring lalu mengumpulkan ke list baru sering sekali dilakukan, jadi Python punya cara singkatnya: <b>comprehension</b>.</p>
+<p>Bacanya <code>[nilai for x in koleksi if syarat]</code>: untuk setiap <code>x</code> yang lolos syarat, ambil nilainya. Bagian <code>if</code> boleh tidak ada. Untuk dict, tulis <code>{kunci: nilai for x in koleksi}</code>.</p>`,
+        { lang: "py", code: `ongkir = [12000, 9000, 15000, 0, 9000, 9000, 18000, 12000]
+
+berbayar = []
+for f in ongkir:
+    if f > 0:
+        berbayar.append(f)
+print(berbayar)
+print([f for f in ongkir if f > 0])
+print({k: len(k) for k in ["web", "android", "ios"]})`, note: "Dua baris pertama keluaran sama persis: comprehension hanya menulis <code>for</code> dan <code>.append()</code> tadi dalam satu baris. Seperti SQL, bagian <code>if</code> adalah WHERE dan bagian depan adalah SELECT." },
+        `<h3>sum(), min(), max()</h3>
+<p>Padanan SUM, MIN, dan MAX. Bedanya pada koleksi kosong: <code>sum([])</code> memberi 0, sedangkan <code>min([])</code> dan <code>max([])</code> gagal dengan <code>ValueError</code>, kecuali diberi <code>default=</code>.</p>`,
+        { lang: "py", code: `berbayar = [12000, 9000, 15000, 9000, 9000, 18000, 12000]
+print(sum(berbayar), min(berbayar), max(berbayar))
+print(sum([]), max([], default=0))`, note: "Jumlahnya 84000 dalam tujuh pesanan." },
+        `<h3>enumerate() dan zip()</h3>
+<p><code>enumerate()</code> memberi nomor urut di setiap putaran, mulai 0 atau sesuai <code>start=</code>. <code>zip(a, b)</code> memasangkan isi dua list berdasarkan posisinya.</p>`,
+        { lang: "py", code: `web = [104488, 104491, 104493, 104494]
+fee = [9000, 9000, 18000, 12000]
+for no, (order, f) in enumerate(zip(web, fee), start=1):
+    print(f"{no}. {order}: {f}")
+print(list(zip(["a", "b", "c"], [1, 2])))`, note: "Empat pesanan web bernomor 1 sampai 4. Baris terakhir: <code>zip()</code> berhenti di koleksi terpendek, sehingga <code>'c'</code> hilang tanpa peringatan." },
+      ],
+      cek: {
+        q: "Kamu memasangkan 8 nomor pesanan dengan list ongkir yang hanya berisi 7 nilai lewat <code>zip()</code>. Apa yang terjadi?",
+        opsi: [
+          { t: "Error karena panjangnya berbeda", kenapa: "<code>zip()</code> biasa tidak memeriksa panjang." },
+          { t: "Pesanan kedelapan dipasangkan dengan None", kenapa: "Tidak ada nilai pengisi otomatis." },
+          { t: "Hanya 7 pasangan, pesanan terakhir hilang diam-diam", benar: true, kenapa: "Periksa panjang kedua list dengan <code>len()</code> sebelum memasangkannya." },
+        ],
+      },
+      latihan: ["py-02-10", "py-02-11", "py-02-09"],
+    },
+    {
+      title: "Kota mana yang muncul di web dan android?",
+      isi: [
+        `<p>Pertanyaan terakhir datang dari tim pemasaran: kota mana saja yang memesan lewat web, lewat android, dan lewat keduanya? Kota Medan muncul di dua pesanan, sehingga perlu dibuang kembarannya.</p>
+<p><b>set</b> (himpunan) adalah koleksi tanpa nilai kembar dan tanpa urutan. Buat dengan <code>{"Medan", "Depok"}</code> atau <code>set(koleksi)</code> yang sekaligus membuang kembaran. <code>{}</code> kosong adalah dict, jadi set kosong ditulis <code>set()</code>. Tambah nilai dengan <code>.add()</code>.</p>`,
+        { lang: "py", code: `kota = ["Banjarmasin", "Depok", "Medan", "Denpasar",
+        "Tangerang", "Semarang", "Medan", "Surabaya"]
+print(len(kota), len(set(kota)))`, note: "Delapan pesanan, tujuh kota: padanan <code>count(distinct …)</code>." },
+        `<p>Dua set bisa digabung dan dibandingkan:</p>
+<div class="tw"><table class="t"><tr><th>Tanda</th><th>Isinya</th><th>Di SQL</th></tr>
+<tr><td><code>a | b</code></td><td>ada di salah satu atau keduanya</td><td>UNION</td></tr>
+<tr><td><code>a &amp; b</code></td><td>ada di keduanya</td><td>INTERSECT</td></tr>
+<tr><td><code>a - b</code></td><td>ada di <code>a</code>, tidak di <code>b</code></td><td>EXCEPT</td></tr></table></div>
+<p>Ketiga perintah SQL itu juga membuang baris kembar kalau tidak ditulis ALL, sama dengan set.</p>`,
+        { lang: "py", code: `web = {"Depok", "Tangerang", "Medan", "Surabaya"}
+android = {"Banjarmasin", "Medan", "Semarang"}
+
+print(sorted(web & android))
+print(sorted(web - android))
+print(sorted(web | android))`, note: "Hanya Medan yang ada di keduanya (Tono lewat web, Oki lewat android). Depok, Surabaya, dan Tangerang hanya di web." },
+        `<p>Perhatikan <code>sorted()</code> di atas. Set tidak berurutan, jadi mencetaknya langsung bisa memberi urutan yang tidak kamu duga. Kalau urutan penting, urutkan dulu.</p>`,
+      ],
+      cek: {
+        q: "Kamu ingin daftar kota unik, tetapi urutannya tetap seperti kemunculan pertama. Rekanmu mengusulkan <code>list(set(kota))</code>. Bagaimana menurutmu?",
+        opsi: [
+          { t: "Tepat, hasilnya urut seperti aslinya", kenapa: "Set tidak menyimpan urutan, jadi urutannya bisa berubah." },
+          { t: "Kembarannya hilang, tetapi urutannya tidak terjamin", benar: true, kenapa: "Kalau urutan asli penting, simpan sendiri dengan list sambil mengingat yang sudah dilihat di set." },
+          { t: "Error, karena set tidak bisa diubah menjadi list", kenapa: "<code>list()</code> menerima set dan membuat list darinya." },
+        ],
+      },
+      latihan: ["py-02-08", "py-02-12", "py-02-13"],
     },
   ],
   tsql: [],
@@ -330,195 +365,5 @@ for k, total in sorted(ongkir_per_kanal.items()):
     "<code>enumerate()</code> memberi nomor urut, <code>zip()</code> memasangkan koleksi dan berhenti di yang terpendek. <code>min()</code>/<code>max()</code> pada koleksi kosong error kecuali diberi <code>default=</code>.",
     "Data baris dibawa sebagai list of dict. WHERE setara if di dalam for, GROUP BY setara dict penghitung, DISTINCT setara set.",
   ],
-  drills: [
-    { id: "py-02-01", kind: "choice", prompt: "Apa yang dicetak <code>print(list(range(2, 6)))</code>?",
-      options: ["[2, 3, 4, 5]", "[2, 3, 4, 5, 6]", "[3, 4, 5, 6]", "[0, 1, 2, 3, 4, 5]"], answer: 0,
-      why: "<code>range(2, 6)</code> mulai dari 2 dan berhenti sebelum 6. Angka akhir tidak pernah ikut.",
-      hint: "Ingat aturan angka akhir di range(), sama dengan aturan posisi akhir di slicing." },
-    { id: "py-02-02", kind: "py", prompt: "Untuk setiap nilai di <code>ongkir</code>, cetak satu baris berisi nilai itu, satu spasi, lalu labelnya: <code>gratis</code> kalau nilainya 0, <code>murah</code> kalau di bawah 12000, dan <code>biasa</code> untuk sisanya. Urutan baris sama dengan urutan list. Baris pertama harus <code>15000 biasa</code>.",
-      start: `ongkir = [15000, 0, 9000, 12000, 18000]
-for fee in ongkir:
-    # tulis if, elif, else di sini
-    pass`,
-      solution: `ongkir = [15000, 0, 9000, 12000, 18000]
-for fee in ongkir:
-    if fee == 0:
-        print(fee, "gratis")
-    elif fee < 12000:
-        print(fee, "murah")
-    else:
-        print(fee, "biasa")`,
-      why: "Syarat diperiksa dari atas. 0 juga di bawah 12000, jadi syarat <code>fee == 0</code> harus ditulis lebih dulu; kalau urutannya dibalik, 0 diberi label murah. 12000 tidak di bawah 12000, jadi masuk <code>else</code>.",
-      hint: "<code>print(fee, \"gratis\")</code> sudah memberi spasi di antara kedua nilai. Perhatikan urutan syarat untuk nilai 0." },
-    { id: "py-02-03", kind: "py", prompt: "Cetak satu angka: jumlah <code>shipping_fee</code> dari pesanan yang <code>status</code>-nya <code>completed</code>. Ini padanan <code>select sum(shipping_fee) from ... where status = 'completed'</code>.",
-      start: `pesanan = [
-    {"order_id": 100001, "status": "completed", "shipping_fee": 15000},
-    {"order_id": 100002, "status": "completed", "shipping_fee": 18000},
-    {"order_id": 100005, "status": "cancelled", "shipping_fee": 18000},
-    {"order_id": 100006, "status": "completed", "shipping_fee": 12000},
-    {"order_id": 100009, "status": "completed", "shipping_fee": 0},
-]
-total = 0
-`,
-      solution: `pesanan = [
-    {"order_id": 100001, "status": "completed", "shipping_fee": 15000},
-    {"order_id": 100002, "status": "completed", "shipping_fee": 18000},
-    {"order_id": 100005, "status": "cancelled", "shipping_fee": 18000},
-    {"order_id": 100006, "status": "completed", "shipping_fee": 12000},
-    {"order_id": 100009, "status": "completed", "shipping_fee": 0},
-]
-total = 0
-for p in pesanan:
-    if p["status"] == "completed":
-        total += p["shipping_fee"]
-print(total)`,
-      why: "<code>if</code> di dalam <code>for</code> berperan seperti WHERE: hanya baris yang lolos syarat yang ditambahkan. Hasilnya 15000 + 18000 + 12000 + 0 = 45000.",
-      hint: "Ulang setiap dict di <code>pesanan</code>, periksa <code>p[\"status\"]</code>, lalu tambahkan <code>p[\"shipping_fee\"]</code> ke <code>total</code>." },
-    { id: "py-02-04", kind: "py", prompt: "Pakai <code>while</code> dan <code>break</code> untuk mencari indeks pertama di <code>ongkir</code> yang nilainya 0. Cetak satu baris: <code>Indeks pertama: </code> diikuti indeksnya.",
-      start: `ongkir = [15000, 18000, 0, 12000, 0]
-i = 0
-while i < len(ongkir):
-    i += 1
-`,
-      solution: `ongkir = [15000, 18000, 0, 12000, 0]
-i = 0
-while i < len(ongkir):
-    if ongkir[i] == 0:
-        break
-    i += 1
-print("Indeks pertama:", i)`,
-      why: "Syarat <code>i &lt; len(ongkir)</code> menjamin perulangan berhenti walau tidak ada angka 0. <code>break</code> berhenti di indeks 2, sebelum <code>i += 1</code> dijalankan, jadi nilai <code>i</code> tetap 2. Indeks dimulai dari 0, sehingga angka 0 pertama (isi ketiga) ada di indeks 2.",
-      hint: "Periksa <code>ongkir[i]</code> sebelum menambah <code>i</code>. Cetak sesudah perulangan." },
-    { id: "py-02-05", kind: "py", prompt: "Dari list <code>kota</code>, cetak tiga baris: (1) list dua kota pertama, (2) kota terakhir sebagai teks, (3) list kota di indeks 2 sampai 4 (Depok, Tangerang, Bekasi). Baris pertama harus <code>['Jakarta', 'Bogor']</code>.",
-      start: `kota = ["Jakarta", "Bogor", "Depok", "Tangerang", "Bekasi", "Bandung"]
-`,
-      solution: `kota = ["Jakarta", "Bogor", "Depok", "Tangerang", "Bekasi", "Bandung"]
-print(kota[:2])
-print(kota[-1])
-print(kota[2:5])`,
-      why: "<code>kota[:2]</code> mengambil indeks 0 dan 1. <code>kota[-1]</code> adalah isi terakhir dan hasilnya teks, bukan list. Supaya indeks 4 ikut, posisi akhir irisan harus 5.",
-      hint: "Posisi akhir slicing tidak ikut, jadi tulis satu angka lebih besar dari indeks terakhir yang kamu mau." },
-    { id: "py-02-06", kind: "choice", prompt: "Apa yang dicetak kode ini?<pre>ongkir = [18000, 12000, 15000]\nurut = ongkir.sort()\nprint(urut)</pre>",
-      options: ["[12000, 15000, 18000]", "[18000, 12000, 15000]", "None", "Error, karena list tidak punya metode sort"], answer: 2,
-      why: "<code>.sort()</code> mengurutkan list <code>ongkir</code> itu sendiri dan mengembalikan None. Isi <code>ongkir</code> menjadi urut, tetapi <code>urut</code> berisi None. Pakai <code>urut = sorted(ongkir)</code> untuk mendapat list urut yang baru.",
-      hint: "Apa yang dikembalikan metode yang mengubah list di tempat?" },
-    { id: "py-02-07", kind: "py", prompt: "Kode ini berhenti dengan <code>KeyError</code>. Perbaiki sehingga mencetak jumlah pesanan per kanal, satu baris per kanal dengan format <code>kanal jumlah</code> (misalnya <code>web 3</code>), urut menurut kemunculan pertama kanal di list.",
-      start: `kanal = ["web", "web", "android", "ios", "android", "android", "web", "ios"]
-hitung = {}
-for k in kanal:
-    hitung[k] += 1
-for k, n in hitung.items():
-    print(k, n)`,
-      solution: `kanal = ["web", "web", "android", "ios", "android", "android", "web", "ios"]
-hitung = {}
-for k in kanal:
-    hitung[k] = hitung.get(k, 0) + 1
-for k, n in hitung.items():
-    print(k, n)`,
-      why: "<code>hitung[k] += 1</code> perlu membaca <code>hitung[k]</code> lebih dulu, padahal kunci itu belum ada saat kanal pertama kali muncul. <code>hitung.get(k, 0)</code> memberi 0 untuk kunci baru. dict menyimpan urutan masuk, jadi hasilnya web 3, android 3, ios 2.",
-      hint: "Cari cara membaca nilai dict yang memberi angka bawaan kalau kuncinya belum ada." },
-    { id: "py-02-08", kind: "py", prompt: "<code>bulan_1</code> dan <code>bulan_2</code> berisi nomor pelanggan yang berbelanja di dua bulan. Cetak tiga baris, masing-masing berupa list yang diurutkan dari kecil ke besar: (1) pelanggan yang berbelanja di salah satu atau kedua bulan, (2) pelanggan yang berbelanja di kedua bulan, (3) pelanggan yang hanya berbelanja di <code>bulan_1</code>.",
-      start: `bulan_1 = [151, 322, 633, 151, 1291]
-bulan_2 = [322, 369, 633, 211, 369]
-`,
-      solution: `bulan_1 = [151, 322, 633, 151, 1291]
-bulan_2 = [322, 369, 633, 211, 369]
-a = set(bulan_1)
-b = set(bulan_2)
-print(sorted(a | b))
-print(sorted(a & b))
-print(sorted(a - b))`,
-      why: "<code>|</code>, <code>&amp;</code>, dan <code>-</code> adalah padanan UNION, INTERSECT, dan EXCEPT. <code>set()</code> membuang nilai kembar seperti 151 dan 369. Set tidak berurutan, jadi <code>sorted()</code> diperlukan supaya hasilnya selalu sama.",
-      hint: "Ubah kedua list menjadi set dulu, lalu bungkus setiap hasil operasi dengan sorted()." },
-    { id: "py-02-09", kind: "py", prompt: "Cetak satu baris per produk dengan format <code>nomor. nama: harga</code>, nomor mulai dari 1, urut sesuai list. Baris pertama harus <code>1. Earphone Bluetooth Satria Biru: 450900</code>. Pakai <code>enumerate()</code> dan <code>zip()</code>.",
-      start: `produk = ["Earphone Bluetooth Satria Biru", "Earbuds TWS Cendana", "Headset Kabel Kirana"]
-harga = [450900, 243900, 105900]
-`,
-      solution: `produk = ["Earphone Bluetooth Satria Biru", "Earbuds TWS Cendana", "Headset Kabel Kirana"]
-harga = [450900, 243900, 105900]
-for no, (nama, h) in enumerate(zip(produk, harga), start=1):
-    print(f"{no}. {nama}: {h}")`,
-      why: "<code>zip()</code> memasangkan nama dan harga menjadi tuple, lalu <code>enumerate(..., start=1)</code> menambahkan nomor urut mulai 1. Tuple pasangan dibongkar dengan <code>(nama, h)</code>. f-string membuat format titik dan titik dua tanpa spasi tambahan.",
-      hint: "Isi enumerate di setiap putaran adalah (nomor, pasangan); pasangan itu sendiri tuple (nama, harga)." },
-    { id: "py-02-10", kind: "py", prompt: "Dari <code>pesanan</code>, buat dua hasil dengan comprehension lalu cetak masing-masing di satu baris: (1) list <code>order_id</code> pesanan yang statusnya bukan <code>completed</code>, urut sesuai list; (2) dict dengan <code>order_id</code> sebagai kunci dan <code>shipping_fee</code> sebagai nilai, untuk pesanan <code>completed</code> saja, urut sesuai list.",
-      start: `pesanan = [
-    {"order_id": 100001, "status": "completed", "shipping_fee": 15000},
-    {"order_id": 100005, "status": "cancelled", "shipping_fee": 18000},
-    {"order_id": 100006, "status": "completed", "shipping_fee": 12000},
-    {"order_id": 100049, "status": "returned", "shipping_fee": 12000},
-]
-`,
-      solution: `pesanan = [
-    {"order_id": 100001, "status": "completed", "shipping_fee": 15000},
-    {"order_id": 100005, "status": "cancelled", "shipping_fee": 18000},
-    {"order_id": 100006, "status": "completed", "shipping_fee": 12000},
-    {"order_id": 100049, "status": "returned", "shipping_fee": 12000},
-]
-print([p["order_id"] for p in pesanan if p["status"] != "completed"])
-print({p["order_id"]: p["shipping_fee"] for p in pesanan if p["status"] == "completed"})`,
-      why: "Bagian <code>if</code> di comprehension menyaring baris seperti WHERE, dan ekspresi di depan <code>for</code> memilih nilai seperti SELECT. Dict comprehension memakai bentuk <code>kunci: nilai</code>.",
-      hint: "Bentuknya <code>[ekspresi for p in pesanan if syarat]</code> dan <code>{kunci: nilai for p in pesanan if syarat}</code>." },
-    { id: "py-02-11", kind: "py", prompt: "Cetak tiga baris: (1) jumlah semua <code>shipping_fee</code>, (2) nilai terkecil, (3) nilai terbesar, dari list <code>pesanan</code>. Pakai comprehension untuk mengambil kolom <code>shipping_fee</code>, lalu <code>sum()</code>, <code>min()</code>, dan <code>max()</code>.",
-      start: `pesanan = [
-    {"order_id": 100007, "shipping_fee": 12000},
-    {"order_id": 100008, "shipping_fee": 12000},
-    {"order_id": 100009, "shipping_fee": 0},
-    {"order_id": 100010, "shipping_fee": 9000},
-]
-`,
-      solution: `pesanan = [
-    {"order_id": 100007, "shipping_fee": 12000},
-    {"order_id": 100008, "shipping_fee": 12000},
-    {"order_id": 100009, "shipping_fee": 0},
-    {"order_id": 100010, "shipping_fee": 9000},
-]
-fees = [p["shipping_fee"] for p in pesanan]
-print(sum(fees))
-print(min(fees))
-print(max(fees))`,
-      why: "Comprehension mengambil satu kolom dari list of dict menjadi list angka, seperti <code>select shipping_fee</code>. Hasilnya 33000, 0, dan 12000. Data ini pesanan 100007–100010 di <code>app.orders</code>.",
-      hint: "Ambil dulu list angkanya: <code>[p[\"shipping_fee\"] for p in pesanan]</code>." },
-    { id: "py-02-12", kind: "number", prompt: "Daftar nomor pelanggan dari sebuah laporan: <code>[151, 322, 633, 151, 1291, 369, 322, 151, 211]</code>. Berapa pelanggan unik di daftar itu? Hitung dengan Python, lalu ketik angkanya.",
-      answerPy: `print(len(set([151, 322, 633, 151, 1291, 369, 322, 151, 211])))`,
-      why: "<code>set()</code> membuang nilai kembar (151 muncul tiga kali, 322 dua kali), lalu <code>len()</code> menghitung isinya: 151, 322, 633, 1291, 369, 211, yaitu 6. Ini padanan <code>count(distinct customer_id)</code>.",
-      hint: "Buang dulu nilai kembarnya, lalu hitung isinya." },
-    { id: "py-02-13", kind: "choice", prompt: "Kamu menjalankan <code>print({\"web\", \"ios\", \"android\"})</code>. Pernyataan mana yang benar?",
-      options: ["Selalu tercetak dalam urutan web, ios, android", "Selalu tercetak urut abjad", "Ketiga nilai tercetak, tetapi urutannya tidak dijamin", "Error, karena set harus dibuat dengan set()"], answer: 2,
-      why: "set tidak berurutan, jadi urutan saat dicetak atau diulang bisa berbeda dari urutan penulisan. Kurung kurawal berisi nilai membuat set; hanya <code>{}</code> yang kosong yang membuat dict. Pakai <code>sorted()</code> kalau urutannya penting.",
-      hint: "Beda list dan set bukan hanya soal nilai kembar." },
-    { id: "py-02-14", kind: "explain", prompt: "Jelaskan dengan kalimatmu sendiri kenapa pola <code>hitung[k] = hitung.get(k, 0) + 1</code> di dalam <code>for</code> setara dengan <code>GROUP BY k</code> dan <code>count(*)</code> di SQL. Sebutkan juga satu perbedaan urutan hasil di antara keduanya.",
-      model: "Setiap putaran membaca satu baris. Kolom k dipakai sebagai kunci dict, dan karena kunci dict selalu unik, semua baris dengan nilai k yang sama masuk ke kunci yang sama, sama seperti GROUP BY mengumpulkan baris yang nilainya sama. Setiap baris menambah 1 ke kuncinya, jadi nilai akhirnya adalah jumlah baris per kelompok, seperti count(*). get(k, 0) memberi 0 untuk kelompok yang baru pertama kali muncul. Perbedaannya: dict menyimpan urutan kemunculan pertama setiap kunci, sedangkan PostgreSQL tidak menjamin urutan baris hasil GROUP BY tanpa ORDER BY. Di kedua tempat, urutan yang pasti harus diminta sendiri, dengan sorted() di Python atau ORDER BY di SQL.",
-      hint: "Pikirkan apa yang terjadi pada dua baris dengan nilai k yang sama, dan apa yang dijamin dict soal urutan." },
-    { id: "py-02-15", kind: "py", level: "wawancara",
-      prompt: "Pertanyaan wawancara: \"Hapus nilai kembar dari sebuah list, tetapi pertahankan urutan kemunculan pertamanya.\" Cetak satu baris: list hasilnya. Untuk <code>kunjungan</code> di bawah, hasilnya diawali <code>[151, 322, ...</code>.",
-      start: `kunjungan = [151, 322, 151, 633, 322, 1291, 151, 369]
-`,
-      solution: `kunjungan = [151, 322, 151, 633, 322, 1291, 151, 369]
-sudah = set()
-hasil = []
-for c in kunjungan:
-    if c in sudah:
-        continue
-    sudah.add(c)
-    hasil.append(c)
-print(hasil)`,
-      why: "<code>set(kunjungan)</code> saja membuang nilai kembar, tetapi set tidak berurutan sehingga urutan aslinya tidak terjamin. Solusinya: set <code>sudah</code> mencatat nilai yang pernah dilihat, dan list <code>hasil</code> menyimpan urutan. Memeriksa <code>in</code> di set cepat, jadi cara ini cukup satu kali lewat data. Cara lain yang juga benar: <code>list(dict.fromkeys(kunjungan))</code>, karena dict menyimpan urutan masuk dan kuncinya unik.",
-      hint: "Pakai dua wadah: satu untuk mengingat nilai yang sudah pernah muncul, satu untuk hasil berurutan." },
-    { id: "py-02-16", kind: "py", level: "wawancara",
-      prompt: "Pertanyaan wawancara (<i>two-sum</i>): \"Di list <code>harga</code> ada tepat satu pasangan barang yang jumlah harganya sama dengan <code>anggaran</code>. Cari indeks kedua barang itu.\" Cetak satu baris: indeks yang lebih kecil, satu spasi, lalu indeks yang lebih besar.",
-      start: `harga = [105900, 243900, 450900, 183900, 99000]
-anggaran = 427800
-`,
-      solution: `harga = [105900, 243900, 450900, 183900, 99000]
-anggaran = 427800
-posisi = {}
-for i, h in enumerate(harga):
-    pasangan = anggaran - h
-    if pasangan in posisi:
-        print(posisi[pasangan], i)
-        break
-    posisi[h] = i`,
-      why: "Cara langsung memakai dua <code>for</code> bersarang dan memeriksa setiap pasangan, sehingga jumlah pemeriksaannya tumbuh sebanding kuadrat panjang list. Cara dengan dict cukup satu kali lewat: untuk setiap harga, hitung pasangan yang dibutuhkan (<code>anggaran - h</code>), lalu periksa apakah pasangan itu sudah pernah dilihat. dict <code>posisi</code> menyimpan harga sebagai kunci dan indeksnya sebagai nilai. Di sini 243900 + 183900 = 427800, jadi hasilnya <code>1 3</code>.",
-      hint: "Saat berada di harga h, harga pasangan yang kamu cari adalah anggaran - h. Simpan harga yang sudah dilewati di dict beserta indeksnya." },
-  ],
+  drills,
 };

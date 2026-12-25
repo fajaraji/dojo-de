@@ -1,0 +1,15 @@
+{
+"0-1": {"out":"7 7\n6 7\nHarga: £12,50\nHarga: Â£12,50"},
+"1-1": {"out":"pesanan 100001 diterima\npesanan 100002 diterima\npesanan 100003 diterima\n\nsudah ditutup: True\nmulai lagi"},
+"2-1": {"out":"True order_id,customer_id,order_ts,channel,status,shipping_fee,voucher_code,handled_by,updated_at\nTrue 100001,151,2024-01-01 14:18:29,web,completed,15000,,,2024-01-04 01:18:29\nbaris: 12008 pesanan: 12007\npesanan 31 Okt 2025: 17"},
+"3-1": {"out":"6 ['8', '\"TK10476 \"', '\"34', '900\"', '29/09/2025', 'CV Mekar Abadi']\n5 ['8', 'TK10476 ', '34,900', '29/09/2025', 'CV Mekar Abadi']"},
+"3-2": {"out":"['order_id', 'customer_id', 'order_ts', 'channel', 'status', 'shipping_fee', 'voucher_code', 'handled_by', 'updated_at']\n['100001', '151', '2024-01-01 14:18:29', 'web', 'completed', '15000', '', '', '2024-01-04 01:18:29']\n<class 'str'> 1500015000 30000\nTrue False\nsku,harga_teks,catatan\nTK-10476,\"34,900\","},
+"4-1": {"out":"completed 10879 137129000\ncancelled 747 9108000\nreturned 319 4037000\nshipped 49 694000\nprocessing 13 164000"},
+"4-2": {"k":["status","jumlah","ongkir"],"a":[0,1,1],"n":5,"r":[["completed","10879","137129000.00"],["cancelled","747","9108000.00"],["returned","319","4037000.00"],["shipped","49","694000.00"],["processing","13","164000.00"]]},
+"5-1": {"out":"ditulis: 61 tanpa harga: 1\nrow_no,sku,harga,tanggal_berlaku,pemasok\n1,TK-10931,63900,2025-09-29,CV MEKAR ABADI\n2,TK-10280,,2025-09-16,PT SUMBER ELEKTRONIK\n3,TK-10812,229900,2025-09-02,PT RUMAH SEJAHTERA"},
+"6-1": {"out":"<class 'dict'> HEMAT10 None\nTrue <class 'float'>\n{\"order_id\": 100002, \"channel\": \"web\", \"voucher_code\": \"HEMAT10\", \"handled_by\": null, \"shipping_fee\": 18000}\n{\"simbol\": \"\\u00a3\"} {\"simbol\": \"£\"}\nbukan JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\nObject of type date is not JSON serializable\n{\"tanggal\": \"2025-10-31\"}"},
+"7-1": {"out":"Sapu Lantai Sinar\n415500\nHEMAT10 None"},
+"8-1": {"out":"{\"order_id\": 111991, \"channel\": \"web\", \"status\": \"cancelled\"}\n17 {'cancelled': 3, 'processing': 11, 'shipped': 3}"},
+"9-1": {"out":"/data/app/orders.csv orders.csv orders .csv /data/app\nTrue False\ncustomer_snapshot\nfinance_monthly\norders_batch2\nsupplier_price_upload\nweb_events\n[PosixPath('/kerja/laporan/2025-10/ringkas.txt')]"},
+"10-1": {"out":"host: localhost\npassword diatur? False\nhost: db-uji\ndirektori kerja: /kerja","ubah":1}
+}

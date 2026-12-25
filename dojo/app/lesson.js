@@ -1,25 +1,82 @@
-// Membuat HTML satu bab: tujuan, istilah, penjelasan + contoh, padanan SQL Server, ringkasan, dan soal.
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const PART = { sql: "Bagian 1 · SQL", model: "Bagian 2 · Data Modeling & Warehouse", capstone: "Capstone", tools: "Bagian 3 · Alat kerja engineer",
-  python: "Bagian 4 · Python", pipeline: "Bagian 5 · Pipeline & orkestrasi", cloud: "Bagian 6 · Cloud & big data", advanced: "Bagian 7 · Topik lanjutan", career: "Bagian 8 · Karier" };
-const KIND = { sql: "Tulis SQL", fix: "Perbaiki query", build: "Bangun tabel", number: "Hitung angka", choice: "Pilihan ganda", explain: "Jelaskan", py: "Tulis Python", paste: "Jalankan di laptop" };
+// Membuat HTML halaman bab: satu bagian per layar, contoh dengan hasilnya, cek pemahaman, latihan, dan rangkuman.
+import { PART, blocksOf, pagesOf, shuffled } from "./bagian.js";
+import { esc, resultHtml, smallTableHtml } from "./tabel.js";
+import { highlight } from "./sorot.js";
+import { pgErrorHtml, pyErrorHtml } from "./galat.js";
 
-function exampleHtml(ex, key) {
-  // contoh shell: perintah untuk dijalankan di laptop, hanya ditampilkan dengan tombol salin
-  if (ex.lang === "shell") return `<div class="box ex"><pre class="sh"><code>${esc(ex.code)}</code></pre>
-<div class="row"><button data-act="copy" data-key="${key}">Salin perintah</button><span class="kbd">Jalankan di terminal laptopmu (PowerShell).</span></div>
-${ex.note ? `<p class="note">${ex.note}</p>` : ""}<div id="fb-${key}"></div></div>`;
-  // contoh file: isi berkas (misalnya Dockerfile, compose.yaml) yang disimpan pengguna di laptop
-  if (ex.lang === "file") return `<div class="box ex"><div class="kbd">Isi berkas <code>${esc(ex.filename || "")}</code></div><pre class="file"><code>${esc(ex.code)}</code></pre>
-<div class="row"><button data-act="copy" data-key="${key}">Salin isi berkas</button><span class="kbd">Simpan dengan editor teks di laptopmu.</span></div>
-${ex.note ? `<p class="note">${ex.note}</p>` : ""}<div id="fb-${key}"></div></div>`;
+const KIND = { sql: "Tulis SQL", fix: "Perbaiki query", build: "Bangun tabel", number: "Hitung angka", choice: "Pilihan ganda", explain: "Jelaskan", py: "Tulis Python", paste: "Jalankan di laptop" };
+const LANG = { sql: "SQL", py: "Python", shell: "Terminal (PowerShell)", file: "Isi berkas" };
+
+const pyOut = (text) => `<pre class="pyout">${esc(text)}</pre>`;
+
+/** Hasil contoh dari rekaman: keluaran Python, tabel SQL, atau error untuk contoh yang sengaja gagal. */
+export function exampleResultHtml(snap, ex) {
   const py = ex.lang === "py";
-  return `<div class="box ex"><pre class="${py ? "py" : "sql"}"><code>${esc(py ? ex.code : ex.sql)}</code></pre>
-<div class="row"><button data-act="ex" data-key="${key}">Jalankan contoh</button></div>
-${ex.note ? `<p class="note">${ex.note}</p>` : ""}<div id="fb-${key}"></div><div class="out" id="out-${key}"></div></div>`;
+  const printed = py && snap.out ? pyOut(snap.out) + (snap.lebih ? '<p class="meta">Keluaran dipotong. Klik Jalankan untuk melihat semuanya.</p>' : "") : "";
+  if (snap.galat) return printed + (py ? pyErrorHtml({ error: snap.galat }) : pgErrorHtml({ error: snap.galat }, ex.sql));
+  return py ? printed : resultHtml(snap);
 }
 
-function drillHtml(d, n, state, exam) {
+function codeHtml(ex) {
+  const lang = ex.lang || "sql", css = { sql: "sql", py: "py", shell: "sh", file: "file" }[lang];
+  const color = lang === "shell" ? "sh" : lang === "file" ? ({ py: "py", sql: "sql" }[(ex.filename || "").split(".").pop()] || "") : lang;
+  return `<pre class="${css}"><code>${highlight(ex.lang ? ex.code : ex.sql, color)}</code></pre>`;
+}
+
+function exampleHtml(ex, key, snap) {
+  const lang = ex.lang || "sql";
+  const runnable = lang === "sql" || lang === "py";
+  const bar = runnable
+    ? `<button data-act="ubah" data-key="${key}">Ubah</button><button class="pri" data-act="ex" data-key="${key}">Jalankan</button>`
+    : `<button data-act="copy" data-key="${key}">${lang === "file" ? "Salin isi berkas" : "Salin perintah"}</button>`;
+  const head = `<div class="ex-h"><span class="kbd">${lang === "file" ? `Berkas <code>${esc(ex.filename || "")}</code>` : LANG[lang]}</span><span class="ex-b">${bar}</span></div>`;
+  let result = "";
+  if (runnable && snap) result = exampleResultHtml(snap, ex);
+  if (!runnable && ex.keluaran) result = `<p class="meta">Contoh keluaran:</p>${pyOut(ex.keluaran)}`;
+  const body = `<div class="out" id="out-${key}">${result}</div>${ex.note ? `<p class="note">${ex.note}</p>` : ""}`;
+  return `<div class="ex" id="ex-${key}">${head}${codeHtml(ex)}
+<div id="fb-${key}"></div>${ex.tebak
+    ? `<div class="tebak"><p><b>Tebak dulu.</b> ${ex.tebak}</p><button data-act="tebak">Lihat hasilnya</button></div><div hidden>${body}</div>`
+    : body}</div>`;
+}
+
+// isi satu langkah peragaan atau satu pilihan pembanding: teks, lalu tabel kecil atau kode dengan hasilnya
+function panelHtml(l, key, snaps) {
+  if (l.tabel) return l.t + smallTableHtml(l, snaps[key]);
+  if (l.sql || l.lang) return `${codeHtml(l)}<div class="out">${snaps[key] ? exampleResultHtml(snaps[key], l) : ""}</div>${l.t}`;
+  return l.t;
+}
+
+function compareHtml(block, key, snaps) {
+  return `<div class="peraga banding">${block.judul ? `<div class="peraga-h"><b>${block.judul}</b></div>` : ""}
+<div class="row" role="group" aria-label="Pilih yang ingin dilihat">${block.banding.map((l, i) => `<button data-act="banding" data-i="${i}" aria-pressed="${i === 0}">${l.nama}</button>`).join("")}</div>
+${block.banding.map((l, i) => `<div class="banding-l"${i ? " hidden" : ""}>${panelHtml(l, `${key}-${i}`, snaps)}</div>`).join("")}</div>`;
+}
+
+function stepsHtml(block, key, snaps) {
+  const n = block.langkah.length;
+  return `<div class="peraga" data-at="0">
+<div class="peraga-h"><b>${block.judul || "Langkah demi langkah"}</b><span class="kbd" data-hitung>Langkah 1 dari ${n}</span></div>
+${block.langkah.map((l, i) => `<div class="peraga-l"${i ? " hidden" : ""}>${panelHtml(l, `${key}-${i}`, snaps)}</div>`).join("")}
+<div class="row"><button data-act="langkah" data-d="-1" disabled>Mundur</button><button class="pri" data-act="langkah" data-d="1">Langkah berikutnya</button></div></div>`;
+}
+
+function blockHtml(b, key, snaps) {
+  if (typeof b === "string") return b;
+  if (b.langkah) return stepsHtml(b, key, snaps);
+  if (b.banding) return compareHtml(b, key, snaps);
+  if (b.tabel) return smallTableHtml(b, snaps[key]);
+  return exampleHtml(b, key, snaps[key]);
+}
+
+function checkHtml(cek, si) {
+  return `<section class="cek" aria-label="Cek pemahaman"><div class="cek-h">Cek pemahaman <span>tanpa nilai, boleh dicoba semua</span></div>
+<div class="dq">${cek.q}</div>
+<div class="opts">${shuffled(cek.opsi.length, cek.q).map(i => `<button class="opt" data-act="cek" data-s="${si}" data-i="${i}">${cek.opsi[i].t}</button>`).join("")}</div>
+<div id="fb-cek-${si}" aria-live="polite"></div></section>`;
+}
+
+export function drillHtml(d, n, state, exam) {
   const done = state.progress[d.id];
   const tries = state.tries[d.id] || 0;
   // di bab ujian, petunjuk baru aktif setelah 2 kali cek (seperti tombol solusi)
@@ -27,12 +84,12 @@ function drillHtml(d, n, state, exam) {
   const hintBtn = exam && d.kind !== "explain"
     ? `<button data-act="hint" data-id="${d.id}" ${done || tries >= 2 ? "" : "disabled"} title="Aktif setelah 2 kali cek">Petunjuk</button>`
     : `<button data-act="hint" data-id="${d.id}">Petunjuk</button>`;
-  const head = `<div class="dh"><span class="tag">${n}. ${KIND[d.kind] || d.kind}</span>${d.level === "wawancara" ? '<span class="tag hot">Level wawancara</span>' : ""}${done ? '<span class="tag ok">Selesai</span>' : ""}</div>
+  const head = `<div class="dh"><span class="tag">Latihan ${n} · ${KIND[d.kind] || d.kind}</span>${d.level === "wawancara" ? '<span class="tag hot">Level wawancara</span>' : ""}${done ? '<span class="tag ok">Selesai</span>' : ""}</div>
 <div class="dq">${d.prompt}</div>`;
   let body = "";
   if (d.kind === "paste") {
     body = `<div class="kbd">Jalankan perintah ini di terminal laptopmu (PowerShell):</div>
-<pre class="sh"><code>${esc(d.command)}</code></pre>
+<pre class="sh"><code>${highlight(d.command, "sh")}</code></pre>
 <div class="row"><button data-act="copy-cmd" data-id="${d.id}">Salin perintah</button></div>
 <label class="kbd" for="paste-${d.id}">Tempel seluruh keluaran perintahnya di sini</label>
 <textarea class="note" id="paste-${d.id}" data-draft="${d.id}" spellcheck="false">${esc(state.drafts[d.id] || "")}</textarea>
@@ -49,15 +106,17 @@ ${d.start ? `<button data-act="reset" data-id="${d.id}">Kembalikan kode awal</bu
     body = `<div class="row"><label class="kbd" for="num-${d.id}">Jawabanmu</label><input class="numin" id="num-${d.id}" inputmode="decimal" placeholder="contoh: 1250">
 <button class="pri" data-act="check" data-id="${d.id}">Cek</button>${hintBtn}
 <button data-act="sol" data-id="${d.id}" ${done || tries >= 2 ? "" : "disabled"} title="Aktif setelah 2 kali cek">Lihat cara</button></div>
-<p class="kbd">${d.answerPy ? "Hitung dengan Python di Ruang coba Python" : "Hitung dengan query di Ruang coba SQL"}, lalu tulis angkanya di sini.</p>`;
+<details class="hitung"><summary>Buka tempat menghitung</summary>
+<textarea class="ed${d.answerPy ? " py" : ""}" id="ed-${d.id}" data-run="${d.id}" data-draft="${d.id}" spellcheck="false" aria-label="Tempat menghitung">${esc(state.drafts[d.id] ?? "")}</textarea>
+<div class="row"><button data-act="run" data-target="${d.id}">Jalankan</button></div></details>`;
   } else if (d.kind === "choice") {
-    body = `<div class="opts">${d.options.map((o, i) => `<button class="opt" data-act="choice" data-id="${d.id}" data-i="${i}">${String.fromCharCode(65 + i)}. ${o}</button>`).join("")}</div>`;
+    body = `<div class="opts">${shuffled(d.options.length, d.id).map((i, at) => `<button class="opt" data-act="choice" data-id="${d.id}" data-i="${i}">${String.fromCharCode(65 + at)}. ${d.options[i]}</button>`).join("")}</div>`;
   } else if (d.kind === "explain") {
     body = `<label class="kbd" for="note-${d.id}">Tulis jawabanmu dulu (tersimpan di browser ini)</label>
 <textarea class="note" id="note-${d.id}" data-draft="${d.id}">${esc(state.drafts[d.id] || "")}</textarea>
 <div class="row"><button class="pri" data-act="explain" data-id="${d.id}">Bandingkan dengan jawaban contoh</button>${hintBtn}</div>`;
   }
-  return `<section class="box drill${done ? " done" : ""}" id="d-${d.id}">${head}${body}<div id="fb-${d.id}"></div><div class="out" id="out-${d.id}"></div></section>`;
+  return `<section class="box drill${done ? " done" : ""}" id="d-${d.id}">${head}${body}<div id="fb-${d.id}" aria-live="polite"></div><div class="out" id="out-${d.id}"></div></section>`;
 }
 
 // Penghitung waktu bab ujian (L.exam = { minutes }). Jam diperbarui oleh main.js.
@@ -67,17 +126,52 @@ function examHtml(L) {
 <div class="row"><span class="clock" id="exam-clock">${L.exam.minutes}:00</span><button class="pri" data-act="exam-start" data-id="${L.id}">Mulai</button><button data-act="exam-reset" data-id="${L.id}">Ulang dari awal</button></div></div>`;
 }
 
-export function lessonHtml(L, index, total, prev, next, state) {
-  const sections = L.sections.map((s, si) => `<h2>${esc(s.title)}</h2>${s.html}${(s.examples || []).map((ex, ei) => exampleHtml(ex, `ex-${si}-${ei}`)).join("")}`).join("");
-  return `<div class="eyebrow">${esc(PART[L.part] || L.part)} · Bab ${index + 1} dari ${total} · sekitar ${L.minutes} menit</div>
-<h1>${esc(L.title)}</h1>
-<div class="callout"><b class="lab">Setelah bab ini kamu bisa</b><ul>${L.goals.map(g => `<li>${g}</li>`).join("")}</ul></div>
-${L.terms && L.terms.length ? `<div class="callout"><b class="lab">Istilah di bab ini</b><dl class="terms">${L.terms.map(t => `<dt>${esc(t.term)}</dt><dd>${t.def}</dd>`).join("")}</dl></div>` : ""}
-<div class="prose">${sections}</div>
-${L.tsql && L.tsql.length ? `<h2>Di SQL Server (T-SQL)</h2><div class="tw"><table class="t"><tr><th>PostgreSQL</th><th>SQL Server</th><th>Catatan</th></tr>${L.tsql.map(t => `<tr><td><code>${esc(t.pg)}</code></td><td><code>${esc(t.tsql)}</code></td><td>${t.note}</td></tr>`).join("")}</table></div>` : ""}
-<h2>Ringkasan</h2><ul class="prose">${L.summary.map(s => `<li>${s}</li>`).join("")}</ul>
-<h2>Latihan</h2><p class="prose">Kerjakan berurutan. Tombol "Lihat solusi" baru aktif setelah dua kali cek. Kalau kamu membukanya, tutup lagi lalu ketik ulang jawabannya dari ingatan.</p>
-${L.exam ? examHtml(L) : ""}
-${L.drills.map((d, i) => drillHtml(d, i + 1, state, !!L.exam)).join("")}
-<div class="pager">${prev ? `<a href="#${prev.id}">← ${esc(prev.title)}</a>` : '<a href="#mulai">← Mulai di sini</a>'}${next ? `<a href="#${next.id}">${esc(next.title)} →</a>` : "<span></span>"}</div>`;
+function summaryHtml(L) {
+  return `<h2>Sekarang kamu bisa</h2><ul class="bisa">${L.goals.map(g => `<li>${g}</li>`).join("")}</ul>
+<h2>Yang perlu diingat</h2><ul class="prose">${L.summary.map(s => `<li>${s}</li>`).join("")}</ul>
+${L.tsql && L.tsql.length ? `<h2>Kalau pakai SQL Server</h2><p class="prose">Perintah di kiri adalah yang kamu pelajari di bab ini (PostgreSQL). Di kanan, bentuknya di SQL Server.</p><div class="tw"><table class="t padan"><tr><th>PostgreSQL</th><th>SQL Server</th><th>Catatan</th></tr>${L.tsql.map(t => `<tr><td><code>${esc(t.pg)}</code></td><td><code>${esc(t.tsql)}</code></td><td>${t.note}</td></tr>`).join("")}</table></div>` : ""}
+${L.terms && L.terms.length ? `<h2>Istilah di bab ini</h2><dl class="terms">${L.terms.map(t => `<dt>${esc(t.term)}</dt><dd>${t.def}</dd>`).join("")}</dl>` : ""}`;
+}
+
+/** Nomor latihan mengikuti urutan tampil di seluruh bab, bukan urutan di berkas. */
+function drillNumbers(pages) {
+  const no = new Map();
+  for (const p of pages) for (const d of p.drills) no.set(d.id, no.size + 1);
+  return no;
+}
+
+function pageBody(L, page, no, state, snaps) {
+  const drills = page.drills.map(d => drillHtml(d, no.get(d.id), state, !!L.exam)).join("");
+  if (page.type === "rangkuman") return summaryHtml(L);
+  if (page.type === "latihan") return `${L.exam ? examHtml(L) : `<p class="prose">Soal di halaman ini mencampur semua isi bab. Tombol "Lihat solusi" aktif setelah dua kali cek. Kalau kamu membukanya, tutup lagi lalu ketik ulang jawabannya dari ingatan.</p>`}${drills}`;
+  const s = L.sections[page.si];
+  return `<div class="prose">${blocksOf(s).map((b, bi) => blockHtml(b, `${page.si}-${bi}`, snaps)).join("")}</div>
+${s.cek ? checkHtml(s.cek, page.si) : ""}${drills ? `<h2 class="coba">Coba sendiri</h2>${drills}` : ""}`;
+}
+
+/** Halaman bab. at: nomor halaman (mulai 1) atau "semua" untuk membaca seluruh bab sekaligus. */
+export function lessonHtml(L, { index, total, prev, next, at, state, snaps = {} }) {
+  const pages = pagesOf(L), no = drillNumbers(pages), all = at === "semua";
+  const read = new Set((state.baca[L.id] && state.baca[L.id].selesai) || []);
+  const p = all ? null : pages[at - 1];
+  const nav = `<nav class="bagian-bab" aria-label="Bagian di bab ini">
+<div class="segs">${pages.map((x, i) => `<a href="#${L.id}/${i + 1}" class="${!all && i === at - 1 ? "now" : ""}${read.has(i + 1) ? " done" : ""}" title="${esc(x.title)}" aria-label="Halaman ${i + 1}: ${esc(x.title)}"></a>`).join("")}</div>
+<div class="bagian-b"><details class="pilih"><summary>${all ? "Seluruh bab" : `Bagian ${at} dari ${pages.length}`}</summary><ol>${pages.map((x, i) => `<li><a href="#${L.id}/${i + 1}"${!all && i === at - 1 ? ' aria-current="page"' : ""}>${esc(x.title)}</a>${read.has(i + 1) ? '<span class="cek-ok" aria-label="sudah dibaca">✓</span>' : ""}</li>`).join("")}</ol></details>
+<a class="utuh" href="#${L.id}/${all ? 1 : "semua"}">${all ? "Baca per bagian" : "Baca utuh"}</a></div></nav>`;
+  const first = all || at === 1;
+  const head = first
+    ? `<div class="eyebrow">${esc(PART[L.part] || L.part)} · Bab ${index + 1} dari ${total} · sekitar ${L.minutes} menit</div>
+<h1 tabindex="-1">${esc(L.title)}</h1>${L.topik ? `<p class="topik">${esc(L.topik)}</p>` : ""}${L.lead ? `<p class="lede">${L.lead}</p>` : ""}${nav}${all ? "" : `<h2 class="judul-bagian">${esc(p.title)}</h2>`}`
+    : `<div class="eyebrow">Bab ${index + 1} · ${esc(L.title)}</div><h1 class="kecilan" tabindex="-1">${esc(p.title)}</h1>${nav}`;
+  const body = all
+    ? pages.map((x, i) => `<section class="utuh-b"><h2 class="judul-bagian">${i + 1}. ${esc(x.title)}</h2>${pageBody(L, x, no, state, snaps)}</section>`).join("")
+    : pageBody(L, p, no, state, snaps);
+  const last = all || at === pages.length;
+  const back = all || at === 1
+    ? (prev ? `<a href="#${prev.id}">← ${esc(prev.title)}</a>` : '<a href="#mulai">← Halaman depan</a>')
+    : `<a href="#${L.id}/${at - 1}">← ${esc(pages[at - 2].title)}</a>`;
+  const fwd = last
+    ? (next ? `<a class="maju" data-act="lanjut" href="#${next.id}"><span>Bab berikutnya</span>${esc(next.title)} →</a>` : '<a class="maju" data-act="lanjut" href="#mulai">Kembali ke halaman depan →</a>')
+    : `<a class="maju" data-act="lanjut" href="#${L.id}/${at + 1}"><span>Lanjut</span>${esc(pages[at].title)} →</a>`;
+  return `${head}${body}<div class="pager">${back}${fwd}</div>`;
 }

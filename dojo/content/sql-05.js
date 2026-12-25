@@ -1,138 +1,258 @@
 // Bab 5 SQL: agregasi (COUNT, SUM, AVG, MIN, MAX), GROUP BY, HAVING, FILTER, dan grain.
+import { drills } from "./soal/sql-05.js";
+
 export default {
   id: "sql-05",
   part: "sql",
   title: "Meringkas data: agregasi dan GROUP BY",
+  topik: "COUNT, SUM, AVG, MIN, MAX, GROUP BY, HAVING, FILTER, dan grain",
+  lead: "Direktur jarang minta daftar pesanan. Yang ia minta satu angka: berapa pesanan, berapa rupiah, channel mana yang ramai. Di bab ini kamu belajar meringkas ribuan baris menjadi angka seperti itu, dan mengenali kapan angkanya keliru.",
   minutes: 75,
   goals: [
-    "Meringkas banyak baris menjadi satu angka dengan <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, dan <code>MAX</code>.",
-    "Membedakan <code>COUNT(*)</code>, <code>COUNT(kolom)</code>, dan <code>COUNT(DISTINCT kolom)</code>, terutama saat ada NULL.",
-    "Membuat ringkasan per kelompok dengan <code>GROUP BY</code>, dan memahami error 42803.",
-    "Memilih <code>WHERE</code> atau <code>HAVING</code> berdasarkan urutan proses query.",
-    "Menghitung beberapa angka bersyarat dalam satu query dengan <code>FILTER (WHERE …)</code>.",
-    "Menentukan grain hasil query: satu baris hasil mewakili apa.",
+    "Meringkas ribuan baris menjadi satu angka dengan <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, dan <code>MAX</code>.",
+    "Memilih antara <code>COUNT(*)</code>, <code>COUNT(kolom)</code>, dan <code>COUNT(DISTINCT kolom)</code> tanpa menebak.",
+    "Menyebut grain sebuah tabel sebelum menghitung rata-ratanya.",
+    "Membuat ringkasan per channel, per bulan, atau per pasangan kolom dengan <code>GROUP BY</code>.",
+    "Membaca error 42803 dan memilih perbaikan yang sesuai kebutuhan.",
+    "Menempatkan syarat di <code>WHERE</code>, <code>HAVING</code>, atau <code>FILTER</code>.",
   ],
   terms: [
-    { term: "agregasi", def: "Meringkas banyak baris menjadi satu nilai, misalnya jumlah baris, total, rata-rata, nilai terkecil, atau nilai terbesar. Fungsi yang melakukannya disebut fungsi agregasi." },
-    { term: "grain", def: "Arti satu baris di sebuah tabel atau hasil query, misalnya \"1 baris = 1 pesanan\" atau \"1 baris = 1 channel per bulan\". Disebut juga tingkat rincian data." },
+    { term: "agregasi", def: "Meringkas banyak baris menjadi satu nilai, misalnya jumlah baris, total, rata-rata, nilai terkecil, atau nilai terbesar." },
     { term: "fungsi agregasi", def: "Fungsi yang menerima banyak baris dan mengembalikan satu nilai: <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>." },
+    { term: "grain", def: "Arti satu baris di sebuah tabel atau hasil query, misalnya \"1 baris = 1 pesanan\" atau \"1 baris = 1 channel per bulan\". Disebut juga tingkat rincian data." },
     { term: "kelompok", def: "Kumpulan baris yang nilainya sama di kolom-kolom yang ditulis di GROUP BY. Fungsi agregasi dihitung sekali untuk setiap kelompok." },
   ],
   introduces: ["COUNT()", "COUNT(DISTINCT)", "SUM()", "AVG()", "MIN()", "MAX()", "GROUP BY", "HAVING", "FILTER", "POSISI KOLOM"],
   sections: [
     {
-      title: "Agregasi: meringkas banyak baris",
-      html: `<p>Sampai bab sebelumnya, setiap baris hasil query berasal dari satu baris tabel. Banyak pertanyaan bisnis berbentuk lain: berapa jumlah pesanan, berapa total uang yang masuk, kapan pesanan terakhir dibuat. Untuk menjawabnya, banyak baris harus diringkas menjadi satu nilai. Proses ini disebut <b>agregasi</b>.</p>
-<p>Fungsi yang melakukannya disebut <b>fungsi agregasi</b>. Lima yang paling sering dipakai:</p>
-<ul><li><code>COUNT</code>: menghitung jumlah baris.</li>
-<li><code>SUM</code>: menjumlahkan angka.</li>
-<li><code>AVG</code>: rata-rata (dari kata <i>average</i>).</li>
-<li><code>MIN</code> dan <code>MAX</code>: nilai terkecil dan terbesar (dari <i>minimum</i> dan <i>maximum</i>).</li></ul>
-<p>Fungsi di bab 4 seperti UPPER bekerja per baris: satu baris masuk, satu nilai keluar. Fungsi agregasi menerima banyak baris dan mengeluarkan satu nilai. Kalau query tidak memakai GROUP BY (dibahas di bagian berikutnya), semua baris yang lolos WHERE dihitung sebagai satu kumpulan, sehingga hasilnya tepat satu baris.</p>`,
-      examples: [{ sql: "select count(*) as jumlah_pesanan,\n       min(order_ts) as pesanan_pertama,\n       max(order_ts) as pesanan_terakhir\nfrom app.orders;", note: "Tabel app.orders berisi 12.007 baris, tetapi hasilnya hanya satu baris. MIN dan MAX tidak hanya untuk angka: keduanya juga bekerja untuk tanggal dan teks. Pesanan pertama dibuat 1 Januari 2024 dan yang terakhir 31 Oktober 2025." }],
-    },
-    {
-      title: "COUNT(*), COUNT(kolom), dan NULL",
-      html: `<p><code>COUNT(*)</code> menghitung jumlah baris, apa pun isinya. <code>COUNT(kolom)</code> hanya menghitung baris yang kolom itu <b>tidak</b> NULL. Perbedaan kecil ini sering menjadi sumber angka yang salah.</p>
-<p>Di <code>app.orders</code>, kolom <code>voucher_code</code> berisi NULL kalau pesanan tidak memakai voucher, dan kolom <code>handled_by</code> (nomor agen layanan pelanggan yang menangani pesanan) berisi NULL kalau pelanggan tidak menghubungi layanan pelanggan. Jadi <code>COUNT(voucher_code)</code> menjawab "berapa pesanan memakai voucher", bukan "berapa pesanan". Kalau yang ditanya jumlah baris, pakai <code>COUNT(*)</code>.</p>
-<p>Aturan ini berlaku untuk COUNT(kolom), SUM, AVG, MIN, dan MAX: nilai NULL dilewati. SUM, AVG, MIN, dan MAX hanya melihat nilai yang terisi.</p>`,
-      examples: [{ sql: "select count(*) as semua_pesanan,\n       count(voucher_code) as pakai_voucher,\n       count(handled_by) as ditangani_agen\nfrom app.orders;", note: "Ada 12.007 pesanan. Sebanyak 2.040 memakai voucher dan 1.418 ditangani agen. Pesanan tanpa voucher = 12.007 − 2.040 = 9.967." }],
-    },
-    {
-      title: "COUNT(DISTINCT kolom): menghitung nilai yang berbeda",
-      html: `<p><code>COUNT(DISTINCT kolom)</code> menghitung berapa banyak nilai berbeda di kolom itu. Nilai yang muncul berkali-kali dihitung sekali, dan NULL tidak dihitung.</p>
-<p>Tabel <code>app.payments</code> mencatat satu baris untuk setiap transaksi pembayaran. Menurut kamus data, satu pesanan bisa dibayar dua kali: sebagian dengan <i>e-wallet</i> (dompet digital), sisanya dengan transfer. Kalau benar begitu, jumlah baris pembayaran lebih besar daripada jumlah pesanan yang dibayar. Query pertama di bawah membuktikannya.</p>`,
-      examples: [
-        { sql: "select count(*) as transaksi,\n       count(distinct order_id) as pesanan_dibayar\nfrom app.payments;", note: "Ada 11.715 transaksi, tetapi hanya 11.488 pesanan berbeda. Selisihnya 227. Bagian \"Grain\" di bawah membuktikan bahwa angka ini sama dengan jumlah pesanan yang dibayar dua kali." },
-        { sql: "select count(distinct customer_id) as pelanggan_pernah_memesan,\n       count(distinct voucher_code) as jenis_voucher\nfrom app.orders;", note: "Tabel app.customers berisi 1.500 pelanggan; 1.410 di antaranya pernah memesan. Ada 3 kode voucher berbeda. NULL tidak dihitung sebagai kode." },
+      title: "Sabtu itu ramai atau sepi?",
+      isi: [
+        `<p>Direktur bertanya soal Sabtu, 21 September 2024: ramai atau sepi? Ini delapan pesanan yang masuk dari siang sampai sore hari itu.</p>`,
+        { tabel: "select order_id, to_char(order_ts, 'HH24.MI') as jam, channel, status, shipping_fee from app.orders where order_id between 104487 and 104494 order by order_id",
+          judul: "Delapan pesanan, Sabtu 21 September 2024", kolom: ["Nomor", "Jam", "Channel", "Status", "Ongkir"] },
+        `<p>Coba jawab dulu tanpa komputer. Ada berapa pesanan? Berapa total ongkirnya? Jam berapa pesanan pertama dan terakhir masuk?</p>
+<details class="lanjut"><summary>Cocokkan hitunganmu</summary><p>Ada 8 pesanan. Ongkirnya 12.000 + 9.000 + 15.000 + 0 + 9.000 + 9.000 + 18.000 + 12.000 = 84.000. Yang pertama masuk pukul 11.16, yang terakhir pukul 18.36.</p></details>
+<p>Kamu baru saja mengubah delapan baris menjadi empat angka. PostgreSQL bisa melakukan hal yang sama:</p>`,
+        { sql: "select count(*) as jumlah_pesanan,\n       sum(shipping_fee) as total_ongkir,\n       min(order_ts) as pesanan_pertama,\n       max(order_ts) as pesanan_terakhir\nfrom app.orders\nwhere order_id between 104487 and 104494;",
+          note: "Baca dari bawah. Ambil pesanan nomor 104487 sampai 104494, lalu hitung barisnya (<code>count</code>), jumlahkan ongkirnya (<code>sum</code>), cari waktu paling awal (<code>min</code>) dan paling akhir (<code>max</code>). Delapan baris masuk, satu baris keluar." },
+        `<p>Meringkas banyak baris menjadi satu nilai disebut <b>agregasi</b>. COUNT, SUM, MIN, MAX, dan AVG (rata-rata) disebut <b>fungsi agregasi</b>. MIN dan MAX tidak hanya untuk angka. Tanggal dan teks juga bisa.</p>
+<p>Hasilnya cocok dengan hitungan tanganmu, jadi query ini boleh dipercaya. Sekarang hapus WHERE supaya semua pesanan ikut:</p>`,
+        { sql: "select count(*) as jumlah_pesanan,\n       min(order_ts) as pesanan_pertama,\n       max(order_ts) as pesanan_terakhir\nfrom app.orders;",
+          note: "Tetap satu baris, walau yang dibaca 12.007 pesanan, dari 1 Januari 2024 sampai 31 Oktober 2025." },
+        `<aside class="kerja"><p><b>Kebiasaan yang perlu kamu bawa ke tempat kerja.</b> Uji query di beberapa baris yang bisa dihitung dengan tangan. Kalau cocok, baru jalankan untuk seluruh tabel. Di antara 12.007 baris, hasil yang meleset tidak kelihatan.</p></aside>`,
       ],
+      cek: {
+        q: "Direktur bertanya kapan terakhir kali ada pesanan yang dibatalkan. Kamu menjalankan <code>select max(order_ts) from app.orders where status = 'cancelled'</code>. Apa yang keluar?",
+        opsi: [
+          { t: "Semua pesanan batal, diurutkan dari yang terbaru", kenapa: "Itu pekerjaan ORDER BY. Fungsi agregasi selalu meringkas baris yang tersisa menjadi satu nilai." },
+          { t: "Satu baris berisi waktu pesanan batal yang paling baru", benar: true, kenapa: "WHERE menyisakan pesanan yang batal, lalu MAX memilih waktu paling akhir dari sisanya." },
+          { t: "Waktu pesanan paling baru, apa pun statusnya", kenapa: "WHERE bekerja lebih dulu. Saat MAX menghitung, pesanan yang tidak batal sudah dibuang." },
+        ],
+      },
+      latihan: ["sql-05-15"],
     },
     {
-      title: "SUM, AVG, MIN, dan MAX",
-      html: `<p><code>SUM</code> dan <code>AVG</code> dipakai untuk angka (PostgreSQL juga menerimanya untuk interval, yaitu lama waktu dari bab 4). <code>MIN</code> dan <code>MAX</code> bisa dipakai untuk angka, tanggal, dan teks. Isi tanda kurungnya boleh berupa ekspresi: <code>SUM(qty * unit_price - discount)</code> menghitung nilai bersih setiap baris dulu, lalu menjumlahkannya.</p>
-<p><code>AVG</code> sama dengan jumlah nilai dibagi banyaknya nilai yang tidak NULL. Di PostgreSQL, AVG dari kolom integer menghasilkan angka desimal (tipe numeric), jadi tidak terpotong seperti <code>7 / 2</code> di bab 3. SUM dari kolom integer menghasilkan tipe <code>bigint</code>, bilangan bulat yang batasnya jauh lebih besar daripada integer.</p>
-<p>Karena NULL dilewati, AVG kolom yang berisi NULL adalah rata-rata dari baris yang terisi saja. Contoh kedua memperlihatkan hal ini pada lama pengiriman: pengiriman yang belum sampai tidak punya tanggal sampai, sehingga tidak ikut dirata-rata.</p>
-<p>Satu jebakan lagi: kalau tidak ada baris yang lolos WHERE, SUM, AVG, MIN, dan MAX menghasilkan NULL, bukan 0. Hanya COUNT yang menghasilkan 0. Bungkus dengan <code>COALESCE(SUM(…), 0)</code> kalau laporanmu butuh angka 0.</p>`,
-      examples: [
-        { sql: "select sum(qty) as total_barang,\n       round(avg(qty), 2) as rata_qty_per_baris,\n       min(unit_price) as harga_termurah,\n       max(unit_price) as harga_termahal,\n       sum(qty * unit_price - discount) as nilai_bersih\nfrom app.order_items;", note: "Sebanyak 41.206 barang dipesan dalam 28.495 baris isi pesanan (termasuk pesanan yang kemudian dibatalkan), rata-rata 1,45 barang per baris. AVG kolom integer qty menghasilkan desimal." },
-        { sql: "select count(*) as pengiriman,\n       count(delivered_ts) as sudah_sampai,\n       round(avg(delivered_ts::date - shipped_ts::date), 2) as rata_hari_kirim\nfrom app.shipments;", note: "Dari 11.247 pengiriman, 11.198 sudah sampai. Untuk 49 sisanya, delivered_ts NULL, jadi selisih harinya juga NULL dan dilewati. Rata-rata 2,77 hari dihitung dari 11.198 pengiriman saja." },
-        { sql: "select sum(amount) as total,\n       coalesce(sum(amount), 0) as total_atau_nol,\n       count(*) as jumlah_baris\nfrom app.payments\nwhere method = 'cod' and status = 'refunded';", note: "Tidak ada pembayaran cod (bayar di tempat) yang uangnya dikembalikan, jadi tidak ada baris yang lolos WHERE. SUM menghasilkan NULL, sedangkan COUNT menghasilkan 0." },
+      title: "Berapa pesanan yang memakai voucher?",
+      isi: [
+        `<p>Tim pemasaran ingin tahu berapa dari delapan pesanan tadi yang memakai voucher. Kamu menulis <code>count(*)</code> dan menjawab 8. Mereka mengernyit, karena di tabelnya jelas terlihat cuma satu.</p>`,
+        { tabel: "select order_id, voucher_code, handled_by, shipping_fee from app.orders where order_id between 104487 and 104494 order by order_id",
+          judul: "Pesanan yang sama, kolom yang berbeda", kolom: ["Nomor", "Voucher", "Dibantu agen nomor", "Ongkir"], sorot: [4] },
+        `<p>NULL berarti kosong: pesanannya tidak memakai voucher, atau pelanggannya tidak menghubungi layanan pelanggan. <code>count(*)</code> menghitung baris, apa pun isinya. Kalau kamu menulis nama kolom di dalam kurung, yang dihitung hanya baris yang kolom itu terisi.</p>`,
+        { sql: "select count(*) as semua_pesanan,\n       count(voucher_code) as pakai_voucher,\n       count(handled_by) as dibantu_agen\nfrom app.orders\nwhere order_id between 104487 and 104494;",
+          tebak: "Lihat lagi tabel di atas. Tiga angka apa yang akan keluar?",
+          note: "Delapan pesanan, satu memakai voucher, dua dibantu agen. Kalau WHERE dihapus, angkanya menjadi 12.007, 2.040, dan 1.418." },
+        `<h3>Nol dan kosong itu berbeda</h3>
+<p>Perhatikan pesanan 104490. Vouchernya GRATISONGKIR, jadi ongkirnya 0, bukan NULL. Nol adalah angka dan ikut dirata-rata. NULL dilewati, seolah barisnya tidak ada. Bandingkan akibatnya:</p>`,
+        { judul: "Rata-rata ongkir delapan pesanan yang sama",
+          banding: [
+            { nama: "Ongkir gratis dihitung 0", sql: "select round(avg(shipping_fee), 2) as rata_ongkir\nfrom app.orders\nwhere order_id between 104487 and 104494;",
+              t: "<p>84.000 dibagi 8 pesanan = 10.500. Ini rata-rata ongkir yang benar-benar dibayar per pesanan.</p>" },
+            { nama: "Ongkir gratis dianggap kosong", sql: "select round(avg(nullif(shipping_fee, 0)), 2) as rata_ongkir\nfrom app.orders\nwhere order_id between 104487 and 104494;",
+              t: "<p><code>nullif(shipping_fee, 0)</code> mengubah 0 menjadi NULL, sehingga 104490 dilewati. 84.000 dibagi 7 = 12.000. Ini rata-rata ongkir untuk pesanan yang ongkirnya tidak gratis.</p>" },
+          ] },
+        `<p>Dua angka itu sama-sama benar. Yang satu menjawab "berapa ongkir per pesanan", yang lain menjawab "berapa ongkir kalau tidak gratis".</p>
+<h3>Dua kejutan kecil</h3>
+<p>AVG untuk kolom bilangan bulat di PostgreSQL tetap menghasilkan desimal, tidak terpotong seperti <code>7 / 2</code> di bab 3. Di SQL Server sebaliknya. AVG dari 1, 1, dan 2 di sana menghasilkan 1, bukan 1,33, karena hasilnya ikut bertipe bilangan bulat. Kalikan dulu dengan desimal, misalnya <code>avg(qty * 1.0)</code>.</p>
+<p>Kejutan kedua muncul saat tidak ada satu baris pun yang lolos WHERE. Contohnya uang yang dikembalikan untuk pembayaran di tempat (<code>cod</code>), yang memang belum pernah terjadi:</p>`,
+        { sql: "select count(*) as jumlah_baris,\n       sum(amount) as total,\n       coalesce(sum(amount), 0) as total_atau_nol\nfrom app.payments\nwhere method = 'cod' and status = 'refunded';",
+          note: "COUNT menjawab 0. SUM, AVG, MIN, dan MAX menjawab NULL, karena tidak ada nilai yang bisa dihitung. Kalau laporanmu butuh angka 0, bungkus dengan <code>coalesce</code> dari bab 3." },
       ],
+      cek: {
+        q: "Dari 11.247 pengiriman, 49 belum sampai, jadi <code>delivered_ts</code>-nya NULL. Kamu menghitung <code>avg(delivered_ts::date - shipped_ts::date)</code> dan mendapat 2,77 hari. Angka itu rata-rata dari apa?",
+        opsi: [
+          { t: "Semua 11.247 pengiriman, yang belum sampai dihitung 0 hari", kenapa: "NULL tidak berubah menjadi 0. Kalau dihitung 0, rata-ratanya malah terlihat lebih cepat dari kenyataan." },
+          { t: "11.198 pengiriman yang sudah sampai", benar: true, kenapa: "Selisih hari untuk 49 pengiriman itu NULL, dan AVG melewatinya. Sebutkan hal ini waktu melaporkan angkanya, karena kiriman yang tersendat tidak ikut terhitung." },
+          { t: "Tidak bisa dipakai, karena satu NULL membuat hasilnya NULL", kenapa: "Itu berlaku untuk hitungan antar kolom di satu baris, seperti <code>10 + NULL</code>. Fungsi agregasi melewati NULL dan menghitung sisanya." },
+        ],
+      },
+      latihan: ["sql-05-01", "sql-05-04"],
     },
     {
-      title: "GROUP BY: satu baris per kelompok",
-      html: `<p><code>GROUP BY kolom</code> mengumpulkan baris yang nilainya sama di kolom itu menjadi satu <b>kelompok</b>. Fungsi agregasi lalu dihitung sekali untuk setiap kelompok, dan hasilnya berisi satu baris per kelompok. GROUP BY ditulis setelah WHERE dan sebelum ORDER BY.</p>
-<p>GROUP BY tidak mengurutkan hasil. Kalau urutan penting, tetap tulis ORDER BY. ORDER BY boleh memakai alias dari SELECT, misalnya <code>order by jumlah_pesanan desc</code>.</p>
-<p>Kalau GROUP BY berisi beberapa kolom, setiap kombinasi nilai yang muncul di data menjadi satu kelompok. GROUP BY juga boleh berisi ekspresi, misalnya <code>date_trunc('month', order_ts)::date</code> untuk ringkasan per bulan. Tulis ekspresi yang sama persis di SELECT dan di GROUP BY.</p>
-<p>Bagaimana dengan NULL? Jalankan contoh keempat: semua pesanan yang <code>voucher_code</code>-nya NULL muncul sebagai <b>satu</b> baris, bukan satu baris per pesanan.</p>`,
-      examples: [
-        { sql: "select status, count(*) as jumlah_pesanan\nfrom app.orders\ngroup by status\norder by jumlah_pesanan desc;", note: "Lima baris, satu per status. Terbanyak completed (10.879), lalu cancelled (747), returned (319), shipped (49), dan processing (13)." },
-        { sql: "select channel, status, count(*) as jumlah_pesanan\nfrom app.orders\ngroup by channel, status\norder by channel, status;", note: "15 baris: 3 channel kali 5 status. Semua pasangannya muncul di data, jadi tidak ada yang hilang. Pasangan yang tidak muncul di data tidak akan tampil sebagai baris berisi 0." },
-        { sql: "select date_trunc('month', order_ts)::date as bulan,\n       count(*) as jumlah_pesanan,\n       sum(shipping_fee) as total_ongkir\nfrom app.orders\nwhere order_ts >= '2025-01-01'\ngroup by date_trunc('month', order_ts)::date\norder by bulan;", note: "Sepuluh baris, Januari sampai Oktober 2025. Pesanan terbanyak ada di Maret 2025: 737 pesanan." },
-        { sql: "select voucher_code, count(*) as jumlah_pesanan\nfrom app.orders\ngroup by voucher_code\norder by jumlah_pesanan desc;", note: "Empat kelompok: tiga kode voucher dan satu kelompok NULL berisi 9.967 pesanan tanpa voucher. Bandingkan dengan COUNT(DISTINCT voucher_code) yang hasilnya 3, karena COUNT tidak menghitung NULL." },
+      title: "Sembilan pembayaran untuk delapan pesanan",
+      isi: [
+        `<p>Bagian keuangan mengirim catatan pembayaran untuk delapan pesanan tadi. Isinya sembilan baris. Ada yang membayar dobel?</p>`,
+        { tabel: "select order_id, to_char(paid_ts, 'HH24.MI') as jam, method, amount, status from app.payments where order_id between 104487 and 104494 order by payment_id",
+          judul: "Catatan pembayaran", kolom: ["Nomor pesanan", "Jam", "Cara bayar", "Jumlah", "Status"], sorot: [5, 6] },
+        `<p>Tidak ada. Pelanggan 104491 membayar 50.900 dengan dompet digital, lalu 98.800 sisanya lewat transfer. Satu pesanan, dua pembayaran.</p>
+<p>Jadi sebelum menghitung apa pun, tanyakan dulu: satu baris di tabel ini mewakili apa? Di <code>app.orders</code>, satu baris adalah satu pesanan. Di <code>app.payments</code>, satu baris adalah satu transaksi pembayaran. Jawabannya disebut <b>grain</b>, yaitu tingkat rincian sebuah tabel. Di halaman <a href="#kamus">Kamus data</a>, grain setiap tabel tertulis di baris "Satu baris mewakili".</p>`,
+        { sql: "select count(*) as transaksi,\n       count(distinct order_id) as pesanan_dibayar\nfrom app.payments\nwhere order_id between 104487 and 104494;",
+          note: "<code>count(distinct order_id)</code> menghitung nomor pesanan yang berbeda. 104491 muncul dua kali tetapi dihitung sekali. NULL tidak pernah dihitung." },
+        `<h3>Rata-rata yang menjawab pertanyaan lain</h3>
+<blockquote class="tiket" lang="en"><b>Finance team, chat</b><p>What was the average amount paid per order that Saturday? Please leave out refunds.</p></blockquote>
+<p>Dua potong kalimat itu menentukan query-nya. <i>Per order</i> berarti pembaginya jumlah pesanan. <i>Leave out refunds</i> berarti pembayaran yang uangnya dikembalikan tidak ikut dihitung.</p>`,
+        { sql: "select round(avg(amount), 2) as rata_per_transaksi,\n       round(sum(amount) / count(distinct order_id), 2) as rata_per_pesanan\nfrom app.payments\nwhere order_id between 104487 and 104494\n  and status = 'success';",
+          note: "Uang yang masuk 2.988.300. Dibagi 8 transaksi hasilnya 373.537,50. Dibagi 7 pesanan hasilnya 426.900. Yang diminta bagian keuangan adalah angka kedua." },
+        `<aside class="jebak"><p><b>Tidak ada error yang akan memperingatkanmu.</b> AVG(amount) berjalan mulus dan hasilnya masuk akal, hanya saja menjawab pertanyaan lain. Di seluruh tabel ada 11.715 transaksi untuk 11.488 pesanan. Rata-ratanya 485.099,84 per transaksi dan 494.884,60 per pesanan, jadi laporan tahunan pun akan meleset.</p></aside>`,
       ],
+      cek: {
+        q: "Kamu diminta menghitung berapa pelanggan yang pernah memesan. Di <code>app.orders</code>, satu baris adalah satu pesanan dan <code>customer_id</code> selalu terisi. Mana yang benar?",
+        opsi: [
+          { t: "<code>count(*)</code>", kenapa: "Ini menghitung pesanan. Pelanggan yang memesan sepuluh kali akan terhitung sepuluh kali." },
+          { t: "<code>count(customer_id)</code>", kenapa: "Kolomnya selalu terisi, jadi hasilnya sama persis dengan <code>count(*)</code>, yaitu jumlah pesanan." },
+          { t: "<code>count(distinct customer_id)</code>", benar: true, kenapa: "Setiap nomor pelanggan dihitung sekali, berapa pun pesanannya. Hasilnya 1.410 dari 1.500 pelanggan terdaftar." },
+        ],
+      },
+      latihan: ["sql-05-13"],
     },
     {
-      title: "Kolom di SELECT harus dikelompokkan atau diringkas (error 42803)",
-      html: `<p>Setelah GROUP BY, satu baris hasil mewakili satu kelompok. Kolom yang tidak dikelompokkan bisa punya banyak nilai berbeda di dalam satu kelompok, sehingga database tidak tahu nilai mana yang harus ditampilkan. Karena itu, aturan umumnya: setiap kolom di SELECT harus ditulis di GROUP BY, <b>atau</b> berada di dalam fungsi agregasi.</p>
-<pre class="sql"><code>select status, order_id, count(*)
-from app.orders
-group by status;
-
-ERROR 42803: column "orders.order_id" must appear in the GROUP BY clause
-or be used in an aggregate function</code></pre>
-<p>Kelompok "completed" berisi 10.879 pesanan dengan 10.879 order_id berbeda. Satu baris tidak bisa menampilkan semuanya. Angka 42803 adalah kode error yang ditampilkan PostgreSQL bersama pesan ini. Kode yang sama juga muncul untuk kesalahan lain seputar fungsi agregasi, seperti yang terlihat di bagian-bagian berikutnya. Perbaikannya tergantung maksudmu:</p>
-<ul><li>Kalau order_id tidak perlu, hapus dari SELECT.</li>
-<li>Kalau perlu ringkasannya, bungkus dengan fungsi agregasi, misalnya <code>min(order_id)</code> untuk nomor pesanan terkecil di setiap status.</li>
-<li>Kalau kamu menambahkannya ke GROUP BY, setiap pesanan menjadi kelompok sendiri. Hasilnya 12.007 baris dan count(*) selalu 1. Query-nya jalan, tetapi ringkasannya hilang.</li></ul>
-<p>Kebalikannya boleh: kolom di GROUP BY tidak wajib tampil di SELECT.</p>`,
-    },
-    {
-      title: "Nomor posisi kolom di GROUP BY dan ORDER BY",
-      html: `<p>Di PostgreSQL, GROUP BY dan ORDER BY boleh berisi angka, bukan nama kolom. Angka itu berarti <b>posisi kolom</b> di SELECT, dihitung dari kiri: 1 = kolom pertama, 2 = kolom kedua, dan seterusnya. Jadi <code>group by 1</code> berarti "kelompokkan menurut kolom pertama di SELECT".</p>
-<p>Kelebihannya: query lebih pendek, terutama kalau kolomnya berupa ekspresi panjang seperti <code>date_trunc('month', order_ts)::date</code>. Ekspresi itu cukup ditulis sekali di SELECT.</p>
-<p>Risikonya: angka itu mengikuti urutan kolom di SELECT. Kalau urutan kolom diubah atau ada kolom baru yang disisipkan, angkanya menunjuk kolom lain. Kadang PostgreSQL menolaknya, misalnya kalau kolom pertama berubah menjadi <code>count(*)</code>, <code>group by 1</code> gagal dengan pesan <code>aggregate functions are not allowed in GROUP BY</code>. Di ORDER BY tidak ada error: hasilnya diurutkan menurut kolom lain tanpa peringatan. Angka yang melebihi jumlah kolom ditolak dengan pesan <code>GROUP BY position 3 is not in select list</code>.</p>
-<p>Menulis ekspresi yang sama di SELECT dan GROUP BY, seperti dianjurkan di bagian GROUP BY, dan menulis nomor posisi sama-sama sah di PostgreSQL. Bab-bab berikutnya kadang memakai bentuk pendek ini. Untuk query yang akan dipakai lama atau dibaca orang lain, nama kolom atau ekspresi lengkap lebih mudah dipahami dan tetap benar walaupun urutan SELECT berubah.</p>`,
-      examples: [
-        { sql: "select date_trunc('month', order_ts)::date as bulan,\n       count(*) as jumlah_pesanan\nfrom app.orders\nwhere order_ts >= '2025-01-01'\ngroup by 1\norder by 1;", note: "group by 1 dan order by 1 menunjuk kolom pertama, yaitu bulan. Hasilnya sama dengan contoh ringkasan per bulan di bagian GROUP BY: sepuluh baris, Januari sampai Oktober 2025." },
-        { sql: "select status, count(*) as jumlah_pesanan\nfrom app.orders\ngroup by 1\norder by 2 desc;", note: "order by 2 desc mengurutkan menurut kolom kedua, jumlah_pesanan, dari yang terbesar. Hasilnya sama dengan contoh pertama di bagian GROUP BY: completed (10.879) di urutan teratas." },
+      title: "Satu baris untuk setiap channel",
+      isi: [
+        `<p>Direktur senang dengan angkanya, lalu bertanya lagi: dari delapan pesanan itu, berapa yang lewat android, ios, dan web? Kamu bisa menjalankan tiga query dengan WHERE berbeda. Tetapi kalau bulan depan ada channel keempat, kamu harus ingat menambah query keempat.</p>
+<p>Lebih enak kalau PostgreSQL yang mengumpulkan dulu, baru menghitung. Klik langkahnya satu per satu.</p>`,
+        { judul: "Dari delapan baris menjadi tiga", langkah: [
+          { t: "<p>Delapan pesanan dalam urutan aslinya. Pesanan android ada di baris yang disorot, terpencar.</p>",
+            tabel: "select order_id, channel, shipping_fee from app.orders where order_id between 104487 and 104494 order by order_id", kolom: ["Nomor", "Channel", "Ongkir"], sorot: [1, 3, 6] },
+          { t: "<p>Baris yang channel-nya sama dikumpulkan. Setiap kumpulan disebut <b>kelompok</b>. Belum ada yang dihitung.</p>",
+            tabel: "select order_id, channel, shipping_fee from app.orders where order_id between 104487 and 104494 order by channel, order_id", kolom: ["Nomor", "Channel", "Ongkir"], sorot: [1, 2, 3] },
+          { t: "<p>Setiap kelompok diringkas menjadi satu baris. Tiga pesanan android dengan ongkir 12.000, 15.000, dan 9.000 menjadi satu baris: 3 pesanan, 36.000.</p>",
+            tabel: "select channel, count(*) as pesanan, sum(shipping_fee) as ongkir from app.orders where order_id between 104487 and 104494 group by channel order by channel", kolom: ["Channel", "Pesanan", "Total ongkir"], sorot: [1] },
+        ] },
+        `<p>Perintah untuk mengumpulkan itu <code>GROUP BY</code>. Baca <code>group by channel</code> sebagai "satu baris untuk setiap channel".</p>`,
+        { sql: "select channel,\n       count(*) as pesanan,\n       sum(shipping_fee) as total_ongkir\nfrom app.orders\nwhere order_id between 104487 and 104494\ngroup by channel\norder by channel;",
+          note: "WHERE memilih delapan pesanan, GROUP BY mengumpulkannya, lalu COUNT dan SUM dihitung sekali untuk setiap kelompok." },
+        `<p>GROUP BY tidak menjanjikan urutan. Kalau urutan penting, tulis ORDER BY, yang boleh memakai alias dari SELECT. Ini untuk semua pesanan, dari status yang paling banyak:</p>`,
+        { sql: "select status, count(*) as jumlah_pesanan\nfrom app.orders\ngroup by status\norder by jumlah_pesanan desc;",
+          note: "Lima status, lima baris. Dari 12.007 pesanan, 10.879 berstatus <code>completed</code>." },
+        `<h3>Yang kosong dapat kelompok sendiri</h3>
+<p>Kalau kolomnya berisi NULL, semua NULL dikumpulkan menjadi satu kelompok:</p>`,
+        { sql: "select voucher_code, count(*) as jumlah_pesanan\nfrom app.orders\ngroup by voucher_code\norder by jumlah_pesanan desc;",
+          note: "Tiga kode voucher, ditambah satu baris NULL berisi 9.967 pesanan tanpa voucher. Baris kosong seperti ini sering disangka data rusak, padahal di sini justru kelompok terbesar." },
       ],
+      cek: {
+        q: "Tabel <code>app.orders</code> berisi 12.007 pesanan dari 3 channel. Kamu menjalankan <code>select channel, count(*) from app.orders group by channel</code>. Berapa baris hasilnya?",
+        opsi: [
+          { t: "12.007, satu untuk setiap pesanan", kenapa: "Itu yang terjadi tanpa GROUP BY dan tanpa COUNT. Di sini setiap channel sudah diringkas menjadi satu baris." },
+          { t: "1, karena COUNT menghasilkan satu angka", kenapa: "Itu benar kalau tidak ada GROUP BY. Dengan GROUP BY, COUNT dihitung sekali untuk setiap kelompok." },
+          { t: "3, satu untuk setiap channel", benar: true, kenapa: "Jumlah baris hasil sama dengan jumlah kelompok, bukan jumlah pesanan." },
+        ],
+      },
+      latihan: ["sql-05-05", "sql-05-06"],
     },
     {
-      title: "WHERE dan HAVING: urutan proses",
-      html: `<p><code>HAVING</code> menyaring <b>kelompok</b> berdasarkan hasil agregasi, misalnya "hanya pelanggan dengan minimal 10 pesanan". Untuk memahami bedanya dengan WHERE, lihat urutan PostgreSQL memproses query. Urutan ini berbeda dengan urutan menulisnya:</p>
-<ol><li><code>FROM</code>: ambil baris dari tabel.</li>
-<li><code>WHERE</code>: buang baris yang tidak memenuhi syarat.</li>
-<li><code>GROUP BY</code>: kumpulkan baris menjadi kelompok, lalu hitung fungsi agregasi.</li>
-<li><code>HAVING</code>: buang kelompok yang tidak memenuhi syarat.</li>
-<li><code>SELECT</code>: hitung kolom hasil, termasuk alias.</li>
-<li><code>ORDER BY</code>, lalu <code>LIMIT</code>.</li></ol>
-<p>Dari urutan ini muncul tiga aturan:</p>
-<ul><li>WHERE tidak bisa memakai fungsi agregasi, karena saat WHERE bekerja, kelompok belum ada. PostgreSQL menolaknya dengan pesan <code>aggregate functions are not allowed in WHERE</code>, juga dengan kode 42803.</li>
-<li>Alias dari SELECT tidak bisa dipakai di WHERE atau HAVING, karena alias baru dibuat di langkah 5. Tulis ulang ekspresinya: <code>having count(*) &gt;= 10</code>, bukan <code>having jumlah_pesanan &gt;= 10</code>. ORDER BY boleh memakai alias karena dikerjakan sesudah SELECT.</li>
-<li>Syarat tentang isi baris (kolom asli, misalnya tanggal pesanan) ditulis di WHERE. Syarat tentang hasil agregasi ditulis di HAVING.</li></ul>`,
-      examples: [{ sql: "select customer_id, count(*) as jumlah_pesanan\nfrom app.orders\nwhere order_ts >= '2025-01-01'\ngroup by customer_id\nhaving count(*) >= 10\norder by jumlah_pesanan desc, customer_id;", note: "WHERE membuang pesanan tahun 2024 lebih dulu. GROUP BY mengelompokkan sisanya per pelanggan, lalu HAVING membuang pelanggan dengan kurang dari 10 pesanan. Hasilnya 99 pelanggan; teratas pelanggan 1157 dengan 19 pesanan di tahun 2025." }],
-    },
-    {
-      title: "Grain: satu baris hasil mewakili apa",
-      html: `<p><b>Grain</b> adalah arti satu baris di tabel atau di hasil query. Kamus data TokoKita mencantumkan grain setiap tabel di baris "Satu baris mewakili": di <code>app.orders</code>, 1 baris = 1 pesanan; di <code>app.order_items</code>, 1 baris = 1 produk di dalam 1 pesanan; di <code>app.payments</code>, 1 baris = 1 transaksi pembayaran.</p>
-<p>Hasil GROUP BY punya grain sendiri, yaitu kolom-kolom di GROUP BY. <code>group by channel, status</code> menghasilkan grain "1 baris = 1 pasangan channel dan status". <code>group by order_id</code> di app.payments menghasilkan grain "1 baris = 1 pesanan yang punya pembayaran".</p>
-<p>Sebelum menulis query ringkasan, jawab dua pertanyaan. Pertama, grain apa yang diminta pertanyaannya? Kedua, apa grain tabel sumbernya? Kalau keduanya berbeda, kamu perlu GROUP BY. Kalau tidak dicek, angkanya bisa salah tanpa ada pesan error.</p>
-<p>Contoh pertama mencari pesanan yang dibayar lebih dari sekali. Hasilnya 227 baris, sama dengan selisih di bagian COUNT(DISTINCT). Kalau syaratnya diganti <code>having count(*) &gt; 2</code>, hasilnya kosong: tidak ada pesanan yang dibayar lebih dari dua kali. Itu sebabnya selisih 11.715 − 11.488 tepat sama dengan jumlah pesanan yang dibayar dua kali.</p>
-<p>Contoh kedua memperlihatkan akibatnya pada rata-rata. <code>AVG(amount)</code> merata-rata per transaksi. Pesanan yang dibayar dua kali masuk dua kali, masing-masing dengan sebagian nilainya. Kalau pertanyaannya "rata-rata uang per pesanan", bagi total uang dengan jumlah pesanan berbeda.</p>`,
-      examples: [
-        { sql: "select order_id, count(*) as jumlah_transaksi, sum(amount) as total_dibayar\nfrom app.payments\ngroup by order_id\nhaving count(*) > 1\norder by order_id;", note: "227 baris, satu untuk setiap pesanan yang dibayar dua kali. Kolom total_dibayar menjumlahkan kedua transaksinya." },
-        { sql: "select round(avg(amount), 2) as rata_per_transaksi,\n       round(sum(amount) / count(distinct order_id), 2) as rata_per_pesanan\nfrom app.payments\nwhere status = 'success';", note: "Rata-rata per transaksi 485.099,84, sedangkan rata-rata per pesanan 494.884,60. Keduanya benar, tetapi menjawab pertanyaan yang berbeda karena grain-nya berbeda." },
+      title: "Kalau yang diminta \"per bulan\" atau \"per channel dan status\"",
+      isi: [
+        `<p>Permintaan berikutnya: pecah lagi menurut status. Dari empat pesanan web, berapa yang selesai dan berapa yang diretur? Tinggal tambahkan satu kolom ke GROUP BY.</p>`,
+        { sql: "select channel, status, count(*) as pesanan\nfrom app.orders\nwhere order_id between 104487 and 104494\ngroup by channel, status\norder by channel, status;",
+          note: "Kelompoknya sekarang pasangan channel dan status. Ada lima pasangan di delapan pesanan ini. Pasangan yang tidak ada, misalnya ios dan cancelled, tidak muncul sebagai baris berisi 0." },
+        `<p>Grain hasilnya ikut berubah. Tadi satu baris mewakili satu channel, sekarang satu pasangan channel dan status. Untuk hasil GROUP BY, grain-nya selalu bisa kamu baca dari daftar kolom di GROUP BY.</p>
+<h3>Mengelompokkan per bulan</h3>
+<p>Tidak ada kolom bulan di tabel pesanan. Buat dulu dari tanggalnya dengan <code>date_trunc</code> (bab 4), lalu kelompokkan menurut hasil itu:</p>`,
+        { sql: "select date_trunc('month', order_ts)::date as bulan,\n       count(*) as jumlah_pesanan,\n       sum(shipping_fee) as total_ongkir\nfrom app.orders\nwhere order_ts >= '2025-01-01'\ngroup by date_trunc('month', order_ts)::date\norder by bulan;",
+          note: "Sepuluh baris, Januari sampai Oktober 2025. Ekspresi di SELECT dan di GROUP BY ditulis sama persis." },
+        `<h3>Jalan pintas: nomor kolom</h3>
+<p>Menulis ekspresi panjang dua kali itu melelahkan. PostgreSQL menerima <code>group by 1</code>, yang berarti "kelompokkan menurut kolom pertama di SELECT". <code>order by 2 desc</code> berarti "urutkan menurut kolom kedua, dari yang terbesar".</p>`,
+        { sql: "select date_trunc('month', order_ts)::date as bulan,\n       count(*) as jumlah_pesanan\nfrom app.orders\nwhere order_ts >= '2025-01-01'\ngroup by 1\norder by 2 desc\nlimit 3;",
+          note: "Tiga bulan paling ramai di 2025. Maret di urutan teratas dengan 737 pesanan." },
+        `<aside class="jebak"><p><b>Nomor itu mengikuti urutan kolom di SELECT.</b> Kalau besok ada yang menyisipkan kolom baru di depan, <code>order by 2</code> mengurutkan menurut kolom lain tanpa error apa pun. Nomor kolom enak untuk query sekali pakai. Untuk query yang disimpan dan dibaca orang lain, tulis nama atau ekspresinya.</p></aside>`,
       ],
+      cek: {
+        q: "Manajer minta tabel jumlah pesanan per bulan per channel untuk Januari sampai Oktober 2025. Ada 3 channel, dan setiap channel punya pesanan di setiap bulan. Berapa baris hasilnya?",
+        opsi: [
+          { t: "13 baris: 10 bulan ditambah 3 channel", kenapa: "Kelompoknya pasangan, jadi dikalikan, bukan ditambahkan. Januari saja sudah butuh tiga baris." },
+          { t: "30 baris: 10 bulan kali 3 channel", benar: true, kenapa: "Satu baris mewakili satu pasangan bulan dan channel. Kalau hasilnya kurang dari 30, berarti ada pasangan yang tidak punya pesanan sama sekali." },
+          { t: "10 baris: satu untuk setiap bulan", kenapa: "Itu hasil kalau hanya bulan yang ada di GROUP BY. Channel-nya akan tercampur." },
+        ],
+      },
+      latihan: ["sql-05-03", "sql-05-08", "sql-05-07"],
     },
     {
-      title: "FILTER: agregasi dengan syarat sendiri",
-      html: `<p><code>fungsi(…) FILTER (WHERE syarat)</code> membuat satu fungsi agregasi hanya menghitung baris yang memenuhi syarat. Fungsi agregasi lain di query yang sama tetap melihat semua baris. Ini berbeda dengan WHERE, yang membuang baris untuk seluruh query.</p>
-<p>FILTER berguna untuk menaruh beberapa hitungan bersyarat berdampingan, misalnya total pesanan dan pesanan yang dibatalkan, lalu menghitung persentasenya. Hasil COUNT bertipe bilangan bulat, jadi ingat jebakan pembagian bilangan bulat di bab 3: kalikan dengan <code>100.0</code>, bukan <code>100</code>.</p>`,
-      examples: [
-        { sql: "select channel,\n       count(*) as total_pesanan,\n       count(*) filter (where status = 'cancelled') as dibatalkan,\n       round(100.0 * count(*) filter (where status = 'cancelled') / count(*), 1) as persen_batal\nfrom app.orders\ngroup by channel\norder by channel;", note: "android: 346 dari 5.426 pesanan dibatalkan (6,4%); ios: 144 dari 2.361 (6,1%); web: 257 dari 4.220 (6,1%). Kalau syaratnya dipindah ke WHERE, kolom total_pesanan ikut berubah menjadi jumlah pesanan batal saja." },
-        { sql: "select method,\n       sum(amount) filter (where status = 'success') as uang_diterima,\n       sum(amount) filter (where status = 'refunded') as uang_dikembalikan\nfrom app.payments\ngroup by method\norder by method;", note: "FILTER juga bisa dipakai dengan SUM. Untuk cod, uang_dikembalikan bernilai NULL karena tidak ada baris yang memenuhi syarat, sama seperti SUM dari nol baris." },
+      title: "Kenapa PostgreSQL menolak order_id?",
+      isi: [
+        `<p>Kamu ingin nomor pesanannya ikut tampil, jadi kamu menambahkan <code>order_id</code> ke SELECT. PostgreSQL menolak:</p>`,
+        { sql: "select channel, order_id, count(*) as pesanan\nfrom app.orders\nwhere order_id between 104487 and 104494\ngroup by channel;", galat: "42803" },
+        `<p>Coba isi sendiri baris untuk android. Jumlahnya 3. Lalu kolom <code>order_id</code> mau diisi yang mana: 104487, 104489, atau 104492? Satu kotak tidak bisa memuat tiga nilai, dan PostgreSQL memilih berhenti daripada menebak.</p>
+<p>Aturannya: setiap kolom di SELECT harus ada di GROUP BY <b>atau</b> berada di dalam fungsi agregasi. Kode error-nya 42803, dan kamu akan sering bertemu dengannya. Perbaikannya tergantung apa yang sebenarnya kamu butuhkan:</p>`,
+        { judul: "Tiga perbaikan, tiga jawaban yang berbeda",
+          banding: [
+            { nama: "Nomornya tidak perlu", sql: "select channel, count(*) as pesanan\nfrom app.orders\nwhere order_id between 104487 and 104494\ngroup by channel\norder by channel;",
+              t: "<p>Hapus <code>order_id</code> dari SELECT. Satu baris per channel.</p>" },
+            { nama: "Cukup satu nomor", sql: "select channel, min(order_id) as nomor_pertama, count(*) as pesanan\nfrom app.orders\nwhere order_id between 104487 and 104494\ngroup by channel\norder by channel;",
+              t: "<p>Bungkus dengan fungsi agregasi. MIN memilih nomor terkecil di setiap channel, jadi kotaknya hanya berisi satu nilai.</p>" },
+            { nama: "Masukkan ke GROUP BY", sql: "select channel, order_id, count(*) as pesanan\nfrom app.orders\nwhere order_id between 104487 and 104494\ngroup by channel, order_id\norder by channel, order_id;",
+              t: "<p>Error-nya hilang, tetapi sekarang setiap pesanan menjadi kelompok sendiri dan semua jumlahnya 1. Ringkasannya ikut hilang. Kalau memang butuh daftar pesanan, kamu tidak perlu GROUP BY.</p>" },
+          ] },
+        `<p>Kebalikannya boleh. Kolom di GROUP BY tidak wajib tampil di SELECT.</p>`,
       ],
+      cek: {
+        q: "Rekanmu ingin jumlah pelanggan per segmen. Query-nya <code>select segment, full_name, count(*) from app.customers group by segment</code> gagal dengan 42803. Perbaikan mana yang memberi jawaban yang ia cari?",
+        opsi: [
+          { t: "Hapus <code>full_name</code> dari SELECT", benar: true, kenapa: "Yang dicari satu baris per segmen. Nama pelanggan tidak punya tempat di baris yang mewakili ratusan orang." },
+          { t: "Tambahkan <code>full_name</code> ke GROUP BY", kenapa: "Error-nya hilang, tetapi hasilnya satu baris per pasangan segmen dan nama, bukan per segmen." },
+          { t: "Ganti <code>count(*)</code> dengan <code>count(full_name)</code>", kenapa: "Yang ditolak adalah kolom <code>full_name</code> yang berdiri sendiri di SELECT. Kolom itu masih ada di sana." },
+        ],
+      },
+      latihan: ["sql-05-16"],
+    },
+    {
+      title: "Hanya pelanggan yang sering belanja",
+      isi: [
+        `<p>Tim pemasaran mau mengirim hadiah ke pelanggan yang memesan minimal 10 kali sepanjang 2025. Menghitung pesanan per pelanggan sudah bisa. Tinggal menyaring yang 10 ke atas dengan WHERE, kan?</p>`,
+        { sql: "select customer_id, count(*) as jumlah_pesanan\nfrom app.orders\nwhere order_ts >= '2025-01-01' and count(*) >= 10\ngroup by customer_id;", galat: "42803" },
+        `<p>WHERE memeriksa baris satu per satu, sebelum ada kelompok. Pada saat itu belum ada yang tahu pelanggan mana punya berapa pesanan. PostgreSQL mengerjakan query dalam urutan yang berbeda dari urutan menulisnya:</p>
+<ol class="alur"><li>FROM <small>ambil baris</small></li><li>WHERE <small>buang baris</small></li><li>GROUP BY <small>kumpulkan, lalu hitung</small></li><li>HAVING <small>buang kelompok</small></li><li>SELECT <small>susun kolom</small></li><li>ORDER BY, LIMIT <small>urutkan, potong</small></li></ol>
+<p>Jadi ada dua penyaring. <code>WHERE</code> membuang baris sebelum dihitung, <code>HAVING</code> membuang kelompok sesudah dihitung.</p>`,
+        { sql: "select customer_id, count(*) as jumlah_pesanan\nfrom app.orders\nwhere order_ts >= '2025-01-01'\ngroup by customer_id\nhaving count(*) >= 10\norder by jumlah_pesanan desc, customer_id;",
+          note: "WHERE membuang pesanan 2024. GROUP BY mengumpulkan sisanya per pelanggan. HAVING membuang pelanggan dengan pesanan kurang dari 10. Tersisa 99 penerima hadiah, dan pelanggan 1157 memimpin dengan 19 pesanan." },
+        `<p>Urutan tadi juga menjelaskan kenapa <code>having jumlah_pesanan &gt;= 10</code> ditolak. Alias baru lahir di langkah SELECT, jadi WHERE dan HAVING belum mengenalnya. Tulis ulang <code>count(*)</code> di sana. ORDER BY berjalan sesudah SELECT, maka ia boleh memakai alias.</p>
+<h3>HAVING untuk mencari data dobel</h3>
+<p>Ingat sembilan pembayaran untuk delapan pesanan? Dengan HAVING, kamu bisa meminta PostgreSQL menunjuk pesanannya:</p>`,
+        { sql: "select order_id,\n       count(*) as jumlah_transaksi,\n       sum(amount) as total_dibayar\nfrom app.payments\nwhere order_id between 104487 and 104494\ngroup by order_id\nhaving count(*) > 1;",
+          note: "Ketemu: 104491. Tanpa WHERE, daftarnya berisi 227 pesanan yang dibayar dua kali. Pola <code>group by … having count(*) &gt; 1</code> ini akan kamu pakai terus untuk memeriksa apakah sebuah tabel punya baris kembar." },
+      ],
+      cek: {
+        q: "Tim layanan pelanggan mencari pelanggan yang punya minimal 3 pesanan batal. Ada dua syarat: <code>status = 'cancelled'</code> dan <code>count(*) &gt;= 3</code>. Di mana menulisnya?",
+        opsi: [
+          { t: "Keduanya di WHERE", kenapa: "<code>count(*)</code> belum ada saat WHERE bekerja, jadi PostgreSQL menolaknya." },
+          { t: "Keduanya di HAVING", kenapa: "Setelah dikelompokkan per pelanggan, satu kelompok bisa punya banyak status. PostgreSQL menolak kolom <code>status</code> yang tidak dikelompokkan dan tidak diringkas." },
+          { t: "<code>status</code> di WHERE, <code>count(*)</code> di HAVING", benar: true, kenapa: "Status adalah isi setiap baris, jadi disaring sebelum dihitung. Jumlahnya baru ada setelah dikelompokkan, jadi disaring sesudahnya." },
+        ],
+      },
+      latihan: ["sql-05-02", "sql-05-09", "sql-05-12"],
+    },
+    {
+      title: "Berapa persen yang batal?",
+      isi: [
+        `<p>Permintaan terakhir dari direktur: persentase pesanan batal di setiap channel. Kamu butuh dua hitungan yang berdampingan, semua pesanan dan yang batal saja. Lihat bedanya pada delapan pesanan kita, kalau syarat <code>status = 'cancelled'</code> ditulis di dua tempat yang berbeda:</p>`,
+        { judul: "Di mana syarat batal ditulis?",
+          banding: [
+            { nama: "Di WHERE", sql: "select channel,\n       count(*) as total,\n       count(*) as batal\nfrom app.orders\nwhere order_id between 104487 and 104494\n  and status = 'cancelled'\ngroup by channel\norder by channel;",
+              t: "<p>WHERE membuang baris untuk seluruh query. Yang tersisa hanya pesanan 104492, jadi totalnya ikut menyusut menjadi 1. Android terlihat 100% batal, dan dua channel lain hilang dari laporan.</p>" },
+            { nama: "Di FILTER", sql: "select channel,\n       count(*) as total,\n       count(*) filter (where status = 'cancelled') as batal\nfrom app.orders\nwhere order_id between 104487 and 104494\ngroup by channel\norder by channel;",
+              t: "<p><code>FILTER (WHERE …)</code> hanya berlaku untuk fungsi agregasi di depannya. Kolom <code>total</code> tetap menghitung semuanya: android punya 3 pesanan, 1 di antaranya batal.</p>" },
+          ] },
+        `<p>Tinggal dibagi. Hasil COUNT adalah bilangan bulat, jadi ingat jebakan pembagian di bab 3 dan kalikan dengan <code>100.0</code>, bukan <code>100</code>. Ini untuk semua pesanan:</p>`,
+        { sql: "select channel,\n       count(*) as total_pesanan,\n       count(*) filter (where status = 'cancelled') as dibatalkan,\n       round(100.0 * count(*) filter (where status = 'cancelled') / count(*), 1) as persen_batal\nfrom app.orders\ngroup by channel\norder by channel;",
+          note: "Sekitar 6 dari setiap 100 pesanan batal, dan ketiga channel hampir sama. Tidak ada channel yang menonjol." },
+        `<p>SQL Server tidak punya FILTER. Di sana orang menulis <code>sum(case when status = 'cancelled' then 1 else 0 end)</code>. Setiap baris yang batal bernilai 1, sisanya 0, lalu dijumlahkan. Cara itu juga jalan di PostgreSQL, jadi berguna kalau query-mu harus dipakai di dua database.</p>`,
+      ],
+      cek: {
+        q: "Kamu menghitung <code>sum(amount) filter (where status = 'refunded')</code> untuk setiap cara bayar. Di baris <code>cod</code>, hasilnya NULL. Apa artinya?",
+        opsi: [
+          { t: "Tidak ada pembayaran cod yang uangnya dikembalikan", benar: true, kenapa: "SUM tidak punya baris untuk dijumlahkan, jadi hasilnya NULL. Kalau laporannya butuh angka 0, bungkus dengan <code>coalesce(…, 0)</code>." },
+          { t: "Ada data cod yang rusak atau hilang", kenapa: "NULL di sini hasil hitungan dari nol baris, bukan isi tabel. Kamu bisa memastikannya dengan <code>count(*) filter (where status = 'refunded')</code>, yang menjawab 0." },
+          { t: "FILTER tidak bisa dipakai dengan SUM", kenapa: "FILTER bisa dipakai dengan semua fungsi agregasi di bab ini. Kalau tidak bisa, query-nya akan gagal dengan error, bukan menghasilkan NULL." },
+        ],
+      },
     },
   ],
   tsql: [
@@ -156,52 +276,5 @@ or be used in an aggregate function</code></pre>
     "<code>FILTER (WHERE …)</code> membatasi satu fungsi agregasi saja. Di SQL Server, pakai <code>SUM(CASE …)</code> atau <code>COUNT(CASE …)</code>.",
     "Selalu tentukan grain: satu baris hasil mewakili apa. app.payments berisi transaksi, bukan pesanan: 227 pesanan dibayar dua kali.",
   ],
-  drills: [
-    { id: "sql-05-01", kind: "choice", prompt: "Tabel <code>app.orders</code> berisi 12.007 baris. Sebanyak 2.040 baris punya <code>voucher_code</code>, sisanya NULL. Apa hasil <code>select count(voucher_code) from app.orders</code>?",
-      options: ["12.007", "2.040", "9.967", "3"], answer: 1,
-      why: "COUNT(kolom) hanya menghitung baris yang kolomnya tidak NULL. 9.967 adalah jumlah yang NULL, dan 3 adalah hasil COUNT(DISTINCT voucher_code).", hint: "COUNT(kolom) melewati NULL." },
-    { id: "sql-05-02", kind: "choice", prompt: "Kamu ingin daftar pelanggan yang punya lebih dari 5 pesanan. Di bagian mana syarat <code>count(*) &gt; 5</code> ditulis?",
-      options: ["WHERE", "HAVING", "GROUP BY", "SELECT"], answer: 1,
-      why: "Syaratnya memakai hasil agregasi, padahal WHERE bekerja sebelum baris dikelompokkan. HAVING bekerja setelah GROUP BY, sehingga bisa memakai count(*).", hint: "Ingat urutan proses: FROM, WHERE, GROUP BY, HAVING, SELECT." },
-    { id: "sql-05-03", kind: "choice", prompt: "Apa grain hasil <code>select channel, status, count(*) from app.orders group by channel, status</code>?",
-      options: ["1 baris = 1 pesanan", "1 baris = 1 channel", "1 baris = 1 pasangan channel dan status", "1 baris = 1 status"], answer: 2,
-      why: "Grain hasil GROUP BY ditentukan oleh kolom-kolom di GROUP BY. Setiap kombinasi channel dan status yang muncul di data menjadi satu baris.", hint: "Lihat kolom apa saja yang ada di GROUP BY." },
-    { id: "sql-05-04", kind: "choice", prompt: "Kolom <code>qty</code> bertipe integer dan berisi nilai 1, 1, dan 2. Apa hasil <code>avg(qty)</code> di SQL Server?",
-      options: ["1.333333", "1", "2", "Error"], answer: 1,
-      why: "Di SQL Server, AVG dari kolom int menghasilkan int, jadi 4/3 menjadi 1. PostgreSQL menghasilkan 1.3333… (numeric). Di SQL Server, ubah dulu ke desimal, misalnya avg(qty * 1.0).", hint: "Lihat bagian \"Di SQL Server\" tentang AVG." },
-    { id: "sql-05-05", kind: "sql", prompt: "Tampilkan jumlah pesanan per channel: kolom <code>channel</code> dan jumlah pesanannya.",
-      start: "select channel, \nfrom app.orders\n",
-      solution: "select channel, count(*) as jumlah_pesanan from app.orders group by channel",
-      why: "GROUP BY channel membuat satu kelompok per channel, lalu count(*) menghitung baris di setiap kelompok.", hint: "count(*) dan group by channel." },
-    { id: "sql-05-06", kind: "sql", prompt: "Untuk setiap status pesanan, tampilkan <code>status</code>, jumlah pesanan, dan total ongkos kirim (<code>shipping_fee</code>).",
-      solution: "select status, count(*) as jumlah_pesanan, sum(shipping_fee) as total_ongkir from app.orders group by status",
-      why: "Dua fungsi agregasi dihitung untuk setiap kelompok status yang sama.", hint: "Satu GROUP BY bisa dipakai beberapa fungsi agregasi sekaligus." },
-    { id: "sql-05-07", kind: "sql", prompt: "Untuk pesanan nomor 100001 sampai 100020, tampilkan <code>order_id</code>, jumlah baris isi pesanan, total barang (jumlah <code>qty</code>), dan nilai bersih pesanan (jumlah dari <code>qty * unit_price - discount</code>). Ambil dari <code>app.order_items</code>.",
-      solution: "select order_id, count(*) as jumlah_baris, sum(qty) as total_barang, sum(qty * unit_price - discount) as nilai_bersih from app.order_items where order_id between 100001 and 100020 group by order_id",
-      why: "Grain app.order_items adalah 1 produk per pesanan. GROUP BY order_id mengubahnya menjadi 1 baris per pesanan. SUM boleh menerima ekspresi.", hint: "where order_id between … and … lalu group by order_id." },
-    { id: "sql-05-08", kind: "sql", level: "menengah", prompt: "Untuk setiap bulan di tahun 2025, tampilkan bulan (bertipe date, tanggal 1 di bulan itu), jumlah pesanan, dan jumlah pelanggan berbeda yang memesan.",
-      solution: "select date_trunc('month', order_ts)::date as bulan, count(*) as jumlah_pesanan, count(distinct customer_id) as jumlah_pelanggan from app.orders where order_ts >= '2025-01-01' and order_ts < '2026-01-01' group by date_trunc('month', order_ts)::date",
-      why: "date_trunc('month', …)::date mengubah setiap tanggal menjadi tanggal 1 bulannya, lalu dipakai sebagai kelompok. Pelanggan yang memesan beberapa kali di bulan yang sama dihitung sekali oleh COUNT(DISTINCT).", hint: "Tulis ekspresi date_trunc yang sama di SELECT dan GROUP BY." },
-    { id: "sql-05-09", kind: "sql", prompt: "Tampilkan <code>customer_id</code> dan jumlah pesanan untuk pelanggan yang punya minimal 20 pesanan (seluruh periode data).",
-      solution: "select customer_id, count(*) as jumlah_pesanan from app.orders group by customer_id having count(*) >= 20",
-      why: "Syarat \"minimal 20 pesanan\" memakai hasil count(*), jadi ditulis di HAVING, bukan WHERE.", hint: "group by customer_id having count(*) >= 20" },
-    { id: "sql-05-10", kind: "sql", level: "wawancara", prompt: "Untuk setiap bulan di tahun 2025, tampilkan bulan (bertipe date, tanggal 1 di bulan itu), total pesanan, jumlah pesanan berstatus <code>cancelled</code>, dan persen pesanan batal dibulatkan 1 digit di belakang koma. Semua dalam satu query.",
-      solution: "select date_trunc('month', order_ts)::date as bulan, count(*) as total_pesanan, count(*) filter (where status = 'cancelled') as dibatalkan, round(100.0 * count(*) filter (where status = 'cancelled') / count(*), 1) as persen_batal from app.orders where order_ts >= '2025-01-01' and order_ts < '2026-01-01' group by date_trunc('month', order_ts)::date",
-      why: "FILTER membatasi satu fungsi agregasi tanpa membuang baris untuk kolom total. 100.0 mencegah pembagian bilangan bulat. Di SQL Server, ganti FILTER dengan sum(case when status = 'cancelled' then 1 else 0 end).",
-      hint: "count(*) filter (where status = 'cancelled'), lalu bagi dengan count(*)." },
-    { id: "sql-05-11", kind: "sql", level: "wawancara", prompt: "Dari <code>app.payments</code>, tampilkan untuk setiap cara bayar (<code>method</code>): jumlah transaksi, total uang diterima (status <code>success</code>), dan total uang dikembalikan (status <code>refunded</code>). Biarkan NULL kalau tidak ada uang yang dikembalikan.",
-      solution: "select method, count(*) as transaksi, sum(amount) filter (where status = 'success') as uang_diterima, sum(amount) filter (where status = 'refunded') as uang_dikembalikan from app.payments group by method",
-      why: "Dua SUM dengan FILTER yang berbeda memisahkan uang diterima dan dikembalikan dalam satu baris per method, sementara count(*) tetap menghitung semua transaksi. Untuk cod tidak ada baris refunded, jadi hasilnya NULL.",
-      hint: "sum(amount) filter (where status = …) dua kali, dengan syarat berbeda." },
-    { id: "sql-05-12", kind: "fix", prompt: "Query ini seharusnya menampilkan pelanggan yang punya minimal 25 pesanan, tetapi gagal dengan error 42803. Perbaiki.",
-      start: "select customer_id, count(*) as jumlah_pesanan\nfrom app.orders\nwhere count(*) >= 25\ngroup by customer_id;",
-      solution: "select customer_id, count(*) as jumlah_pesanan from app.orders group by customer_id having count(*) >= 25",
-      why: "WHERE bekerja sebelum baris dikelompokkan, jadi count(*) belum ada. Syarat atas hasil agregasi dipindah ke HAVING, yang ditulis setelah GROUP BY.", hint: "Pesan errornya: aggregate functions are not allowed in WHERE." },
-    { id: "sql-05-13", kind: "number", prompt: "Berapa pelanggan berbeda yang pernah memesan lewat channel <code>ios</code>?",
-      answerSql: "select count(distinct customer_id) from app.orders where channel = 'ios'",
-      why: "select count(distinct customer_id) from app.orders where channel = 'ios'. Pelanggan yang memesan berkali-kali lewat ios dihitung sekali.", hint: "Saring dengan WHERE, lalu hitung nilai berbeda dengan COUNT(DISTINCT)." },
-    { id: "sql-05-14", kind: "explain", level: "wawancara", prompt: "Rekan kerjamu menghitung \"rata-rata uang yang dibayar per pesanan\" dengan <code>select avg(amount) from app.payments where status = 'success'</code>. Jelaskan kenapa angkanya tidak menjawab pertanyaan itu, dan bagaimana memperbaikinya.",
-      model: "Grain app.payments adalah 1 baris = 1 transaksi pembayaran, bukan 1 pesanan. Ada 227 pesanan yang dibayar dua kali, jadi AVG(amount) merata-rata per transaksi: pesanan itu terhitung dua kali dengan nilai yang terbagi, sehingga rata-ratanya lebih kecil. Pertanyaannya meminta grain pesanan, jadi total uang harus dibagi jumlah pesanan berbeda: sum(amount) / count(distinct order_id). Hasilnya 494.884,60, sedangkan rata-rata per transaksi 485.099,84.",
-      hint: "Tanyakan dulu: satu baris di app.payments mewakili apa?" },
-  ],
+  drills,
 };

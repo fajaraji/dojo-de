@@ -1,0 +1,4 @@
+{
+"2-1": {"k":["product_id","product_name","list_price","nomor_baris","peringkat","peringkat_rapat"],"a":[1,0,1,1,1,1],"n":5,"r":[["78","Sikat Toilet Mekar","27900.00","1","1","1"],["74","Pel Putar Nusantara","31900.00","2","2","2"],["75","Sikat Toilet Satria","31900.00","3","2","2"],["81","Sikat Toilet Sinar","52900.00","4","4","3"],["73","Sapu Lantai Arunika Merah","54900.00","5","5","4"]]},
+"3-1": {"out":"baris barang: 1251 rata-rata per baris: 204398\npesanan: 557 rata-rata per pesanan: 459069"}
+}

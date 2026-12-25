@@ -1,0 +1,14 @@
+{
+"0-1": {"k":["tabel","baris"],"a":[0,1],"n":4,"r":[["dw.dim_date","732"],["dw.dim_customer","1947"],["dw.dim_product","151"],["dw.fact_order_line","28495"]]},
+"1-1": {"k":["baris","customer_sk_unik","customer_id_unik"],"a":[1,1,1],"n":1,"r":[["1947","1947","1501"]]},
+"1-2": {"k":["tanpa_pelanggan","tanpa_produk","tanpa_tanggal"],"a":[1,1,1],"n":1,"r":[["0","0","0"]]},
+"2-1": {"k":["parent_category_name","penjualan"],"a":[0,1],"n":7,"r":[["Audio","1274041200.00"],["Dapur","706685300.00"],["Buku & Alat Tulis","696984200.00"],["Aksesoris HP","449535500.00"],["Kesehatan & Kecantikan","369601100.00"],["Olahraga","307780800.00"],["Kebersihan","148851700.00"]]},
+"2-2": {"k":["produk_dengan_data","semua_produk"],"a":[1,1],"n":1,"r":[["103","150"]]},
+"3-1": {"k":["parent_category_name","persen_diskon_measure","rata_persen_baris","jumlah_persen_baris"],"a":[0,1,1,1],"n":7,"r":[["Aksesoris HP","1.22","1.34","4842.65"],["Audio","1.20","1.25","4603.50"],["Buku & Alat Tulis","1.34","1.37","7871.77"],["Dapur","1.36","1.43","8310.31"],["Kebersihan","1.33","1.52","3558.63"],["Kesehatan & Kecantikan","1.43","1.54","5736.24"],["Olahraga","1.25","1.38","4927.86"]]},
+"4-1": {"k":["baris","tanggal_unik","tanggal_kosong","awal","akhir"],"a":[1,1,1,0,0],"n":1,"r":[["732","732","0","2024-01-01","9999-12-31"]]},
+"4-2": {"k":["date_key","full_date","tanggal_berikutnya","selisih_hari"],"a":[1,0,0,1],"n":1,"r":[["20251231","2025-12-31","9999-12-31","2912443"]]},
+"6-1": {"k":["model","baris","kb"],"a":[0,1,1],"n":2,"r":[["one big table","28495","4616"],["star schema (fakta + 3 dimensi)","28495","3544"]]},
+"6-2": {"k":["tabel","baris_berubah"],"a":[0,1],"n":2,"r":[["mart.obt_order_line","957"],["dw.dim_product","11"]]},
+"8-1": {"k":["nilai","nilai_berbeda","byte_kolom","byte_product_id"],"a":[1,1,1,1],"n":1,"r":[["28495","7","350968","113980"]]},
+"9-1": {"k":["order_id","line_no","jumlah"],"a":[1,1,1],"n":0,"r":[]}
+}

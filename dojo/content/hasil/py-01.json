@@ -1,0 +1,23 @@
+{
+"0-1": {"k":["product_name","qty","unit_price","discount"],"a":[0,1,1,1],"n":2,"r":[["Earphone Bluetooth Kirana","2","273900","27400"],["Matras Yoga 6mm Satria Hijau","3","68900","0"]]},
+"0-3": {"out":"Tagihan pesanan 104493\n745100"},
+"1-1": {"out":"727100\n745100\n745100"},
+"1-3": {"out":"772500"},
+"2-1": {"out":"145420.0\n145420\n2 1"},
+"2-3": {"out":"730700.0\n149020.0\n-4 1000"},
+"3-1": {"out":"<class 'int'>\n<class 'float'>\n<class 'str'>\n<class 'bool'>\n<class 'NoneType'>"},
+"3-3": {"out":"10\n55"},
+"4-1": {"out":"745000\n100"},
+"4-3": {"out":"0 2 2 4\n12000 14000"},
+"4-5": {"k":["dua_setengah","ribuan"],"a":[1,1],"n":1,"r":[["3","13000"]]},
+"4-7": {"out":"2.67\n0.30000000000000004\nFalse\nTrue"},
+"5-1": {"out":"","galat":{"message":"TypeError: can only concatenate str (not \"int\") to str","traceback":"Traceback (most recent call last):\n  File \"kodemu.py\", line 2, in <module>\n    print(\"Total: \" + total)\n          ~~~~~~~~~~^~~~~~~\nTypeError: can only concatenate str (not \"int\") to str"}},
+"5-3": {"out":"Total: 745100\nTotal: 745,100\nTotal: 745,100.00\nPotongan: 3.6%"},
+"5-5": {"out":"Halo Pak Tono, total pesanan 104493 Rp 745.100.\n12 47"},
+"6-1": {"out":"","galat":{"message":"ValueError: invalid literal for int() with base 10: ' Rp 745.100'","traceback":"Traceback (most recent call last):\n  File \"kodemu.py\", line 2, in <module>\n    print(int(dari_tono))\n          ~~~^^^^^^^^^^^\nValueError: invalid literal for int() with base 10: ' Rp 745.100'"}},
+"6-3": {"out":"745100 <class 'int'>\n Rp 745.100"},
+"6-5": {"out":"TK-10931\nPT SUMBER ELEKTRONIK\ntk-10931\n['2025', '09', '16']"},
+"6-7": {"out":"42 63 63.9 15000!\nFalse False True False"},
+"7-1": {"out":"True\nTrue\nTrue\nTrue False\nTrue"},
+"7-3": {"out":"True False\nTotal: Rp 745.100\nVoucher: TANPA VOUCHER"}
+}

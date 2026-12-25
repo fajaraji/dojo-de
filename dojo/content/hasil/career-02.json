@@ -1,0 +1,4 @@
+{
+"2-1": {"out":"12007 28495 22 5782717000 -213285700\n- Built a PostgreSQL star schema (3 dimensions, 2 fact tables) for 28,495 order lines from 12,007 orders.\n- Reconciled 22 months of revenue with finance reports and explained the full Rp 213,285,700 gap."},
+"6-1": {"out":"## Problem ada\n## Architecture ada\n## How to run ada\n## Results TIDAK ADA\nbaris 8 mungkin berisi rahasia"}
+}

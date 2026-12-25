@@ -70,9 +70,9 @@ if "/kerja" not in _s.path:
     _s.path.insert(0, "/kerja")
 if "_dojo_run" not in globals():
     from pyodide.code import eval_code_async as _eca
-    async def _dojo_run(code, ns):
+    async def _dojo_run(code, ns, nama):
         try:
-            await _eca(code, ns)
+            await _eca(code, ns, filename=nama)
             return None
         except SystemExit as e:
             return e.code if e.code is not None else 0
@@ -83,13 +83,17 @@ if "_dojo_run" not in globals():
 del _k, _m, _f, _root, _lgr
 `;
 
+// Nama berkas untuk kode pembaca. Karena tidak berbentuk <...>, Pyodide ikut mencetak baris kode yang salah
+// di traceback, sama seperti menjalankan berkas .py di laptop.
+export const NAMA_KODE = "kodemu.py";
+
 /** Menjalankan kode di namespace baru (setup lebih dulu). Hasil: { ok, stdout, stderr, exitCode?, error? }. */
 export async function runCode(py, code, setup = "") {
   let out = "", err = "";
   // folder kerja dikosongkan setiap run, seperti namespace: berkas dari soal atau solusi sebelumnya
   // tidak boleh terbawa (kalau terbawa, jawaban yang salah bisa terlihat benar)
   py.runPython("import os, shutil; os.chdir('/'); shutil.rmtree('/kerja', ignore_errors=True); os.makedirs('/kerja'); os.chdir('/kerja')");
-  py.runPython(RESET_STATE);
+  py.runPython(RESET_STATE, { filename: "<dojo>" });
   const ns = py.globals.get("dict")();
   // kode dijalankan seperti skrip: __name__ == "__main__"
   ns.set("__name__", "__main__");
@@ -102,8 +106,8 @@ export async function runCode(py, code, setup = "") {
     const runner = py.globals.get("_dojo_run");
     let exitCode = null;
     try {
-      if (setup) exitCode = await runner(setup, ns);
-      if (exitCode === undefined || exitCode === null) exitCode = await runner(code, ns);
+      if (setup) exitCode = await runner(setup, ns, "<dojo>");
+      if (exitCode === undefined || exitCode === null) exitCode = await runner(code, ns, NAMA_KODE);
     } finally { runner.destroy(); }
     const r = { ok: true, stdout: out, stderr: err };
     if (exitCode !== undefined && exitCode !== null) r.exitCode = exitCode;

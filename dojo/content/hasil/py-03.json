@@ -1,0 +1,16 @@
+{
+"0-1": {"out":"58900\n229900\n71800"},
+"1-1": {"out":"63900\n127800\n78900\n206700"},
+"2-1": {"out":"13900 229900\n(63900, 229900) <class 'tuple'>\nHalo, Tim Data\nNone"},
+"3-1": {"out":"PT SUMBER ELEKTRONIK\nCV MEKAR ABADI\nMembuang spasi di awal dan akhir, lalu mengubah nama pemasok ke huruf besar.\nTrue\n50000 100000"},
+"4-1": {"out":"True\nTrue\nTrue"},
+"5-1": {"out":"TK-10812 229900\nTK-10357 192900\nTK-10931 63900\nTK-11029 13900"},
+"5-2": {"out":"['63900', '229900', '13900']\n[63900, 229900, 13900]\nTrue\nTrue\nFalse True\n[63900, 229900, 13900]"},
+"6-1": {"out":"3\n229\nFalse True\n4"},
+"8-1": {"out":"2025-10-31\n2025-10-01\n2025-10-24\n60\n2025-09-29 29-09-2025\n2025-09-16\n2025-10-31 10:30:00"},
+"9-1": {"out":"[36, 6, 42, 54, 31]\n[36, 6, 42, 54, 31]\n61"},
+"10-1": {"out":"141900,00\nTrue\n141900"},
+"11-1": {"out":"berhasil: 192900\n  pemeriksaan selesai\n192900\ngagal: invalid literal for int() with base 10: 'Rp 63.900'\n  pemeriksaan selesai\nNone"},
+"12-1": {"out":"Rp 63.900 -> 63900\nRp141.900,00 -> 141900\n34,900 -> 34900\n192900 -> 192900\nditolak: harga kosong\nditolak: harga tidak bisa dibaca: Rp 12.9OO\nTrue False True\nTrue"},
+"13-1": {"out":"lolos: 11, gagal: 1\nbaris 2: harga kosong\n1 TK-10931 63900 2025-09-29 CV MEKAR ABADI\n3 TK-10812 229900 2025-09-02 PT RUMAH SEJAHTERA\n4 TK-10098 370900 2025-09-05 CV MEKAR ABADI"}
+}

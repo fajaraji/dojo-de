@@ -1,0 +1,9 @@
+{
+"1-1": {"out":"jumlah baris minimal 1: 0 baris gagal\nevent_id tidak kosong: 0 baris gagal\nevent_id unik: 0 baris gagal\nevent_type diizinkan: 0 baris gagal\ncustomer_id ada di app.customers: 0 baris gagal\nbaris diperiksa: 23559"},
+"2-1": {"out":"aktivitas terakhir: 2025-10-30 20:46:27\numur data: 0 days 09:13:33\numur dalam jam: 9.2\nsegar (maksimal 24 jam): True\nsegar (maksimal 6 jam): False"},
+"3-1": {"out":"GAGAL  price_text tidak kosong: 1 baris\nGAGAL  supplier diizinkan: 29 baris\nGAGAL  sku ada di app.products: 4 baris\nPipeline dihentikan: 3 pemeriksaan gagal"},
+"4-1": {"k":["sku_bersih","price_text","effective_date_text","jumlah"],"a":[0,0,0,1],"n":7,"r":[["TK-10231","Rp141.900,00","2025-09-30","2"],["TK-10266","Rp59.900,00","2025-09-08","2"],["TK-10364","139,900","30/09/2025","2"],["TK-10525","33900","26/09/2025","2"],["TK-10791","Rp85.900,00","2025-09-09","2"],["TK-10966","132,900","2025-09-04","2"],["TK-11043","55.900","11/10/2025","2"]]},
+"4-2": {"k":["event_id","event_type"],"a":[1,0],"n":0,"r":[]},
+"4-3": {"k":["pakai_is_null","pakai_trim"],"a":[1,1],"n":1,"r":[["0","1"]]},
+"5-1": {"out":"...                                                                      [100%]\n3 passed in 0.07s\nkode keluar pytest: 0","ubah":1}
+}

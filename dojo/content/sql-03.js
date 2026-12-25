@@ -1,8 +1,12 @@
 // Bab 3 SQL: kolom hitungan, tipe data, CASE, COALESCE, NULLIF, dan DISTINCT.
+import { drills } from "./soal/sql-03.js";
+
 export default {
   id: "sql-03",
   part: "sql",
   title: "Kolom hitungan, CASE, dan nilai kosong",
+  topik: "Ekspresi, tipe data, ROUND, CAST, CASE, COALESCE, NULLIF, dan DISTINCT",
+  lead: "Bagian keuangan memeriksa nota dua pesanan, dan angka yang mereka minta tidak tersimpan di tabel mana pun. Di bab ini kamu belajar menghitungnya sendiri, memberi label, mengisi bagian nota yang kosong, dan menghindari hitungan yang salah tanpa pesan error.",
   minutes: 70,
   goals: [
     "Membuat kolom baru dari hasil hitungan kolom lain.",
@@ -20,85 +24,177 @@ export default {
   introduces: ["ROUND()", "CAST()", "::", "CASE", "WHEN", "THEN", "ELSE", "END", "COALESCE()", "NULLIF()", "DISTINCT"],
   sections: [
     {
-      title: "Kolom hasil hitungan",
-      html: `<p>Isi SELECT tidak harus nama kolom. Kamu bisa menulis <b>ekspresi</b>, yaitu rumus yang dihitung untuk setiap baris. Operator hitung yang tersedia: <code>+</code> (tambah), <code>-</code> (kurang), <code>*</code> (kali), <code>/</code> (bagi), dan <code>%</code> (sisa bagi).</p>
-<p>Tabel <code>app.order_items</code> menyimpan isi setiap pesanan: jumlah barang (<code>qty</code>), harga satuan (<code>unit_price</code>), dan potongan harga dalam rupiah (<code>discount</code>). Nilai kotor satu baris adalah qty dikali harga satuan; nilai bersihnya nilai kotor dikurangi potongan.</p>
-<p>Urutan hitungnya sama dengan matematika di sekolah: kali, bagi, dan sisa bagi dikerjakan sebelum tambah dan kurang. <code>qty * unit_price - discount</code> berarti (qty kali harga) dikurangi potongan, sesuai maksud kita. Sebaliknya, <code>discount / qty * unit_price</code> berarti (potongan dibagi qty) dikali harga, yang hampir pasti bukan maksudmu. Kalau ragu, pakai tanda kurung. Tanda kurung di sekitar bagian yang memang dihitung lebih dulu, misalnya <code>(qty * unit_price) - discount</code>, tidak mengubah hasil, dan membuat maksud rumus terlihat jelas bagi orang lain.</p>`,
-      examples: [{ sql: "select order_id, line_no, qty, unit_price, discount,\n       qty * unit_price as nilai_kotor,\n       qty * unit_price - discount as nilai_bersih\nfrom app.order_items\nwhere order_id = 100001;", note: "Dua kolom terakhir tidak ada di tabel. Keduanya dihitung saat query berjalan. Beri alias supaya judul kolomnya jelas; tanpa alias, PostgreSQL memberi judul ?column?." }],
+      title: "Berapa seharusnya yang dibayar di nota ini?",
+      isi: [
+        `<p>Bagian keuangan TokoKita mengirim pesan tentang dua pesanan dari Sabtu, 21 September 2024: milik Putri Wibowo (104488) dan Tono Tanjung (104493).</p>
+<blockquote class="tiket" lang="en"><b>Finance team, chat</b><p>Can you check the receipts for orders 104488 and 104493? For each line, show the gross amount, the discount and the net amount.</p></blockquote>
+<p><i>For each line</i> berarti satu baris hasil untuk setiap jenis barang di nota. <i>Gross amount</i> adalah nilai kotor, yaitu jumlah barang dikali harga satuan. <i>Discount</i> adalah potongan harga. <i>Net amount</i> adalah nilai bersih: nilai kotor dikurangi potongan.</p>`,
+        { tabel: "select i.order_id, p.product_name, i.qty, i.unit_price, i.discount from app.order_items i join app.products p on p.product_id = i.product_id where i.order_id in (104488, 104493) order by i.order_id, i.line_no",
+          judul: "Isi dua nota", kolom: ["Pesanan", "Barang", "Jumlah", "Harga satuan", "Potongan"], sorot: [3] },
+        `<p>Di <code>app.order_items</code>, isi pesanan disimpan sebagai jumlah (<code>qty</code>), harga satuan (<code>unit_price</code>), dan potongan (<code>discount</code>). Nilai kotor dan bersih tidak ada kolomnya. Kamu menulis rumusnya di SELECT. Rumus yang dihitung untuk setiap baris seperti ini disebut <b>ekspresi</b>.</p>`,
+        { sql: "select order_id, line_no, qty, unit_price, discount,\n       qty * unit_price as nilai_kotor,\n       qty * unit_price - discount as nilai_bersih\nfrom app.order_items\nwhere order_id in (104488, 104493)\norder by order_id, line_no;",
+          note: "Baris earphone: 2 kali 273.900 = 547.800, dikurangi potongan 27.400 menjadi 520.400. Tanpa AS, PostgreSQL memberi judul ?column? untuk kolom hitungan, jadi beri alias." },
+        `<p>Operatornya <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code> (bagi), dan <code>%</code> (sisa bagi). Kali, bagi, dan sisa bagi dikerjakan sebelum tambah dan kurang, seperti di pelajaran matematika. Kalau ragu, atau supaya pembaca tidak menebak, pakai tanda kurung.</p>
+<p>Sekarang cocokkan dengan uang yang masuk. Jumlahkan nilai bersih tiap nota, lalu tambahkan ongkirnya: 9.000 untuk 104488 dan 18.000 untuk 104493.</p>
+<details class="lanjut"><summary>Cocokkan hitunganmu</summary><p>104488: 194.700 + 119.800 = 314.500, ditambah ongkir 9.000 = 323.500. 104493: 520.400 + 206.700 = 727.100, ditambah ongkir 18.000 = 745.100. Di catatan pembayaran, kedua angka itu memang yang dibayar.</p></details>`,
+      ],
+      cek: {
+        q: "Rekanmu menulis <code>qty * (unit_price - discount)</code> untuk nilai bersih baris earphone (2 barang, harga 273.900, potongan 27.400). Apa akibatnya?",
+        opsi: [
+          { t: "Potongan terhitung dua kali, sehingga nilainya terlalu kecil", benar: true, kenapa: "Kurung membuat potongan dikurangkan dari harga satuan lebih dulu, lalu dikali 2. Padahal potongan di tabel ini berlaku untuk seluruh baris." },
+          { t: "Hasilnya sama, karena kurung tidak pernah mengubah hasil", kenapa: "Kurung mengubah urutan hitung. Hasilnya baru sama kalau bagian yang dikurungi memang dikerjakan lebih dulu juga tanpa kurung." },
+          { t: "Query gagal karena tiga kolom dipakai dalam satu rumus", kenapa: "Satu ekspresi boleh memakai banyak kolom dari baris yang sama." },
+        ],
+      },
+      latihan: ["sql-03-03", "sql-03-04", "sql-03-10"],
     },
     {
-      title: "Tipe data",
-      html: `<p>Setiap kolom punya <b>tipe data</b>. Tipe menentukan isi yang boleh disimpan dan operasi yang bisa dilakukan. Tipe yang paling sering kamu temui:</p>
-<div class="tw"><table class="t"><tr><th>Tipe di PostgreSQL</th><th>Isi</th><th>Contoh di TokoKita</th></tr>
-<tr><td><code>integer</code> (atau <code>int</code>)</td><td>bilangan bulat</td><td><code>qty</code>, <code>order_id</code></td></tr>
-<tr><td><code>numeric(12,2)</code></td><td>angka desimal yang tepat, cocok untuk uang</td><td><code>unit_price</code>, <code>amount</code></td></tr>
-<tr><td><code>text</code></td><td>teks</td><td><code>full_name</code>, <code>status</code></td></tr>
-<tr><td><code>date</code></td><td>tanggal</td><td><code>signup_date</code></td></tr>
-<tr><td><code>timestamp</code></td><td>tanggal dan jam</td><td><code>order_ts</code></td></tr>
+      title: "Kenapa tiga dibagi dua jadi satu?",
+      isi: [
+        `<p>Tim gudang mengemas dua barang per kotak dan bertanya berapa kotak untuk setiap baris nota. Sebelum lanjut, tebak dulu: apa hasil <code>7 / 2</code>?</p>`,
+        { sql: "select 7 / 2 as bagi_bulat,\n       7 / 2.0 as bagi_desimal,\n       7 % 2 as sisa_bagi;",
+          tebak: "Angka berapa yang muncul di kolom pertama?",
+          note: "Hasilnya 3, lalu 3,5 (dengan nol panjang di belakang), dan 1. Query ini tidak memakai FROM karena tidak membaca tabel mana pun." },
+        `<p>Kalau dua bilangan bulat dibagi, PostgreSQL membuang angka di belakang koma. Tidak ada error, jadi mudah lolos. Di nota kita, matras Tono berjumlah 3 dan butuh satu setengah kotak, tetapi <code>qty / 2</code> menjawab 1.</p>
+<p>Penyebabnya ada di <b>tipe data</b>, yaitu jenis isi sebuah kolom:</p>
+<div class="tw"><table class="t"><tr><th>Tipe</th><th>Isi</th><th>Contoh</th></tr>
+<tr><td><code>integer</code> (<code>int</code>)</td><td>bilangan bulat</td><td><code>qty</code>, <code>order_id</code></td></tr>
+<tr><td><code>numeric(12,2)</code></td><td>desimal yang tepat: paling banyak 12 digit, 2 di belakang koma</td><td><code>unit_price</code>, <code>discount</code></td></tr>
+<tr><td><code>text</code></td><td>teks</td><td><code>status</code></td></tr>
+<tr><td><code>date</code>, <code>timestamp</code></td><td>tanggal, dan tanggal dengan jam</td><td><code>signup_date</code>, <code>order_ts</code></td></tr>
 <tr><td><code>boolean</code></td><td>benar atau salah</td><td><code>is_active</code></td></tr></table></div>
-<p>Angka dalam <code>numeric(12,2)</code> berarti paling banyak 12 digit, 2 di antaranya di belakang koma. Untuk uang, selalu pakai <code>numeric</code>. Ada juga tipe angka perkiraan seperti <code>real</code> dan <code>double precision</code>; tipe ini bisa menghasilkan selisih kecil di digit belakang, sehingga tidak cocok untuk uang.</p>
-<p>Tipe setiap kolom TokoKita tercantum di <a href="#kamus">Kamus data</a>.</p>`,
-    },
-    {
-      title: "Jebakan pembagian bilangan bulat",
-      html: `<p>Kalau dua bilangan bulat dibagi, PostgreSQL membuang angka di belakang koma: <code>7 / 2</code> hasilnya <code>3</code>, bukan 3,5. Kesalahan ini tidak memunculkan pesan error, sehingga mudah terlewat, misalnya saat menghitung persentase dari dua kolom bilangan bulat.</p>
-<p>Supaya hasilnya desimal, salah satu angka harus bertipe desimal. Caranya bisa dengan menulis <code>2.0</code> sebagai pengganti <code>2</code>, atau mengubah tipenya (dibahas di bagian berikutnya). Contoh di bawah tidak memakai FROM, karena tidak mengambil data dari tabel mana pun; PostgreSQL boleh menjalankan SELECT seperti ini untuk menghitung nilai langsung.</p>`,
-      examples: [{ sql: "select 7 / 2 as bagi_bulat,\n       7 / 2.0 as bagi_desimal,\n       7 % 2 as sisa_bagi;", note: "Hasilnya 3, 3.5000000000000000, dan 1. Angka nol yang panjang akan dirapikan dengan ROUND." }],
-    },
-    {
-      title: "ROUND: membulatkan angka",
-      html: `<p><code>ROUND(angka, n)</code> membulatkan angka menjadi n digit di belakang koma. Tanpa n, angka dibulatkan menjadi bilangan bulat.</p>
-<p>Contoh berikut menghitung persentase potongan harga setiap baris pesanan. Kolom <code>discount</code> bertipe numeric, jadi pembagiannya sudah desimal. Hasilnya dikali 100 supaya menjadi persen, lalu dibulatkan menjadi satu digit di belakang koma.</p>`,
-      examples: [{ sql: "select order_id, line_no, discount, qty * unit_price as nilai_kotor,\n       round(discount / (qty * unit_price) * 100, 1) as persen_diskon\nfrom app.order_items\nwhere order_id between 100001 and 100030\n  and discount > 0;", note: "Tanda kurung di (qty * unit_price) memastikan pembaginya nilai kotor, bukan hanya qty." }],
-    },
-    {
-      title: "CAST dan :: — mengubah tipe data",
-      html: `<p><b>Konversi tipe</b> mengubah nilai dari satu tipe ke tipe lain. Ada dua cara menulisnya, hasilnya sama:</p>
-<ul><li><code>CAST(nilai AS tipe)</code>: bentuk standar SQL, juga ada di SQL Server.</li>
-<li><code>nilai::tipe</code>: bentuk singkat khas PostgreSQL.</li></ul>
-<p>Konversi dipakai untuk tiga keperluan umum: mengubah bilangan bulat menjadi desimal supaya pembagian tidak terpotong, mengubah teks menjadi tanggal atau angka, dan mengambil bagian tanggal dari kolom tanggal-dan-jam.</p>`,
-      examples: [
-        { sql: "select order_id, order_ts,\n       order_ts::date as tanggal_pesan,\n       cast(shipping_fee as integer) as ongkir_bulat\nfrom app.orders\nwhere order_id = 100001;", note: "order_ts::date membuang jam, sehingga yang tersisa hanya tanggal. cast(… as integer) mengubah ongkir dari numeric menjadi bilangan bulat. Kalau angkanya punya angka di belakang koma, bulatkan dulu dengan ROUND, misalnya cast(round(shipping_fee) as integer). Dengan begitu cara pembulatannya jelas, dan hasilnya sama di PostgreSQL dan SQL Server (lihat tabel Di SQL Server)." },
-        { sql: "select order_id, line_no, qty,\n       qty / 4 as bagi_bulat,\n       qty::numeric / 4 as bagi_desimal\nfrom app.order_items\nwhere order_id between 100001 and 100005;", note: "qty bertipe integer. Setelah diubah ke numeric, pembagiannya tidak lagi terpotong." },
+<p>Untuk uang selalu pakai <code>numeric</code>. Tipe perkiraan seperti <code>real</code> dan <code>double precision</code> bisa menyisakan selisih kecil di digit belakang. Tipe setiap kolom ada di <a href="#kamus">Kamus data</a>.</p>
+<p>Obatnya: ubah salah satu angka jadi desimal. Tulis <code>2.0</code>, atau lakukan <b>konversi tipe</b>, yaitu mengubah nilai dari satu tipe ke tipe lain. Penulisannya <code>CAST(nilai AS tipe)</code> (bentuk standar, ada juga di SQL Server) atau <code>nilai::tipe</code> (singkatan khas PostgreSQL).</p>`,
+        { sql: "select order_id, line_no, qty,\n       qty / 2 as kotak_salah,\n       qty::numeric / 2 as kotak\nfrom app.order_items\nwhere order_id in (104488, 104493)\norder by order_id, line_no;",
+          note: "Bandingkan dua kolom terakhir pada baris berjumlah 3: yang pertama 1, yang kedua 1,5." },
+        `<p>Konversi juga dipakai di nota untuk hal lain. Nota hanya perlu tanggal, tanpa jam, dan ongkir tanpa angka di belakang koma:</p>`,
+        { sql: "select order_id,\n       order_ts::date as tanggal_nota,\n       cast(shipping_fee as integer) as ongkir_bulat\nfrom app.orders\nwhere order_id in (104488, 104493)\norder by order_id;",
+          note: "order_ts::date membuang jam. cast(… as integer) mengubah ongkir dari numeric menjadi bilangan bulat. Kalau angkanya punya desimal, bulatkan dulu dengan ROUND (bagian berikutnya), supaya cara pembulatannya jelas dan sama di PostgreSQL dan SQL Server." },
       ],
+      cek: {
+        q: "Laporan menghitung <code>qty / 12</code> untuk mengubah jumlah barang jadi lusin, lalu semua hasilnya 0 padahal qty antara 1 dan 3. Perbaikan mana yang tepat?",
+        opsi: [
+          { t: "Tulis <code>qty / 12.0</code>", benar: true, kenapa: "Salah satu angka jadi desimal, sehingga hasil bagi menyimpan angka di belakang koma." },
+          { t: "Bungkus hasilnya dengan <code>cast(qty / 12 as numeric)</code>", kenapa: "Pembagian bulat sudah terjadi di dalam kurung. Mengubah tipe sesudahnya hanya mengubah 0 menjadi 0,00." },
+          { t: "Tambahkan <code>order by qty</code>", kenapa: "Mengurutkan tidak mengubah hitungan sama sekali." },
+        ],
+      },
+      latihan: ["sql-03-01"],
     },
     {
-      title: "CASE WHEN: memberi label berdasarkan syarat",
-      html: `<p><code>CASE</code> membuat nilai baru berdasarkan syarat. Bentuknya:</p>
-<pre class="sql"><code>case
-  when syarat_1 then hasil_1
-  when syarat_2 then hasil_2
-  else hasil_lain
-end</code></pre>
-<p>Database memeriksa syarat dari atas ke bawah, lalu berhenti di syarat pertama yang benar. Karena itu, urutan WHEN penting. Kalau tidak ada yang benar, hasilnya diambil dari ELSE. Kalau ELSE tidak ditulis, hasilnya NULL.</p>
-<p>Dua kesalahan yang paling sering terjadi:</p>
-<ul><li><b>Urutan WHEN terbalik.</b> Kalau <code>when list_price &lt; 200000 then 'sedang'</code> ditulis lebih dulu, produk seharga 24.900 juga berhenti di situ, sehingga label 'murah' tidak pernah muncul.</li>
-<li><b>Lupa ELSE.</b> Nilai yang tidak masuk syarat mana pun menjadi NULL tanpa peringatan. Tulis ELSE, walaupun isinya hanya 'lainnya', supaya kasus yang terlewat langsung terlihat.</li></ul>
-<p>Semua hasil THEN dan ELSE harus bisa dijadikan satu tipe yang sama. Bilangan bulat dan angka desimal boleh dicampur (hasilnya menjadi numeric), tapi teks seperti 'murah' di satu cabang dan angka di cabang lain membuat query gagal.</p>`,
-      examples: [{ sql: "select product_name, list_price,\n       case\n         when list_price < 50000 then 'murah'\n         when list_price < 200000 then 'sedang'\n         else 'mahal'\n       end as kelas_harga\nfrom app.products\norder by list_price\nlimit 15;", note: "Lima belas produk termurah ini semuanya di bawah 50.000 (yang paling mahal 37.900), jadi semuanya berhenti di WHEN pertama dan berlabel 'murah'. Hapus baris limit 15 untuk melihat label lain: produk seharga 137.900 gagal di WHEN pertama lalu berhenti di WHEN kedua ('sedang'), dan produk seharga 200.000 ke atas masuk ELSE ('mahal')." }],
-    },
-    {
-      title: "NULL di dalam hitungan, dan COALESCE",
-      html: `<p>Hitungan apa pun yang melibatkan NULL hasilnya NULL: <code>10 + NULL</code> adalah NULL, karena salah satu nilainya tidak diketahui.</p>
-<p><code>COALESCE(a, b, …)</code> mengembalikan nilai pertama yang tidak NULL. Fungsi ini dipakai untuk mengganti sel kosong dengan nilai pengganti, misalnya teks "tanpa voucher" atau angka 0.</p>
-<p>Pilih nilai pengganti dengan hati-hati. Mengganti NULL dengan 0 tepat kalau kosong memang berarti "tidak ada", misalnya tidak ada potongan. Kalau kosong berarti "belum diketahui", mengganti dengan 0 membuat data terlihat lebih pasti daripada kenyataannya.</p>`,
-      examples: [{ sql: "select order_id, voucher_code,\n       coalesce(voucher_code, 'tanpa voucher') as voucher\nfrom app.orders\nwhere order_ts >= '2025-10-31'\norder by order_id\nlimit 10;", note: "Kolom pertama menampilkan NULL apa adanya; kolom kedua menggantinya dengan teks." }],
-    },
-    {
-      title: "NULLIF: mengubah nilai tertentu menjadi NULL",
-      html: `<p><code>NULLIF(a, b)</code> kebalikan dari COALESCE: hasilnya NULL kalau a sama dengan b, dan a kalau tidak sama. Kegunaan utamanya mencegah pembagian dengan nol. Membagi dengan 0 membuat query gagal; membagi dengan NULL menghasilkan NULL, sehingga query tetap berjalan.</p>
-<p>Contohnya, ongkos kirim bisa 0. Di data TokoKita ada 772 pesanan dengan ongkir 0, dan semuanya memakai voucher GRATISONGKIR. Contoh di bawah membagi angka 100.000 dengan ongkos kirim setiap pesanan. Untuk pesanan dengan ongkir 0, pembagian biasa akan gagal. Dengan <code>NULLIF(shipping_fee, 0)</code> sebagai pembagi, hasilnya NULL dan query tetap berjalan.</p>`,
-      examples: [{ sql: "select order_id, voucher_code, shipping_fee,\n       nullif(shipping_fee, 0) as ongkir_atau_kosong,\n       round(100000 / nullif(shipping_fee, 0), 2) as kali_ongkir\nfrom app.orders\nwhere order_id between 100001 and 100040\norder by shipping_fee\nlimit 10;", note: "Pesanan dengan ongkir 0 menghasilkan NULL di dua kolom terakhir, bukan error." }],
-    },
-    {
-      title: "DISTINCT: menghapus baris kembar",
-      html: `<p><code>DISTINCT</code> ditulis tepat setelah SELECT. Kata ini menghapus baris yang kembar, sehingga setiap kombinasi nilai hanya muncul sekali.</p>
-<p>DISTINCT berlaku untuk <b>seluruh kolom</b> di SELECT, bukan hanya kolom pertama. <code>select distinct channel, status</code> menghasilkan setiap pasangan channel dan status yang ada, bukan daftar channel saja. Dua baris dianggap kembar hanya kalau semua kolomnya sama.</p>
-<p>Pakai DISTINCT untuk melihat isi yang mungkin dari sebuah kolom, misalnya daftar status pesanan. Jangan memakainya untuk "menutupi" baris dobel yang tidak kamu pahami asalnya; cari dulu kenapa barisnya dobel.</p>`,
-      examples: [
-        { sql: "select distinct status\nfrom app.orders\norder by status;", note: "Lima status yang dipakai pesanan TokoKita." },
-        { sql: "select distinct channel, status\nfrom app.orders\norder by channel, status;", note: "Setiap pasangan channel dan status yang benar-benar muncul di data." },
+      title: "Potongannya berapa persen?",
+      isi: [
+        `<p>Keuangan membalas: "Potongan 27.400 itu berapa persen?" Rumusnya potongan dibagi nilai kotor, dikali 100. Karena <code>discount</code> bertipe numeric, pembagiannya tidak terpotong, tetapi hasilnya <code>5.0018…</code> dengan ekor panjang.</p>
+<p><code>ROUND(angka, n)</code> membulatkan menjadi n digit di belakang koma. Tanpa n, hasilnya bilangan bulat.</p>`,
+        { sql: "select order_id, line_no, discount,\n       qty * unit_price as nilai_kotor,\n       round(discount / (qty * unit_price) * 100, 1) as persen_diskon\nfrom app.order_items\nwhere order_id in (104488, 104493)\norder by order_id, line_no;",
+          note: "Earphone mendapat 5,0 persen. Kurung di (qty * unit_price) memastikan pembaginya nilai kotor, bukan hanya qty." },
+        `<p>Perhatikan posisi ROUND: membungkus seluruh hasil hitungan, bukan salah satu angkanya. Bulatkan di langkah terakhir, supaya angka yang sudah dibulatkan tidak dipakai lagi dalam hitungan.</p>
+<p>ROUND tidak bisa menyelamatkan angka yang sudah hilang. <code>round(qty / 12, 2)</code> membulatkan 0, karena pembagian bilangan bulat terjadi lebih dulu.</p>`,
       ],
+      cek: {
+        q: "Kamu menulis <code>discount / qty * unit_price * 100</code> untuk persen potongan. Apa yang salah?",
+        opsi: [
+          { t: "Pembaginya hanya qty, lalu hasilnya dikali harga", benar: true, kenapa: "Bagi dan kali dikerjakan dari kiri ke kanan. Beri kurung pada <code>(qty * unit_price)</code> supaya nilai kotor yang jadi pembagi." },
+          { t: "Persen tidak bisa dihitung tanpa ROUND", kenapa: "ROUND hanya merapikan tampilan. Urutan hitungnya yang salah." },
+          { t: "Pembagian dengan discount selalu terpotong", kenapa: "Kolom discount bertipe numeric, jadi pembagiannya desimal." },
+        ],
+      },
+      latihan: ["sql-03-09", "sql-03-08"],
+    },
+    {
+      title: "Ongkir mana yang gratis, biasa, dan mahal?",
+      isi: [
+        `<p>Atasan keuangan tidak mau membaca angka ongkir satu per satu. Di laporannya cukup tertulis <b>gratis</b> (0), <b>biasa</b> (sampai 10.000), atau <b>mahal</b>. Aturan batas itu keputusan mereka, bukan aturan database.</p>
+<p><code>CASE</code> membuat nilai baru berdasarkan syarat. Database memeriksa dari atas ke bawah, berhenti di syarat pertama yang benar, dan memakai <code>ELSE</code> kalau tidak ada yang benar.</p>`,
+        { sql: "select order_id, shipping_fee,\n       case\n         when shipping_fee = 0 then 'gratis'\n         when shipping_fee <= 10000 then 'biasa'\n         else 'mahal'\n       end as label_ongkir\nfrom app.orders\nwhere order_id between 104487 and 104494\norder by order_id;",
+          note: "104490 gratis, tiga pesanan dengan ongkir 9.000 biasa, empat sisanya mahal. Nota Putri (9.000) berlabel biasa, nota Tono (18.000) mahal." },
+        `<p>Urutan WHEN menentukan jawaban. Bandingkan:</p>`,
+        { judul: "Urutan WHEN", banding: [
+          { nama: "Gratis diperiksa dulu", sql: "select order_id, shipping_fee,\n       case when shipping_fee = 0 then 'gratis'\n            when shipping_fee <= 10000 then 'biasa'\n            else 'mahal' end as label_ongkir\nfrom app.orders\nwhere order_id between 104490 and 104492\norder by order_id;",
+            t: "<p>104490 (ongkir 0) berhenti di syarat pertama: gratis.</p>" },
+          { nama: "Biasa diperiksa dulu", sql: "select order_id, shipping_fee,\n       case when shipping_fee <= 10000 then 'biasa'\n            when shipping_fee = 0 then 'gratis'\n            else 'mahal' end as label_ongkir\nfrom app.orders\nwhere order_id between 104490 and 104492\norder by order_id;",
+            t: "<p>Angka 0 juga kurang dari 10.000, jadi 104490 berhenti di 'biasa'. Label 'gratis' tidak akan pernah muncul, dan tidak ada error.</p>" },
+        ] },
+        `<p>Tanpa ELSE, nilai yang tidak cocok dengan syarat mana pun menjadi NULL tanpa peringatan. Tulis ELSE, walaupun isinya hanya 'lainnya'. Semua hasil THEN dan ELSE juga harus bisa dijadikan satu tipe: teks di satu cabang dan angka di cabang lain membuat query gagal.</p>`,
+      ],
+      cek: {
+        q: "Produk seharga 24.900 harus berlabel 'murah' (di bawah 50.000). Kamu menulis <code>when list_price &lt; 200000 then 'sedang'</code> sebelum <code>when list_price &lt; 50000 then 'murah'</code>. Apa labelnya?",
+        opsi: [
+          { t: "'sedang'", benar: true, kenapa: "24.900 sudah memenuhi syarat pertama, jadi pemeriksaan berhenti di sana." },
+          { t: "'murah', karena syaratnya paling cocok", kenapa: "Database tidak mencari syarat yang paling cocok. Ia memakai yang benar pertama." },
+          { t: "NULL, karena dua syarat sama-sama benar", kenapa: "Dua syarat benar tidak masalah. Yang tertulis lebih dulu menang." },
+        ],
+      },
+      latihan: ["sql-03-05"],
+    },
+    {
+      title: "Kolom voucher di nota kok kosong?",
+      isi: [
+        `<p>Draf nota sudah jadi, lalu keuangan bertanya: "Kenapa kolom voucher ada yang tertulis NULL? Kami mau tulisan yang bisa dibaca." Di delapan pesanan Sabtu itu, hanya 104490 yang memakai voucher.</p>
+<p><code>COALESCE(a, b, …)</code> mengembalikan nilai pertama yang tidak NULL. Kalau voucher terisi, itulah hasilnya. Kalau NULL, giliran teks pengganti.</p>`,
+        { sql: "select order_id, voucher_code,\n       coalesce(voucher_code, 'tanpa voucher') as voucher\nfrom app.orders\nwhere order_id in (104488, 104490, 104493)\norder by order_id;",
+          note: "Putri dan Tono mendapat tulisan 'tanpa voucher', sedangkan 104490 tetap GRATISONGKIR." },
+        `<p>NULL punya sifat yang perlu diingat waktu berhitung: hitungan apa pun yang melibatkannya menghasilkan NULL. <code>10 + NULL</code> adalah NULL, karena salah satu nilainya tidak diketahui.</p>`,
+        { sql: "select 10 + null as tanpa_pengganti,\n       10 + coalesce(null, 0) as dengan_pengganti;",
+          note: "Kolom pertama NULL, kolom kedua 10." },
+        `<p>Hati-hati memilih pengganti. Angka 0 tepat kalau kosong berarti "tidak ada", misalnya tidak ada potongan. Kalau kosong berarti "belum diketahui", angka 0 membuat data terlihat lebih pasti daripada kenyataannya.</p>
+<aside class="jebak"><p>COALESCE hanya mengganti di hasil query. Isi tabelnya tetap NULL.</p></aside>`,
+      ],
+      cek: {
+        q: "Kolom <code>phone</code> pelanggan boleh kosong. Tim layanan pelanggan minta kolom itu berisi 'belum diisi' kalau kosong. Mana yang tepat?",
+        opsi: [
+          { t: "<code>coalesce(phone, 'belum diisi')</code>", benar: true, kenapa: "Nomor yang ada dipakai apa adanya, dan hanya yang NULL diganti." },
+          { t: "<code>coalesce('belum diisi', phone)</code>", kenapa: "Argumen pertama tidak pernah NULL, jadi semua pelanggan tertulis 'belum diisi'." },
+          { t: "<code>coalesce(phone, 0)</code>", kenapa: "PostgreSQL menolak query ini karena teks dan angka tidak bisa dicampur dalam satu COALESCE." },
+        ],
+      },
+      latihan: ["sql-03-06", "sql-03-11"],
+    },
+    {
+      title: "Satu pesanan membuat query gagal",
+      isi: [
+        `<p>Keuangan punya anggaran contoh 100.000 rupiah untuk menanggung ongkir, dan ingin tahu berapa kali ongkir tiap pesanan bisa ditanggung. Tinggal dibagi, lalu PostgreSQL berhenti:</p>`,
+        { sql: "select order_id, shipping_fee,\n       100000 / shipping_fee as kali_ongkir\nfrom app.orders\nwhere order_id between 104487 and 104494\norder by order_id;", galat: "22012" },
+        `<p>104490 ongkirnya 0, dan pembagian dengan nol tidak punya jawaban. Satu baris seperti itu menggagalkan seluruh query. Di seluruh data ada 772 pesanan berongkir 0, semuanya memakai voucher GRATISONGKIR.</p>
+<p><code>NULLIF(a, b)</code> menghasilkan NULL kalau a sama dengan b, dan a kalau tidak sama. Ini kebalikan arah COALESCE. Bungkus pembaginya: ongkir 0 menjadi NULL, lalu hasil bagi dengan NULL juga NULL, dan query jalan terus.</p>`,
+        { sql: "select order_id, shipping_fee,\n       round(100000 / nullif(shipping_fee, 0), 2) as kali_ongkir\nfrom app.orders\nwhere order_id between 104487 and 104494\norder by order_id;",
+          note: "Pesanan 104490 kosong di kolom terakhir, tujuh yang lain terisi. Ongkir 9.000 milik Putri bisa ditanggung 11,11 kali." },
+        `<p>NULL di situ memberi tahu pembaca "tidak bisa dihitung". Jangan buru-buru menggantinya dengan 0, karena 0 kali berarti anggaran tidak cukup sama sekali, padahal ongkirnya memang gratis.</p>`,
+      ],
+      cek: {
+        q: "Kamu menghitung <code>diskon / nilai_kotor</code> untuk semua baris, dan ada baris yang nilai kotornya 0. Mana yang paling aman?",
+        opsi: [
+          { t: "<code>diskon / nullif(nilai_kotor, 0)</code>", benar: true, kenapa: "Baris dengan pembagi 0 menghasilkan NULL, dan baris lain tetap dihitung." },
+          { t: "<code>coalesce(diskon / nilai_kotor, 0)</code>", kenapa: "Pembagian dengan nol sudah gagal sebelum COALESCE sempat bekerja." },
+          { t: "<code>round(diskon / nilai_kotor, 2)</code>", kenapa: "ROUND membulatkan hasil. Tidak ada hasil kalau pembagiannya sendiri gagal." },
+        ],
+      },
+    },
+    {
+      title: "Channel apa saja yang dipakai pesanan itu?",
+      isi: [
+        `<p>Permintaan terakhir dari keuangan cukup singkat: daftar channel (jalur pesanan) yang dipakai di delapan pesanan Sabtu itu, masing-masing ditulis sekali saja. Kata <code>DISTINCT</code>, ditulis tepat setelah SELECT, menghapus baris yang kembar. Klik ketiganya:</p>`,
+        { judul: "Tanpa DISTINCT, lalu dengan DISTINCT", banding: [
+          { nama: "Tanpa DISTINCT", sql: "select channel\nfrom app.orders\nwhere order_id between 104487 and 104494\norder by channel;",
+            t: "<p>Delapan baris, satu untuk setiap pesanan. Nama channel yang sama muncul berkali-kali.</p>" },
+          { nama: "DISTINCT channel", sql: "select distinct channel\nfrom app.orders\nwhere order_id between 104487 and 104494\norder by channel;",
+            t: "<p>Tiga baris: android, ios, web. Ini yang diminta keuangan.</p>" },
+          { nama: "DISTINCT channel, status", sql: "select distinct channel, status\nfrom app.orders\nwhere order_id between 104487 and 104494\norder by channel, status;",
+            t: "<p>Lima pasangan yang benar-benar muncul. Channel android muncul dua kali karena punya dua status berbeda.</p>" },
+        ] },
+        `<p>Dari pilihan ketiga kelihatan bahwa DISTINCT berlaku untuk <b>seluruh kolom</b> di SELECT, bukan hanya yang pertama. Dua baris dianggap kembar hanya kalau semua kolomnya sama.</p>
+<p>Hapus baris <code>where</code> di pilihan ketiga untuk melihat seluruh data: ada lima status pesanan, dan 15 pasangan channel dengan status.</p>
+<aside class="kerja"><p>Kalau hasil query dobel dan kamu tidak tahu sebabnya, jangan menutupinya dengan DISTINCT. Cari dulu kenapa barisnya dobel.</p></aside>`,
+      ],
+      cek: {
+        q: "Rekanmu menulis <code>select distinct channel, order_id from app.orders</code> supaya channel tidak berulang, tetapi hasilnya tetap 12.007 baris. Kenapa?",
+        opsi: [
+          { t: "Setiap <code>order_id</code> berbeda, jadi tidak ada baris yang kembar", benar: true, kenapa: "DISTINCT membandingkan seluruh baris hasil. Nomor yang unik membuat semuanya berbeda." },
+          { t: "DISTINCT hanya bisa dipakai untuk satu kolom", kenapa: "DISTINCT boleh dipakai dengan banyak kolom. Ia menilai gabungannya." },
+          { t: "DISTINCT harus ditulis di depan <code>order_id</code>", kenapa: "DISTINCT selalu ditulis setelah SELECT dan berlaku untuk semua kolom." },
+        ],
+      },
+      latihan: ["sql-03-02", "sql-03-07"],
     },
   ],
   tsql: [
@@ -118,40 +214,5 @@ end</code></pre>
     "Hitungan dengan NULL hasilnya NULL. <code>COALESCE</code> mengganti NULL; <code>NULLIF(x, 0)</code> mencegah pembagian dengan nol.",
     "<code>DISTINCT</code> menghapus baris kembar dan berlaku untuk semua kolom di SELECT.",
   ],
-  drills: [
-    { id: "sql-03-01", kind: "choice", prompt: "Apa hasil <code>select 7 / 2</code> di PostgreSQL?",
-      options: ["3.5", "3", "4", "Error karena hasilnya bukan bilangan bulat"], answer: 1,
-      why: "Kedua angka adalah bilangan bulat, jadi hasil pembagiannya juga bilangan bulat dan angka di belakang koma dibuang.", hint: "Ingat bagian jebakan pembagian." },
-    { id: "sql-03-02", kind: "choice", prompt: "Query <code>select distinct channel, status from app.orders</code> menghasilkan apa?",
-      options: ["Daftar channel unik saja", "Setiap pasangan channel dan status yang muncul di data, masing-masing sekali", "Semua pesanan tanpa baris dobel di kolom channel", "Error, DISTINCT hanya untuk satu kolom"], answer: 1,
-      why: "DISTINCT berlaku untuk semua kolom di SELECT. Dua baris dianggap kembar hanya kalau channel dan status-nya sama.", hint: "DISTINCT melihat seluruh baris hasil." },
-    { id: "sql-03-03", kind: "sql", prompt: "Untuk pesanan nomor 100002, tampilkan <code>line_no</code>, <code>qty</code>, <code>unit_price</code>, dan nilai kotor setiap baris (qty dikali harga satuan).",
-      solution: "select line_no, qty, unit_price, qty * unit_price as nilai_kotor from app.order_items where order_id = 100002",
-      why: "Nilai kotor dihitung dengan ekspresi qty * unit_price untuk setiap baris.", hint: "Tambahkan ekspresi qty * unit_price di SELECT." },
-    { id: "sql-03-04", kind: "sql", prompt: "Untuk pesanan nomor 100010 sampai 100020, tampilkan <code>order_id</code>, <code>line_no</code>, dan nilai bersih setiap baris (nilai kotor dikurangi <code>discount</code>).",
-      solution: "select order_id, line_no, qty * unit_price - discount as nilai_bersih from app.order_items where order_id between 100010 and 100020",
-      why: "Nilai bersih = qty * unit_price - discount. BETWEEN mengikutkan pesanan 100010 dan 100020.", hint: "where order_id between … and …" },
-    { id: "sql-03-05", kind: "sql", prompt: "Tampilkan <code>product_name</code>, <code>list_price</code>, dan kolom kelas harga: 'murah' kalau di bawah 50.000, 'sedang' kalau di bawah 200.000, selain itu 'mahal'.",
-      solution: "select product_name, list_price, case when list_price < 50000 then 'murah' when list_price < 200000 then 'sedang' else 'mahal' end as kelas_harga from app.products",
-      why: "CASE memeriksa syarat dari atas. Harga di bawah 50.000 berhenti di WHEN pertama, jadi WHEN kedua cukup memeriksa < 200000.", hint: "case when … then … when … then … else … end" },
-    { id: "sql-03-06", kind: "sql", prompt: "Untuk pesanan yang dibuat tanggal 31 Oktober 2025, tampilkan <code>order_id</code> dan kolom voucher yang berisi <code>voucher_code</code>, atau teks 'tanpa voucher' kalau kosong.",
-      solution: "select order_id, coalesce(voucher_code, 'tanpa voucher') as voucher from app.orders where order_ts >= '2025-10-31' and order_ts < '2025-11-01'",
-      why: "COALESCE mengembalikan nilai pertama yang tidak NULL. Rentang tanggalnya ditulis setengah terbuka.", hint: "coalesce(voucher_code, 'tanpa voucher')" },
-    { id: "sql-03-07", kind: "sql", ordered: true, prompt: "Tampilkan daftar merek (<code>brand</code>) produk tanpa ada yang dobel, urut dari A ke Z.",
-      solution: "select distinct brand from app.products order by brand",
-      why: "DISTINCT menghapus merek yang kembar; ORDER BY mengurutkannya.", hint: "select distinct …" },
-    { id: "sql-03-08", kind: "sql", prompt: "Untuk baris pesanan nomor 100001 sampai 100100 yang punya potongan (<code>discount</code> lebih dari 0), tampilkan <code>order_id</code>, <code>line_no</code>, dan persen potongan dari nilai kotor, dibulatkan 1 digit di belakang koma.",
-      solution: "select order_id, line_no, round(discount / (qty * unit_price) * 100, 1) as persen_diskon from app.order_items where order_id between 100001 and 100100 and discount > 0",
-      why: "Persen potongan = discount dibagi nilai kotor, dikali 100. Tanda kurung di (qty * unit_price) penting supaya pembaginya nilai kotor.", hint: "round(… * 100, 1)" },
-    { id: "sql-03-09", kind: "fix", prompt: "Query ini seharusnya menghitung jumlah barang dalam lusin (12 barang = 1 lusin) dengan 2 digit di belakang koma, untuk pesanan nomor 100001. Ternyata semua hasilnya 0. Perbaiki.",
-      start: "select order_id, line_no, qty,\n       round(qty / 12, 2) as lusin\nfrom app.order_items\nwhere order_id = 100001;",
-      solution: "select order_id, line_no, qty, round(qty / 12.0, 2) as lusin from app.order_items where order_id = 100001",
-      why: "qty dan 12 sama-sama bilangan bulat, jadi pembagiannya membuang angka di belakang koma sebelum ROUND bekerja. Jadikan salah satunya desimal, misalnya 12.0 atau qty::numeric.", hint: "Ingat jebakan pembagian bilangan bulat." },
-    { id: "sql-03-10", kind: "number", prompt: "Berapa nilai bersih (nilai kotor dikurangi potongan) baris pertama (<code>line_no</code> = 1) di pesanan nomor 100001?",
-      answerSql: "select qty * unit_price - discount from app.order_items where order_id = 100001 and line_no = 1",
-      why: "select qty * unit_price - discount from app.order_items where order_id = 100001 and line_no = 1", hint: "Saring dua kolom sekaligus dengan AND." },
-    { id: "sql-03-11", kind: "explain", prompt: "Jelaskan dengan kalimatmu sendiri: kapan NULL sebaiknya diganti 0 dengan COALESCE, dan kapan sebaiknya dibiarkan NULL?",
-      model: "Ganti dengan 0 kalau kosong memang berarti \"tidak ada\", misalnya tidak ada potongan harga, sehingga angkanya aman dijumlah atau ditampilkan. Biarkan NULL kalau kosong berarti \"belum diketahui\", misalnya data yang belum diisi, karena mengganti dengan 0 membuat data terlihat pasti padahal tidak, dan bisa mengubah hasil hitungan seperti rata-rata.",
-      hint: "Bedakan antara \"tidak ada\" dan \"tidak diketahui\"." },
-  ],
+  drills,
 };
