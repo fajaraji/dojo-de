@@ -1,0 +1,16 @@
+{
+"3-4": {"out":"tanggal: 2025-10-31\npesanan: 17\nselesai: 0"},
+"4-3": {"k":["skema","baris"],"a":[0,1],"n":2,"r":[["bersih","10879"],["mentah","12007"]]},
+"5-3": {"out":"/Volumes/prod/mentah/pemasok/harga_2025-10-31.csv\n['Volumes', 'prod', 'mentah', 'pemasok']"},
+"6-3": {"galat":{"code":"42501","message":"permission denied for schema uc"}},
+"6-4": {"k":["baris"],"a":[1],"n":1,"r":[["12007"]]},
+"7-2": {"k":["hasil","dibuat_dari"],"a":[0,0],"n":2,"r":[["gold.penjualan_bulanan","gold.penjualan_harian"],["gold.penjualan_harian","app.orders"]]},
+"8-3": {"out":"dimuat: ['hari1.csv', 'hari2.csv'] | total baris: 215\ndimuat: [] | total baris: 215\ndimuat: ['hari3.csv'] | total baris: 325"},
+"9-3": {"out":"{'order_id': 1, 'status': 'completed'} | _rescued_data: None\n{'order_id': 2, 'status': 'shipped'} | _rescued_data: {'kurir': 'JNE'}"},
+"10-3": {"k":["di_ringkasan","di_tabel"],"a":[1,1],"n":1,"r":[["12007","12008"]]},
+"11-3": {"k":["semua","lolos","dibuang"],"a":[1,1,1],"n":1,"r":[["61","10","51"]]},
+"12-1": {"out":"muat       ok\nbersihkan  gagal\narsip      ok\nhitung     dilewati\nperiksa    dilewati\nkirim      dilewati"},
+"14-3": {"out":"jumlah berkas: 24\nurut waktu: 24\nurut pelanggan: 1"},
+"16-3": {"out":"{'jendela_hari': 1, 'mae': 4.5}\n{'jendela_hari': 7, 'mae': 3.78}\n{'jendela_hari': 28, 'mae': 4.02}\nterbaik: {'jendela_hari': 7, 'mae': 3.78}"},
+"17-1": {"out":"DBU sekali jalan: 4.0\nbiaya sekali jalan: 0.8\nbiaya sebulan: 24.0"}
+}

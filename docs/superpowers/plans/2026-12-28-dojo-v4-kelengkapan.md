@@ -113,4 +113,5 @@ Ditolak: memasang Polars dan DuckDB di browser, karena butuh mengunduh paket bar
 | 28 Des 2026 | D, bab baru `py-08` (class, generator, decorator, type hint, asyncio), `py-09` (proyek Python: uv, konfigurasi, Ruff, mypy, tes, coverage), `py-10` (database dari Python), dan `py-12` (pandas lanjutan) (`642e466`) |
 | 28 Des 2026 | D, bab baru `py-11` (data yang lebih besar dari memori: tipe, potongan, Polars, DuckDB, thread, proses, asyncio) dan `pipe-06` (dbt lanjutan). C, empat bab Fabric pertama: `fabric-00` sampai `fabric-03` (`c4c0a61`) |
 | 28 Des 2026 | D, bab baru `pipe-07` (Airflow lanjutan) dan `pipe-08` (sumber semi-terstruktur: SFTP, scraping, XML, log, Excel, PDF, webhook, OAuth, GraphQL, Avro, ORC, schema drift, karantina) (`a31ac3f`) |
-| 28 Des 2026 | D, bab baru `pipe-09` (mengukur kualitas data dan kontrak data) dan `cloud-07` (PySpark untuk pekerjaan sehari-hari); C, kalimat `fabric-00` sampai `fabric-03` diperjelas |
+| 28 Des 2026 | D, bab baru `pipe-09` (mengukur kualitas data dan kontrak data) dan `cloud-07` (PySpark untuk pekerjaan sehari-hari); C, kalimat `fabric-00` sampai `fabric-03` diperjelas (`b9e56ac`) |
+| 28 Des 2026 | D, bab baru `cloud-08` (Azure: penyimpanan, izin, Data Factory, Synapse, Event Hubs, Key Vault, Purview, SSIS) dan `cloud-09` (Databricks); C, `fabric-13` (label, endorsement, audit log, domain) |

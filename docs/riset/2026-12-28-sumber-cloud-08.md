@@ -1,0 +1,45 @@
+# Sumber klaim bab cloud-08 (dibaca 28 Des 2026, sebagian lewat Context7)
+
+- Empat cakupan management group, subscription, resource group, resource; izin diwariskan → https://learn.microsoft.com/en-us/azure/role-based-access-control/scope-overview
+- Resource group menurut siklus hidup, lokasi = metadata, lock Delete/Read-only → https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/manage-resource-groups-portal
+- Pisahkan subscription untuk dev/uji/produksi → https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/azure-setup-guide/organize-resources
+- Managed identity system/user-assigned, tanpa biaya tambahan → https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview
+- RBAC dinilai sebelum ACL, peran Storage Blob Data, Contributor tidak memberi akses data, Shared Key dan SAS kunci melewati, batas ACL 32 (28), 4.000 penugasan per subscription, x di folder dan r di berkas → https://learn.microsoft.com/en-us/azure/storage/blobs/data-lake-storage-access-control-model
+- Tiga jenis SAS, token tidak dilacak, stored access policy (maks 5), waktu mulai mundur 15 menit, 403 → https://learn.microsoft.com/en-us/azure/storage/common/storage-sas-overview
+- Cabut user delegation key mencabut SAS → https://learn.microsoft.com/en-us/azure/storage/blobs/secure-blobs
+- Hierarchical namespace: operasi folder atomik, tidak bisa dibatalkan → https://learn.microsoft.com/en-us/azure/storage/blobs/data-lake-storage-namespace
+- Tier hot/cool/cold/archive, minimum 30/90/180 hari, rehydrate sampai 15 jam, archive hanya LRS/GRS/RA-GRS, smart tier → https://learn.microsoft.com/en-us/azure/storage/blobs/access-tiers-overview
+- Lifecycle: aturan JSON, sampai 24 jam, tidak bisa rehydrate → https://learn.microsoft.com/en-us/azure/storage/blobs/lifecycle-management-overview
+- Pipeline, activity, batas 120, policy retry 0 / 30 detik / timeout 12 jam, syarat ketergantungan → https://learn.microsoft.com/en-us/azure/data-factory/concepts-pipelines-activities
+- Linked service dan dataset → https://learn.microsoft.com/en-us/azure/data-factory/concepts-linked-services
+- IR: tiga jenis, self-hosted keluar saja, Windows, JRE, AutoResolve → https://learn.microsoft.com/en-us/azure/data-factory/concepts-integration-runtime
+- Mapping data flow di Spark, debug → https://learn.microsoft.com/en-us/azure/data-factory/concepts-data-flow-overview
+- Tiga jenis trigger, perbandingan schedule vs tumbling → https://learn.microsoft.com/en-us/azure/data-factory/concepts-pipeline-execution-triggers
+- Tumbling window: minimum 5 menit, retry 0, interval min 30 detik, UTC → https://learn.microsoft.com/en-us/azure/data-factory/how-to-create-tumbling-window-trigger
+- Storage event trigger: Event Grid, ADLS Gen2/GPv2, 500 per akun, format jalur, ignoreEmptyBlobs → https://learn.microsoft.com/en-us/azure/data-factory/how-to-create-event-trigger
+- Lookup 5.000 baris / 4 MB, firstRowOnly → https://learn.microsoft.com/en-us/azure/data-factory/control-flow-lookup-activity
+- ForEach batchCount 20 (maks 50), 100.000 item, tidak bersarang → https://learn.microsoft.com/en-us/azure/data-factory/control-flow-for-each-activity
+- Synapse: dua model SQL, komponen → https://learn.microsoft.com/en-us/azure/synapse-analytics/overview-what-is
+- Serverless: OPENROWSET, ditagih per data diproses, CETAS → https://learn.microsoft.com/en-us/azure/synapse-analytics/sql/on-demand-workspace-overview
+- Pause: komputasi tidak ditagih, penyimpanan tetap → https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/pause-and-resume-compute-portal
+- COPY dianjurkan, PolyBase butuh objek eksternal, staging → https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/design-elt-data-loading
+- 60 distribusi, round robin bawaan, hash bila > 2 GB, pemilihan kolom, skew 10%, CTAS, DBCC → https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/sql-data-warehouse-tables-distribute
+- Replicated: di bawah 2 GB, dibangun ulang setelah dimuat/diskala → https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/design-guidance-for-replicated-tables
+- Migrasi dedicated SQL pool ke Fabric → https://learn.microsoft.com/en-us/fabric/data-warehouse/migration-synapse-dedicated-sql-pool-warehouse
+- Azure SQL Database: bentuk, vCore/DTU, serverless, tawaran gratis, PITR → https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview
+- Event Hubs: konsep, partisi, retensi, 1 MB, protokol, Capture → https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features
+- Stream Analytics: input/output, streaming unit → https://learn.microsoft.com/en-us/azure/stream-analytics/stream-analytics-introduction
+- Lima fungsi jendela → https://learn.microsoft.com/en-us/azure/stream-analytics/stream-analytics-window-functions
+- Key Vault: secret/key/certificate, tier → https://learn.microsoft.com/en-us/azure/key-vault/general/overview
+- RBAC bawaan untuk vault baru sejak API 2026-02-01 → https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default
+- Private endpoint: IP pribadi, DNS, akses publik tidak otomatis tertutup, sub-layanan blob/dfs → https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview
+- Azure DevOps lima layanan → https://learn.microsoft.com/en-us/azure/devops/user-guide/what-is-azure-devops
+- CI/CD ADF: Git hanya di dev, ARM, hentikan trigger, tanpa publikasi sebagian → https://learn.microsoft.com/en-us/azure/data-factory/continuous-integration-delivery
+- Riwayat run 45 hari → https://learn.microsoft.com/en-us/azure/data-factory/monitor-data-factory
+- Diagnostic settings, tabel resource-specific, tunda 15 menit → https://learn.microsoft.com/en-us/azure/data-factory/monitor-configure-diagnostics
+- Purview Data Map: scan, klasifikasi, lineage; akun governance baru tidak bisa dibuat → https://learn.microsoft.com/en-us/purview/data-map
+- Governance Purview berakhir 12 Nov 2027, pindah ke OneLake catalog → https://techcommunity.microsoft.com/blog/microsoft-security-blog/a-next-step-in-the-evolution-of-the-microsoft-data-governance-strategy/4572227
+- Azure-SSIS IR: VM, SSISDB di Azure SQL DB/MI, start/stop, sekitar 5 menit → https://learn.microsoft.com/en-us/azure/data-factory/concepts-integration-runtime dan https://learn.microsoft.com/en-us/azure/data-factory/tutorial-deploy-ssis-packages-azure-powershell
+- Fabric Data Factory "next generation" dan padanan migrasi, mount, SSIS lewat pipeline ADF → https://learn.microsoft.com/en-us/fabric/data-factory/upgrade-planning-azure-data-factory
+- Bentuk dataset DelimitedText → https://learn.microsoft.com/en-us/azure/data-factory/connector-azure-data-lake-storage ; referensi secret Key Vault → https://learn.microsoft.com/en-us/azure/data-factory/store-credentials-in-key-vault
+- Harga tidak dikutip di bab.

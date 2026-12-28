@@ -1,0 +1,54 @@
+# Sumber cloud-09 (dibaca 28 Des 2026; D = https://docs.databricks.com/aws/en)
+
+- Free Edition: untuk siapa, menggantikan Community Edition (pensiun 2025), serverless, cara daftar → https://docs.databricks.com/aws/en/getting-started/free-edition
+- Batas Free Edition (compute, warehouse 2X-Small, 5 task, 1 pipeline per jenis, kuota, non-komersial, tanpa R/Scala, email OTP/Google/Microsoft) → https://docs.databricks.com/aws/en/getting-started/free-edition-limitations
+- Unggah berkas ke volume lewat New > Add or upload data → https://docs.databricks.com/aws/en/volumes/volume-files
+- Workspace; serverless workspace dan classic workspace → https://docs.databricks.com/aws/en/admin/workspace/
+- All-purpose dan job compute; tarif berbeda; job compute mati otomatis → https://docs.databricks.com/aws/en/jobs/run-classic-jobs
+- Auto termination dan biaya saat menganggur → https://docs.databricks.com/aws/en/compute/clusters-manage
+- Serverless: tanpa Spark UI, checkpoint tidak didukung, hanya AvailableNow/Once → https://docs.databricks.com/aws/en/compute/serverless/limitations
+- Jenis SQL warehouse → https://docs.databricks.com/aws/en/compute/sql-warehouse/warehouse-types
+- Versi Databricks Runtime, Spark, LTS dan akhir dukungan → https://docs.databricks.com/aws/en/release-notes/runtime/
+- Photon: aktif bawaan, tarif DBU berbeda, yang tidak didukung → https://docs.databricks.com/aws/en/compute/photon
+- dbutils: fs, widgets, secrets, notebook → https://docs.databricks.com/aws/en/dev-tools/databricks-utils
+- Unity Catalog, tiga tingkat nama → https://docs.databricks.com/aws/en/data-governance/unity-catalog/
+- Satu metastore per region → https://docs.databricks.com/aws/en/data-governance/unity-catalog/create-metastore
+- Managed vs external; hapus permanen setelah 7 hari; UNDROP → https://docs.databricks.com/aws/en/data-governance/unity-catalog/managed-versus-external
+- Volume, jalur /Volumes, managed/external → https://docs.databricks.com/aws/en/volumes/
+- CREATE VOLUME → https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-volume
+- CREATE EXTERNAL LOCATION → https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-location
+- Storage credential dan external location → https://docs.databricks.com/aws/en/connect/unity-catalog/cloud-storage/external-locations
+- USE CATALOG, USE SCHEMA, SELECT; pewarisan → https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/permissions-concepts
+- Siapa yang boleh GRANT; SHOW GRANTS; REVOKE → https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/
+- Lineage, tabel sistem, 395 hari, batasan → https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-lineage
+- COPY INTO idempoten, format, mergeSchema → https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/
+- COPY INTO (ribuan berkas) vs Auto Loader (jutaan) → https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/
+- Auto Loader: cloudFiles, mode evolusi skema, _rescued_data, urutan tidak dijamin → https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema
+- Streaming table, materialized view, read_files, SCHEDULE EVERY → https://docs.databricks.com/aws/en/ldp/developer/sql-dev
+- Expectation: sintaks, tiga tindakan, batasan → https://docs.databricks.com/aws/en/ldp/expectations
+- DLT menjadi Lakeflow pipelines → https://docs.databricks.com/aws/en/ldp/concepts/where-is-dlt
+- Triggered vs continuous → https://docs.databricks.com/aws/en/ldp/concepts/pipeline-mode
+- Lakeflow Jobs: task, DAG → https://docs.databricks.com/aws/en/jobs/
+- Jenis pemicu job → https://docs.databricks.com/aws/en/jobs/triggers
+- Repair run tidak membuat task idempoten → https://docs.databricks.com/aws/en/jobs/repair-job-failures
+- Declarative Automation Bundles (dulu Asset Bundles), CLI 0.218.0 → https://docs.databricks.com/aws/en/dev-tools/bundles/
+- databricks.yml targets dan perintah validate/deploy/run → https://docs.databricks.com/aws/en/dev-tools/bundles/settings
+- Liquid clustering: 4 kunci, tidak dengan partisi/ZORDER, disarankan → https://docs.databricks.com/aws/en/delta/clustering
+- OPTIMIZE, ZORDER, ukuran berkas 1 GB → https://docs.databricks.com/aws/en/sql/language-manual/delta-optimize
+- VACUUM 7 hari, DRY RUN → https://docs.databricks.com/aws/en/sql/language-manual/delta-vacuum
+- Predictive optimization → https://docs.databricks.com/aws/en/optimizations/predictive-optimization
+- OpenSharing (Delta Sharing): share, recipient, terbuka vs Databricks-ke-Databricks → https://docs.databricks.com/aws/en/delta-sharing/
+- GRANT SELECT ON SHARE → https://docs.databricks.com/aws/en/opensharing/grant-access
+- Iceberg managed table → https://docs.databricks.com/aws/en/iceberg/
+- Iceberg reads: TBLPROPERTIES → https://docs.databricks.com/aws/en/delta/iceberg-reads
+- MLflow: tracking, model, registry di Unity Catalog → https://docs.databricks.com/aws/en/mlflow/
+- register_model dan alias → https://docs.databricks.com/aws/en/machine-learning/manage-model-lifecycle/
+- system.billing.usage dan list_prices → https://docs.databricks.com/aws/en/admin/system-tables/jobs
+- DBU sebagai satuan, tagihan per detik, penyimpanan dan jaringan terpisah → https://www.databricks.com/product/pricing
+- Materialized lake view di Fabric → https://learn.microsoft.com/en-us/fabric/data-engineering/materialized-lake-views/overview-materialized-lake-view
+- Native execution engine Fabric → https://learn.microsoft.com/en-us/fabric/data-engineering/native-execution-engine-overview
+- External data sharing Fabric (antar-tenant) → https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-overview
+- Publish Unity Catalog ke Fabric (public preview) dan Mirrored Azure Databricks catalog → https://learn.microsoft.com/en-us/azure/databricks/partners/bi/fabric
+- Aturan akses Unity Catalog tidak diterapkan ke pengguna Fabric pada mirrored catalog → https://learn.microsoft.com/en-us/azure/databricks/partners/bi/fabric-mirror
+- Klaim lemah (pengetahuan penulis, tidak dibaca hari ini): mesin virtual compute klasik ditagih terpisah oleh penyedia cloud (hanya tersirat di FAQ halaman harga); refresh streaming table hanya mengolah data baru → (tidak diverifikasi)
+- Task bundle tanpa definisi compute berjalan di serverless → https://docs.databricks.com/aws/en/dev-tools/bundles/examples
