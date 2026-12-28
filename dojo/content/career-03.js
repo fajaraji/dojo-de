@@ -401,6 +401,36 @@ from app.orders`, note: "Di cerita ini hari ini 31 Oktober 2025, jadi data sampa
       latihan: ["career-03-20"],
     },
     {
+      title: "Besok wawancaranya. Bab mana yang diulang malam ini?",
+      topik: "peta ulangan dari iklan lowongan",
+      isi: [
+        `<p>Buka lagi iklannya, lalu garis bawahi setiap alat dan cara kerja yang disebut. Cocokkan dengan tabel ini. Kamu tidak perlu mengulang semuanya. Ambil tiga baris yang paling sering disebut di iklan, ditambah satu baris yang paling membuatmu ragu.</p>
+<div class="tw"><table class="t"><tr><th>Iklan menyebut</th><th>Ulang bab</th><th>Siapkan jawaban tentang</th></tr>
+<tr><td>SQL, <i>query performance</i> (kecepatan query)</td><td><a href="#sql-06">JOIN</a>, <a href="#sql-09">window function</a>, <a href="#sql-19">tabel besar</a></td><td>query yang pernah kamu percepat, dan bagaimana mengukurnya</td></tr>
+<tr><td><i>Data modelling</i>, <i>data warehouse</i></td><td><a href="#model-02">desain dimensional</a>, <a href="#model-03">dimensi</a>, <a href="#model-08">dimensi yang lebih rumit</a></td><td>satu baris fakta di proyekmu mewakili apa</td></tr>
+<tr><td>Python, PySpark</td><td><a href="#py-08">Python di kode produksi</a>, <a href="#py-10">Python dan database</a>, <a href="#cloud-07">PySpark sehari-hari</a></td><td>cara memuat ulang tanpa baris dobel</td></tr>
+<tr><td>ETL, Airflow, dbt</td><td><a href="#pipe-01">pipeline ETL</a>, <a href="#pipe-03">Airflow</a>, <a href="#pipe-06">dbt lanjutan</a></td><td>apa yang terjadi kalau job yang sama jalan dua kali</td></tr>
+<tr><td>Azure, Data Factory, Fabric</td><td><a href="#cloud-08">Azure</a>, <a href="#cloud-05">Fabric</a>, <a href="#fabric-01">mengenal Fabric</a></td><td>kapan memilih lakehouse, kapan warehouse</td></tr>
+<tr><td>AWS, Databricks, Snowflake, BigQuery</td><td><a href="#cloud-11">AWS</a>, <a href="#cloud-09">Databricks</a>, <a href="#cloud-10">Snowflake dan BigQuery</a></td><td>padanannya di alat yang sudah kamu kuasai</td></tr>
+<tr><td>Kafka, streaming, CDC</td><td><a href="#adv-01">streaming</a>, <a href="#adv-07">Kafka di produksi</a></td><td>beda waktu kejadian dan waktu datanya tiba</td></tr>
+<tr><td>CI/CD, Terraform, DevOps</td><td><a href="#pipe-05">CI</a>, <a href="#adv-03">Terraform</a>, <a href="#adv-05">merilis perubahan</a></td><td>bagaimana perubahan sampai ke produksi, dan bagaimana mundurnya</td></tr>
+<tr><td><i>Data quality</i>, <i>governance</i>, GDPR</td><td><a href="#pipe-09">kualitas data</a>, <a href="#adv-04">tata kelola</a>, <a href="#kerja-03">privasi dan hukum</a></td><td>langkahmu saat pelanggan meminta datanya dihapus</td></tr>
+<tr><td>Power BI, <i>analytics</i></td><td><a href="#bi-01">Power BI dan DAX</a>, <a href="#model-07">model untuk BI</a>, <a href="#kerja-04">analitik dan statistik</a></td><td>kenapa angka laporan berbeda dengan sumbernya</td></tr>
+<tr><td>AI, <i>machine learning</i></td><td><a href="#adv-06">data untuk AI</a></td><td>apa itu kebocoran data saat menyiapkan data latih</td></tr>
+<tr><td>Agile, <i>stakeholders</i>, <i>on-call</i> (giliran jaga)</td><td><a href="#kerja-02">dari permintaan menjadi produk</a>, <a href="#kerja-01">menjaga layanan</a></td><td>satu kejadian nyata: situasinya, tindakanmu, hasilnya</td></tr></table></div>
+<p>Kolom terakhir dilatih dengan suara, dalam bahasa Inggris, satu menit per baris. Kalau kamu tersendat, baru buka babnya. Waktumu jadi terpakai untuk bagian yang memang belum lancar.</p>
+<aside class="kerja"><p>Iklan sering memisahkan <i>required</i> (wajib) dan <i>nice to have</i> (nilai tambah). Dahulukan yang wajib. Untuk yang nilai tambah, cukup siapkan satu kalimat jujur: apa yang sudah kamu pelajari, dan apa yang belum pernah kamu kerjakan.</p></aside>`,
+      ],
+      cek: {
+        q: "Iklannya menyebut SQL tiga kali, Airflow dua kali, dan Kafka satu kali di bagian nice to have. Malam ini kamu punya dua jam. Apa yang diulang lebih dulu?",
+        opsi: [
+          { t: "SQL dan Airflow, lalu satu kalimat jujur tentang Kafka", benar: true, kenapa: "Yang berulang kali disebut paling mungkin ditanyakan, dan Kafka hanya nilai tambah." },
+          { t: "Kafka, karena itu yang paling sulit dan paling belum dikuasai", kenapa: "Dua jam tidak cukup untuk menguasainya, dan iklan tidak mewajibkannya." },
+          { t: "Semua bab dari awal supaya tidak ada yang terlewat", kenapa: "Dua jam sudah habis sebelum sampai ke bagian yang paling mungkin ditanyakan." },
+        ],
+      },
+    },
+    {
       title: "Simulasi 45 menit: semua tahap sekaligus",
       topik: "simulasi wawancara",
       isi: [

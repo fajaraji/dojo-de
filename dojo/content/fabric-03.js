@@ -301,7 +301,7 @@ paid = spark.sql("SELECT * FROM orders WHERE status = 'paid'")</code></pre>
 <tr><td>Tabel lakehouse</td><td><code>spark.read.table(nama)</code> atau <code>spark.sql(...)</code></td><td>Tersimpan di tabelnya</td></tr>
 </tbody></table></div>
 <aside class="tips"><p>Alamat pendek seperti <code>Files/...</code> hanya berlaku untuk default lakehouse. Untuk membaca dari lakehouse lain, pakai ABFS path lengkap yang diawali <code>abfss://</code>.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “each object is written across several lines” berarti <code>multiLine</code>. Setelan <code>header</code> dan <code>inferSchema</code> itu urusan CSV, jadi sering dipasang sebagai pengecoh untuk JSON dan Parquet.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “each object is written across several lines” berarti <code>multiLine</code>. Setelan <code>header</code> dan <code>inferSchema</code> itu urusan CSV, jadi sering dipasang sebagai pengecoh untuk JSON dan Parquet.</p></aside>`,
       ],
       cek: { q: `Dimas membaca berkas Parquet dan menambahkan <code>.option("header", "true")</code> “supaya aman”. Perlukah?`, opsi: [
         { t: "Perlu, supaya baris judulnya tidak ikut terbaca sebagai data.", kenapa: "Itu masalah CSV, yang nama kolomnya cuma tulisan di baris pertama. Di Parquet, nama kolom disimpan terpisah dari datanya." },
@@ -891,7 +891,7 @@ LEFT JOIN pelanggan AS c ON p.customer_id = c.customer_id</code></pre>
 <p>Ini bentuk Spark SQL-nya. Untuk dua jenis tadi tulisannya <code>LEFT SEMI JOIN</code> dan <code>LEFT ANTI JOIN</code>.</p>
 <aside class="jebak"><p><b>Yang sering salah.</b> Angka penjualan mendadak naik setelah join. Biasanya karena kunci di tabel kanan dobel. Kalau C01 tercatat dua kali di pelanggan, pesanan 1001 keluar dua baris, dan 170.000 terhitung 340.000. Pastikan kunci di tabel kanan unik dulu.</p></aside>
 <aside class="tips"><p>Kunci yang NULL tidak pernah cocok dengan apa pun, termasuk dengan NULL lain. Di <code>inner</code> barisnya hilang, di <code>left</code> barisnya tetap ada dengan kolom kanan kosong.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “all orders, even if …” berarti <code>left</code>. “Customers who have never placed an order” berarti <code>left_anti</code>. “Only the rows that have a match, without adding columns” berarti <code>left_semi</code>.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “all orders, even if …” berarti <code>left</code>. “Customers who have never placed an order” berarti <code>left_anti</code>. “Only the rows that have a match, without adding columns” berarti <code>left_semi</code>.</p></aside>`,
       ],
       cek: { q: `Bu Ratna ingin daftar produk yang <b>belum pernah terjual</b>. Kamu punya tabel <code>products</code> dan <code>order_items</code>. Kode mana yang tepat?`, opsi: [
         { t: `order_items.join(products, "product_id", "left_anti")`, kenapa: "Jenisnya benar, tapi tabel kirinya tertukar. Ini mencari barang di pesanan yang produknya tidak terdaftar." },

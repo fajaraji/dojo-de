@@ -101,7 +101,7 @@ export default {
 <li><b>Analyze data with</b> membuka lakehouse yang sama di alat lain: SQL analytics endpoint untuk T-SQL, Eventhouse endpoint untuk KQL, atau Notebook untuk Spark.</li>
 </ul>
 <aside class="jebak"><p><b>Yang sering salah.</b> Berkas CSV di Files juga bisa dipratinjau sebagai baris dan kolom di layar ini. Tampilannya mirip tabel, padahal belum terdaftar sebagai tabel. Tandanya gampang: lihat apakah namanya muncul di bawah Tables.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “a CSV file in the Files section” disusul “query by using the SQL analytics endpoint”. Berkas itu belum punya nama tabel yang bisa dipanggil, jadi perlu satu langkah tambahan: jadikan tabel Delta dulu.</p></aside>
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “a CSV file in the Files section” disusul “query by using the SQL analytics endpoint”. Berkas itu belum punya nama tabel yang bisa dipanggil, jadi perlu satu langkah tambahan: jadikan tabel Delta dulu.</p></aside>
 <details class="lanjut"><summary>Siapa saja dan data apa yang dipakai di bagian Fabric</summary>
 <p>TokoKita di bagian ini menjual kopi, teh, dan bahan minuman. Datanya sengaja kecil supaya setiap angka bisa kamu hitung sendiri, jadi berbeda dengan database TokoKita yang kamu query di bab-bab SQL. Kode di bagian ini dibaca, bukan dijalankan di halaman, karena butuh Fabric.</p>
 <ul><li><b>Bu Ratna</b>: pemilik toko, bertanya soal angka penjualan.</li><li><b>Dimas</b>: analis yang membuat laporan.</li><li><b>Sinta</b>: mengurus aplikasi toko dan databasenya.</li><li><b>Bayu</b>: admin Fabric di kantor.</li></ul>
@@ -160,7 +160,7 @@ S-9003,1004,KurirSatu,DELIVERED,2026-11-04 15:20:05</code></pre>
 <tr><td>Perubahannya rumit, atau sumbernya tidak didukung alat lain.</td><td>Kode di Notebook.</td></tr>
 <tr><td>Event yang mengalir terus, seperti klik situs.</td><td>Eventstream.</td></tr>
 </tbody></table></div>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “without writing code” dan “a CSV file in the Files section” mengarah ke Load to Tables. Kalau ditambah syarat “specify the data type of each column”, pilihan itu gugur dan jawabannya bergeser ke notebook.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “without writing code” dan “a CSV file in the Files section” mengarah ke Load to Tables. Kalau ditambah syarat “specify the data type of each column”, pilihan itu gugur dan jawabannya bergeser ke notebook.</p></aside>`,
       ],
       cek: { q: "Setiap minggu pemasok mengirim daftar harga lengkap semua produk. Tabel harga hanya boleh berisi daftar terbaru. Kamu memakai Load to Tables. Pilihan mana yang tepat?", opsi: [
         { t: "Tabel yang sudah ada dengan Append, supaya harga baru ditambahkan di bawah harga lama dan tidak ada data yang hilang.", kenapa: "Setelah empat minggu, setiap produk muncul empat kali dengan harga berbeda. Append cocok untuk catatan yang memang bertambah, seperti pengiriman harian." },
@@ -290,7 +290,7 @@ WHERE order_id = 1005;</code></pre>
 <tr><td>Isi tabel lakehouse harus ditambah atau diperbaiki.</td><td>Notebook dengan PySpark atau Spark SQL.</td></tr>
 <tr><td>Tim SQL harus menulis dan mengubah data dengan T-SQL setiap hari.</td><td>Warehouse, karena di sana T-SQL bisa membaca dan menulis.</td></tr>
 </tbody></table></div>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “update rows by using T-SQL” ditambah “lakehouse” adalah kombinasi yang tidak jalan. Kalau syaratnya wajib T-SQL, datanya harus pindah ke Warehouse. Kalau datanya wajib tetap di lakehouse, perintahnya harus pindah ke Spark.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “update rows by using T-SQL” ditambah “lakehouse” adalah kombinasi yang tidak jalan. Kalau syaratnya wajib T-SQL, datanya harus pindah ke Warehouse. Kalau datanya wajib tetap di lakehouse, perintahnya harus pindah ke Spark.</p></aside>`,
       ],
       cek: { q: "Tim Dimas mau memperbaiki alamat pelanggan di tabel customers milik lh_silver, dan tabelnya harus tetap di lakehouse. Lewat mana mereka mengubahnya?", opsi: [
         { t: "Lewat SQL analytics endpoint dengan perintah UPDATE, karena mesinnya sama dengan mesin Warehouse yang bisa menulis.", kenapa: "Mesinnya memang sama, tapi untuk lakehouse pintunya dibuka hanya untuk membaca. UPDATE lewat endpoint ditolak." },
@@ -406,7 +406,7 @@ WHERE order_id = 1005;</code></pre>
 <li>Hasil sel <code>%%sql</code> otomatis memakai tampilan yang sama.</li>
 <li>Untuk menampilkan HTML buatanmu sendiri, ada <code>displayHTML()</code>.</li>
 </ul>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: notebook-nya PySpark, tapi satu bagian harus ditulis dalam SQL atau R “without creating another notebook”. Cari magic command yang cocok di baris pertama sel.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> notebook-nya PySpark, tapi satu bagian harus ditulis dalam SQL atau R “without creating another notebook”. Cari magic command yang cocok di baris pertama sel.</p></aside>`,
       ],
       cek: { q: "Notebook-mu memakai PySpark sebagai bahasa utama. Satu sel harus berisi kode R buatan tim statistik, dan sel lain tidak boleh terganggu. Apa yang kamu lakukan?", opsi: [
         { t: "Mengganti bahasa utama notebook menjadi SparkR, supaya kode R itu dikenali tanpa perlu menambah baris apa pun di selnya.", kenapa: "Kode R-nya memang akan dikenali, tapi sel lain yang isinya PySpark dan tidak diberi tanda ikut dibaca sebagai R." },
@@ -503,7 +503,7 @@ paid.show()</code></pre>
 <tr><td>Waktu melepas cluster setelah selesai</td><td>Tidak</td></tr>
 </tbody></table></div>
 <p>Perhatikan baris pertama. Sesi yang kamu tinggal makan siang masih dihitung sampai batas waktunya habis. Kalau sudah selesai bekerja, klik <b>Stop session</b>. Batas waktu yang panjang memang nyaman, tapi capacity terpakai lebih lama. Batas yang pendek lebih hemat, tapi orang jadi sering menunggu sesi baru.</p>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “idle interactive sessions end after 20 minutes” menunjuk ke Spark session timeout. Kata “for all the notebooks in the workspace” berarti diubah di Spark settings, bukan di tiap notebook.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “idle interactive sessions end after 20 minutes” menunjuk ke Spark session timeout. Kata “for all the notebooks in the workspace” berarti diubah di Spark settings, bukan di tiap notebook.</p></aside>`,
       ],
       cek: { q: "Sebelum pulang kamu menulis hasil hitungan ke tabel daily_sales, tapi lupa menghentikan sesi. Besok pagi sesinya sudah berakhir. Apa yang masih ada?", opsi: [
         { t: "Tabel daily_sales masih ada, karena tersimpan di lakehouse. Variabelnya harus dibuat ulang.", benar: true, kenapa: "Betul. Tabel tinggal di OneLake dan tidak ikut hilang bersama sesi." },
@@ -549,7 +549,7 @@ paid.show()</code></pre>
 <tr><td>Kode harus selalu menunjuk tempat yang sama, siapa pun yang membukanya.</td><td>Alamat lengkap.</td></tr>
 </tbody></table></div>
 <aside class="jebak"><p><b>Yang sering salah.</b> Memindahkan pin lalu langsung menjalankan sel berikutnya. Sesi lama belum tahu pin-nya pindah, jadi kamu bisa membaca atau menulis di lakehouse yang salah tanpa pesan error. Mulai ulang sesinya dulu.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: kode memakai <code>Files/…</code> atau nama tabel tanpa awalan, lalu soal menyebut dua lakehouse. Cari tahu dulu mana yang menjadi default lakehouse. Jawabannya bergantung ke situ.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> kode memakai <code>Files/…</code> atau nama tabel tanpa awalan, lalu soal menyebut dua lakehouse. Cari tahu dulu mana yang menjadi default lakehouse. Jawabannya bergantung ke situ.</p></aside>`,
       ],
       cek: { q: "Notebook punya default lakehouse lh_silver. Kamu perlu membaca berkas di folder Files milik lh_bronze tanpa mengubah default-nya. Alamat mana yang dipakai?", opsi: [
         { t: "Files/shipments/, karena Spark mencari folder itu di semua lakehouse yang dipasang di notebook.", kenapa: "Alamat pendek hanya dicari di default lakehouse, yaitu lh_silver. Spark tidak berkeliling ke lakehouse lain." },
@@ -599,7 +599,7 @@ paid.show()</code></pre>
 </tbody></table></div>
 <p>Masih ada beberapa bagian lain, misalnya untuk memanggil fungsi buatan tim dan mengirim kejadian bisnis. Tidak perlu dihafal. Daftar lengkapnya muncul kalau kamu menjalankan <code>notebookutils.help()</code>, dan rincian satu bagian muncul dengan <code>notebookutils.fs.help()</code>.</p>
 <aside class="tips"><p>Di kode lama kamu akan menemukan nama <code>mssparkutils</code>. Itu nama lamanya. Kodenya masih jalan, tapi nama itu akan dihentikan suatu saat nanti, jadi pakai <code>notebookutils</code> untuk kode baru. Modul ini dirancang untuk Spark 3.4 ke atas.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “list the files”, “copy files”, atau “retrieve a secret from Azure Key Vault” di dalam notebook mengarah ke notebookutils. Kalau yang diminta mengolah baris data, itu pekerjaan PySpark atau Spark SQL.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “list the files”, “copy files”, atau “retrieve a secret from Azure Key Vault” di dalam notebook mengarah ke notebookutils. Kalau yang diminta mengolah baris data, itu pekerjaan PySpark atau Spark SQL.</p></aside>`,
       ],
       cek: { q: "Notebook-mu harus masuk ke layanan pihak ketiga dengan kata sandi. Tim keamanan melarang kata sandi ditulis di kode. Apa yang kamu pakai?", opsi: [
         { t: "notebookutils.fs.put, supaya kata sandi disimpan sebagai berkas teks di folder Files lalu dibaca tiap kali notebook jalan.", kenapa: "Kata sandinya memang tidak lagi di kode, tapi sekarang tergeletak di lakehouse dan bisa dibaca siapa pun yang punya akses ke Files." },
@@ -639,7 +639,7 @@ paid.show()</code></pre>
 <tr><td>Kamu cuma ingin sesi mulai lebih cepat.</td><td>Starter pool. Custom Spark pool biasa malah lebih lambat mulainya.</td></tr>
 </tbody></table></div>
 <aside class="jebak"><p><b>Yang sering salah.</b> Mengira custom Spark pool pasti “lebih bagus” karena bisa diatur. Ukuran yang lebih besar mempercepat hitungan, bukan mempercepat mulainya.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “start within seconds” dan “minimize administrative effort” mengarah ke starter pool. “A specific node size”, misalnya Large, mengarah ke custom Spark pool. Kalau dua-duanya diminta, baca lagi soalnya, karena starter pool hanya punya Medium.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “start within seconds” dan “minimize administrative effort” mengarah ke starter pool. “A specific node size”, misalnya Large, mengarah ke custom Spark pool. Kalau dua-duanya diminta, baca lagi soalnya, karena starter pool hanya punya Medium.</p></aside>`,
       ],
       cek: { q: "Tim analis mengeluh notebook mereka selalu lama mulai, sekitar 3 menit. Pool bawaan workspace adalah custom Spark pool berukuran Medium. Hitungan mereka ringan. Apa yang sebaiknya diubah?", opsi: [
         { t: "Ukuran node di custom pool dinaikkan ke Large, supaya komputernya lebih kuat dan menyala lebih cepat.", kenapa: "Ukuran besar mempercepat hitungan yang berat. Waktu menyalakan komputernya tidak ikut hilang, dan hitungan mereka toh ringan." },
@@ -741,7 +741,7 @@ paid.show()</code></pre>
 <p>Kalau dimatikan, jumlah node menjadi tetap. Ini berguna untuk pekerjaan malam yang harus selesai dalam waktu yang bisa ditebak: tenaganya selalu sama, jadi lama jalannya juga mirip setiap malam. Untuk pemakaian yang naik turun sepanjang hari, biarkan menyala.</p>
 <p>Ada satu Spark property yang berhubungan: <code>spark.yarn.executor.decommission.enabled</code>. Nilai bawaannya <code>true</code>, artinya node yang jarang terpakai otomatis dilepas. Kalau menurutmu Spark terlalu cepat melepas node, ubah menjadi <code>false</code>.</p>
 <aside class="jebak"><p><b>Yang sering salah.</b> Menaikkan batas paling banyak, lalu berharap semua notebook jadi lebih cepat. Angka itu cuma batas atas. Notebook kecil Dimas tetap memakai satu node, karena task-nya memang sedikit.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “automatically add or remove nodes” menunjuk ke Autoscale. “Request more executors for a running job” menunjuk ke Dynamically allocate executors. “A fixed number of nodes” berarti autoscale dimatikan.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “automatically add or remove nodes” menunjuk ke Autoscale. “Request more executors for a running job” menunjuk ke Dynamically allocate executors. “A fixed number of nodes” berarti autoscale dimatikan.</p></aside>`,
       ],
       cek: { q: "Capacity F64 dengan starter pool berpengaturan bawaan. Pekerjaan malam sebenarnya bisa memakai 14 node, tapi selalu berhenti di 10. Apa yang dilakukan?", opsi: [
         { t: "Memindahkan workspace ke SKU yang lebih besar, karena 10 node adalah batas tertinggi starter pool di F64 dan tidak bisa digeser.", kenapa: "Angka 10 hanya batas bawaan. Di F64, batas itu masih bisa digeser sampai 16 tanpa membayar capacity lebih besar." },
@@ -795,7 +795,7 @@ paid.show()</code></pre>
 <p>Dua syarat harus terpenuhi. Kamu harus <b>Admin workspace</b>. Lalu, admin capacity harus mengizinkan pembuatan pool lewat pengaturan <b>Customized workspace pools</b>, yang bawaannya memang menyala. Kalau pilihan New Pool tidak bisa dipakai padahal kamu Admin workspace, tanyakan pengaturan itu ke admin capacity.</p>
 <p>Ukuran node boleh diubah setelah pool jadi. Tapi sesi yang sedang berjalan masih memakai ukuran lama, jadi mulai ulang sesinya.</p>
 <aside class="jebak"><p><b>Yang sering salah.</b> Memilih X-Large atau XX-Large di capacity trial. Dua ukuran itu hanya tersedia di capacity berbayar.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “memory-intensive” atau “each node must have at least 128 GB of memory” meminta ukuran node. Karena starter pool selalu Medium, jawabannya pasti custom Spark pool.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “memory-intensive” atau “each node must have at least 128 GB of memory” meminta ukuran node. Karena starter pool selalu Medium, jawabannya pasti custom Spark pool.</p></aside>`,
       ],
       cek: { q: "Sebuah pekerjaan butuh executor dengan memori minimal 200 GB. Capacity-nya F64 berbayar. Pilihan mana yang memenuhi?", opsi: [
         { t: "Starter pool dengan batas node dinaikkan ke 16, karena 16 node × 64 GB sudah lebih dari 1.000 GB memori.", kenapa: "Totalnya memang besar, tapi terbagi ke 16 executor. Tiap executor tetap berada di node Medium yang hanya punya 64 GB." },
@@ -897,7 +897,7 @@ paid.show()</code></pre>
 <h3>Kalau yang paling sedikit pun tidak tersedia</h3>
 <p>Kalau 192 vCore itu sudah terpakai semua, job ke-25 tidak bisa mulai. Apakah ia ditolak atau menunggu giliran? Itu tergantung siapa yang mengirimnya, dan kita bahas di bagian berikutnya.</p>
 <aside class="jebak"><p><b>Yang sering salah.</b> Menyalakan Reserve maximum cores supaya “semuanya lebih cepat”. Tiap job memang bertenaga penuh, tapi yang muat cuma sedikit. Sisanya antre, dan pekerjaan semalam bisa selesai lebih siang.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “maximize the number of concurrent Spark jobs” mengarah ke cara bawaan, optimistic job admission. “Ensure that each job can always scale to its maximum” mengarah ke Reserve maximum cores for active Spark jobs.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “maximize the number of concurrent Spark jobs” mengarah ke cara bawaan, optimistic job admission. “Ensure that each job can always scale to its maximum” mengarah ke Reserve maximum cores for active Spark jobs.</p></aside>`,
       ],
       cek: { q: "Capacity F64 boleh memakai sampai 384 vCore untuk sementara. Tiap job memakai starter pool bawaan: paling sedikit 1 node (8 vCore), paling banyak 10 node (80 vCore). Dengan pengaturan bawaan, 20 job dikirim bersamaan. Berapa yang langsung diterima?", opsi: [
         { t: "4 job, karena tiap job menyisihkan 80 vCore sejak awal, dan 384 dibagi 80 cuma cukup untuk empat job penuh.", kenapa: "Hitungan itu benar kalau Reserve maximum cores dinyalakan. Bawaannya, job hanya menyisihkan kebutuhan paling sedikit." },
@@ -1013,7 +1013,7 @@ capacity SKU or try again later.</code></pre>
 <tr><td>Long Term Support (LTS)</td><td>Dukungan perpanjangan. Tidak semua versi mendapatkannya.</td><td>Umumnya setahun. Untuk 1.3 hanya enam bulan.</td></tr>
 <tr><td>Tidak didukung lagi</td><td>Hilang dari pilihan di workspace dan environment.</td><td>Setelah tanggal akhir dukungan</td></tr>
 </tbody></table></div>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “the default runtime for the workspace” dijawab dengan tab Environment di Spark settings. Kalau soal bertanya kenapa notebook masih memakai versi lama sesudah diganti, sesinya belum dimulai ulang.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “the default runtime for the workspace” dijawab dengan tab Environment di Spark settings. Kalau soal bertanya kenapa notebook masih memakai versi lama sesudah diganti, sesinya belum dimulai ulang.</p></aside>`,
       ],
       cek: { q: "Pukul 10.00 Admin mengganti runtime workspace dari 1.3 ke 2.0. Sesi notebook-mu sudah berjalan sejak 09.30. Pukul 10.15 kamu menjalankan satu sel lagi. Versi mana yang dipakai?", opsi: [
         { t: "Runtime 2.0, karena pengaturan workspace langsung berlaku untuk semua sesi yang sedang hidup.", kenapa: "Sesi yang sudah berjalan tidak diganti di tengah jalan. Kalau begitu, pekerjaan orang lain bisa rusak mendadak." },
@@ -1069,7 +1069,7 @@ capacity SKU or try again later.</code></pre>
 <li>Pakai <code>%pip</code>, bukan <code>!pip</code>. Yang memakai tanda seru hanya memasang di driver, jadi executor tidak mengenal library-nya.</li>
 <li><code>%conda install</code> lebih lama, tapi memeriksa kecocokan antar-library dengan lebih teliti.</li>
 </ul>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “the same libraries across multiple notebooks” atau “scheduled runs” mengarah ke environment. “Only in the current session” mengarah ke <code>%pip install</code>.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “the same libraries across multiple notebooks” atau “scheduled runs” mengarah ke environment. “Only in the current session” mengarah ke <code>%pip install</code>.</p></aside>`,
       ],
       cek: { q: "Sinta menambah library di env-toko lalu menekan Save. Ia memulai sesi baru di notebook yang memakai env-toko, tapi library-nya tetap tidak ditemukan. Kenapa?", opsi: [
         { t: "Karena library dari environment hanya bisa dipakai kalau notebook juga menjalankan %pip install di sel paling atas.", kenapa: "Justru environment ada supaya baris itu tidak perlu ditulis di setiap notebook." },
@@ -1121,7 +1121,7 @@ capacity SKU or try again later.</code></pre>
 <h3>Memakai dua-duanya</h3>
 <p>Satu environment boleh berisi campuran. Salinan Full mode ditaruh lebih dulu, lalu library Quick mode dipasang di atasnya. Kalau namanya sama, versi Quick mode yang menang, tapi hanya untuk sesi itu. Pola yang umum: mencoba dengan Quick mode, lalu memindahkan yang sudah terbukti ke Full mode. Untuk berkas buatan sendiri, pindahnya manual: unduh berkasnya, hapus dari mode lama, lalu unggah di mode baru.</p>
 <aside class="tips"><p>Kalau workspace memakai Managed VNet atau pembatasan akses keluar, PyPI dan gudang publik lain terblokir. Library-nya harus diunggah sebagai berkas.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “a pipeline runs the notebook in production”, “reproducible”, atau “a .jar file” mengarah ke Full mode. “Quickly test a package during development” mengarah ke Quick mode.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “a pipeline runs the notebook in production”, “reproducible”, atau “a .jar file” mengarah ke Full mode. “Quickly test a package during development” mengarah ke Quick mode.</p></aside>`,
       ],
       cek: { q: "Notebook produksi dijalankan Pipeline setiap jam dan memakai 14 library Python. Hasilnya harus selalu memakai versi library yang sama. Mode publish mana yang dipilih?", opsi: [
         { t: "Quick mode, karena publish-nya cuma 5 detik sehingga notebook yang jalan setiap jam tidak ikut tertunda.", kenapa: "Yang tertunda bukan publish, tapi sesinya: library dipasang ulang tiap jam, dan versinya bisa berubah di tengah jalan." },
@@ -1178,7 +1178,7 @@ capacity SKU or try again later.</code></pre>
 </tbody></table></div>
 <p>Biayanya dihitung <b>selama cluster dinyalakan</b>, walaupun belum ada yang memakai. Ini berbeda dari starter pool. Jadi jadwalkan hanya jam sibuk. Statusnya bisa dilihat di Monitor hub: cari environment-nya, klik titik tiga, <b>View details</b>, lalu buka <b>Live pool status</b>. Di sana terlihat berapa cluster yang siap (Available clusters) dan berapa yang sedang dipakai (Busy clusters).</p>
 <aside class="tips"><p>Per Desember 2026, live pool hanya bisa diatur lewat layar portal, belum lewat REST API atau alat rilis otomatis. Halaman starter pool menyarankan live pool untuk Spark job definition terjadwal, padahal halaman live pool sendiri menulis jenis itu belum didukung. Ikuti halaman live pool.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “consistent startup of about 5 seconds during business hours” ditambah “custom libraries” atau ukuran node tertentu mengarah ke custom live pool. Lalu periksa syaratnya: notebook, capacity berbayar, dan ada jadwal.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “consistent startup of about 5 seconds during business hours” ditambah “custom libraries” atau ukuran node tertentu mengarah ke custom live pool. Lalu periksa syaratnya: notebook, capacity berbayar, dan ada jadwal.</p></aside>`,
       ],
       cek: { q: "Live pool dijadwalkan pukul 07.00–17.00 dengan Max cluster count 2. Pukul 09.00 dua cluster-nya sedang dipakai, lalu kamu menjalankan notebook ketiga. Apa yang terjadi?", opsi: [
         { t: "Fabric menyalakan cluster panas ketiga secara otomatis, karena jam sembilan masih di dalam jadwal yang ditentukan.", kenapa: "Jumlahnya berhenti di angka Max cluster count. Fabric tidak menambah sendiri, walaupun masih di dalam jadwal." },
@@ -1228,7 +1228,7 @@ capacity SKU or try again later.</code></pre>
 <li>Kodenya memakai <code>%conda install</code>, karena perintah itu tidak didukung di sini.</li>
 </ul>
 <aside class="jebak"><p><b>Yang sering salah.</b> Mengira high concurrency mode berarti “banyak orang memakai satu sesi”. Yang banyak adalah notebook-nya. Orangnya tetap satu.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “the notebooks must share a single Spark session” atau “reduce session start time for multiple notebooks”. Lalu periksa kalimat tentang pengguna dan default lakehouse. Di sanalah jebakannya biasanya ada.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “the notebooks must share a single Spark session” atau “reduce session start time for multiple notebooks”. Lalu periksa kalimat tentang pengguna dan default lakehouse. Di sanalah jebakannya biasanya ada.</p></aside>`,
       ],
       cek: { q: "Kamu dan Dimas memakai workspace, environment, dan default lakehouse yang sama. Sesi high concurrency-mu sedang berjalan. Bisakah Dimas memasang notebook-nya ke sesi itu?", opsi: [
         { t: "Bisa, asalkan jumlah notebook yang menumpang di sesi itu belum mencapai lima.", kenapa: "Batas lima memang ada, tapi ada syarat yang lebih dulu gugur: semua notebook harus dijalankan orang yang sama." },
@@ -1277,7 +1277,7 @@ capacity SKU or try again later.</code></pre>
 <li>Pilih sesi yang ingin diperiksa.</li>
 <li>Buka tab <b>Related notebook</b>. Di sana terlihat pekerjaan Spark mana yang berasal dari notebook mana, beserta catatannya.</li>
 </ol>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “a pipeline runs multiple notebooks” ditambah “minimize the number of Spark sessions”. Jawabannya dua bagian: pilihan <b>For pipeline running multiple notebooks</b> di pengaturan workspace, dan tanda yang sama di setiap langkah notebook.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “a pipeline runs multiple notebooks” ditambah “minimize the number of Spark sessions”. Jawabannya dua bagian: pilihan <b>For pipeline running multiple notebooks</b> di pengaturan workspace, dan tanda yang sama di setiap langkah notebook.</p></aside>`,
       ],
       cek: { q: "Pipeline menjalankan 11 notebook dengan tanda yang sama. Semua syarat berbagi terpenuhi dan batas notebook per sesi masih bawaan. Berapa sesi yang terbentuk?", opsi: [
         { t: "1 sesi, karena tandanya sama sehingga semua notebook dikumpulkan di satu tempat.", kenapa: "Tanda yang sama menentukan kelompoknya, tapi tiap sesi tetap punya batas bawaan 5 notebook." },
@@ -1383,7 +1383,7 @@ Materialized lake view refreshes
 Platform operations, such as security and policy enforcement</code></pre>
 <p>Alasannya masuk akal: perawatan yang berhenti di tengah jalan justru merugikan semua orang.</p>
 <aside class="jebak"><p><b>Yang sering salah.</b> Memakai Spark session timeout untuk menghentikan job yang kebablasan. Job yang sibuk tidak pernah menganggur, jadi batas itu tidak pernah tercapai.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “automatically stop Spark jobs that run longer than 6 hours” menunjuk ke Set maximum job lifetime. “End idle sessions” menunjuk ke Spark session timeout. Bedakan kata <i>run</i> dan <i>idle</i> (menganggur).</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “automatically stop Spark jobs that run longer than 6 hours” menunjuk ke Set maximum job lifetime. “End idle sessions” menunjuk ke Spark session timeout. Bedakan kata <i>run</i> dan <i>idle</i> (menganggur).</p></aside>`,
       ],
       cek: { q: "Batas 4 jam sudah dinyalakan lewat Set maximum job lifetime. Semua pekerjaan ini berjalan selama 5 jam. Mana yang tetap dibiarkan sampai selesai?", opsi: [
         { t: "Spark job definition yang dijalankan Pipeline, karena tidak ada orang yang menekan tombol Run.", kenapa: "Tidak ditekan langsung bukan berarti pekerjaan sistem. Job itu tetap dikirim pengguna, jadi dibatalkan setelah 4 jam." },
@@ -1492,7 +1492,7 @@ daily.write.mode("append").format("delta").save("Tables/dbo/orders_daily")</code
 <tr><td>Ditulis dalam Java atau Scala dan sudah dikemas jadi <code>.jar</code>.</td><td>Spark job definition</td></tr>
 <tr><td>Harus mulai dalam 5 detik lewat custom live pool.</td><td>Notebook, karena live pool belum mendukung Spark job definition.</td></tr>
 </tbody></table></div>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “an existing .py file” atau “a compiled .jar”, ditambah “run on a schedule” dan “pass a date” mengarah ke Spark job definition. Nilainya dikirim lewat Command line arguments.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “an existing .py file” atau “a compiled .jar”, ditambah “run on a schedule” dan “pass a date” mengarah ke Spark job definition. Nilainya dikirim lewat Command line arguments.</p></aside>`,
       ],
       cek: { q: "Spark job definition milik Sinta berhasil waktu ia klik Run, tapi gagal membaca data waktu jalan terjadwal. Jadwalnya dibuat Dimas. Apa yang diperiksa dulu?", opsi: [
         { t: "Apakah berkas utamanya perlu diubah menjadi notebook, karena jadwal hanya mendukung item yang punya sel.", kenapa: "Spark job definition bisa dijadwalkan langsung. Tidak perlu diubah jadi notebook." },

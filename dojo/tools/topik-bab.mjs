@@ -30,7 +30,7 @@ export const BAB_BARU = {
     "domain", "data fabric", "semantic layer", "master data", "golden record", "reference data", "data contract|kontrak data", "ADR", "impact analysis|analisis dampak"] },
   "bi-01": { part: "fabric", title: "Power BI dan DAX dasar untuk data engineer", wajib: [
     "semantic model", "Import", "DirectQuery", "Direct Lake", "filter context", "row context", "CALCULATE", "SUMX", "DIVIDE", "calculated column|kolom terhitung", "measure", "TOTALYTD", "SAMEPERIODLASTYEAR", "tabel tanggal",
-    "row-level security|RLS", "USERPRINCIPALNAME", "incremental refresh", "gateway", "refresh", "TMDL", "PBIP", "Power Query", "query folding", "Performance analyzer"] },
+    "row-level security|RLS", "USERPRINCIPALNAME", "incremental refresh", "gateway", "refresh", "TMDL", "PBIP", "Power Query", "query folding", "Performance analyzer", "Power Platform", "Power Automate", "Dataverse"] },
   "tools-05": { part: "tools", title: "Bekerja di server Linux: ssh, izin berkas, pipa, cron, dan skrip bash", wajib: [
     "ssh", "ssh-keygen", "kunci publik|public key", "scp", "rsync", "sudo", "chmod", "chown", "rwx|r-x", "ls -l", "grep", "find", "sed", "awk", "cut", "sort", "uniq", "wc", "head", "tail -f", "less", "|", ">>", "2>&1", "&&", "$?", "exit code|kode keluar", "set -euo pipefail", "#!/usr/bin/env bash|#!/bin/bash", "$1", "for ", "if [", "function|fungsi",
     "cron", "crontab", "zona waktu", "nohup", "tmux", "ps ", "kill", "top", "df -h", "du -sh", "free -h", "tar", "gzip", "curl", "jq", "export", ".bashrc", "apt", "journalctl", "systemctl", "nano|vim"] },
@@ -112,7 +112,7 @@ export const BAB_BARU = {
     "rollback", "configuration management|manajemen konfigurasi", "maintenance window|jendela pemeliharaan", "technical debt|utang teknis", "status update", "capacity planning|perencanaan kapasitas", "SLA", "problem management", "daftar risiko|risk register", "mitigasi"] },
   "kerja-02": { part: "kerja", title: "Dari permintaan menjadi produk data", wajib: [
     "requirement|kebutuhan", "stakeholder", "user story", "acceptance criteria|kriteria diterima", "ruang lingkup|scope", "prototype|prototipe", "MVP", "proof of concept", "Agile", "Scrum", "sprint", "Kanban", "backlog", "estimasi", "perkiraan biaya", "TCO|total cost of ownership", "build vs buy|membuat atau membeli", "net zero", "jejak karbon", "keberlanjutan",
-    "data lokal|local", "remote", "terdistribusi", "dokumentasi", "presentasi", "trade-off", "evaluasi", "lessons learned", "daur hidup|lifecycle", "decommission|dipensiunkan", "aksesibilitas"] },
+    "data lokal|local", "remote", "terdistribusi", "dokumentasi", "presentasi", "trade-off", "evaluasi", "lessons learned", "daur hidup|lifecycle", "decommission|dipensiunkan", "aksesibilitas", "mentoring", "pair programming"] },
   "kerja-03": { part: "kerja", title: "Privasi, hukum, dan etika data", wajib: [
     "UK GDPR", "Data Protection Act 2018", "UU PDP|Undang-Undang Nomor 27 Tahun 2022", "personal data|data pribadi", "special category", "controller", "processor", "lawful basis|dasar hukum", "consent|persetujuan", "legitimate interests", "data minimisation|minimisasi", "storage limitation|masa simpan", "right to erasure|hak dihapus", "subject access request",
     "satu bulan|one month", "72 jam|72 hours", "DPIA", "ICO", "anonimisasi", "pseudonimisasi", "transfer", "retention", "legal hold", "open data", "Open Government Licence", "data administratif", "data riset", "lisensi", "enrichment|pengayaan", "bias", "sumber data yang etis", "Freedom of Information"] },
@@ -125,7 +125,7 @@ export const BAB_BARU = {
 // Dijaga tools/tests/cakupan.test.mjs, karena satu topik boleh dibahas di bab mana pun di bagian itu.
 export const TOPIK_FABRIC = {
   "Menyiapkan workspace: Spark, OneLake, domain, dan Airflow": [
-    "OneLake SAS|SAS", "storage tier", "lifecycle management", "MSFabricRunJobOperator", "F SKU", "capacity unit", "trial", "tenant", "workspace settings", "Data Engineering/Science", "starter pool", "custom pool|custom Spark pool", "node size|ukuran node", "autoscale", "dynamic allocat", "environment", "Runtime", "high concurrency",
+    "OneLake SAS|SAS", "storage tier|Cool", "lifecycle management", "MSFabricRunJobOperator", "F SKU|F2", "capacity unit", "trial", "tenant", "workspace settings", "Data Engineering/Science", "starter pool", "custom pool|custom Spark pool", "node size|ukuran node", "autoscale", "dynamic allocat", "environment", "Runtime", "high concurrency",
     "session timeout|batas waktu sesi", "resource profile", "optimistic job admission|job admission", "domain", "subdomain", "domain admin", "domain contributor", "OneLake", "cache shortcut|shortcut cach", "soft delete", "diagnostic", "Apache Airflow",
     "triggerer", "autoscaling|autoscale", "Contributor", "Admin", "workspace identity"],
   "Lakehouse dan PySpark di Fabric": [
@@ -141,7 +141,7 @@ export const TOPIK_FABRIC = {
     "todynamic|parse_json", "stored function", "materialized view", "retention policy", "caching policy", "hot cache", "OneLake availability", "row_number()", "prev("],
   "Pipeline: activity, parameter, dan expression": [
     "Copy data", "connection", "on-premises data gateway", "virtual network data gateway", "mapping", "ForEach", "If Condition", "Switch", "Until", "Wait", "Lookup", "Get Metadata", "Set variable", "Append variable", "Filter", "Fail", "Invoke pipeline",
-    "Delete data", "Script", "Stored procedure", "Notebook", "Web", "Webhook", "Upon success|On success", "Upon failure|On fail", "Upon completion|On completion", "Upon skip|On skip", "retry", "timeout", "@pipeline().parameters", "@activity(", "@variables(",
+    "Delete data", "Script", "Stored procedure", "Notebook", "Web", "Webhook", "Upon success|On success", "Upon failure|On fail", "Upon completion|On completion", "Upon skip|On skip", "retry", "timeout", "@pipeline().parameters", "@activity(", "@variables(|Set variable",
     "@item()", "@concat(", "formatDateTime", "utcnow()", "@pipeline().RunId", "library variables|variable library", "first row only", "exit value", "firstRow", "output"],
   "Dataflow Gen2, notebook, jadwal, dan memilih alat": [
     "Dataflow Gen2", "Power Query", "data destination", "replace", "append", "staging", "fast copy", "query folding", "incremental refresh", "parameter", "notebookutils.notebook.run", "runMultiple", "notebook.exit", "parameter cell|sel parameter", "DAG",
@@ -154,7 +154,7 @@ export const TOPIK_FABRIC = {
     "full load", "incremental load", "watermark", "control table", "Lookup", "CDC", "MERGE", "append", "overwrite", "Copy job", "staging", "conformed dimension", "surrogate key", "SCD", "unknown member", "inferred member", "late-arriving", "dropDuplicates",
     "ROW_NUMBER", "arg_max", "fillna|na.fill", "COALESCE", "ISNULL", "isempty", "coalesce(", "denormal", "groupBy", "summarize", "GROUP BY", "PySpark", "T-SQL", "KQL", "replaceWhere", "change data feed", "idempoten", "date dimension|dimensi tanggal"],
   "Streaming 1: Eventstream dan window": [
-    "event time", "processing time", "out-of-order|tidak berurutan", "late event|event terlambat", "watermark", "tumbling", "hopping", "sliding", "session", "snapshot", "Real-Time hub", "Eventstream", "source", "Azure Event Hubs", "Azure IoT Hub",
+    "event time", "processing time", "out-of-order|tidak berurutan", "late event|event terlambat", "watermark", "tumbling", "hopping", "sliding", "session", "snapshot", "Real-Time hub", "Eventstream", "source", "Azure Event Hubs", "Azure IoT Hub|IoT Hub",
     "custom endpoint", "CDC", "Filter", "Manage fields", "Aggregate", "Group by", "Union", "Expand", "Join", "SQL operator", "destination", "Eventhouse", "direct ingestion", "event processing before ingestion", "Lakehouse", "Activator", "derived stream",
     "default stream", "schema", "consumer group", "throughput", "retention"],
   "Streaming 2: Eventhouse, Structured Streaming, dan memilih mesin": [
@@ -162,8 +162,8 @@ export const TOPIK_FABRIC = {
     "window(", "checkpointLocation", "outputMode", "append", "complete", "update", "processingTime", "availableNow", "foreachBatch", "Spark job definition", "retry policy", "native table", "external_table", "OneLake shortcut", "query acceleration", "hot",
     "exactly-once", "at-least-once", "medallion", "Eventstream", "memilih"],
   "Akses: workspace, item, baris, kolom, dan berkas": [
-    "Admin", "Member", "Contributor", "Viewer", "security group", "least privilege|hak akses minimum", "Share", "ReadData", "ReadAll", "Build", "Reshare", "Execute", "GRANT", "DENY", "REVOKE", "object-level", "column-level", "row-level security",
-    "CREATE SECURITY POLICY", "predicate|predikat", "SCHEMABINDING", "USER_NAME()", "dynamic data masking", "default()", "email()", "partial(", "random(", "UNMASK", "OneLake security", "data access role", "DefaultReader", "folder",
+    "Admin", "Member", "Contributor", "Viewer", "security group", "least privilege|hak akses minimum", "Share", "ReadData", "ReadAll", "Build", "Reshare", "Execute", "GRANT", "DENY", "REVOKE", "object-level|OBJECT::", "column-level", "row-level security",
+    "CREATE SECURITY POLICY", "predicate|predikat", "SCHEMABINDING", "USER_NAME()", "dynamic data masking|ADD MASKED", "default()", "email()", "partial(", "random(", "UNMASK", "OneLake security", "data access role|role OneLake|DefaultReader", "DefaultReader", "folder",
     "user's identity|identitas pengguna", "delegated identity", "Spark", "SQL analytics endpoint", "service principal", "KQL"],
   "Tata kelola: label, endorsement, audit, dan domain": [
     "sensitivity label", "Microsoft Purview", "Information Protection", "mandatory|wajib diberi label", "default label", "inheritance|pewarisan", "downstream", "encrypt|enkripsi", "ekspor", "endorsement", "Promoted", "Certified", "Master data", "audit log",
@@ -171,12 +171,12 @@ export const TOPIK_FABRIC = {
     "customer-managed key", "outbound"],
   "Git, database project, dan deployment pipeline": [
     "pre-deployment", "post-deployment", "Azure DevOps", "GitHub", "branch", "folder", "commit", "Update", "conflict|konflik", "Undo", "branch out", "Uncommitted", "item definition|definisi item", "tidak menyimpan data|bukan isi data", "logicalId|.platform", "database project", ".sqlproj",
-    "DACPAC", "SqlPackage", "schema compare", "publish", "build", "VS Code", "deployment pipeline", "stage", "pairing|dipasangkan", "autobinding", "deployment rule", "data source rule", "parameter rule", "selective deploy|deploy sebagian",
+    "DACPAC", "SqlPackage", "schema compare", "publish", "build", "VS Code", "deployment pipeline", "stage", "pairing|dipasangkan", "autobinding", "deployment rule", "data source rule|deployment rule", "parameter rule|deployment rule", "selective deploy|deploy sebagian|Select related",
     "backward deployment", "compare", "deployment history|riwayat", "variable library", "value set", "fabric-cicd", "REST API", "Fabric CLI"],
   "Memantau dan memberi alert": [
-    "fallback", "empat kali|four consecutive", "Monitor hub", "30 hari|30 days", "run history|riwayat run", "duration breakdown", "rows read|rows written", "Copy job", "mirroring", "replication status", "data insights", "Dataflow Gen2", "refresh history", "Spark application", "Spark history server",
-    "query insights", "queryinsights.exec_requests_history", "sys.dm_exec_requests", "KILL", "semantic model", "Direct Lake", "framing", "Activator", "rule", "Teams", "Office 365 Outlook", "job events", "Capacity events|capacity overview",
-    "schedule failure|gagal jadwal", "workspace monitoring", "SemanticModelLogs|EventhouseQueryLogs", "Capacity Metrics", "smoothing", "bursting", "throttling", "interactive", "background", "CU", ".show ingestion failures", ".show queries"],
+    "fallback", "empat kali|four consecutive|4 kegagalan", "Monitor hub", "30 hari|30 days", "run history|riwayat run", "duration breakdown|durasi", "rows read|rows written", "Copy job", "mirroring", "replication status|Monitor replication", "data insights", "Dataflow Gen2", "refresh history", "Spark application|aplikasi Spark", "Spark history server",
+    "query insights", "queryinsights.exec_requests_history", "sys.dm_exec_requests", "KILL", "semantic model", "Direct Lake", "framing", "Activator", "rule", "Teams", "Office 365 Outlook|activity Outlook", "job events", "Capacity events|capacity overview",
+    "schedule failure|gagal jadwal", "workspace monitoring", "SemanticModelLogs|EventhouseQueryLogs", "Capacity Metrics", "smoothing", "bursting", "throttling|pengereman|direm", "interactive", "background", "CU", ".show ingestion failures", ".show queries"],
   "Membaca error dan memperbaikinya": [
     "500.000|500,000", "64 MB", "pipeline", "error code|kode error", "Rerun from failed activity|rerun", "credential|kredensial", "gateway", "timeout", "fault tolerance", "skip incompatible", "Dataflow Gen2", "data destination", "privacy|formula firewall", "notebook",
     "AnalysisException", "OutOfMemory|out of memory", "ConcurrentAppendException|ConcurrentWrite", "TooManyRequestsForCapacity", "ModuleNotFoundError", "Livy", "Eventhouse", "mapping", ".show ingestion failures", "permanent", "transient", "Eventstream",

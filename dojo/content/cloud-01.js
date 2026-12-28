@@ -26,6 +26,7 @@ export default {
   terms: [
     { term: "cloud", def: "Layanan komputasi (mesin virtual, penyimpanan, database, jaringan, dan lainnya) yang disewa lewat internet dari penyedia seperti Microsoft Azure, AWS, atau Google Cloud, dan dibayar sesuai pemakaian." },
     { term: "object storage", def: "Penyimpanan objek: layanan cloud yang menyimpan berkas apa pun sebagai objek (isi berkas + metadata) di dalam wadah (container atau bucket), dan diakses lewat HTTPS. Contohnya Azure Blob Storage, Amazon S3, dan Google Cloud Storage." },
+    { term: "kredensial", def: "Bukti untuk masuk ke sebuah sistem, misalnya nama akun dengan kata sandinya, sebuah kunci, atau sertifikat digital. Bahasa Inggrisnya credential." },
     { term: "on-premises", def: "Server dan pusat data milik perusahaan sendiri, yang dibeli, dipasang, dan dirawat sendiri." },
     { term: "iaas", def: "<i>Infrastructure as a service</i>: menyewa perangkat keras di pusat data penyedia, misalnya mesin virtual. Sistem operasi, perangkat lunak, dan konfigurasinya diurus penyewa." },
     { term: "paas", def: "<i>Platform as a service</i>: penyedia juga mengurus sistem operasi dan perangkat lunak platformnya (misalnya mesin database). Penyewa mengurus kode, data, dan hak akses." },
@@ -281,7 +282,7 @@ print("ganti nama folder raw/ menjadi mentah/ =", len(baru), "kali salin + hapus
 <p>Program perlu identitas sendiri. Ada dua macam:</p>
 <div class="tw"><table class="t"><tr><th>Identitas</th><th>Cara membuktikan diri</th><th>Dipakai saat</th></tr>
 <tr><td><b>Service principal</b>: akun untuk aplikasi di Entra ID</td><td>Dengan <i>client secret</i> (semacam kata sandi aplikasi) atau sertifikat, yang harus kamu simpan dengan aman</td><td>Programnya perlu akun yang kamu kelola sendiri, misalnya GitHub Actions yang mengakses Azure</td></tr>
-<tr><td><b>Managed identity</b>: service principal yang dikelola Azure</td><td>Azure mengurus kredensialnya. Kamu bahkan tidak bisa melihatnya, dan tidak ada biaya tambahan</td><td>Programnya berjalan di sumber daya Azure, misalnya VM atau Azure Functions</td></tr></table></div>
+<tr><td><b>Managed identity</b>: service principal yang dikelola Azure</td><td>Azure mengurus kredensialnya (kata sandi atau kunci untuk masuk). Kamu bahkan tidak bisa melihatnya, dan tidak ada biaya tambahan</td><td>Programnya berjalan di sumber daya Azure, misalnya VM atau Azure Functions</td></tr></table></div>
 <p>Masih ada satu masalah. Skripmu juga mengambil daftar harga dari database pemasok di luar Azure, yang hanya mengenal kata sandi. Di bab Git kamu menjauhkan berkas <code>.env</code> dari repo, dan di bab Python kamu membaca konfigurasi lewat <code>os.environ</code>. Di cloud, rahasia seperti itu disimpan di <b>Azure Key Vault</b>: brankas untuk kata sandi, token, kunci API, dan sertifikat. Izin membukanya diatur dengan Entra ID dan RBAC, dan setiap pembukaan bisa dicatat.</p>
 <ol class="alur"><li>Skrip bangun <small>jam 2 pagi</small></li><li>Managed identity <small>tanpa kata sandi</small></li><li>Key Vault <small>ambil kata sandi pemasok</small></li><li>Database pemasok <small>ambil harga</small></li></ol>
 <p>Jadi urutan memilihnya: kalau layanan yang dituju menerima login Entra ID, pakai managed identity, dan tidak ada rahasia sama sekali. Kalau tetap butuh kata sandi, taruh di Key Vault dan biarkan managed identity yang membacanya.</p>`,

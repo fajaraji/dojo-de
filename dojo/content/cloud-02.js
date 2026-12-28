@@ -21,6 +21,7 @@ export default {
   ],
   terms: [
     { term: "onelake", def: "Satu data lake logis untuk seluruh organisasi di Microsoft Fabric. Setiap tenant Fabric otomatis punya tepat satu OneLake; semua item Fabric menyimpan datanya di sana, dengan tabel dalam format terbuka Delta Parquet." },
+    { term: "lisensi", def: "Izin memakai sebuah perangkat lunak. Di Fabric dan Power BI, izinnya per orang, misalnya Free, Pro, atau Premium Per User. Terpisah dari kapasitas, yaitu tenaga komputasinya." },
     { term: "shortcut", def: "Objek di OneLake yang menunjuk ke lokasi data lain, di dalam OneLake atau di luar (misalnya ADLS Gen2 atau Amazon S3), sehingga data itu bisa dipakai tanpa disalin. Menghapus shortcut tidak menghapus data tujuannya." },
     { term: "microsoft fabric", def: "Platform analitik dari Microsoft yang disediakan sebagai SaaS. Isinya beberapa beban kerja (Data Factory, Data Engineering, Data Warehouse, Real-Time Intelligence, Data Science, Databases, Power BI) yang memakai penyimpanan bersama, OneLake." },
     { term: "saas", def: "Software as a service: perangkat lunak yang dipakai lewat internet sebagai layanan, sedangkan server, penyimpanan, dan pemeliharaannya diurus penyedia." },

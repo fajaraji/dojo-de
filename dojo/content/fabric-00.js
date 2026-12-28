@@ -202,7 +202,7 @@ updated_at    tanggal dan jam   (2026-11-02 08:15)</code></pre>
 S-9001,1001,KurirSatu,DELIVERED,2026-11-04 14:02:11
 S-9002,1002,KurirDua,IN_TRANSIT,2026-11-04 14:05:40</code></pre>
 <aside class="jebak"><p><b>Yang sering salah.</b> Menyimpan tabel laporan yang besar dalam CSV karena mudah dibuka di Excel. Setiap kueri terpaksa membaca semua kolom, termasuk yang tidak dipakai.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “hanya membaca beberapa kolom dari jutaan baris” atau “minimize the amount of data read” (data yang dibaca sesedikit mungkin) mengarah ke format columnar seperti Parquet. Banyak trik mempercepat kueri di ujian ini berangkat dari ide yang sama: makin sedikit data yang dibaca, makin cepat selesai.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “hanya membaca beberapa kolom dari jutaan baris” atau “minimize the amount of data read” (data yang dibaca sesedikit mungkin) mengarah ke format columnar seperti Parquet. Banyak trik mempercepat kueri di ujian ini berangkat dari ide yang sama: makin sedikit data yang dibaca, makin cepat selesai.</p></aside>`,
       ],
       cek: { q: "Tabel log punya 30 kolom. Laporan harian cuma butuh 3 di antaranya. Kenapa Parquet lebih cepat daripada CSV untuk laporan ini?", opsi: [
         { t: "Karena Parquet menyimpan data per kolom, jadi 27 kolom lain dilewati.", benar: true, kenapa: "Betul. Itulah untungnya format columnar. Berkasnya juga dikompresi, jadi yang dibaca makin sedikit." },
@@ -291,7 +291,7 @@ S-9002,1002,KurirDua,IN_TRANSIT,2026-11-04 14:05:40</code></pre>
 <p>Nama kedua pola itu diambil dari urutan langkahnya: <i>extract, transform, load</i> dan <i>extract, load, transform</i>. Tiga bulan ini kamu memakai ETL. Kalau dari awal kamu memakai ELT, permintaan Bu Ratna tinggal dijawab dengan menghitung ulang dari data mentah.</p>
 <p>ELT cocok kalau tempat tujuannya cukup kuat untuk mengolah data sendiri. Lakehouse termasuk yang cocok, jadi pola ini akan sering kamu temui di Fabric.</p>
 <aside class="jebak"><p><b>Yang sering salah.</b> Mengira ELT tidak punya langkah transform. Langkahnya tetap ada, cuma dikerjakan setelah data disimpan.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “data mentah harus tetap disimpan” atau “aturan pembersihan sering berubah” mengarah ke ELT.</p></aside>`,
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> “data mentah harus tetap disimpan” atau “aturan pembersihan sering berubah” mengarah ke ELT.</p></aside>`,
       ],
       cek: { q: "Aturan pembersihan data kurir berubah hampir setiap bulan, dan Dimas sering minta data bulan-bulan lalu dihitung ulang. Pola mana yang kamu pilih?", opsi: [
         { t: "ELT, supaya data mentahnya tersimpan dan bisa diolah ulang.", benar: true, kenapa: "Betul. Aturan boleh berubah kapan saja, bahan mentahnya selalu ada." },
