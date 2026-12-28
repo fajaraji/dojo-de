@@ -4,7 +4,6 @@ import { drills } from "./soal/fabric-00.js";
 export default {
   id: "fabric-00",
   part: "fabric",
-  draft: true, // bab ini lengkap; ditahan sampai bab Fabric berikutnya siap
   title: "Mengulang fondasi dengan istilah ujian",
   topik: "OLTP dan OLAP, format berkas, lakehouse, ETL dan ELT, batch dan streaming, medallion, star schema, SCD",
   lead: "Bagian ini membahas Microsoft Fabric, layanan Microsoft untuk mengumpulkan, mengolah, dan melaporkan data, sekaligus menyiapkanmu untuk ujian DP-700. Fabric-nya dimulai di bab berikutnya.",
