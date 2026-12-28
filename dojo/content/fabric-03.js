@@ -342,8 +342,8 @@ paid = spark.sql("SELECT * FROM orders WHERE status = 'paid'")</code></pre>
 <h3>Kalau “dan” bertemu “atau”</h3>
 <p>Permintaan berikutnya: pesanan yang dibayar atau batal, dan nilainya di atas 100.000. Letak kurung menentukan hasilnya. Supaya mudah dilihat, syaratnya kita singkat:</p>
 <div class="tw"><table class="t"><thead><tr><th>Susunan</th><th>Dibaca</th><th>Yang lolos</th></tr></thead><tbody>
-<tr><td><code>((paid) | (cancelled)) &amp; (&gt; 100000)</code></td><td>Dibayar atau batal, dan dua-duanya harus di atas 100.000.</td><td>1001, 1004</td></tr>
-<tr><td><code>(paid) | ((cancelled) &amp; (&gt; 100000))</code></td><td>Semua yang dibayar, ditambah yang batal di atas 100.000.</td><td>1001, 1002, 1004</td></tr>
+<tr><td><code>((paid) | (cancelled)) &amp; (total &gt; 100000)</code></td><td>Dibayar atau batal, dan dua-duanya harus di atas 100.000.</td><td>1001, 1004</td></tr>
+<tr><td><code>(paid) | ((cancelled) &amp; (total &gt; 100000))</code></td><td>Semua yang dibayar, ditambah yang batal di atas 100.000.</td><td>1001, 1002, 1004</td></tr>
 </tbody></table></div>
 <p>Di susunan kedua, pesanan 1002 yang cuma 30.000 ikut lolos. Kalau kamu lupa kurung luarnya, Python mendahulukan <code>&amp;</code>, jadi yang terjadi adalah susunan kedua. Tidak ada error, cuma hasilnya salah.</p>
 <h3>where, dan gaya kurung siku</h3>
@@ -462,7 +462,7 @@ ringkas.count()</code></pre>
 <p>Apa menghitung baris memang selambat itu? Bukan. Sel pertama ternyata belum mengolah satu baris pun. Spark cuma mencatat rencananya: baca folder ini, saring, ambil dua kolom. Seperti pelayan yang menulis semua pesanan di kertas sebelum menyerahkannya ke dapur.</p>
 <p>Di sel kedua kamu meminta sebuah angka. Angka tidak bisa keluar dari rencana, jadi saat itulah Spark benar-benar membaca, menyaring, mengambil kolom, dan menghitung. Dua menit tadi adalah waktu untuk <b>semuanya</b>.</p>
 <p>Kebiasaan menunda kerja sampai hasilnya ditagih ini namanya <dfn>lazy evaluation</dfn>. Perintah yang cuma menambah catatan disebut <dfn>transformation</dfn>. Perintah yang menagih hasil disebut <dfn>action</dfn>.</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Transformation</th><th>Action</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Transformation</th><th>Action</th></tr></thead><tbody>
 <tr><td>Yang terjadi</td><td>Rencananya bertambah satu langkah. Data belum diolah.</td><td>Seluruh rencana dijalankan sampai hasilnya keluar.</td></tr>
 <tr><td>Hasilnya</td><td>DataFrame lagi.</td><td>Angka, daftar, tampilan di layar, atau data yang tersimpan.</td></tr>
 <tr><td>Contoh</td><td><code>select</code>, <code>filter</code>, <code>where</code>, <code>withColumn</code>, <code>withColumnRenamed</code>, <code>drop</code>, <code>orderBy</code></td><td><code>show()</code>, <code>display()</code>, <code>count()</code>, <code>collect()</code>, <code>take(5)</code>, dan menyimpan hasil ke tabel atau berkas</td></tr>
@@ -819,7 +819,7 @@ FROM orders</code></pre>
 <tr><td><code>F.trim</code></td><td>Membuang spasi di awal dan akhir. Spasi di tengah tidak disentuh.</td><td>“ Gula Aren ” → “Gula Aren”</td></tr>
 <tr><td><code>F.concat_ws</code></td><td>Menyambung dengan pemisah dan melewati yang NULL.</td><td>“Kopi”, NULL, “K01” → Kopi-K01 kalau pemisahnya strip</td></tr>
 <tr><td><code>F.concat</code></td><td>Menyambung tanpa pemisah. Satu NULL membuat semuanya NULL.</td><td>“K01”, NULL → NULL</td></tr>
-<tr><td><code>F.regexp_replace</code></td><td>Mengganti <b>sebagian</b> teks yang cocok dengan pola.</td><td>30.000 → 30000</td></tr>
+<tr><td><code>F.regexp_replace</code></td><td>Mengganti <b>sebagian</b> teks yang cocok dengan pola, misalnya “semua titik”.</td><td>30.000 → 30000</td></tr>
 <tr><td><code>df.replace</code></td><td>Mengganti <b>seluruh isi sel</b> kalau nilainya sama persis.</td><td>Bdg → Bandung</td></tr>
 </tbody></table></div>
 <h3>fillna atau replace?</h3>
@@ -989,7 +989,7 @@ LEFT JOIN pelanggan AS c ON p.customer_id = c.customer_id</code></pre>
 <p>Bu Ratna menambah permintaan: tampilkan kota yang totalnya di atas 100.000 saja. Total per kota baru ada setelah <code>agg</code>, jadi saringannya ditaruh sesudahnya:</p>
 <pre class="py"><code>city_sales.filter(F.col("revenue") &gt; 100000)</code></pre>
 <p>Yang tersisa Bandung dan Medan. Kalau syarat itu kamu taruh sebelum <code>groupBy</code> sebagai <code>total_amount &gt; 100000</code>, artinya berubah: membuang <b>pesanan</b> yang kecil, bukan <b>kota</b> yang totalnya kecil.</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Sebelum groupBy</th><th>Sesudah agg</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Sebelum groupBy</th><th>Sesudah agg</th></tr></thead><tbody>
 <tr><td>Yang disaring</td><td>Baris satu per satu</td><td>Hasil tiap kelompok</td></tr>
 <tr><td>Padanannya di SQL</td><td><code>WHERE</code></td><td><code>HAVING</code></td></tr>
 <tr><td>Contoh</td><td>Cuma pesanan yang dibayar</td><td>Cuma kota dengan total di atas 100.000</td></tr>
@@ -1058,13 +1058,13 @@ GROUP BY courier</code></pre>
 """)
 per_kurir.filter(F.col("delivered") &gt; 1).show()</code></pre>
 <p>Tiga tanda kutip berturut-turut artinya “teks ini boleh lebih dari satu baris”. <code>spark.sql(...)</code> mengembalikan DataFrame. Karena itu hasilnya bisa disimpan dengan nama <code>per_kurir</code>, lalu disambung lagi dengan perintah PySpark.</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th><code>%%sql</code></th><th><code>spark.sql("...")</code></th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th><code>%%sql</code></th><th><code>spark.sql("...")</code></th></tr></thead><tbody>
 <tr><td>Ditulis di</td><td>Sel tersendiri, di baris pertama.</td><td>Di tengah kode Python.</td></tr>
 <tr><td>Hasilnya</td><td>Tabel yang tampil di bawah sel.</td><td>DataFrame yang bisa kamu beri nama dan olah lagi.</td></tr>
 <tr><td>Cocok untuk</td><td>Menjelajah data dan kueri yang berdiri sendiri.</td><td>Langkah di tengah proses.</td></tr>
 </tbody></table></div>
 <h3>Temp view tidak sama dengan tabel</h3>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Temp view</th><th>Tabel lakehouse</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Temp view</th><th>Tabel lakehouse</th></tr></thead><tbody>
 <tr><td>Umurnya</td><td>Hilang begitu Spark session yang membuatnya berhenti.</td><td>Ada terus sampai dihapus.</td></tr>
 <tr><td>Datanya</td><td>Tidak disimpan. Setiap dibaca, rencana DataFrame-nya dijalankan.</td><td>Tersimpan di OneLake.</td></tr>
 <tr><td>Yang bisa membaca</td><td>Cuma kode di sesi itu.</td><td>Siapa pun yang punya akses, termasuk lewat SQL analytics endpoint dan laporan.</td></tr>
@@ -1144,8 +1144,8 @@ per_kurir.filter(F.col("delivered") &gt; 1).show()</code></pre>
 <p>Rata-rata kelima pesanan 117.000, padahal nilai tengahnya 85.000. Satu pesanan besar dari Citra menarik rata-ratanya ke atas. Kalau Bu Ratna bertanya “biasanya orang belanja berapa?”, nilai tengah lebih jujur.</p>
 <h3>Pas atau kira-kira?</h3>
 <p>Dua fungsi berikut menukar ketepatan dengan kecepatan. Untuk lima baris tidak ada gunanya. Untuk miliaran klik, bedanya terasa.</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Hasil pas</th><th>Hasil kira-kira</th></tr></thead><tbody>
-<tr><td>Banyaknya nilai yang berbeda</td><td><code>count_distinct</code></td><td><code>approx_count_distinct</code>. Bawaannya boleh meleset sekitar 5 persen (<code>rsd=0.05</code>).</td></tr>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Hasil pas</th><th>Hasil kira-kira</th></tr></thead><tbody>
+<tr><td>Banyaknya nilai yang berbeda</td><td><code>count_distinct</code></td><td><code>approx_count_distinct</code>. Bawaannya boleh meleset sekitar 5 persen. Batas itu diatur lewat <code>rsd</code>, dan nilai bawaannya <code>0.05</code>.</td></tr>
 <tr><td>Nilai pada urutan tertentu</td><td><code>median</code></td><td><code>percentile_approx("total_amount", 0.5)</code>. Angka 0.5 berarti titik tengah, 0.9 berarti kira-kira 90 persen nilai ada di bawahnya.</td></tr>
 <tr><td>Kapan dipakai</td><td>Laporan keuangan, tagihan, dan angka yang diaudit.</td><td>Dashboard pengunjung, di mana 1,02 juta dan 1 juta sama saja artinya.</td></tr>
 </tbody></table></div>
@@ -1215,7 +1215,7 @@ GROUP BY ROLLUP (order_date, status);
 -- ganti baris terakhir untuk dua yang lain:
 -- GROUP BY CUBE (order_date, status)
 -- GROUP BY GROUPING SETS ((order_date), (status), ())</code></pre>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Yang dihitung</th><th>Baris di contoh ini</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Cara</th><th>Yang dihitung</th><th>Baris di contoh ini</th></tr></thead><tbody>
 <tr><td><code>groupBy</code></td><td>Rincian tanggal dan status saja.</td><td>4</td></tr>
 <tr><td><code>rollup</code></td><td>Rincian, subtotal per tanggal, dan total.</td><td>7</td></tr>
 <tr><td><code>cube</code></td><td>Rincian, subtotal per tanggal, subtotal per status, dan total.</td><td>10</td></tr>
@@ -1539,7 +1539,7 @@ GROUP BY order_date</code></pre>
 <p>Kolom <code>order_year</code> dibuat dulu dari tanggalnya, lalu dipakai untuk membagi berkas. Di Spark SQL tulisannya <code>CREATE TABLE ... PARTITIONED BY (order_year)</code>. Tabel Delta kamu panggil lewat namanya, bukan lewat foldernya, jadi kolom partisinya selalu ada.</p>
 <h3>Kapan partisi layak dipakai?</h3>
 <p>Alasan utamanya di Delta sekarang adalah <b>beberapa proses yang menulis bersamaan</b>. Misalnya tiap wilayah punya proses sendiri yang mengubah tabel yang sama pada jam yang sama. Kalau tabelnya dipartisi per wilayah, tiap proses menyentuh berkas yang berbeda dan tidak saling bertabrakan.</p>
-<p>Dulu partisi juga jadi andalan untuk mempercepat pembacaan. <b>Sejak Runtime 2.0, Microsoft menyarankan cara penataan berkas yang lain untuk itu.</b> Jadi kalau tujuanmu cuma supaya kueri lebih cepat, jangan langsung membuat partisi.</p>
+<p>Dulu partisi juga jadi andalan untuk mempercepat pembacaan. <b>Sejak Runtime 2.0, Microsoft menyarankan cara penataan berkas yang lain untuk itu.</b> Kita bahas nanti, saat belajar mempercepat tabel. Jadi kalau tujuanmu cuma supaya kueri lebih cepat, jangan langsung membuat partisi.</p>
 <div class="tw"><table class="t"><thead><tr><th>Calon kolom partisi</th><th>Cocok?</th><th>Alasannya</th></tr></thead><tbody>
 <tr><td>Wilayah, dengan satu proses penulis per wilayah</td><td>Ya</td><td>Nilainya puluhan, dan tiap penulis punya foldernya sendiri.</td></tr>
 <tr><td>Tahun, di tabel berukuran 3 TB</td><td>Bisa</td><td>Nilainya sedikit, dan tiap folder berisi jauh lebih dari 1 GB.</td></tr>
@@ -1731,7 +1731,7 @@ SELECT * FROM customers_silver TIMESTAMP AS OF '2026-12-04 09:00:00'</code></pre
 <p>Coba tebak: setelah itu versi 4 yang salah masih ada atau tidak?</p>
 <details><summary>Lihat jawabannya</summary><p>Masih ada. RESTORE tidak menghapus riwayat. Ia membuat <b>versi 5</b> yang isinya sama dengan versi 3. Kesalahannya tetap tercatat, dan kalau ternyata kamu salah pilih versi, kamu bisa mengembalikannya sekali lagi.</p></details>
 <ol class="alur"><li>DESCRIBE HISTORY: cari versinya</li><li>VERSION AS OF: pastikan isinya</li><li>RESTORE: kembalikan</li></ol>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Time travel</th><th>RESTORE</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Time travel</th><th>RESTORE</th></tr></thead><tbody>
 <tr><td>Isi tabel sekarang</td><td>Tidak berubah.</td><td>Kembali ke versi yang dipilih, termasuk susunan kolomnya.</td></tr>
 <tr><td>Riwayat</td><td>Tidak bertambah.</td><td>Bertambah satu versi.</td></tr>
 <tr><td>Pakai kalau</td><td>Memeriksa angka laporan minggu lalu, membandingkan dua versi, atau mengambil beberapa baris yang terhapus.</td><td>Seluruh tabel harus kembali setelah MERGE, overwrite, atau DELETE yang keliru.</td></tr>

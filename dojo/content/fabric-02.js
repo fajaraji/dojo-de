@@ -79,7 +79,7 @@ export default {
 <p>Jadi inilah yang kurang dari berkas kurirmu:</p>
 <ol class="alur"><li>shipments_20261104.csv di folder Files</li><li>Isinya dibaca, lalu ditulis ulang sebagai tabel Delta</li><li>Tabel shipments terdaftar di folder Tables</li><li>Dimas bisa menjalankan SELECT</li></ol>
 <p>Berkas CSV aslinya tetap tinggal di Files. Itu bagus, karena kamu masih punya salinan mentah kalau suatu hari harus mengulang.</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Files</th><th>Tables</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Files</th><th>Tables</th></tr></thead><tbody>
 <tr><td>Isinya</td><td>Berkas apa saja dalam format aslinya.</td><td>Hanya tabel Delta.</td></tr>
 <tr><td>Terdaftar sebagai tabel?</td><td>Tidak, walaupun berkasnya CSV yang rapi atau Parquet.</td><td>Ya, otomatis begitu tabel Delta ditulis ke sana.</td></tr>
 <tr><td>Muncul sebagai tabel di SQL analytics endpoint?</td><td>Tidak.</td><td>Ya, dan bisa dipanggil dengan namanya.</td></tr>
@@ -617,7 +617,7 @@ paid.show()</code></pre>
 <p>Hitungannya sendiri selesai sekejap. Yang makan waktu adalah menunggu komputernya. Fabric sudah menyalakan sejumlah cluster lebih dulu dan membiarkannya siaga. Notebook pertama tinggal memakai salah satunya, seperti naik taksi yang sudah menunggu di depan hotel. Kumpulan cluster siaga ini disebut <dfn>starter pool</dfn>. Setiap workspace langsung mendapatkannya tanpa menyiapkan apa pun.</p>
 <p>Notebook kedua dijalankan di workspace yang pool-nya dibuat sendiri oleh Admin, dengan ukuran komputer pilihannya. Pool seperti ini disebut <dfn>custom Spark pool</dfn>. Komputernya belum menyala waktu kamu datang. Fabric harus memesannya dulu dari Azure, dan itulah tiga menitmu.</p>
 <h3>Bandingkan keduanya</h3>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Starter pool</th><th>Custom Spark pool</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Starter pool</th><th>Custom Spark pool</th></tr></thead><tbody>
 <tr><td>Siapa yang menyiapkan</td><td>Microsoft. Sudah ada di setiap workspace.</td><td>Admin workspace, asalkan admin capacity mengizinkan pembuatan pool sendiri.</td></tr>
 <tr><td>Waktu mulai</td><td>Biasanya 5–10 detik.</td><td>Sekitar 3 menit, karena komputernya dinyalakan dulu.</td></tr>
 <tr><td>Ukuran komputer</td><td>Selalu Medium. Tidak ada pilihan lain.</td><td>Bisa dipilih: Small, Medium, Large, X-Large, atau XX-Large.</td></tr>
@@ -714,7 +714,7 @@ paid.show()</code></pre>
 <p>Tidak ada yang mengklik apa pun untuk mengubah jumlahnya. Pool menambah node waktu kerjaan menumpuk, lalu melepasnya waktu sepi. Kemampuan ini disebut <dfn>autoscale</dfn>. Yang kamu tentukan cuma dua angka: paling sedikit berapa node, dan paling banyak berapa.</p>
 <h3>Ada satu pengatur lagi</h3>
 <p>Autoscale mengurus jumlah komputer. Tapi ingat, yang bekerja adalah executor. Misalkan pekerjaanmu punya 200 task, sedangkan executor-nya baru dua. Spark bisa meminta executor tambahan untuk pekerjaan itu, lalu mengembalikannya setelah selesai atau saat menganggur. Ini disebut <dfn>dynamic allocation</dfn>. Di layar tulisannya <b>Dynamically allocate executors</b>.</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Autoscale</th><th>Dynamic allocation</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Autoscale</th><th>Dynamic allocation</th></tr></thead><tbody>
 <tr><td>Yang naik turun</td><td>Jumlah node di dalam pool.</td><td>Jumlah executor yang dipegang satu pekerjaan.</td></tr>
 <tr><td>Pertanyaan yang dijawab</td><td>“Perlu berapa komputer?”</td><td>“Pekerjaan ini perlu berapa pekerja?”</td></tr>
 <tr><td>Yang kamu atur</td><td>Node paling sedikit dan paling banyak.</td><td>Executor paling sedikit dan paling banyak.</td></tr>
@@ -886,7 +886,7 @@ paid.show()</code></pre>
 <p>Jadi 24 notebook tadi semuanya bisa mulai pukul 01.00. Tapi kalau semuanya berat, masing-masing hanya memegang 1 node, dan selesainya lama.</p>
 <h3>Kalau satu job harus pasti bertenaga penuh</h3>
 <p>Misalkan ada job penutupan bulan yang wajib mendapat tenaga penuh, dan boleh ada job lain yang menunggu. Untuk itu ada pilihan <b>Reserve maximum cores for active Spark jobs</b>. <i>Cores</i> di sini maksudnya vCore. Begitu dinyalakan, setiap job langsung menyisihkan kebutuhan paling banyaknya sejak awal.</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Optimistic job admission (bawaan)</th><th>Reserve maximum cores</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Optimistic job admission (bawaan)</th><th>Reserve maximum cores</th></tr></thead><tbody>
 <tr><td>Yang disisihkan di awal</td><td>Sebesar node paling sedikit.</td><td>Sebesar node paling banyak.</td></tr>
 <tr><td>Jumlah job bersamaan</td><td>Lebih banyak.</td><td>Lebih sedikit.</td></tr>
 <tr><td>Kepastian tenaga</td><td>Tidak pasti. Tambahan bisa ditolak kalau capacity penuh.</td><td>Pasti. Job bisa naik sampai maksimum kapan saja.</td></tr>
@@ -1090,7 +1090,7 @@ capacity SKU or try again later.</code></pre>
 <li><dfn>Quick mode</dfn> hanya mencatat daftar library-nya saat publish. Pemasangannya baru terjadi di dalam sesi, ketika sel pertama dalam bahasa itu dijalankan.</li>
 <li><dfn>Full mode</dfn> mencari semua yang dibutuhkan library itu, memeriksa apakah ada yang bentrok, lalu membuat salinan jadi yang tinggal dipakai. Setiap sesi memakai salinan yang sama persis.</li>
 </ul>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Quick mode</th><th>Full mode</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Quick mode</th><th>Full mode</th></tr></thead><tbody>
 <tr><td>Lama publish</td><td>Sekitar 5 detik.</td><td>Biasanya 3–6 menit.</td></tr>
 <tr><td>Tambahan waktu saat sesi mulai</td><td>30 detik sampai 5 menit, tergantung jumlah dan ukuran library.</td><td>1–3 menit untuk menaruh salinannya di cluster.</td></tr>
 <tr><td>Pemeriksaan bentrok</td><td>Tidak dilakukan saat publish.</td><td>Dilakukan. Kalau bentrok, publish gagal dan kamu tahu lebih awal.</td></tr>
@@ -1138,7 +1138,7 @@ capacity SKU or try again later.</code></pre>
         `<p>Setiap pukul 08.00, lima analis membuka notebook mereka. Mereka butuh node Large dan 12 library, jadi starter pool tidak cocok. Dengan custom Spark pool, tiap orang menunggu sekitar 3 menit untuk komputernya, ditambah 2 menit untuk library-nya. Lima orang kali 5 menit, 25 menit hilang setiap pagi.</p>
 <p>Bayu punya ide: “Kita sudah tahu mereka datang jam delapan. Kenapa komputernya tidak dinyalakan dari jam tujuh?”</p>
 <p>Itulah <dfn>custom live pool</dfn>. Kamu memilih ukuran dan library sendiri, lalu memberi jadwal. Begitu jadwalnya mulai, Fabric menyalakan cluster-nya dan memasang library-nya. Itu butuh waktu, jadi jadwalnya dibuat mulai lebih awal daripada jam orang datang. Waktu analis datang, sesinya siap dalam sekitar 5 detik.</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Starter pool</th><th>Custom Spark pool</th><th>Custom live pool</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Starter pool</th><th>Custom Spark pool</th><th>Custom live pool</th></tr></thead><tbody>
 <tr><td>Waktu mulai</td><td>5–10 detik, tidak dijamin</td><td>Sekitar 3 menit</td><td>Sekitar 5 detik, setelah selesai dipanaskan</td></tr>
 <tr><td>Ukuran node</td><td>Medium saja</td><td>Bebas</td><td>Bebas</td></tr>
 <tr><td>Library sendiri sudah terpasang sebelum sesi</td><td>Tidak</td><td>Tidak</td><td>Ya, kalau memakai Full mode</td></tr>
@@ -1347,7 +1347,7 @@ capacity SKU or try again later.</code></pre>
         `<p>Senin pukul 08.00, semua orang mengeluh capacity penuh. Kamu membuka Monitor hub dan menemukan satu notebook, <code>rekap_klik</code>, yang mulai sejak Minggu pukul 18.00. Statusnya masih jalan. Sudah 14 jam.</p>
 <p>Ternyata ada perulangan di kodenya yang tidak pernah berhenti. Notebook itu tidak gagal, jadi tidak ada pemberitahuan. Ia cuma sibuk terus, dan job lain mengantre di belakangnya.</p>
 <p>Batas waktu sesi 20 menit tidak menolong, karena batas itu hanya menghitung waktu <b>menganggur</b>. Notebook ini tidak pernah menganggur. Yang dibutuhkan batas lain, yaitu berapa lama sebuah job boleh berjalan, sibuk atau tidak. Namanya <b>Set maximum job lifetime</b>.</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Spark session timeout</th><th>Set maximum job lifetime</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Spark session timeout</th><th>Set maximum job lifetime</th></tr></thead><tbody>
 <tr><td>Yang dihitung</td><td>Lama sesi menganggur.</td><td>Lama job berjalan sejak dimulai.</td></tr>
 <tr><td>Kena ke</td><td>Sesi notebook interaktif.</td><td>Semua job yang dikirim pengguna.</td></tr>
 <tr><td>Bawaannya</td><td>Menyala, 20 menit.</td><td>Mati, sampai Admin menyalakannya.</td></tr>

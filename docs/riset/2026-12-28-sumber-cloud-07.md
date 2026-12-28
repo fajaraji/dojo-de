@@ -1,0 +1,23 @@
+# Sumber cloud-07 (dibaca 28 Des 2026, lewat Context7; Spark 4.3, Delta Lake 4.3)
+
+- inferSchema membaca input sekali untuk menentukan skema; bawaan false → https://spark.apache.org/docs/latest/api/python/_modules/pyspark/sql/readwriter.html
+- Mode PERMISSIVE/DROPMALFORMED/FAILFAST, columnNameOfCorruptRecord, column pruning CSV → https://spark.apache.org/docs/latest/sql-data-sources-csv.html
+- Query yang hanya menunjuk kolom _corrupt_record ditolak; cache dulu → https://spark.apache.org/docs/latest/sql-error-conditions.html
+- from_json dengan skema DDL, explode_outer → https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.functions.from_json.html
+- UDF biasa memakai Arrow secara bawaan sejak Spark 4.2 → https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.functions.udf.html
+- Bingkai jendela bawaan (tanpa urutan: seluruh partisi; dengan urutan: rangeFrame) → https://spark.apache.org/docs/latest/api/python/_modules/pyspark/sql/window.html
+- dropDuplicates dan dropDuplicatesWithinWatermark → https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.dropDuplicates.html
+- pivot tanpa daftar nilai menghitung nilai unik; spark.sql.pivotMaxValues 10000 → https://spark.apache.org/docs/latest/configuration.html
+- fillna mengabaikan kolom yang tipenya tidak cocok → https://spark.apache.org/docs/latest/api/python/_modules/pyspark/sql/dataframe.html
+- MERGE gagal bila beberapa baris sumber cocok; whenNotMatchedBySourceDelete; withSchemaEvolution (3.2+) → https://docs.delta.io/delta-update/ (teks dari github.com/delta-io/delta docs)
+- replaceWhere, replaceUsing (4.3+), partitionOverwriteMode legacy sejak 4.3, bawaan STATIC → https://docs.delta.io/delta-batch/ ; https://spark.apache.org/docs/latest/configuration.html
+- Patokan partisi: kardinalitas rendah, minimal 1 GB per partisi → https://docs.delta.io/best-practices/
+- Spark UI port 4040, spark.eventLog.enabled, tab Stages (spill, shuffle read) → https://spark.apache.org/docs/latest/web-ui.html ; https://spark.apache.org/docs/latest/monitoring.html
+- AQE: coalescePartitions, skewJoin faktor 5 dan 256MB, advisory 64MB, join hints → https://spark.apache.org/docs/latest/sql-performance-tuning.html
+- coalesce narrow dependency; coalesce drastis bisa berjalan di lebih sedikit node → https://spark.apache.org/docs/latest/api/python/_modules/pyspark/sql/dataframe.html
+- DataFrame persist bawaan MEMORY_AND_DISK_DESER; RDD bawaan MEMORY_ONLY → https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.persist.html
+- checkpoint memotong logical plan, eager bawaan True → https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.checkpoint.html
+- Output mode, trigger (once usang), foreachBatch at-least-once, jaminan watermark satu arah → https://spark.apache.org/docs/latest/streaming/apis-on-dataframes-and-datasets.html
+- assertDataFrameEqual (3.5+, checkRowOrder False, rtol/atol) → https://spark.apache.org/docs/latest/api/python/_modules/pyspark/testing/utils.html
+- spark-submit: --master, --deploy-mode (bawaan client), --conf, --py-files → https://spark.apache.org/docs/latest/submitting-applications.html
+- Serverless Databricks: tanpa Spark UI, checkpoint() tidak didukung, hanya AvailableNow/Once → https://docs.databricks.com/aws/en/compute/serverless/limitations ; https://docs.databricks.com/aws/en/compute/serverless/best-practices

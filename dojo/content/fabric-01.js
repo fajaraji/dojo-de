@@ -79,7 +79,7 @@ export default {
     { term: "Activator", def: "Item yang memantau data terus-menerus lalu bertindak saat syaratnya terpenuhi, misalnya mengirim pesan Teams." },
     { term: "semantic model", def: "Satu tempat berisi tabel, hubungan antartabel, dan rumus ukuran yang dipakai bersama oleh banyak report." },
     { term: "report", def: "Satu atau beberapa halaman grafik dan tabel Power BI yang mengambil angkanya dari satu semantic model." },
-    { term: "Import mode", def: "Semantic model menyimpan salinan data sendiri. Angkanya sebaru refresh terakhir." },
+    { term: "Import mode", def: "Semantic model menyimpan salinan data sendiri. Yang tampil adalah keadaan saat refresh terakhir." },
     { term: "DirectQuery", def: "Semantic model tidak menyimpan data dan bertanya ke sumber setiap kali grafik dibuka." },
     { term: "Direct Lake", def: "Semantic model memuat kolom langsung dari tabel Delta di OneLake ke memori, tanpa menyalin seluruh data lebih dulu. Butuh capacity Fabric." },
     { term: "Monitor hub", def: "Halaman daftar pekerjaan yang sedang dan sudah berjalan, lengkap dengan status berhasil atau gagal." },
@@ -204,7 +204,13 @@ export default {
 </tbody></table></div>
 <p>Totalnya 72 dari 96 CU-jam, atau 75%. Sekarang Dimas mau menambah pekerjaan yang butuh 30 CU-jam sehari. Masih muat?</p>
 <details><summary>Lihat hitungannya</summary><p>72 + 30 = 102 CU-jam, sedangkan jatahnya 96. Tidak muat. Pilihannya: pindahkan percobaanmu ke capacity lain, kurangi pemakaiannya, atau naikkan ukurannya menjadi 8 CU, yang memberi 192 CU-jam sehari.</p></details>
-<p>Fabric menghitung pemakaian per 30 detik. Kelebihan sesaat tidak langsung jadi masalah, karena Fabric meminjam dulu jatah menit-menit berikutnya. Kalau pinjamannya sudah melewati jatah 10 menit ke depan, permintaan baru dari orang yang membuka laporan ditunda 20 detik. Kalau pinjamannya melewati jatah 60 menit ke depan, permintaan baru dari orang ditolak, sedangkan pekerjaan latar belakang (misalnya yang jalan menurut jadwal) masih bisa mulai. Kalau melewati jatah 24 jam, semua permintaan baru ditolak, termasuk yang terjadwal. Ini berlangsung sampai pinjamannya lunas.</p>
+<p>Fabric menghitung pemakaian per 30 detik. Kelebihan sesaat tidak langsung jadi masalah, karena Fabric meminjam dulu jatah waktu berikutnya. Contohnya F4, yang jatahnya 4 CU-jam setiap jam. Kalau kelebihannya 1 CU-jam, berarti kamu meminjam jatah seperempat jam, atau 15 menit ke depan. Akibatnya tergantung seberapa jauh pinjamannya:</p>
+<ul>
+<li><b>Sampai 10 menit ke depan:</b> tidak terasa apa-apa.</li>
+<li><b>Lebih dari 10 menit:</b> permintaan baru dari orang, misalnya membuka laporan, ditunda 20 detik.</li>
+<li><b>Lebih dari 60 menit:</b> permintaan baru dari orang ditolak. Pekerjaan latar belakang, misalnya yang jalan menurut jadwal, masih bisa mulai.</li>
+<li><b>Lebih dari 24 jam:</b> semua permintaan baru ditolak, termasuk yang terjadwal, sampai pinjamannya lunas.</li>
+</ul>
 <h3>Ukuran yang bisa dibeli</h3>
 <p>Capacity dijual dalam ukuran baku. Kode ukurannya disebut <dfn>SKU</dfn> (<i>stock keeping unit</i>, kode barang yang dijual). Untuk Fabric, kodenya huruf F diikuti jumlah CU. Jadi F4 berarti 4 CU, dan tiap ukuran dua kali lipat ukuran sebelumnya.</p>
 <div class="tw"><table class="t"><thead><tr><th>SKU</th><th>CU</th><th>Jatah per 30 detik</th><th>Setara SKU P lama</th></tr></thead><tbody>
@@ -264,7 +270,7 @@ export default {
 <li><dfn>reservation</dfn>: kamu memesan sejumlah CU di muka untuk jangka panjang, mulai dari satu tahun, dan mendapat harga lebih murah. Jatah yang tidak terpakai pada suatu jam hangus. Tidak bisa ditabung untuk jam berikutnya.</li>
 </ul>
 <p>Capacity percobaan TokoKita berukuran F4 dan hanya dipakai pada hari kerja, pukul 08.00–18.00. Bandingkan pemakaiannya dalam satu bulan:</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Menyala terus</th><th>Dijeda di luar jam kerja</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Menyala terus</th><th>Dijeda di luar jam kerja</th></tr></thead><tbody>
 <tr><td>Jam menyala</td><td>24 jam × 30 hari = 720 jam</td><td>10 jam × 22 hari = 220 jam</td></tr>
 <tr><td>CU-jam yang ditagih</td><td>720 × 4 = 2.880</td><td>220 × 4 = 880</td></tr>
 </tbody></table></div>
@@ -471,7 +477,7 @@ export default {
 <pre class="file"><code>abfss://TokoKita-Dev@onelake.dfs.fabric.microsoft.com/lh_bronze.Lakehouse/Files/shipments/shipments_20261104.csv</code></pre>
 <p>Panjang, tapi isinya cuma urutan di bagian sebelumnya: workspace, item, folder, berkas. Potong satu per satu:</p>
 <div class="tw"><table class="t"><thead><tr><th>Potongan</th><th>Artinya</th></tr></thead><tbody>
-<tr><td><code>abfss://</code></td><td>Cara mengambilnya. Huruf s terakhir berarti datanya disandikan selama perjalanan.</td></tr>
+<tr><td><code>abfss://</code></td><td>Cara mengambilnya. Huruf s terakhir berarti datanya diacak selama perjalanan, supaya tidak bisa dibaca orang lain di tengah jalan.</td></tr>
 <tr><td><code>TokoKita-Dev</code></td><td>Nama workspace. Letaknya sebelum tanda @.</td></tr>
 <tr><td><code>@onelake.dfs.fabric.microsoft.com</code></td><td>Alamat OneLake. Selalu sama untuk semua perusahaan.</td></tr>
 <tr><td><code>/lh_bronze.Lakehouse</code></td><td>Nama item, titik, lalu jenis item-nya.</td></tr>
@@ -579,7 +585,7 @@ WHERE order_id = 1005;</code></pre>
 <p>Ini pola yang berbeda. Warehouse dibuat untuk menghitung jutaan baris sekaligus. Aplikasi butuh sebaliknya: banyak perubahan kecil dengan jawaban cepat, yaitu pekerjaan OLTP di <a href="#fabric-00">Bab 1</a>. Untuk itu Fabric punya <dfn>SQL database</dfn>, database untuk aplikasi yang dibangun dari Azure SQL Database.</p>
 <p>Ada bonusnya. Isi SQL database otomatis disalin ke OneLake hampir seketika. Dimas bisa menganalisis barang retur tanpa membebani aplikasinya.</p>
 <h3>Bandingkan ketiganya</h3>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Lakehouse</th><th>Warehouse</th><th>SQL database</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Lakehouse</th><th>Warehouse</th><th>SQL database</th></tr></thead><tbody>
 <tr><td>Dibuat untuk</td><td>Mengolah data besar dan data campuran</td><td>Laporan dan analisis dengan tabel rapi</td><td>Aplikasi dengan banyak perubahan kecil</td></tr>
 <tr><td>Menulis dengan</td><td>Spark, atau alat tanpa kode</td><td>T-SQL, atau alat tanpa kode</td><td>T-SQL</td></tr>
 <tr><td>Menyimpan berkas apa adanya (JSON, foto)</td><td>Bisa</td><td>Tidak, isinya hanya tabel</td><td>Tidak, isinya hanya tabel</td></tr>
@@ -723,7 +729,7 @@ WHERE order_id = 1005;</code></pre>
 <tr><td>Datanya sudah di Warehouse, dan timnya ahli SQL</td><td>T-SQL langsung di Warehouse</td><td>T-SQL</td></tr>
 <tr><td>Datanya klik atau catatan aplikasi di Eventhouse</td><td>KQL queryset</td><td>KQL</td></tr>
 </tbody></table></div>
-<aside class="soal"><p><b>Di soal ujian.</b> Kalau soal menulis <i>minimize development effort</i> (sesedikit mungkin usaha membuatnya) atau <i>no-code</i> (tanpa kode) dan datanya perlu dirapikan, Dataflow Gen2 layak dicurigai lebih dulu. Kalau soal menulis <i>Python</i>, atau <i>complex logic</i> (aturan yang rumit), lihat Notebook.</p></aside>`,
+<aside class="soal"><p><b>Di soal ujian.</b> Kalau soal menulis <i>minimize development effort</i> (sesedikit mungkin usaha membuatnya) atau <i>no-code</i> (tanpa kode) dan datanya perlu dirapikan, pertimbangkan Dataflow Gen2 lebih dulu. Kalau soal menulis <i>Python</i>, atau <i>complex logic</i> (aturan yang rumit), lihat Notebook.</p></aside>`,
       ],
       cek: { q: "Analis pemasaran terbiasa dengan Power Query di Excel. Ia harus membersihkan daftar pelanggan ukuran sedang tiap minggu dan menyimpannya ke Lakehouse, tanpa menulis kode. Alat mana yang cocok?", opsi: [
         { t: "Notebook, karena bisa menyimpan hasil ke Lakehouse dan bisa dijadwalkan setiap minggu.", kenapa: "Dua hal itu benar, tapi Notebook meminta kode. Padahal syaratnya tanpa menulis kode." },
@@ -756,7 +762,7 @@ WHERE order_id = 1005;</code></pre>
 <tr><td>Menyalin data dari banyak sumber, dengan jadwal, tanpa langkah lain</td><td>Copy job</td><td>Paling sedikit pengaturannya, dan mengingat sendiri batas terakhir.</td></tr>
 <tr><td>Beberapa langkah berbeda yang harus berurutan, lengkap dengan tindakan saat gagal</td><td>Pipeline</td><td>Setiap langkah menunggu hasil langkah sebelumnya.</td></tr>
 <tr><td>Rangkaian yang sudah ditulis dalam Python, atau tim yang lebih suka kode</td><td>Apache Airflow job</td><td>Kode yang ada bisa dipakai lagi.</td></tr>
-<tr><td>Datanya perlu dirapikan tanpa kode sambil dipindahkan</td><td>Dataflow Gen2</td><td>Penyalinan di Copy job dan Pipeline hanya mendukung perubahan ringan.</td></tr>
+<tr><td>Datanya perlu dirapikan tanpa kode sambil dipindahkan</td><td>Dataflow Gen2</td><td>Penyalinan di Copy job dan Pipeline hanya mendukung perubahan ringan, misalnya mengganti tipe kolom atau mencocokkan nama kolom.</td></tr>
 </tbody></table></div>
 <p>Keempatnya bisa saling melengkapi. Sebuah Pipeline boleh memanggil Copy job sebagai langkah pertama, lalu Dataflow Gen2 sebagai langkah kedua.</p>
 <aside class="jebak"><p><b>Yang sering salah.</b> Mengira Pipeline yang mengolah datanya. Pipeline mengatur urutan. Yang membersihkan data adalah Notebook, Dataflow Gen2, atau skrip SQL yang ia panggil.</p></aside>`,
@@ -910,7 +916,7 @@ WHERE order_id = 1005;</code></pre>
 <h3>Report C membaca tabel di OneLake langsung</h3>
 <p>Semantic model C juga tidak menyimpan salinan. Bedanya, ia memuat kolom yang dibutuhkan langsung dari berkas tabel Delta di OneLake ke memori. Begitu tabelnya berubah, ia cukup diberi tahu berkas mana yang terbaru, dan itu biasanya selesai dalam hitungan detik. Cara ini disebut <dfn>Direct Lake</dfn>, dan hanya ada kalau kamu punya capacity Fabric.</p>
 <h3>Bandingkan</h3>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Import mode</th><th>DirectQuery</th><th>Direct Lake</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Import mode</th><th>DirectQuery</th><th>Direct Lake</th></tr></thead><tbody>
 <tr><td>Datanya di mana</td><td>Salinan di dalam semantic model</td><td>Tetap di sumber</td><td>Tetap di OneLake, dimuat ke memori saat perlu</td></tr>
 <tr><td>Kapan angka baru muncul</td><td>Setelah refresh</td><td>Saat grafik dibuka</td><td>Tidak lama setelah tabel Delta-nya berubah</td></tr>
 <tr><td>Kecepatan membuka</td><td>Cepat</td><td>Tergantung sumbernya</td><td>Mendekati Import</td></tr>
@@ -923,7 +929,7 @@ WHERE order_id = 1005;</code></pre>
 <li>Direct Lake punya pengaturan <i>Keep your Direct Lake data up to date</i> yang menyala sejak awal. Matikan kalau kamu ingin angka baru tampil hanya setelah semua tabel selesai diperbarui.</li>
 <li>Direct Lake tidak bisa dibuat di My workspace.</li>
 </ul>
-<aside class="jebak"><p><b>Yang sering salah.</b> Mengira DirectQuery atau Direct Lake selalu menampilkan keadaan di aplikasi. Keduanya hanya sebaru tabel yang dibaca. Kalau <code>wh_gold</code> diisi pukul 01.00, pesanan pukul 10.00 belum ada di mode mana pun.</p></aside>`,
+<aside class="jebak"><p><b>Yang sering salah.</b> Mengira DirectQuery atau Direct Lake selalu menampilkan keadaan di aplikasi. Angkanya tidak akan lebih baru daripada isi tabel yang dibaca. Kalau <code>wh_gold</code> diisi pukul 01.00, pesanan pukul 10.00 belum ada di mode mana pun.</p></aside>`,
       ],
       cek: { q: `Besoknya <code>wh_gold</code> kembali diisi hanya sekali, pukul 01.00. Satu pesanan dibayar pukul 10.00. Pukul 10.10 Bu Ratna membuka report DirectQuery. Apakah pesanan itu terlihat?`, opsi: [
         { t: "Ya, karena DirectQuery bertanya langsung ke sumbernya setiap kali grafik dibuka.", kenapa: `Benar bahwa ia bertanya setiap kali. Tapi sumbernya adalah <code>wh_gold</code>, bukan database aplikasi, dan <code>wh_gold</code> belum berisi pesanan itu.` },
@@ -1159,7 +1165,7 @@ in
     "Copy job menyalin, Pipeline mengatur urutan, Dataflow Gen2 merapikan tanpa kode, Notebook mengolah dengan kode Spark.",
     "Mirroring terus mengikuti isi database luar. Shortcut hanya menunjuk ke data di tempat lain dan tidak menyalin apa pun.",
     "Eventstream mengantar event, Eventhouse menyimpannya, Real-Time Dashboard menampilkannya, dan Activator bertindak saat syaratnya terpenuhi.",
-    "Import mode sebaru refresh terakhir. DirectQuery bertanya ke sumber setiap kali. Direct Lake membaca tabel Delta langsung dari OneLake.",
+    "Import mode menampilkan keadaan saat refresh terakhir. DirectQuery bertanya ke sumber setiap kali. Direct Lake membaca tabel Delta langsung dari OneLake.",
     "Garis tegak di awal baris berarti KQL, titik berantai berarti PySpark, let dan in berarti Power Query M.",
     "Pekerjaan gagal dicek di Monitor hub, pemakaian CU di Capacity Metrics app. Domain hanya mengelompokkan workspace.",
   ],
@@ -1172,7 +1178,7 @@ in
     "Menulis ABFS path tanpa jenis item, atau mencampur nama dengan GUID.",
     "Memilih SQL database untuk laporan besar, atau Warehouse untuk aplikasi. SQL database melayani banyak perubahan kecil, Warehouse menghitung banyak baris sekaligus.",
     "Mengira data di Eventhouse otomatis bisa dibaca mesin lain lewat OneLake. Untuk Eventhouse, itu harus dinyalakan sendiri.",
-    "Mengira DirectQuery dan Direct Lake selalu menampilkan keadaan di aplikasi. Keduanya hanya sebaru tabel yang dibaca.",
+    "Mengira DirectQuery dan Direct Lake selalu menampilkan keadaan di aplikasi. Angkanya tidak akan lebih baru daripada isi tabel yang dibaca.",
     "Menjeda capacity tanpa memberi tahu tim. Isinya tidak bisa dibuka, dan penyalinan Mirroring ikut berhenti.",
   ],
   lanjut: [

@@ -114,7 +114,7 @@ export default {
       isi: [
         `<p>Pukul tujuh malam, jam paling ramai. Dimas mengirim satu pertanyaan ke database aplikasi: total penjualan per kota per bulan, dua tahun terakhir. Lima menit kemudian Sinta menelepon. Halaman pembayaran berputar terus, dan beberapa pelanggan batal beli.</p>
 <p>Database itu sedang melayani dua pekerjaan yang jauh berbeda. Bandingkan:</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Pelanggan membayar</th><th>Dimas minta laporan</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Pelanggan membayar</th><th>Dimas minta laporan</th></tr></thead><tbody>
 <tr><td>Yang dikerjakan</td><td>Menambah satu pesanan, mengubah satu status</td><td>Membaca lalu menjumlahkan jutaan baris</td></tr>
 <tr><td>Baris yang disentuh</td><td>Satu atau beberapa</td><td>Hampir semuanya</td></tr>
 <tr><td>Seberapa sering</td><td>Terus-menerus, banyak orang sekaligus</td><td>Beberapa kali sehari</td></tr>
@@ -202,7 +202,7 @@ updated_at    tanggal dan jam   (2026-11-02 08:15)</code></pre>
 S-9001,1001,KurirSatu,DELIVERED,2026-11-04 14:02:11
 S-9002,1002,KurirDua,IN_TRANSIT,2026-11-04 14:05:40</code></pre>
 <aside class="jebak"><p><b>Yang sering salah.</b> Menyimpan tabel laporan yang besar dalam CSV karena mudah dibuka di Excel. Setiap kueri terpaksa membaca semua kolom, termasuk yang tidak dipakai.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “hanya membaca beberapa kolom dari jutaan baris” atau “minimize the amount of data read” mengarah ke format columnar seperti Parquet. Banyak trik mempercepat kueri di ujian ini berangkat dari ide yang sama: makin sedikit data yang dibaca, makin cepat selesai.</p></aside>`,
+<aside class="soal"><p><b>Di soal ujian.</b> Petunjuk di soal: “hanya membaca beberapa kolom dari jutaan baris” atau “minimize the amount of data read” (data yang dibaca sesedikit mungkin) mengarah ke format columnar seperti Parquet. Banyak trik mempercepat kueri di ujian ini berangkat dari ide yang sama: makin sedikit data yang dibaca, makin cepat selesai.</p></aside>`,
       ],
       cek: { q: "Tabel log punya 30 kolom. Laporan harian cuma butuh 3 di antaranya. Kenapa Parquet lebih cepat daripada CSV untuk laporan ini?", opsi: [
         { t: "Karena Parquet menyimpan data per kolom, jadi 27 kolom lain dilewati.", benar: true, kenapa: "Betul. Itulah untungnya format columnar. Berkasnya juga dikompresi, jadi yang dibaca makin sedikit." },
@@ -225,7 +225,7 @@ S-9002,1002,KurirDua,IN_TRANSIT,2026-11-04 14:05:40</code></pre>
 <p>Kolom dan tipenya ditetapkan sejak awal. Data harus cocok dulu dengan schema itu sebelum ditulis. Pola ini disebut <i>schema-on-write</i>. Berkas kurir dengan kolom baru tadi harus dirapikan dulu sebelum bisa masuk. Tempat seperti ini namanya <dfn>data warehouse</dfn>: database analitik berisi tabel yang sudah bersih dan siap ditanya dengan SQL (bahasa standar untuk mengolah tabel).</p>
 <h3>Tempat ketiga: dua-duanya</h3>
 <p>Bagaimana kalau berkas mentah dan tabel rapi disimpan di tempat yang sama? Itulah <dfn>lakehouse</dfn>. Datanya tetap berkas di data lake, dalam format terbuka yang bisa dibaca banyak program. Di atas berkas itu ada lapisan tabel, jadi Dimas bisa memakai SQL seperti di data warehouse.</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Data lake</th><th>Data warehouse</th><th>Lakehouse</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Data lake</th><th>Data warehouse</th><th>Lakehouse</th></tr></thead><tbody>
 <tr><td>Isi</td><td>Berkas dengan format apa saja</td><td>Tabel yang sudah disusun</td><td>Berkas format terbuka, plus tabel di atasnya</td></tr>
 <tr><td>Schema</td><td>Diterapkan saat dibaca</td><td>Ditetapkan sebelum ditulis</td><td>Berkas mengikuti data lake, tabelnya punya schema tetap</td></tr>
 <tr><td>Kolom <code>failed_reason</code> tadi</td><td>Masuk tanpa protes</td><td>Dirapikan dulu</td><td>Berkasnya masuk dulu, tabelnya dirapikan belakangan</td></tr>
@@ -283,7 +283,7 @@ S-9002,1002,KurirDua,IN_TRANSIT,2026-11-04 14:05:40</code></pre>
         `<p>Tiga bulan sudah berjalan. Setiap malam prosesmu mengambil pesanan, membuang pesanan uji coba milik tim Sinta, menghitung total per kota, lalu menyimpan totalnya. Hari ini Bu Ratna berkata, “Pesanan yang dibayar pakai voucher jangan dihitung, ya. Dari awal bulan.”</p>
 <p>Masalahnya, yang tersimpan cuma total per kota. Pesanan aslinya tidak ikut disimpan, jadi angka bulan lalu tidak bisa dihitung ulang.</p>
 <p>Menyiapkan data selalu punya tiga langkah: <i>extract</i> (ambil dari sumber), <i>transform</i> (bersihkan, gabungkan, hitung), dan <i>load</i> (simpan ke tujuan). Yang membedakan hasilnya adalah urutannya.</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Ubah dulu, baru simpan (<dfn>ETL</dfn>)</th><th>Simpan dulu, baru ubah (<dfn>ELT</dfn>)</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Ubah dulu, baru simpan (<dfn>ETL</dfn>)</th><th>Simpan dulu, baru ubah (<dfn>ELT</dfn>)</th></tr></thead><tbody>
 <tr><td>Tempat mengubah data</td><td>Mesin terpisah, sebelum sampai di tujuan</td><td>Di tempat tujuan, memakai tenaga pengolah milik tujuan itu</td></tr>
 <tr><td>Yang tersimpan</td><td>Hasil yang sudah bersih</td><td>Data mentah dan hasil bersihnya</td></tr>
 <tr><td>Kalau aturan berubah</td><td>Ambil ulang dari sumber, kalau datanya masih ada</td><td>Ubah ulang dari data mentah yang sudah tersimpan</td></tr>
@@ -350,7 +350,7 @@ HAVING COUNT(*) &gt; 1;</code></pre>
 <p>Citra mendaftar tanpa mengisi email, jadi kolom <code>email</code>-nya kosong. Di database, kekosongan ini ditulis <code>NULL</code>, artinya “tidak ada nilai”. Kondisi ini disebut <dfn>missing value</dfn>. Pilihannya ada tiga: biarkan kosong, isi dengan pengganti seperti “tidak diketahui”, atau pisahkan barisnya untuk diperiksa. Mana yang benar tergantung kebutuhan, jadi tanya dulu ke yang memakai datanya.</p>
 <h3>Data yang datang belakangan</h3>
 <p>Setiap malam prosesmu menghitung paket yang terkirim hari itu. Tanggal 17, kurir mengirim berkas susulan berisi 5 paket tanggal 15 yang tertinggal.</p>
-<div class="tw"><table class="t"><thead><tr><th>Proses malam</th><th>Yang dihitung</th><th>Angka tanggal 15 di laporan</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Proses malam</th><th>Tanggal yang dihitung malam itu</th><th>Angka tanggal 15 di laporan</th></tr></thead><tbody>
 <tr><td>15 November</td><td>Tanggal 15</td><td>40</td></tr>
 <tr><td>16 November</td><td>Tanggal 16</td><td>40</td></tr>
 <tr><td>17 November, susulan sudah datang</td><td>Tanggal 17</td><td>Masih 40, padahal seharusnya 45</td></tr>
@@ -391,7 +391,7 @@ HAVING COUNT(*) &gt; 1;</code></pre>
 <ol class="alur"><li>Source system</li><li>Bronze: mentah</li><li>Silver: bersih</li><li>Gold: siap pakai</li></ol>
 <p>Kenapa tidak langsung dibersihkan saja di awal? Karena aturan pembersihan pasti berubah. Selama bronze menyimpan data asli, silver dan gold bisa dibangun ulang kapan saja tanpa meminta kurir mengirim ulang berkas tiga bulan lalu. Ini ide ELT dari bagian sebelumnya, ditata menjadi tiga lapisan.</p>
 <aside class="jebak"><p><b>Yang sering salah.</b> Membersihkan data langsung di bronze. Begitu bronze diubah, kamu kehilangan satu-satunya salinan asli.</p></aside>
-<aside class="soal"><p><b>Di soal ujian.</b> Dokumentasi Microsoft memakai medallion architecture untuk menata data di lakehouse. Di soal, membuang duplikat dan menyeragamkan format terjadi saat data berpindah dari bronze ke silver. Ringkasan untuk bisnis ada di gold.</p></aside>`,
+<aside class="soal"><p><b>Di soal ujian.</b> Dokumentasi Microsoft memakai medallion architecture untuk menata data di lakehouse. Soal ujian memakai pembagian yang sama: duplikat dibuang dan format diseragamkan saat data berpindah dari bronze ke silver, sedangkan ringkasan untuk bisnis ada di gold.</p></aside>`,
       ],
       cek: { q: "Aturan baru: paket berstatus RETURNED tidak lagi dihitung sebagai terkirim. Apa yang kamu ubah?", opsi: [
         { t: "Menghapus baris RETURNED dari bronze, lalu membangun ulang silver dan gold dari bronze yang sudah bersih.", kenapa: "Bronze harus tetap apa adanya. Kalau minggu depan aturannya berubah lagi, data aslinya sudah hilang." },
@@ -497,7 +497,7 @@ dim_customer - fact_sales - dim_product</code></pre>
 <p>Lihat <code>customer_id</code> C03 sekarang muncul dua kali. Kalau fact table menyimpan C03, kita tidak tahu versi mana yang dimaksud. Itu sebabnya surrogate key tadi dibutuhkan.</p>
 <h3>Namanya</h3>
 <p>Dimension table yang isinya sesekali berubah disebut <dfn>slowly changing dimension</dfn>, disingkat SCD. Ada beberapa jenis. Dokumentasi Microsoft mendaftar Type 1, 2, dan 3. Type 3 (menyimpan sebagian kecil riwayat di kolom tambahan, misalnya “kota sebelumnya”) jarang dipakai, jadi kita fokus ke dua yang pertama:</p>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Cara pertama: <dfn>SCD Type 1</dfn></th><th>Cara kedua: <dfn>SCD Type 2</dfn></th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Cara pertama: <dfn>SCD Type 1</dfn></th><th>Cara kedua: <dfn>SCD Type 2</dfn></th></tr></thead><tbody>
 <tr><td>Yang dilakukan</td><td>Nilai lama ditimpa</td><td>Baris versi baru ditambah, baris lama ditandai tidak berlaku</td></tr>
 <tr><td>Riwayat</td><td>Hilang</td><td>Tersimpan</td></tr>
 <tr><td>Cocok untuk</td><td>Memperbaiki salah ketik, misalnya nama “Ctira” menjadi “Citra”</td><td>Perubahan yang harus terlihat di laporan lama, seperti kota atau kategori</td></tr>
@@ -537,7 +537,7 @@ dim_customer - fact_sales - dim_product</code></pre>
 <li>Simpan ke tujuan: baris yang sudah ada diperbarui, baris baru ditambahkan.</li>
 <li>Simpan <code>updated_at</code> terbesar yang baru dimuat sebagai penanda untuk malam berikutnya.</li>
 </ol>
-<div class="tw"><table class="t"><thead><tr><th></th><th>Full load</th><th>Incremental load</th></tr></thead><tbody>
+<div class="tw"><table class="t"><thead><tr><th>Yang dibandingkan</th><th>Full load</th><th>Incremental load</th></tr></thead><tbody>
 <tr><td>Yang dimuat</td><td>Semua baris, setiap kali</td><td>Baris baru dan berubah saja</td></tr>
 <tr><td>Kelebihan</td><td>Sederhana, dan baris yang terhapus di sumber ikut hilang di tujuan</td><td>Cepat dan ringan untuk tabel besar</td></tr>
 <tr><td>Syarat</td><td>Tabelnya cukup kecil</td><td>Sumber punya penanda perubahan yang bisa dipercaya</td></tr>
