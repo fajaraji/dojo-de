@@ -221,7 +221,7 @@ end</code></pre>`,
           { nama: "Biasa diperiksa dulu", sql: "select order_id, shipping_fee,\n       case when shipping_fee <= 10000 then 'biasa'\n            when shipping_fee = 0 then 'gratis'\n            else 'mahal' end as label_ongkir\nfrom app.orders\nwhere order_id between 104490 and 104492\norder by order_id;",
             t: "<p>Angka 0 juga kurang dari 10.000, jadi 104490 berhenti di 'biasa'. Label 'gratis' tidak akan pernah muncul, dan tidak ada error.</p>" },
         ] },
-        `<p>Tanpa ELSE, nilai yang tidak cocok dengan syarat mana pun menjadi NULL tanpa peringatan. Tulis ELSE, walaupun isinya hanya 'lainnya'. Contoh: untuk kelas harga produk, lima belas produk termurah semuanya di bawah 50.000 (yang termahal di antaranya 37.900) sehingga berlabel 'murah', sedangkan produk seharga 137.900 jatuh di kelas 'sedang'. Isi THEN dan ELSE juga harus sejenis: kalau satu berisi kata dan yang lain angka, query-nya gagal.</p>`,
+        `<p>Tanpa ELSE, nilai yang tidak cocok dengan syarat mana pun menjadi NULL tanpa peringatan. Tulis ELSE, walaupun isinya hanya 'lainnya'. Contoh lain adalah kelas harga produk: di bawah 50.000 berlabel 'murah', di bawah 200.000 'sedang', selain itu 'mahal'. Produk seharga 37.900 mendapat 'murah', dan produk seharga 137.900 mendapat 'sedang'. Isi THEN dan ELSE juga harus sejenis: kalau satu berisi kata dan yang lain angka, query-nya gagal.</p>`,
       ],
       cek: {
         q: "Produk seharga 24.900 harus berlabel 'murah' (di bawah 50.000). Kamu menulis <code>when list_price &lt; 200000 then 'sedang'</code> sebelum <code>when list_price &lt; 50000 then 'murah'</code>. Apa labelnya?",

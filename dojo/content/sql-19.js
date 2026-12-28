@@ -283,7 +283,7 @@ create index penjualan_btree on latihan.penjualan_lama (sold_at);
 select relname as index_nya,
        pg_size_pretty(pg_relation_size(oid)) as ukuran
 from pg_class where relname in ('penjualan_brin', 'penjualan_btree')
-order by relname;`, setup: DASAR, siap: SIAP_DASAR, note: "BRIN ribuan baris cukup dalam beberapa halaman, jauh lebih kecil daripada B-tree." },
+order by relname;`, setup: DASAR, siap: SIAP_DASAR, note: "Dua index pada kolom yang sama di tabel yang sama. BRIN jauh lebih kecil, karena menyimpan satu ringkasan per kelompok halaman, sedangkan B-tree menyimpan satu entri per baris." },
         { sql: `create index penjualan_brin on latihan.penjualan_lama using brin (sold_at);
 
 explain (analyze, buffers, costs off, summary off)

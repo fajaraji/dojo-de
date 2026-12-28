@@ -1,0 +1,22 @@
+{
+"0-1": {"out":"['sku', 'harga']\n[('TK-10812', 229900), ('TK-10931', 63900)]"},
+"1-1": {"out":"('TK-10056', 510900)\n[('TK-10063', 223900), ('TK-10070', 306900)]\n50\nNone []"},
+"1-3": {"out":"3 53\nTK-10056 510900\nTK-10098 370900"},
+"2-1": {"out":"[('TK-10238', 101900), ('TK-10553', 103900)]\nerror: near \"Neil\": syntax error"},
+"2-3": {"out":"('Citra Santoso', 'citra.santoso3@mail.example')\n('Nur Sitompul', 'nur.sitompul2@mail.example')\n('Sinta Saragih', 'sinta.saragih1@surel.example')"},
+"3-1": {"out":"7\n[]\n[]\n(4,)"},
+"3-3": {"out":"SELECT sku, harga FROM harga ORDER BY harga DESC\nurutan tidak dikenal: harga; DROP TABLE harga"},
+"4-1": {"out":"gagal: CHECK constraint failed: harga > 0\nsebelum rollback: 2\nsesudah rollback: 0"},
+"5-1": {"out":"dibatalkan: UNIQUE constraint failed: harga.sku\n[('TK-10931',)]\nCannot operate on a closed database."},
+"6-1": {"out":"61 61\n1"},
+"7-1": {"out":"berubah: 2 isi: [('TK-10812', 229900), ('TK-10931', 63900)]\nberubah: 0 isi: [('TK-10812', 229900), ('TK-10931', 63900)]\nberubah: 2 isi: [('TK-10476', 34900), ('TK-10812', 219900), ('TK-10931', 63900)]"},
+"8-1": {"out":"             pemasok  jumlah  termahal\npt sumber elektronik      12    284900\n      CV Mekar Abadi       8    370900\n  PT Rumah Sejahtera       4    229900"},
+"8-3": {"out":"5000 5000 5000 5000 5000 3495\n28495 41206\n(28495, 41206)"},
+"9-1": {"out":"[(0, 'TK-10812', 229900)]\nTable 'coba' already exists.\nsesudah rollback: 1"},
+"9-3": {"out":"[('TK-10931', 65900), ('TK-99999', 10000)]\n54"},
+"13-1": {"out":"pekerjaan: 100, koneksi dibuat: 1"},
+"14-1": {"out":"variabel TOKO_SQL_PASSWORD belum diisi\n{'host': 'db.kantor', 'user': 'loader', 'password': '***'}"},
+"15-1": {"out":"percobaan 1 gagal: database is locked\npercobaan 2 gagal: database is locked\nberhasil di percobaan 3"},
+"16-1": {"out":"1 sah\n(2, 'sku tidak dikenal: 10931')\n(3, 'harga harus bilangan bulat positif: 229900')\n(4, 'harga harus bilangan bulat positif: -5')"},
+"17-1": {"out":"sah: 60 ditolak baris: ['2']\nsesudah muat 1: (53, 6848700)\nsesudah muat 2: (53, 6848700)\nsama: True"}
+}

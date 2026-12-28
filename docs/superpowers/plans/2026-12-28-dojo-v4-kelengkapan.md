@@ -109,4 +109,5 @@ Ditolak: memasang Polars dan DuckDB di browser, karena butuh mengunduh paket bar
 | 28 Des 2026 | D, bab baru `sql-15` (laporan dan statistik) dan `sql-16` (LATERAL, APPLY, QUALIFY, regular expression) (`d3bda24`) |
 | 28 Des 2026 | D, bab baru `sql-17` (tabel sementara, PL/pgSQL dan T-SQL prosedural, trigger, SQL dinamis) dan `sql-19` (partisi, jenis index, join, vacuum, columnstore) (`44f9c4d`) |
 | 28 Des 2026 | D, bab baru `sql-18` (ACID, tingkat isolasi, MVCC, lock, SKIP LOCKED, deadlock, NOLOCK, index CONCURRENTLY) (`106c635`) |
-| 28 Des 2026 | D, bab baru `model-08` (SCD 0/4/5/6/7, bridge, hierarki, factless), `model-09` (Data Vault), `model-10` (arsitektur data, ERD, kontrak data), dan `tools-05` (server Linux dan bash). Pemeriksa kini menolak contoh yang berjalan lebih dari 4 detik |
+| 28 Des 2026 | D, bab baru `model-08` (SCD 0/4/5/6/7, bridge, hierarki, factless), `model-09` (Data Vault), `model-10` (arsitektur data, ERD, kontrak data), dan `tools-05` (server Linux dan bash). Pemeriksa kini menolak contoh yang berjalan lebih dari 4 detik (`68c06e9`) |
+| 28 Des 2026 | D, bab baru `py-08` (class, generator, decorator, type hint, asyncio), `py-09` (proyek Python: uv, konfigurasi, Ruff, mypy, tes, coverage), `py-10` (database dari Python), dan `py-12` (pandas lanjutan) |

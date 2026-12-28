@@ -1,0 +1,17 @@
+{
+"1-1": {"out":"sebelum: No module named 'harga'\nsesudah: TK-10931"},
+"2-3": {"out":"tokoharga 0.1.0\n['pandas>=3.0']"},
+"5-1": {"out":"False\nTrue\n['1.2.3', '1.9.0', '1.10.0']"},
+"6-1": {"out":"harga.csv 2025-10-31 5\nint"},
+"7-1": {"out":"Namespace(berkas='a.csv', format='csv', coba=False)\nTrue\nusage: muat-harga [-h] [--format {csv,json}] [--coba] berkas\nmuat-harga: error: argument --format: invalid choice: 'xml' (choose from csv, json)\nkode keluar: 2\nusage: muat-harga [-h] [--format {csv,json}] [--coba] berkas\nmuat-harga: error: the following arguments are required: berkas\nkode keluar: 2"},
+"7-3": {"out":"usage: muat-harga [-h] [--coba] berkas\n\nMemuat daftar harga pemasok.\n\npositional arguments:\n  berkas      berkas CSV dari pemasok\n\noptions:\n  -h, --help  show this help message and exit\n  --coba      periksa saja, jangan simpan"},
+"8-1": {"out":"localhost\n20"},
+"8-3": {"out":"20\n7\n3"},
+"9-1": {"out":"6\n['row_no', 'sku_text', 'price_text']"},
+"13-1": {"out":"2 passed\nkode keluar: 0"},
+"14-1": {"out":"2 passed\nkode keluar: 0"},
+"15-1": {"out":"250000\n250000 3\nlayanan mati 3"},
+"16-3": {"out":"1 passed, 1 deselected\nkode keluar: 0\n1 passed, 1 deselected\nkode keluar: 0"},
+"18-1": {"out":"E       ValueError: invalid literal for int() with base 10: '639rb'\nE       ValueError: invalid literal for int() with base 10: '150rb'\nFAILED tokoharga/tests/test_rb.py::test_harga[63,9rb-63900] - ValueError: inv...\nFAILED tokoharga/tests/test_rb.py::test_harga[150rb-150000] - ValueError: inv...\n2 failed, 1 passed\nkode keluar: 1"},
+"18-3": {"out":"3 passed\nkode keluar: 0"}
+}

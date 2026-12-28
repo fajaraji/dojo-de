@@ -10,7 +10,8 @@ import { KLIK, itemByKey, pagesOf } from "../app/bagian.js";
 const tidur = (ms) => new Promise(r => setTimeout(r, ms));
 const sampai = async (f, ms = 90000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await tidur(60); } return false; };
 const sel = (box) => [...box.querySelectorAll("tbody tr, table tr")].map(tr => [...tr.querySelectorAll("td")].map(td => td.textContent)).filter(r => r.length);
-const pre = (box) => [...box.querySelectorAll("pre")].map(p => p.textContent.trim()).join("\n");
+// keluaran stderr (peringatan dan log) tidak ikut direkam, jadi tidak dibandingkan
+const pre = (box) => [...box.querySelectorAll("pre:not(.pyerr)")].map(p => p.textContent.trim()).join("\n");
 const rapi = (teks) => teks.replace(/[ \t]+$/gm, ""); // spasi di ujung baris tidak terlihat pembaca
 
 async function buka(id, n) {
