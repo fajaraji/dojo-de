@@ -6,5 +6,9 @@
 "3-3": {"k":["pakai_is_null","pakai_trim"],"a":[1,1],"n":1,"r":[["0","1"]]},
 "4-1": {"k":["baris","dobel","jenis_asing","pelanggan_asing","terakhir"],"a":[1,1,1,1,0],"n":1,"r":[["23559","0","0","0","2025-10-30 20:46:27"]]},
 "4-3": {"out":"aktivitas terakhir: 2025-10-30 20:46:27\numur data: 0 days 09:13:33\numur dalam jam: 9.2\nsegar (maksimal 24 jam): True\nsegar (maksimal 6 jam): False"},
-"5-1": {"out":"...                                                                      [100%]\n3 passed in 0.03s\nkode keluar pytest: 0","ubah":1}
+"5-1": {"out":"...                                                                      [100%]\n3 passed in 0.04s\nkode keluar pytest: 0","ubah":1},
+"9-3": {"out":"panjang sandi: 14"},
+"10-2": {"out":"ubuntu-latest 3.12\nubuntu-latest 3.13\nwindows-latest 3.12\nwindows-latest 3.13"},
+"11-1": {"out":"1 baris ditulis\n row_no sku_text\n      2 TK-10280"},
+"12-2": {"out":"True False"}
 }

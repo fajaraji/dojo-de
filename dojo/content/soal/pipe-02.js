@@ -68,6 +68,23 @@ def ambil(url, headers=None):
 // Body respons GET https://api.github.com/rate_limit tanpa token, diambil 26 Nov 2026 (bagian core dan search).
 export const RATE_LIMIT_GITHUB = `respons = '{"resources": {"core": {"limit": 60, "remaining": 58, "reset": 1795723585, "used": 2}, "search": {"limit": 10, "remaining": 10, "reset": 1795720052, "used": 0}}, "rate": {"limit": 60, "remaining": 58, "reset": 1795723585, "used": 2}}'`;
 
+// API penerima tiruan untuk POST: setiap kiriman yang sah membuat catatan baru.
+export const KIRIM_TIRUAN = `
+import json as _json
+
+TERSIMPAN = []
+
+def kirim(permintaan):
+    if permintaan.get_method() != "POST":
+        return 405, "metode tidak diizinkan"
+    if permintaan.get_header("Content-type") != "application/json":
+        return 415, "Content-Type harus application/json"
+    data = _json.loads(permintaan.data)
+    data["id"] = len(TERSIMPAN) + 1
+    TERSIMPAN.append(data)
+    return 201, _json.dumps(data)
+`;
+
 export const drills = [
     { id: "pipe-02-01", kind: "choice", prompt: "Pipeline-mu memanggil API dan menerima empat jenis kegagalan. Mana yang <b>layak diulang</b> otomatis sesudah menunggu?",
       options: ["404", "401", "503", "400"], answer: 2,
@@ -332,4 +349,55 @@ sisa kuota: 42`,
     { id: "pipe-02-18", kind: "explain", level: "wawancara", prompt: "Pewawancara bertanya: \"Rancang pipeline harian yang mengambil semua pesanan kemarin dari API marketplace berhalaman, dengan batas 60 permintaan per jam dan API key. Apa saja yang kamu perhatikan?\"",
       model: "Pertama, kunci API dibaca dari variabel lingkungan atau tempat penyimpanan rahasia, tidak ditulis di kode dan tidak dicetak di log. Saya memakai filter tanggal di query string supaya hanya data kemarin yang diambil, dengan paginasi cursor kalau tersedia, karena offset bisa menggandakan atau melewatkan baris saat data berubah. Loop paginasi punya syarat berhenti yang jelas dan batas halaman maksimum. Setiap permintaan memakai timeout. Kegagalan sementara (429, 5xx, jaringan putus) diulang dengan backoff dan jumlah percobaan terbatas, dan saya menghormati Retry-After serta header sisa kuota; 4xx lain langsung menghentikan pipeline dengan pesan jelas. Setiap halaman disimpan mentah apa adanya ke folder raw per tanggal sebelum diubah, sehingga transformasi bisa diulang tanpa memanggil API, dan menjalankan ulang tanggal yang sama menimpa berkas yang sama. Terakhir, saya mencocokkan jumlah baris dengan total dari API kalau ada, dan memeriksa id kembar.",
       hint: "Urutkan dari rahasia, cara meminta data, menangani kegagalan, menyimpan, sampai memeriksa hasil." },
+    { id: "pipe-02-19", kind: "py", prompt: "<code>body</code> berisi bytes JSON, sudah disiapkan. Cetak satu baris: nilai kunci <code>total</code> dan jumlah halaman kalau setiap halaman berisi 20 data (bulatkan ke atas).",
+      setup: `body = b'{"total": 150, "per_page": 20}'`,
+      start: `import json
+
+data = json.loads(body)
+print(data["total"], data["total"] // data["per_page"])`,
+      solution: `import json
+import math
+
+data = json.loads(body)
+print(data["total"], math.ceil(data["total"] / data["per_page"]))`,
+      why: "150 dibagi 20 adalah 7,5, jadi butuh 8 halaman. <code>//</code> membuang pecahannya dan menghilangkan halaman terakhir.",
+      hint: "Pakai <code>math.ceil</code>, atau tambahkan <code>per_page - 1</code> sebelum <code>//</code>." },
+    { id: "pipe-02-20", kind: "choice", prompt: "Kamu mengetik <code>curl -H \"Accept: application/json\" URL</code> di Windows PowerShell 5.1 dan muncul error soal parameter. Apa sebabnya?",
+      options: ["<code>curl</code> di situ adalah nama lain Invoke-WebRequest", "Windows tidak bisa mengirim header HTTP", "Alamat URL harus ditulis dengan huruf besar", "Header harus diletakkan sesudah URL"], answer: 0,
+      why: "Di PowerShell 5.1, <code>curl</code> adalah alias <code>Invoke-WebRequest</code>, yang pilihannya lain. Tulis <code>curl.exe</code>.",
+      hint: "Perhatikan perintah apa yang sebenarnya dijalankan." },
+    { id: "pipe-02-21", kind: "py", prompt: "<code>spek</code> berisi potongan OpenAPI sebagai dict, sudah disiapkan. Cetak setiap alamat di <code>paths</code>, satu per baris, diurutkan.",
+      setup: `spek = {"openapi": "3.1.0", "paths": {"/v1/products": {"get": {}}, "/v1/orders": {"get": {}}, "/v1/notes": {"post": {}}}}`,
+      start: `for alamat in spek:
+    print(alamat)`,
+      solution: `for alamat in sorted(spek["paths"]):
+    print(alamat)`,
+      why: "Alamat ada di dalam kunci <code>paths</code>, bukan di tingkat teratas. <code>sorted</code> mengurutkan kuncinya.",
+      hint: "Ambil <code>spek[\"paths\"]</code> lalu urutkan." },
+    { id: "pipe-02-22", kind: "choice", prompt: "Manakah permintaan yang aman diulang otomatis setelah jaringan putus?",
+      options: ["GET daftar pesanan", "POST membuat pesanan baru", "POST mengirim pembayaran", "PATCH menambah saldo 10.000"], answer: 0,
+      why: "GET hanya membaca. POST dan PATCH bisa membuat perubahan kedua kalau kiriman pertama sebenarnya sudah diterima.",
+      hint: "Cari yang tidak mengubah apa pun di server." },
+    { id: "pipe-02-23", kind: "py", prompt: "Lengkapi permintaan supaya API menerimanya: kirim dict <code>{\"order_id\": 111995, \"catatan\": \"dikemas\"}</code> sebagai JSON ke <code>https://api.tokokita.example/v1/notes</code> dengan header <code>Content-Type</code> yang benar, lalu cetak status balasannya.",
+      setup: KIRIM_TIRUAN,
+      start: `import json
+import urllib.request
+
+permintaan = urllib.request.Request("https://api.tokokita.example/v1/notes")
+status, teks = kirim(permintaan)
+print(status)`,
+      solution: `import json
+import urllib.request
+
+isi = json.dumps({"order_id": 111995, "catatan": "dikemas"}).encode("utf-8")
+permintaan = urllib.request.Request("https://api.tokokita.example/v1/notes", data=isi,
+                                    headers={"Content-Type": "application/json"})
+status, teks = kirim(permintaan)
+print(status)`,
+      why: "Dengan <code>data</code>, metode menjadi POST. Tanpa header <code>Content-Type</code> yang benar, API tiruan membalas 415. Berhasil berarti 201.",
+      hint: "Ubah dict ke JSON, lalu <code>.encode(\"utf-8\")</code>, dan beri <code>data=</code> serta <code>headers=</code>." },
+    { id: "pipe-02-24", kind: "choice", prompt: "Apa keuntungan memakai <code>requests.Session</code> untuk seribu permintaan ke server yang sama?",
+      options: ["Sambungan dipakai ulang dan header diatur sekali", "Kuota rate limit server menjadi dua kali lipat", "Semua permintaan dikirim serentak tanpa kode tambahan", "Error dari server diabaikan dengan sendirinya"], answer: 0,
+      why: "Session menyimpan pengaturan bersama dan memakai ulang sambungan. Batas kuota ditentukan server, permintaan tetap berurutan, dan error tetap harus diperiksa.",
+      hint: "Apa yang disimpan sebuah session?" },
   ];

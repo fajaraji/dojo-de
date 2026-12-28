@@ -2,6 +2,7 @@
 // Fakta tentang Airflow dicek dari airflow.apache.org/docs (Airflow 3.4.0, rilis 6 Nov 2026), PowerShell dari learn.microsoft.com,
 // format cron dari man7.org (crontab(5), proyek cronie), Docker Compose dari docs.docker.com. Context7 tidak dipakai (kuota habis,
 // disetujui pemilik kursus). Dicek ulang 30 Nov dari repo resmi apache/airflow tag 3.4.0 (situs docs tidak terjangkau), lihat catatan sumber. Catatan sumber: docs/riset/2026-11-27-sumber-pipe-03.md. Angka data dihitung dengan tools/query.mjs dan Pyodide.
+// Tambahan 28 Des: catatan sumber 2026-12-28-sumber-pipe-03.md.
 // Kasus: tiga baris cron mulai pukul 2 pagi, langkah pertama gagal, dan baru ketahuan siang. Data kecil: enam pesanan di PESANAN.
 import { drills, RINGKAS } from "./soal/pipe-03.js";
 
@@ -86,14 +87,16 @@ export default {
   id: "pipe-03",
   part: "pipeline",
   title: "Orkestrasi dengan Apache Airflow",
-  topik: "cron, DAG, task, operator, TaskFlow API, XCom, data interval, logical date, catchup, backfill, retry, Docker Compose",
+  topik: "cron, DAG, task, operator, TaskFlow API, XCom, trigger rule, data interval, logical date, catchup, backfill, retry, Variable, Connection, sensor, pool, log, Docker Compose",
   lead: "Jadwal pukul 2 pagi gagal, dan baru ketahuan siang hari saat tim operasional membuka laporan yang kosong. Di bab ini kamu memindahkan pipeline itu ke Apache Airflow, sehingga langkahnya saling menunggu, kegagalan diulang, dan setiap hari data punya catatannya sendiri.",
-  minutes: 90,
+  minutes: 150,
   goals: [
     "Menjelaskan beda menjadwalkan skrip dengan cron dan mengorkestrasi pipeline.",
     "Membaca dan menulis DAG Airflow 3: task, operator, dependensi dengan <code>&gt;&gt;</code>, dan TaskFlow API (<code>@dag</code>, <code>@task</code>).",
     "Mengatur jadwal dengan <code>schedule</code>, <code>start_date</code>, dan <code>catchup</code>, lalu menjelaskan data interval dan logical date.",
     "Memakai retry dan XCom dengan benar, dan membuat task yang idempoten.",
+    "Menyusun task sejajar, memakai trigger rule, menyimpan sambungan di luar kode, menunggu berkas dengan sensor, dan membatasi beban dengan pool.",
+    "Membaca status dan log task yang gagal.",
     "Melatih logika task sebagai fungsi Python biasa di browser.",
     "Menjalankan Airflow di laptop dengan Docker Compose resmi, menaruh DAG di folder <code>dags</code>, dan memeriksanya lewat UI dan CLI.",
   ],
@@ -110,6 +113,11 @@ export default {
     { term: "catchup", def: "Pengaturan DAG: kalau <code>True</code>, Airflow membuat DAG run untuk setiap jadwal yang terlewat sejak <code>start_date</code>; kalau <code>False</code> (bawaan Airflow 3), hanya jadwal terbaru." },
     { term: "xcom", def: "<i>Cross-communication</i>: cara task Airflow mengirim nilai kecil ke task lain. Nilainya disimpan di database Airflow, jadi hanya untuk data kecil." },
     { term: "scheduler", def: "Komponen Airflow yang memicu DAG run sesuai jadwal dan mengirim task yang siap ke pelaksana." },
+    { term: "trigger rule", def: "Aturan yang menentukan kapan sebuah task boleh jalan berdasarkan hasil task hulunya. Bawaannya semua hulu berhasil (<code>all_success</code>)." },
+    { term: "connection", def: "Di Airflow: catatan alamat, nama pengguna, password, dan pengaturan sebuah sistem luar, disimpan di luar kode dan dipanggil lewat <code>conn_id</code>." },
+    { term: "variable", def: "Di Airflow: pasangan nama dan nilai yang bisa diubah tanpa mengubah kode DAG." },
+    { term: "sensor", def: "Task yang tugasnya menunggu sesuatu terjadi, misalnya sebuah berkas muncul, sebelum task berikutnya jalan." },
+    { term: "pool", def: "Kelompok bertempat terbatas (slot) yang membatasi berapa task boleh jalan bersamaan." },
   ],
   introduces: [],
   sections: [
@@ -166,6 +174,64 @@ export default {
       },
     },
     {
+      title: "Dua sumber sekaligus, dan siapa yang memberi tahu kalau gagal",
+      isi: [
+        `<p>Pipeline-mu sekarang butuh dua sumber, pesanan dan pembayaran, yang tidak saling menunggu. Keduanya boleh berjalan bersamaan, lalu digabung. Panah menerima daftar: <code>[ambil_pesanan, ambil_bayar] &gt;&gt; gabung</code>. Fungsi <code>chain(a, b, c)</code> dari <code>airflow.sdk</code> menyambung banyak task berurutan.</p>
+<ol class="alur"><li>ambil_pesanan <small>sejajar</small></li><li>ambil_bayar <small>sejajar</small></li><li>gabung <small>menunggu dua-duanya</small></li><li>muat <small>menyimpan</small></li></ol>
+<p>Bawaannya, sebuah task baru jalan kalau <b>semua</b> task hulunya berhasil. Aturan ini disebut <b>trigger rule</b>, dan bawaannya <code>all_success</code>. Untuk task "kirim peringatan" kamu justru ingin sebaliknya:</p>
+<div class="tw"><table class="t"><tr><th><code>trigger_rule</code></th><th>Task jalan kalau</th></tr>
+<tr><td><code>all_success</code> (bawaan)</td><td>semua hulu berhasil</td></tr>
+<tr><td><code>all_failed</code></td><td>semua hulu gagal atau <code>upstream_failed</code></td></tr>
+<tr><td><code>all_done</code></td><td>semua hulu selesai, apa pun hasilnya (misalnya membersihkan berkas)</td></tr>
+<tr><td><code>one_failed</code></td><td>ada hulu yang gagal, tanpa menunggu yang lain</td></tr>
+<tr><td><code>one_success</code></td><td>ada hulu yang berhasil, tanpa menunggu yang lain</td></tr>
+<tr><td><code>none_failed</code></td><td>tidak ada hulu yang gagal (berhasil atau dilewati)</td></tr>
+<tr><td><code>always</code></td><td>jalan kapan saja</td></tr></table></div>`,
+        { lang: "file", filename: "dags/dua_sumber.py", code: `import pendulum
+from airflow.providers.standard.operators.bash import BashOperator
+from airflow.sdk import DAG, TriggerRule
+
+with DAG(
+    dag_id="dua_sumber",
+    schedule=None,
+    start_date=pendulum.datetime(2025, 10, 1, tz="UTC"),
+    catchup=False,
+):
+    ambil_pesanan = BashOperator(task_id="ambil_pesanan", bash_command="echo pesanan")
+    ambil_bayar = BashOperator(task_id="ambil_bayar", bash_command="echo bayar")
+    gabung = BashOperator(task_id="gabung", bash_command="echo gabung")
+    beri_tahu = BashOperator(
+        task_id="beri_tahu",
+        bash_command="echo ada yang gagal",
+        trigger_rule=TriggerRule.ONE_FAILED,
+    )
+
+    [ambil_pesanan, ambil_bayar] >> gabung
+    [ambil_pesanan, ambil_bayar, gabung] >> beri_tahu`, note: "<code>beri_tahu</code> hanya jalan kalau ada hulunya yang gagal. Kalau semuanya berhasil, ia dilewati." },
+        `<p>Aturan itu bisa dicoba dengan hitungan biasa. Di bawah, <code>boleh_jalan</code> meniru tiga aturan untuk keadaan hulu yang sudah selesai:</p>`,
+        { lang: "py", code: `def boleh_jalan(aturan, hulu):
+    if aturan == "all_success":
+        return all(s == "success" for s in hulu)
+    if aturan == "one_failed":
+        return any(s == "failed" for s in hulu)
+    if aturan == "all_done":
+        return True
+
+hulu = ["success", "failed"]
+for aturan in ["all_success", "one_failed", "all_done"]:
+    print(aturan, boleh_jalan(aturan, hulu))`, note: "Ini tiruan sederhana: di Airflow, task yang tidak memenuhi aturan diberi status <code>upstream_failed</code> atau <code>skipped</code>." },
+      ],
+      cek: {
+        q: "Task pembersih berkas sementara harus jalan baik saat pipeline berhasil maupun gagal. Trigger rule mana yang dipakai?",
+        opsi: [
+          { t: "<code>all_done</code>", benar: true, kenapa: "Ia menunggu semua hulu selesai, apa pun hasilnya." },
+          { t: "<code>all_success</code>", kenapa: "Saat ada yang gagal, pembersih tidak pernah jalan." },
+          { t: "<code>one_failed</code>", kenapa: "Saat semua berhasil, pembersih dilewati." },
+        ],
+      },
+      latihan: ["pipe-03-19"],
+    },
+    {
       title: "Bagaimana hasil satu langkah sampai ke langkah berikutnya?",
       isi: [
         `<p>Panah saja belum cukup. Olah perlu tahu data mana yang diambil. Cara menulis yang mengurus ini disebut <b>TaskFlow API</b>. Ia memakai <i>dekorator</i>, baris berawalan <code>@</code> di atas <code>def</code>: <code>@dag</code> mengubah fungsi menjadi DAG, dan <code>@task</code> mengubah fungsi menjadi task.</p>
@@ -194,6 +260,48 @@ print("total", sum(hasil.values()))`, note: "18 pesanan: 1 completed, 2 processi
         ],
       },
       latihan: ["pipe-03-04", "pipe-03-09", "pipe-03-17"],
+    },
+    {
+      title: "Password database jangan ada di berkas DAG",
+      isi: [
+        `<p>DAG sungguhan butuh alamat dan password database, dan berkas DAG disimpan di Git. Airflow menyediakan dua tempat di luar kode:</p>
+<div class="tw"><table class="t"><tr><th></th><th>Isinya</th><th>Dipakai untuk</th></tr>
+<tr><td><b>Connection</b></td><td>jenis, host, port, nama pengguna, password, skema, tambahan (<i>extra</i>), dengan satu <code>conn_id</code></td><td>sambungan ke database, API, penyimpanan</td></tr>
+<tr><td><b>Variable</b></td><td>pasangan nama dan nilai</td><td>pengaturan yang berubah saat berjalan, misalnya nama folder</td></tr></table></div>
+<p>Keduanya bisa dibuat di menu <i>Admin</i> pada UI (<i>Connections</i> dan <i>Variables</i>), lewat perintah <code>airflow connections add</code> dan <code>airflow variables set</code>, atau lewat variabel lingkungan bernama <code>AIRFLOW_CONN_NAMA</code> dan <code>AIRFLOW_VAR_NAMA</code> (huruf besar). Yang dari variabel lingkungan tidak tampil di UI. Password connection disimpan terenkripsi di database Airflow.</p>`,
+        { lang: "file", filename: "dags/pakai_pengaturan.py", code: `import pendulum
+from airflow.providers.standard.operators.bash import BashOperator
+from airflow.sdk import Variable, dag, task
+
+@dag(dag_id="pakai_pengaturan", schedule=None,
+     start_date=pendulum.datetime(2025, 10, 1, tz="UTC"), catchup=False)
+def pakai_pengaturan():
+    @task()
+    def baca_folder():
+        folder = Variable.get("folder_masuk", default="/data/masuk")
+        print("folder:", folder)
+        return folder
+
+    BashOperator(task_id="alamat_db", bash_command="echo {{ conn.gudang_db.host }}")
+    baca_folder()
+
+pakai_pengaturan()`, note: "<code>Variable.get</code> dipanggil di dalam task, bukan di luar, supaya database tidak ditanya setiap kali berkas DAG dibaca. <code>{{ conn.gudang_db.host }}</code> adalah teks yang diisi Airflow saat task jalan, mengambil host dari connection bernama <code>gudang_db</code>. <code>Variable.get(..., deserialize_json=True)</code> membaca nilai berbentuk JSON." },
+        `<p>Variabel lingkungan untuk connection boleh ditulis sebagai alamat. Alamat itu bisa dipecah seperti URL biasa:</p>`,
+        { lang: "py", code: `import urllib.parse
+
+alamat = "postgresql://etl:rahasia@gudang.contoh.test:5432/tokokita"
+bagian = urllib.parse.urlparse(alamat)
+print(bagian.scheme, bagian.hostname, bagian.port, bagian.username, bagian.path)`, note: "Di Airflow, alamat ini dipasang sebagai <code>AIRFLOW_CONN_GUDANG_DB</code>. Passwordnya contoh; password asli tidak pernah ditulis di berkas yang di-commit." },
+      ],
+      cek: {
+        q: "Kamu memanggil <code>Variable.get(\"folder_masuk\")</code> di baris paling atas berkas DAG, di luar semua task. Apa akibatnya?",
+        opsi: [
+          { t: "Database Airflow ditanya setiap berkas dibaca", benar: true, kenapa: "Kode tingkat atas jalan setiap kali dag processor membaca berkas, secara bawaan setiap 30 detik." },
+          { t: "Variabelnya tidak bisa dipakai di dalam task", kenapa: "Nilainya tetap bisa dipakai, masalahnya beban berulang." },
+          { t: "Airflow menolak menampilkan DAG sama sekali", kenapa: "DAG-nya tetap tampil, hanya boros." },
+        ],
+      },
+      latihan: ["pipe-03-20"],
     },
     {
       title: "Run tanggal 30 berjalan tanggal berapa?",
@@ -295,6 +403,120 @@ print(len(tujuan), "isian untuk satu tanggal")`, t: "<p>Tanggal menjadi kunci, j
       latihan: ["pipe-03-07", "pipe-03-08"],
     },
     {
+      title: "Task merah. Di mana tahu sebabnya?",
+      isi: [
+        `<p>Pagi ini satu task berwarna merah. Jangan menebak, baca lognya. Dari UI, buka run yang gagal, pilih task-nya, lalu buka log. Task yang diulang punya log per percobaan, jadi pilih percobaan yang gagal. Di disk, nama berkasnya mengikuti pola ini, di dalam folder log Airflow (<code>logs</code> pada susunan Compose):</p>
+<pre>dag_id=tokokita_harian/run_id=.../task_id=hitung_ringkasan/attempt=1.log</pre>
+<p>Cara membacanya: cari kata <code>ERROR</code> atau <code>Traceback</code>, lalu baca <b>baris paling bawah</b> dari Traceback. Di situlah jenis error dan pesannya. Baris di atasnya menunjukkan berkas dan nomor baris kodemu.</p>`,
+        { lang: "py", code: `log = """[info] mulai task
+[info] membaca pesanan
+Traceback (most recent call last):
+  File "/opt/airflow/dags/tokokita_harian.py", line 45, in tentukan_jendela
+    mulai = data_interval_start.strftime("%Y-%m-%d")
+AttributeError: 'NoneType' object has no attribute 'strftime'"""
+
+baris = log.splitlines()
+print(baris[-1])
+print([b.strip() for b in baris if "line " in b][0])`, note: "Baris terakhir menyebut errornya, baris <code>File ... line 45</code> menunjukkan tempatnya. Contoh log ini buatan untuk latihan." },
+        `<p>Beberapa status yang akan kamu lihat di UI dan artinya:</p>
+<div class="tw"><table class="t"><tr><th>Status</th><th>Arti</th></tr>
+<tr><td><code>scheduled</code>, <code>queued</code></td><td>menunggu giliran, belum dijalankan</td></tr>
+<tr><td><code>running</code></td><td>sedang berjalan</td></tr>
+<tr><td><code>success</code> / <code>failed</code></td><td>selesai berhasil / gagal</td></tr>
+<tr><td><code>skipped</code></td><td>sengaja dilewati</td></tr>
+<tr><td><code>upstream_failed</code></td><td>tidak jalan karena hulunya gagal. Cari sebabnya di task hulu, bukan di sini</td></tr>
+<tr><td><code>up_for_retry</code></td><td>gagal dan akan diulang</td></tr>
+<tr><td><code>up_for_reschedule</code>, <code>deferred</code></td><td>sedang menunggu kejadian, tanpa memakai tenaga penuh</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Task <code>muat</code> berstatus <code>upstream_failed</code>. Log mana yang dibaca lebih dulu?",
+        opsi: [
+          { t: "Log task hulu yang <code>failed</code>", benar: true, kenapa: "muat tidak pernah jalan, jadi sebabnya ada di task sebelumnya." },
+          { t: "Log task muat percobaan terakhir", kenapa: "Task ini tidak pernah dijalankan, jadi tidak ada jejak kegagalannya." },
+          { t: "Log scheduler dari seminggu lalu", kenapa: "Penyebabnya ada di run ini, bukan di masa lalu." },
+        ],
+      },
+      latihan: ["pipe-03-21"],
+    },
+    {
+      title: "Berkas partner belum datang jam 2",
+      isi: [
+        `<p>Berkas harga dari partner kadang tiba pukul 02:00, kadang pukul 03:30. Kalau task olah jalan tepat pukul 2, ia sering gagal. Task yang tugasnya hanya <b>menunggu sesuatu terjadi</b> disebut <b>sensor</b>. Contoh bawaannya <code>FileSensor</code>, yang menunggu sebuah berkas muncul. Sensor buatan sendiri ditulis dengan <code>@task.sensor</code>.</p>
+<p>Pengaturan yang penting:</p>
+<div class="tw"><table class="t"><tr><th>Pengaturan</th><th>Gunanya</th></tr>
+<tr><td><code>poke_interval</code></td><td>jeda antar pemeriksaan, dalam detik</td></tr>
+<tr><td><code>timeout</code></td><td>lama maksimum menunggu, dalam detik, dihitung sejak percobaan pertama</td></tr>
+<tr><td><code>mode="poke"</code> (bawaan)</td><td>tetap menempati satu tempat kerja selama menunggu</td></tr>
+<tr><td><code>mode="reschedule"</code></td><td>melepas tempat di antara dua pemeriksaan, untuk jeda panjang</td></tr>
+<tr><td><code>soft_fail=True</code></td><td>kalau waktunya habis, status <code>skipped</code>, bukan <code>failed</code></td></tr></table></div>`,
+        { lang: "file", filename: "dags/tunggu_berkas.py", code: `import os
+
+import pendulum
+from airflow.sdk import PokeReturnValue, dag, task
+
+@dag(dag_id="tunggu_berkas", schedule=None,
+     start_date=pendulum.datetime(2025, 10, 1, tz="UTC"), catchup=False)
+def tunggu_berkas():
+    @task.sensor(poke_interval=300, timeout=7200, mode="reschedule")
+    def harga_datang() -> PokeReturnValue:
+        path = "/opt/airflow/dags/harga.csv"
+        return PokeReturnValue(is_done=os.path.exists(path), xcom_value=path)
+
+    @task()
+    def olah(path):
+        print("olah", path)
+
+    olah(harga_datang())
+
+tunggu_berkas()`, note: "Periksa tiap 5 menit, menyerah sesudah 2 jam. <code>is_done=True</code> meneruskan task berikutnya, <code>xcom_value</code> ikut dikirim ke sana." },
+        `<p>Cara berpikirnya bisa dicoba tanpa Airflow: periksa, tunggu, periksa lagi, sampai ketemu atau waktunya habis.</p>`,
+        { lang: "py", code: `def tunggu(ada_pada, poke_interval, timeout):
+    waktu = 0
+    while waktu <= timeout:
+        if waktu >= ada_pada:
+            return f"datang pada detik {waktu}"
+        waktu = waktu + poke_interval
+    return "waktu habis"
+
+print(tunggu(1000, 300, 7200))
+print(tunggu(9000, 300, 7200))`, note: "Berkas yang tiba pada detik 1.000 baru terlihat pada pemeriksaan detik 1.200. Yang tiba pada detik 9.000 tidak terlihat, karena batasnya 7.200." },
+        `<aside class="jebak"><p>Banyak sensor bermode <code>poke</code> yang menunggu lama bisa memenuhi semua tempat kerja sehingga task lain antre. Untuk jeda menit ke atas, pakai <code>reschedule</code>.</p></aside>`,
+      ],
+      cek: {
+        q: "Sensor memeriksa tiap 10 menit dan boleh menunggu 3 jam. Mode mana yang lebih hemat?",
+        opsi: [
+          { t: "<code>reschedule</code>", benar: true, kenapa: "Di antara pemeriksaan ia melepas tempat kerjanya untuk task lain." },
+          { t: "<code>poke</code>", kenapa: "Selama 3 jam satu tempat kerja tertahan hanya untuk menunggu." },
+          { t: "Tidak ada bedanya", kenapa: "Bedanya justru apakah tempat kerja dipakai terus." },
+        ],
+      },
+      latihan: ["pipe-03-22"],
+    },
+    {
+      title: "Sepuluh task menyerbu satu database",
+      isi: [
+        `<p>Backfill sebulan membuat puluhan task menghubungi database sumber sekaligus, dan database melambat. <b>Pool</b> membatasi berapa task yang boleh jalan bersamaan di sebuah kelompok. Pool dibuat di UI (<i>Admin</i> lalu <i>Pools</i>) atau dengan perintah <code>airflow pools set</code>, berisi sejumlah <i>slot</i> (tempat). Setiap task memakai satu slot secara bawaan, kecuali <code>pool_slots</code> diisi lebih besar. Semua task tanpa <code>pool</code> memakai <code>default_pool</code> yang berisi 128 slot.</p>`,
+        { lang: "shell", code: `docker compose run --rm airflow-worker airflow pools set db_toko 3 "Batas sambungan ke database toko"`, note: "Membuat pool bernama <code>db_toko</code> berisi 3 slot. Di DAG ditulis <code>BashOperator(..., pool=\"db_toko\")</code> atau <code>@task(pool=\"db_toko\")</code>. Perintah ini butuh Airflow yang sudah menyala (bagian berikutnya)." },
+        { lang: "py", code: `import math
+
+task = 30
+slot = 3
+menit_per_task = 4
+gelombang = math.ceil(task / slot)
+print(gelombang, "gelombang,", gelombang * menit_per_task, "menit")`, note: "30 task di pool 3 slot berjalan dalam 10 gelombang. Lebih lambat, tetapi database tetap hidup." },
+        `<p>Kalau task antre di satu pool, <code>priority_weight</code> menentukan siapa yang didahulukan. Bawaannya 1, dan bobot bawaan dihitung dari task itu beserta hilirnya.</p>`,
+      ],
+      cek: {
+        q: "Pool <code>db_toko</code> punya 3 slot. Ada task dengan <code>pool_slots=2</code> yang sedang jalan. Berapa task biasa lagi yang boleh jalan bersamaan?",
+        opsi: [
+          { t: "Satu task", benar: true, kenapa: "Task itu memakai 2 slot, sisa 1 slot untuk satu task biasa." },
+          { t: "Dua task", kenapa: "Itu kalau task pertama hanya memakai 1 slot." },
+          { t: "Tiga task", kenapa: "Slot sudah terpakai dua, tidak mungkin tiga lagi." },
+        ],
+      },
+      latihan: ["pipe-03-23"],
+    },
+    {
       title: "Bisa dicoba di laptop sendiri?",
       isi: [
         `<p>Bisa, asal ada Docker Desktop dari bab Docker dengan memori minimal 4 GB, dan Docker Compose v2.14.0 atau lebih baru. Codespace dari <a href="#tools-03/4">bab 25</a> juga memenuhi syarat itu. Kalau dua-duanya belum ada, baca saja: bagian ini tetap bisa diikuti.</p>
@@ -314,7 +536,7 @@ Set-Location "$HOME\\airflow-latihan"
 Invoke-WebRequest -UseBasicParsing -Uri "https://airflow.apache.org/docs/apache-airflow/3.4.0/docker-compose.yaml" -OutFile docker-compose.yaml
 New-Item -ItemType Directory -Path dags, logs, plugins, config -Force
 Set-Content .env "AIRFLOW_UID=50000"
-Get-ChildItem`, note: "Hasilnya empat folder dan dua berkas. <code>dags</code> untuk berkas DAG, <code>logs</code> untuk catatan jalannya task, <code>plugins</code> tambahan, <code>config</code> pengaturan. Keempatnya dipasang ke <code>/opt/airflow/...</code> di dalam container. <code>AIRFLOW_UID</code> di Linux berisi nomor penggunamu; di sistem lain cukup 50000." },
+Get-ChildItem`, note: "Hasilnya empat folder dan dua berkas (berkas Compose sekitar 13 KB). <code>dags</code> untuk berkas DAG, <code>logs</code> untuk catatan jalannya task, <code>plugins</code> tambahan, <code>config</code> pengaturan. Keempatnya dipasang ke <code>/opt/airflow/...</code> di dalam container. <code>AIRFLOW_UID</code> di Linux berisi nomor penggunamu; di sistem lain cukup 50000." },
         `<p>Kalau memakai codespace, siapkan folder yang sama dengan bash:</p>`,
         { lang: "shell", linux: true, code: `mkdir -p ~/airflow-latihan
 cd ~/airflow-latihan
@@ -365,6 +587,21 @@ docker compose run --rm airflow-worker airflow tasks test tokokita_harian tentuk
       latihan: ["pipe-03-14", "pipe-03-15", "pipe-03-16"],
     },
   ],
+  perintah: [
+    { kelompok: "Jadwal cron", bentuk: "menit jam tanggal bulan hari perintah\n@daily\n@hourly", arti: "Lima kolom waktu cron. Cron hanya tahu jam, tidak tahu urutan.", lain: true },
+    { kelompok: "Menulis DAG", bentuk: "from airflow.sdk import dag, task, DAG\nwith DAG(dag_id=..., schedule=..., start_date=..., catchup=False):\n@dag(...)\ndef nama(): ...\nnama()", arti: "Dua cara menulis DAG. Fungsi @dag harus dipanggil di akhir berkas.", lain: true },
+    { bentuk: "BashOperator(task_id=..., bash_command=...)\n@task()\ndef langkah(ds=None, data_interval_start=None): ...", arti: "Operator siap pakai dan task dari fungsi Python. Nilai kembalian diteruskan lewat XCom (kecil saja).", lain: true },
+    { kelompok: "Urutan", bentuk: "a >> b >> c\n[a, b] >> c\nchain(a, b, c)\nc(b(a()))", arti: "Cara menyatakan dependensi. Daftar membuat task sejajar.", lain: true },
+    { bentuk: "trigger_rule=TriggerRule.ONE_FAILED", arti: "Kapan task boleh jalan. Bawaannya all_success.", lain: true },
+    { kelompok: "Jadwal dan pengulangan", bentuk: "schedule=CronDataIntervalTimetable(\"0 0 * * *\")\nstart_date=pendulum.datetime(2025, 10, 1, tz=\"UTC\")\ncatchup=False", arti: "Teks cron biasa memberi run satu titik waktu; CronDataIntervalTimetable memberi rentang.", lain: true },
+    { bentuk: "default_args={\"retries\": 2, \"retry_delay\": timedelta(minutes=1)}\n@task(retries=3)", arti: "Mengulang task yang gagal. Task harus idempoten.", lain: true },
+    { kelompok: "Pengaturan, menunggu, dan batas", bentuk: "Variable.get(nama, default=nilai, deserialize_json=True)\n{{ conn.nama_koneksi.host }}\nAIRFLOW_VAR_NAMA\nAIRFLOW_CONN_NAMA", arti: "Membaca nilai dan sambungan tanpa menulisnya di kode. Panggil Variable.get di dalam task.", lain: true },
+    { bentuk: "@task.sensor(poke_interval=300, timeout=7200, mode=\"reschedule\")\nPokeReturnValue(is_done=..., xcom_value=...)\nsoft_fail=True", arti: "Sensor menunggu sesuatu. reschedule tidak menahan tempat kerja.", lain: true },
+    { bentuk: "pool=\"nama\"\npool_slots=2\npriority_weight=2", arti: "Membatasi task yang jalan bersamaan dan urutannya.", lain: true },
+    { kelompok: "Menjalankan di laptop", bentuk: "docker compose up airflow-init\ndocker compose up\ndocker compose ps\ndocker compose down --volumes --remove-orphans", arti: "Menyiapkan, menyalakan, memeriksa, dan menghapus Airflow.", lain: true },
+    { bentuk: "docker compose run --rm airflow-worker airflow dags list\n... airflow dags list-import-errors\n... airflow dags unpause nama\n... airflow tasks test nama_dag task 2025-10-30\n... airflow dags test nama_dag 2025-10-30", arti: "Memeriksa dan mencoba DAG. tasks test tidak memeriksa urutan.", lain: true },
+    { bentuk: "airflow backfill create --dag-id nama --from-date tgl --to-date tgl --dry-run\nairflow variables set kunci nilai\nairflow connections add nama --conn-uri alamat\nairflow pools set nama slot \"keterangan\"", arti: "Mengisi periode lama dan membuat pengaturan dari terminal.", lain: true },
+  ],
   tsql: [],
   summary: [
     "Cron hanya menjalankan perintah pada jam tertentu; orkestrasi menambah urutan langkah, retry, riwayat, dan backfill.",
@@ -374,6 +611,10 @@ docker compose run --rm airflow-worker airflow tasks test tokokita_harian tentuk
     "Task membaca data berdasarkan data_interval_start dan data_interval_end, bukan jam sekarang.",
     "XCom hanya untuk nilai kecil; data besar disimpan di berkas atau tabel dan alamatnya yang dikirim.",
     "retries dan retry_delay mengulang task yang gagal, jadi task harus idempoten: upsert atau delete-insert per data interval.",
+    "Task sejajar ditulis [a, b] >> c. Trigger rule bawaan all_success; all_done dan one_failed dipakai untuk pembersih dan peringatan.",
+    "Password disimpan di Connection, nilai pengaturan di Variable, keduanya di luar berkas DAG.",
+    "Sensor menunggu kejadian (reschedule untuk jeda panjang); pool membatasi task yang jalan bersamaan.",
+    "Task yang gagal dibaca dari lognya per percobaan; upstream_failed berarti sebabnya di task hulu.",
     "Di laptop: unduh docker-compose.yaml resmi, buat folder dags/logs/plugins/config dan .env, docker compose up airflow-init, docker compose up, lalu buka http://localhost:8080 (airflow/airflow).",
   ],
   drills,

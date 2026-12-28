@@ -237,4 +237,72 @@ print("cocok:", sumber == tujuan)`,
     { id: "pipe-01-14", kind: "explain", prompt: "Rekanmu mengusulkan: \"Supaya hemat tempat, setelah dibersihkan, berkas di folder raw kita timpa saja dengan versi bersihnya.\" Jelaskan kenapa usul ini berisiko.",
       model: "Lapisan raw (bronze) adalah salinan asli yang menjadi acuan. Kalau aturan pembersihan ternyata salah, misalnya format tanggal salah dibaca, data yang benar hanya bisa didapat lagi dari salinan aslinya. Kalau raw sudah ditimpa, kesalahannya permanen dan tidak bisa dibangun ulang. Salinan asli juga dibutuhkan untuk membuktikan apa yang sebenarnya dikirim sumber, dan untuk mengenali kiriman ulang lewat sidik berkas. Dokumentasi Microsoft Fabric menulis hal yang sama untuk bronze: data disimpan persis seperti saat datang, tanpa perubahan.",
       hint: "Pikirkan apa yang terjadi kalau aturan pembersihannya besok ternyata salah." },
+    { id: "pipe-01-15", kind: "choice", prompt: "Kamu ingin log mencatat jam berapa pipeline dimulai, dalam bentuk yang dibaca orang. Perintah mana yang dipakai?",
+      options: ["<code>time.perf_counter()</code>", "<code>time.strftime(\"%Y-%m-%d %H:%M:%S\")</code>", "<code>time.sleep(1)</code>", "<code>time.file_digest()</code>"], answer: 1,
+      why: "<code>strftime</code> mengubah waktu saat ini menjadi teks sesuai format. <code>perf_counter</code> hanya stopwatch tanpa arti tanggal, <code>sleep</code> menahan skrip, dan <code>file_digest</code> ada di <code>hashlib</code>, bukan <code>time</code>.",
+      hint: "Yang diminta teks tanggal dan jam, bukan durasi." },
+    { id: "pipe-01-16", kind: "py", prompt: "DataFrame <code>items</code> (dari <code>order_items.csv</code>) sudah disiapkan. Cetak satu baris: total nilai kotor (<code>qty * unit_price</code>), total potongan, dan total nilai bersih, dipisah spasi.",
+      setup: `import pandas as pd
+items = pd.read_csv("/data/app/order_items.csv")`,
+      start: `bersih = items["qty"] * items["unit_price"]
+print(bersih.sum())`,
+      solution: `kotor = items["qty"] * items["unit_price"]
+potongan = items["discount"]
+print(kotor.sum(), potongan.sum(), (kotor - potongan).sum())`,
+      why: "Nilai kotor adalah jumlah barang dikali harga, potongan dijumlah terpisah, dan nilai bersih adalah selisih keduanya. Kode awal menamai nilai kotor sebagai bersih.",
+      hint: "Hitung <code>kotor</code> dan <code>items[\"discount\"]</code> terpisah, lalu kurangkan." },
+    { id: "pipe-01-17", kind: "py", prompt: "<code>gabung</code> berisi kolom <code>updated_at</code> campuran teks dan tanggal, sudah disiapkan. Seragamkan kolom itu menjadi tanggal-jam, urutkan, lalu cetak nilai terbesarnya.",
+      setup: `import pandas as pd
+gabung = pd.concat([pd.DataFrame({"updated_at": ["2025-11-01 08:00:00"]}),
+                    pd.DataFrame({"updated_at": [pd.Timestamp("2025-10-30 09:00:00")]})], ignore_index=True)`,
+      start: `print(gabung.sort_values("updated_at")["updated_at"].iloc[-1])`,
+      solution: `gabung["updated_at"] = pd.to_datetime(gabung["updated_at"], format="%Y-%m-%d %H:%M:%S")
+print(gabung.sort_values("updated_at")["updated_at"].iloc[-1])`,
+      why: "Teks dan tanggal tidak bisa dibandingkan. Setelah <code>pd.to_datetime</code>, keduanya tanggal-jam dan urutannya benar: nilai terbesar 2025-11-01 08:00:00.",
+      hint: "Ubah dulu kolomnya dengan <code>pd.to_datetime(..., format=...)</code>." },
+    { id: "pipe-01-18", kind: "py", prompt: "<code>harga</code> berisi kiriman kecil, sudah disiapkan. Baris tanpa harga ditolak. Dari yang lolos, sisakan satu baris per <code>sku</code> (yang terakhir). Cetak satu baris: jumlah masuk, ditolak, dobel, dan dimuat, dipisah spasi.",
+      setup: `import pandas as pd
+harga = pd.DataFrame({"sku": ["A", "B", "A", "C", "D"], "harga": [100.0, None, 120.0, 90.0, None]})`,
+      start: `dimuat = harga.drop_duplicates(subset="sku", keep="last")
+print(len(harga), 0, 0, len(dimuat))`,
+      solution: `ditolak = harga[harga["harga"].isna()]
+baik = harga[harga["harga"].notna()]
+dimuat = baik.drop_duplicates(subset="sku", keep="last")
+print(len(harga), len(ditolak), len(baik) - len(dimuat), len(dimuat))`,
+      why: "Dua baris tanpa harga ditolak, satu baris A digabung, dua yang dimuat: 5 = 2 + 1 + 2. Penyaringan harus dilakukan sebelum membuang dobel, supaya versi tanpa harga tidak menggantikan versi yang berisi.",
+      hint: "Pisahkan dulu baris dengan <code>isna()</code>, baru <code>drop_duplicates</code> pada sisanya." },
+    { id: "pipe-01-19", kind: "choice", prompt: "Kenapa kiriman dimuat ke tabel sementara dulu, bukan langsung ke tabel tujuan?",
+      options: ["Supaya bisa diperiksa sebelum menyentuh tujuan", "Supaya database tidak perlu kunci unik", "Supaya baris dobel terhapus dengan sendirinya", "Supaya tujuan otomatis punya cadangan"], answer: 0,
+      why: "Tabel sementara memberi tempat memeriksa dan membersihkan, lalu satu <code>MERGE</code> memindahkannya. Kunci unik tetap dibutuhkan untuk upsert, dobel tidak hilang sendiri, dan tabel sementara bukan cadangan tujuan.",
+      hint: "Pikirkan apa yang terjadi kalau kirimannya ternyata cacat." },
+    { id: "pipe-01-20", kind: "py", prompt: "Hitung total <code>qty</code> dari <code>/data/app/order_items.csv</code> dengan membaca per potongan berisi 5000 baris. Cetak satu baris: jumlah potongan dan total <code>qty</code>.",
+      start: `import pandas as pd
+
+potong = pd.read_csv("/data/app/order_items.csv", nrows=5000)
+print(1, potong["qty"].sum())`,
+      solution: `import pandas as pd
+
+jumlah = 0
+total = 0
+for potong in pd.read_csv("/data/app/order_items.csv", chunksize=5000):
+    jumlah += 1
+    total += potong["qty"].sum()
+print(jumlah, total)`,
+      why: "<code>chunksize</code> memberi potongan berurutan sampai berkas habis; total dikumpulkan dari setiap potongan. <code>nrows</code> hanya membaca bagian pertama.",
+      hint: "Pakai <code>for potong in pd.read_csv(..., chunksize=5000)</code>." },
+    { id: "pipe-01-21", kind: "py", prompt: "Fungsi <code>jeda_berikut(percobaan, dasar)</code> mengembalikan lama tunggu setelah percobaan ke sekian yang gagal. Untuk <code>dasar</code> 1: percobaan 1 menunggu 1, percobaan 2 menunggu 2, percobaan 3 menunggu 4. Cetak <code>print([jeda_berikut(n, 1) for n in range(1, 5)])</code>.",
+      start: `def jeda_berikut(percobaan, dasar):
+    return dasar * percobaan
+
+print([jeda_berikut(n, 1) for n in range(1, 5)])`,
+      solution: `def jeda_berikut(percobaan, dasar):
+    return dasar * 2 ** (percobaan - 1)
+
+print([jeda_berikut(n, 1) for n in range(1, 5)])`,
+      why: "Jeda berlipat dua: 1, 2, 4, 8. Kode awal hanya bertambah tetap (1, 2, 3, 4).",
+      hint: "Pakai pangkat: <code>2 ** (percobaan - 1)</code>." },
+    { id: "pipe-01-22", kind: "choice", prompt: "Skrip harus memakai password database yang berbeda di laptop dan di server. Di mana password itu disimpan?",
+      options: ["Di variabel lingkungan", "Di dalam kode, ditulis langsung", "Sebagai nilai default argumen", "Di berkas CSV di folder raw"], answer: 0,
+      why: "Variabel lingkungan menempel pada tempat skrip dijalankan dan tidak ikut tersimpan di Git. Password di kode atau di nilai default ikut tersimpan di repositori, dan folder raw berisi data kiriman.",
+      hint: "Pikirkan apa yang ikut masuk ke Git." },
   ];

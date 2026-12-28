@@ -298,4 +298,41 @@ tokokita_harian                       | /opt/airflow/dags/tokokita_harian.py    
       model: "Saya memakai jadwal ber-rentang harian, sehingga setiap run punya data interval satu hari, misalnya 30 Oktober 00:00 sampai 31 Oktober 00:00, dan task membaca pesanan dengan data_interval_start <= order_ts < data_interval_end, bukan memakai jam sekarang. DAG-nya tiga task: ekstrak, transformasi, muat, dirangkai berurutan. Data besar disimpan ke berkas atau tabel staging per tanggal, dan XCom hanya membawa alamat atau ringkasan kecil. Setiap task punya retries dan retry_delay untuk gangguan sementara. Supaya retry dan pengulangan aman, task muat idempoten: delete-insert atau upsert untuk tanggal data interval itu dalam satu transaksi, jadi menjalankan ulang tanggal yang sama tidak membuat baris kembar. catchup saya biarkan False; untuk bulan lalu saya pakai airflow backfill create dengan --from-date dan --to-date, sesudah mencoba --dry-run. Kalau ada data terlambat, tanggal itu cukup dijalankan ulang dengan Clear di UI.",
       hint: "Sebut data interval, urutan task, retry, idempoten (delete-insert atau upsert), XCom, catchup, dan backfill.",
     },
+    { id: "pipe-03-19", kind: "py", prompt: "Lengkapi <code>boleh_jalan(aturan, hulu)</code> untuk dua aturan: <code>all_success</code> (semua hulu <code>success</code>) dan <code>one_failed</code> (ada hulu <code>failed</code>). <code>hulu</code> adalah list teks status. Kode pemeriksa mencetak empat hasil.",
+      start: `def boleh_jalan(aturan, hulu):
+    return True`,
+      solution: `def boleh_jalan(aturan, hulu):
+    if aturan == "all_success":
+        return all(s == "success" for s in hulu)
+    return any(s == "failed" for s in hulu)`,
+      check: `print(boleh_jalan("all_success", ["success", "success"]), boleh_jalan("all_success", ["success", "failed"]))
+print(boleh_jalan("one_failed", ["success", "failed"]), boleh_jalan("one_failed", ["success", "success"]))`,
+      why: "<code>all</code> benar kalau semua anggota benar, <code>any</code> benar kalau ada satu yang benar.",
+      hint: "Pakai <code>all(...)</code> dan <code>any(...)</code>." },
+    { id: "pipe-03-20", kind: "choice", prompt: "Di mana password database sebuah DAG sebaiknya disimpan?",
+      options: ["Connection Airflow atau variabel lingkungannya", "Ditulis di berkas DAG sebagai konstanta", "Di XCom, lalu dibaca task berikutnya", "Di nama task, supaya mudah dicari"], answer: 0,
+      why: "Berkas DAG ikut tersimpan di Git, dan XCom tersimpan di database Airflow untuk nilai antar task. Connection dibuat untuk hal ini dan passwordnya disimpan terenkripsi.",
+      hint: "Pikirkan apa yang ikut ter-commit." },
+    { id: "pipe-03-21", kind: "py", prompt: "<code>log</code> berisi log sebuah task, sudah disiapkan. Cetak baris terakhirnya.",
+      setup: `log = """[info] mulai
+Traceback (most recent call last):
+  File "dags/muat.py", line 12, in muat
+    conn = buka()
+ConnectionError: database belum siap"""`,
+      start: `print(log.splitlines()[0])`,
+      solution: `print(log.splitlines()[-1])`,
+      why: "Baris paling bawah Traceback menyebut jenis error dan pesannya: <code>ConnectionError: database belum siap</code>. Baris pertama hanya catatan mulai.",
+      hint: "Indeks <code>-1</code> mengambil anggota terakhir." },
+    { id: "pipe-03-22", kind: "number", prompt: "Sensor memeriksa pada detik 0, 300, 600, dan seterusnya. Berkas tiba pada detik 1.000. Pada detik ke berapa sensor melihatnya?",
+      answerPy: `waktu = 0
+while waktu < 1000:
+    waktu += 300
+print(waktu)`,
+      why: "Pemeriksaan terjadi pada kelipatan 300 detik. Detik 900 berkas belum ada, jadi baru terlihat pada 1200.",
+      hint: "Cari kelipatan 300 pertama yang sama atau lebih besar dari 1.000." },
+    { id: "pipe-03-23", kind: "number", prompt: "Pool berisi 4 slot. Ada 18 task, masing-masing memakai 1 slot dan berjalan 5 menit. Berapa menit sampai semuanya selesai?",
+      answerPy: `import math
+print(math.ceil(18 / 4) * 5)`,
+      why: "18 task dibagi 4 slot menjadi 5 gelombang (4, 4, 4, 4, 2), jadi 25 menit.",
+      hint: "Bulatkan jumlah gelombang ke atas." },
   ];

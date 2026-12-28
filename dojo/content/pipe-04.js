@@ -2,6 +2,7 @@
 // Fakta dbt dicek ke docs.getdbt.com (versi 1.x) pada 27 Nov 2026; catatan sumber: docs/riset/2026-11-27-sumber-pipe-04.md.
 // Contoh keluaran perintah disusun dari format pesan di kode sumber dbt-core 1.12 (repo resmi dbt-labs); angka TokoKita dihitung dengan query.
 
+// Tambahan 28 Des: catatan sumber 2026-12-28-sumber-pipe-04.md.
 // View staging seperti hasil `dbt run`, supaya SQL hasil kompilasi bisa dijalankan di mesin latihan.
 import { drills, STG } from "./soal/pipe-04.js";
 
@@ -9,9 +10,9 @@ export default {
   id: "pipe-04",
   part: "pipeline",
   title: "Transformasi dengan dbt",
-  topik: "dbt Core, source(), ref(), materialisasi, is_incremental(), dbt test, dbt build, dbt docs",
+  topik: "dbt Core, source(), ref(), materialisasi, is_incremental(), seed, snapshot, macro Jinja, uji generic dan singular, source freshness, --select, dbt build, dbt docs",
   lead: "Laporan penjualan TokoKita dibangun dari 20 berkas SQL, dan urutan menjalankannya hanya dihafal satu orang yang sedang cuti. Di akhir bab kamu bisa menyusunnya sebagai proyek dbt yang tahu urutannya sendiri dan menguji hasilnya.",
-  minutes: 90,
+  minutes: 160,
   goals: [
     "Menjelaskan peran dbt sebagai langkah T dalam ELT: model berupa SELECT yang dibangun dbt menjadi view atau tabel.",
     "Memasang dbt Core dan adapter dbt-postgres di lingkungan virtual Python, lalu menghubungkannya ke PostgreSQL TokoKita di Docker.",
@@ -19,6 +20,8 @@ export default {
     "Memakai <code>source()</code> dan <code>ref()</code> supaya dbt menyusun DAG ketergantungan antarmodel.",
     "Memilih materialisasi view, table, ephemeral, atau incremental, dan menulis filter <code>is_incremental()</code>.",
     "Menulis uji bawaan (unique, not_null, accepted_values, relationships), menjalankan <code>dbt test</code> dan <code>dbt build</code>, serta membuat dokumentasi dengan <code>dbt docs generate</code>.",
+    "Memuat daftar kecil dengan seed, menyimpan riwayat dengan snapshot, dan memakai ulang SQL dengan macro.",
+    "Menulis uji sendiri, memeriksa kesegaran source, dan menjalankan hanya bagian yang perlu dengan <code>--select</code>.",
   ],
   terms: [
     { term: "model dbt", def: "Satu berkas <code>.sql</code> di folder <code>models</code> yang berisi satu SELECT. Nama model sama dengan nama berkasnya, dan dbt membangunnya menjadi view atau tabel di database." },
@@ -31,6 +34,13 @@ export default {
     { term: "adapter dbt", def: "Paket tambahan yang membuat dbt bisa berbicara dengan satu jenis database, misalnya <code>dbt-postgres</code> untuk PostgreSQL atau <code>dbt-fabric</code> untuk Fabric Warehouse." },
     { term: "profiles.yml", def: "Berkas pengaturan koneksi dbt: alamat server, port, pengguna, password, database, dan skema tujuan. Berkas ini disimpan di luar repo karena berisi rahasia." },
     { term: "target dbt", def: "Satu set pengaturan koneksi di dalam profiles.yml, misalnya <code>dev</code> untuk pengembangan. Skema di target adalah tempat dbt membangun model." },
+    { term: "seed", def: "Berkas CSV kecil di folder <code>seeds</code> yang dimuat dbt menjadi tabel dengan <code>dbt seed</code>." },
+    { term: "uji singular", def: "Uji dbt berupa satu berkas SQL di folder <code>tests</code> yang mencari baris pelanggar." },
+    { term: "uji generic", def: "Uji dbt yang ditulis sekali dengan parameter, lalu dipasang di banyak kolom lewat YAML." },
+    { term: "source freshness", def: "Pemeriksaan dbt atas umur data terbaru di tabel source." },
+    { term: "snapshot", def: "Fitur dbt yang menyimpan riwayat perubahan baris, dengan kolom <code>dbt_valid_from</code> dan <code>dbt_valid_to</code>." },
+    { term: "macro", def: "Potongan SQL bernama yang ditulis dengan Jinja dan dipakai ulang di banyak model." },
+    { term: "lineage", def: "Jejak asal data: dari tabel sumber, lewat model, sampai tabel laporan." },
   ],
   introduces: [],
   sections: [
@@ -194,6 +204,9 @@ from {{ source('app', 'order_items') }}`,
         `<p>Ganti <code>{{ source(...) }}</code> dengan nama tabelnya, dan SELECT itu bisa kamu jalankan di sini:</p>`,
         { sql: "select order_id, line_no, qty, unit_price, discount,\n       qty * unit_price as gross_amount,\n       qty * unit_price - discount as net_amount\nfrom app.order_items\nwhere order_id = 104493\norder by line_no;",
           note: "Pesanan 104493 punya dua baris. Baris pertama mendapat potongan 27.400, jadi net_amount-nya 520.400, bukan 547.800. Baris kedua tanpa potongan, jadi kedua kolomnya sama: 206.700." },
+        `<p>Bandingkan dengan pesanan 100001 yang tidak punya potongan sama sekali:</p>`,
+        { sql: "select order_id, line_no, gross_amount, net_amount, sum(net_amount) over () as total\nfrom (select order_id, line_no, qty * unit_price as gross_amount, qty * unit_price - discount as net_amount\n      from app.order_items where order_id = 100001) t\norder by line_no;",
+          note: "Dua barisnya 31.900 dan 296.900, masing-masing gross_amount sama dengan net_amount, dan jumlahnya 328.800. <code>sum(...) over ()</code> menempelkan total ke setiap baris." },
         `<h3>Tiga lapisan</h3>
 <p>Model seperti ini disebut model <b>staging</b>. Panduan resmi dbt <i>How we structure our dbt projects</i> menganjurkan tiga lapisan di folder <code>models</code>. Ini anjuran, dbt tidak memaksanya.</p>
 <div class="tw"><table class="t"><tr><th>Lapisan</th><th>Isinya</th><th>Nama berkas</th></tr>
@@ -201,7 +214,7 @@ from {{ source('app', 'order_items') }}`,
 <tr><td>intermediate</td><td>langkah antara, misalnya mengubah grain</td><td>memakai kata kerja, misalnya <code>int_orders_summed_to_customer</code></td></tr>
 <tr><td>marts</td><td>tabel siap pakai pada grain yang jelas, misalnya satu baris per pesanan</td><td>nama bendanya, misalnya <code>fct_orders</code></td></tr></table></div>
 <p>Kamu sudah mengenal pola ini sebagai lapisan raw, staging, core, dan mart di bab gudang data: intermediate dan marts mengisi peran core dan mart.</p>
-<details class="lanjut"><summary>Apakah perapian teksnya berguna sekarang?</summary><p>Belum. Dari 12.007 pesanan, 0 yang <code>channel</code> atau <code>status</code>-nya berubah oleh <code>lower(trim())</code>. Perapian tetap ditulis supaya kelompok baru tidak muncul kalau sumber berubah.</p></details>`,
+<details class="lanjut"><summary>Apakah perapian teksnya berguna sekarang?</summary><p>Belum. Dari 12.007 pesanan, 0 yang <code>channel</code> atau <code>status</code>-nya berubah oleh <code>lower(trim(...))</code>. Perapian tetap ditulis supaya kelompok baru tidak muncul kalau sumber berubah.</p></details>`,
       ],
       cek: {
         q: "Tim meminta kolom nama produk ikut di <code>stg_app__order_items</code> dengan join ke tabel produk. Menurut panduan dbt, apa saranmu?",
@@ -292,7 +305,7 @@ docker exec pg18 psql -U postgres -d tokokita -c "select count(*) from dbt_dev.f
 3 of 3 OK created sql table model dbt_dev.fct_orders ..................... [SELECT 12007 in 0.31s]
 
 Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=3` },
-        `<p>Ada 4 model, tetapi hanya 3 yang jalan: yang ephemeral tidak dibuat. Di dalam kurung siku ada balasan database, <code>CREATE VIEW</code> atau <code>SELECT 12007</code> (tabel berisi 12.007 baris). Untuk menjalankan satu model saja, pakai <code>dbt run --select fct_orders</code>.</p>`,
+        `<p>Ada 4 model, tetapi hanya 3 yang jalan: yang ephemeral tidak dibuat. Di dalam kurung siku ada balasan database, <code>CREATE VIEW</code> atau <code>SELECT 12007</code> (tabel berisi 12.007 baris). Untuk menjalankan satu model saja, pakai <code>dbt run --select fct_orders</code>. Baris terakhir keluaran, <code>Done. PASS=3 ... ERROR=0</code>, merangkum hasilnya.</p>`,
       ],
       cek: {
         q: "Sore ini ada pesanan baru masuk ke <code>app.orders</code>, dan <code>dbt run</code> terakhir tadi pagi. Di mana pesanan itu sudah terlihat?",
@@ -303,6 +316,29 @@ Done. PASS=3 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=3` },
         ],
       },
       latihan: ["pipe-04-07", "pipe-04-08", "pipe-04-16"],
+    },
+    {
+      title: "Di data cuma tertulis ios. Nama tampilannya dari mana?",
+      isi: [
+        `<p>Tim penjualan minta laporan menulis "Aplikasi iOS", bukan <code>ios</code>. Daftar nama tampilan itu tidak ada di database, hanya tiga baris, dan jarang berubah. Untuk daftar kecil seperti ini dbt punya <b>seed</b>: berkas CSV di folder <code>seeds</code> yang dimuat dbt menjadi tabel dengan perintah <code>dbt seed</code>.</p>`,
+        { lang: "file", filename: "seeds/channel_names.csv", code: `channel,channel_name
+web,Situs web
+android,Aplikasi Android
+ios,Aplikasi iOS`, note: "Berkas ini ikut masuk Git, jadi perubahan nama terlihat di pull request." },
+        { lang: "shell", code: String.raw`dbt seed`, note: "Membuat tabel dbt_dev.channel_names dari CSV. Nama tabelnya sama dengan nama berkas." },
+        `<p>Model mana pun membacanya dengan <code>ref('channel_names')</code>, sama seperti membaca model. SELECT di bawah adalah isi yang dihasilkan dbt, dengan tabel seed disiapkan lebih dulu:</p>`,
+        { setup: STG + "\ncreate table dbt_dev.channel_names (channel text, channel_name text);\ninsert into dbt_dev.channel_names values ('web','Situs web'),('android','Aplikasi Android'),('ios','Aplikasi iOS');", sql: "select n.channel_name, count(*) as order_count\nfrom dbt_dev.stg_app__orders o\njoin dbt_dev.channel_names n on n.channel = o.channel\ngroup by n.channel_name\norder by order_count desc;", note: "Tiga baris: Android 5.426 pesanan, web 4.220, iOS 2.361. Di berkas model, barisnya ditulis <code>join {{ ref('channel_names') }} n</code>." },
+        `<p>Kalau kolom CSV berubah, jalankan <code>dbt seed --full-refresh</code> supaya tabelnya dibuat ulang. Seed cocok untuk daftar kecil yang dirawat tangan (kode negara, nama channel). Bukan untuk ekspor data besar, dan jangan pernah untuk password atau data pribadi.</p>`,
+      ],
+      cek: {
+        q: "Mana yang paling cocok dijadikan seed?",
+        opsi: [
+          { t: "Daftar kode provinsi dan namanya", benar: true, kenapa: "Kecil, jarang berubah, dan dirawat manusia." },
+          { t: "Ekspor seluruh transaksi bulan ini", kenapa: "Data besar dimuat oleh proses load, bukan disimpan di repo." },
+          { t: "Daftar pengguna beserta password", kenapa: "Rahasia tidak boleh masuk repo." },
+        ],
+      },
+      latihan: ["pipe-04-21"],
     },
     {
       title: "Tabelnya jadi. Isinya benar?",
@@ -378,6 +414,62 @@ Done. PASS=8 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=8` },
       latihan: ["pipe-04-09", "pipe-04-10"],
     },
     {
+      title: "Aturan milik TokoKita tidak ada di empat uji bawaan",
+      isi: [
+        `<p>Tim keuangan punya aturan: nilai bersih pesanan tidak boleh negatif. Itu tidak ada di empat uji bawaan. Ada dua cara menulis uji sendiri. Yang pertama <b>uji singular</b>: satu berkas <code>.sql</code> di folder <code>tests</code> berisi SELECT yang mencari baris pelanggar. Nol baris berarti lulus. Berkas seperti ini tidak diberi titik koma.</p>`,
+        { lang: "file", filename: "tests/assert_net_amount_tidak_negatif.sql", code: `select *
+from {{ ref('fct_orders') }}
+where net_amount < 0`, note: "Nama uji sama dengan nama berkasnya. Jalankan dengan <code>dbt test</code>, sama seperti uji lain." },
+        { setup: STG + "\ncreate view dbt_dev.fct_orders as select order_id, sum(net_amount) as net_amount from dbt_dev.stg_app__order_items group by order_id;", expectEmpty: true, sql: "select *\nfrom dbt_dev.fct_orders\nwhere net_amount < 0;", note: "Tidak ada baris, jadi lulus. Potongan tidak pernah melebihi nilai barang." },
+        `<p>Cara kedua: <b>uji generic</b> buatan sendiri, supaya satu aturan bisa dipasang di banyak kolom. Ia ditulis sekali dengan <code>{% test %}</code> di <code>tests/generic</code> (atau <code>macros</code>):</p>`,
+        { lang: "file", filename: "tests/generic/positif.sql", code: `{% test positif(model, column_name) %}
+select *
+from {{ model }}
+where {{ column_name }} <= 0
+{% endtest %}`, note: "<code>model</code> dan <code>column_name</code> diisi dbt dari tempat uji dipasang." },
+        { lang: "file", filename: "models/staging/_staging.yml (potongan)", code: `      - name: qty
+        data_tests:
+          - positif:
+              config:
+                severity: warn`, note: "Ditambahkan di kolom stg_app__order_items. <code>severity: warn</code> membuat kegagalan hanya berupa peringatan. Bawaannya <code>error</code>." },
+      ],
+      cek: {
+        q: "Aturan \"harga tidak boleh nol\" perlu dipasang di lima kolom berbeda. Apa yang kamu tulis?",
+        opsi: [
+          { t: "Satu uji generic, lalu dipasang di YAML", benar: true, kenapa: "Ditulis sekali, dipakai di lima kolom." },
+          { t: "Lima berkas uji singular yang hampir sama", kenapa: "Bisa, tetapi setiap perubahan aturan harus diubah lima kali." },
+          { t: "Uji accepted_values dengan daftar harga", kenapa: "Harga bukan daftar pilihan yang bisa ditulis habis." },
+        ],
+      },
+      latihan: ["pipe-04-22"],
+    },
+    {
+      title: "Tabelnya ada, tetapi kapan terakhir diisi?",
+      isi: [
+        `<p>Semua uji hijau, laporan tetap basi, karena pemuatan data berhenti sejak kemarin. Uji kolom tidak melihat itu. <b>Source freshness</b> memeriksa umur data terbaru di tabel source: dbt membaca nilai waktu terbesar dari satu kolom, lalu membandingkannya dengan jam sekarang. Kalau selisihnya melewati batas yang kamu tulis, dbt memberi tahu.</p>`,
+        { lang: "file", filename: "models/staging/_sources.yml (tambahan)", code: `sources:
+  - name: app
+    tables:
+      - name: orders
+        config:
+          loaded_at_field: updated_at
+          freshness:
+            warn_after: {count: 12, period: hour}
+            error_after: {count: 24, period: hour}`, note: "<code>loaded_at_field</code> adalah kolom waktunya. Idealnya kolom waktu data dimuat; di sini dipakai <code>updated_at</code>. <code>period</code> bisa <code>minute</code>, <code>hour</code>, atau <code>day</code>." },
+        { lang: "shell", code: String.raw`dbt source freshness`, note: "Hanya memeriksa source. Lewat batas <code>warn_after</code> jadi peringatan, lewat <code>error_after</code> jadi gagal. <code>dbt build</code> tidak menjalankan pemeriksaan ini, jadi panggil sendiri, misalnya sebelum build di jadwalmu." },
+        { sql: "select max(updated_at) as terbaru,\n       round(extract(epoch from (timestamp '2025-11-01 12:00' - max(updated_at))) / 3600, 1) as umur_jam\nfrom app.orders;", note: "Ini hitungan yang sama dengan jam dianggap 1 November 2025 pukul 12:00. Umurnya lebih dari 12 jam tetapi belum 24, jadi hasilnya peringatan." },
+      ],
+      cek: {
+        q: "Batas <code>warn_after</code> 6 jam, <code>error_after</code> 12 jam. Data terbaru berumur 9 jam. Hasilnya?",
+        opsi: [
+          { t: "Peringatan", benar: true, kenapa: "Lewat batas peringatan, belum lewat batas gagal." },
+          { t: "Gagal", kenapa: "Batas gagalnya 12 jam, belum terlewati." },
+          { t: "Lulus tanpa catatan", kenapa: "Umur data sudah melewati batas 6 jam." },
+        ],
+      },
+      latihan: ["pipe-04-23"],
+    },
+    {
       title: "Besok datang 365 baris. Bangun semuanya lagi?",
       isi: [
         `<p>Ekstrak susulan datang: <code>raw.orders_batch2</code>, 365 baris. Membangun ulang 12.007 pesanan untuk itu masih cepat, tetapi tidak selamanya. <b>Model incremental</b> dibangun sebagai tabel: run pertama memproses semua baris, run berikutnya hanya yang kamu saring. Ini load bertahap dengan watermark yang sudah kamu kenal, ditulis sebagai satu SELECT.</p>
@@ -448,6 +540,63 @@ docker exec pg18 psql -U postgres -d tokokita -c "select count(*) from dbt_dev.o
       latihan: ["pipe-04-11", "pipe-04-14", "pipe-04-13"],
     },
     {
+      title: "Status kemarin sudah tertimpa. Bagaimana melihatnya lagi?",
+      isi: [
+        `<p>Pesanan 111445 dulu <code>completed</code>, sekarang <code>returned</code>. Model incremental tadi hanya menyimpan status terbaru, jadi status lama hilang. <b>Snapshot</b> menyimpan riwayatnya: setiap kali sebuah baris berubah, versi lama ditutup dan versi baru ditambahkan. Ini pola SCD tipe 2 yang sudah kamu kenal dari bab pemodelan data.</p>`,
+        { lang: "file", filename: "snapshots/orders_snapshot.yml", code: `snapshots:
+  - name: orders_snapshot
+    relation: source('raw', 'orders_landing')
+    config:
+      schema: snapshots
+      unique_key: order_id
+      strategy: timestamp
+      updated_at: updated_at`, note: "<code>unique_key</code> menandai baris yang sama. Strategi <code>timestamp</code> mengenali perubahan dari kolom <code>updated_at</code>. Strategi <code>check</code> membandingkan kolom di <code>check_cols</code>, untuk sumber tanpa kolom waktu yang bisa dipercaya." },
+        { lang: "shell", code: String.raw`dbt snapshot`, note: "Jalankan terjadwal. Perubahan yang terjadi dan tertimpa di antara dua pemanggilan tidak ikut terekam. Snapshot tidak bisa dibangun ulang dari nol: riwayat yang hilang tidak bisa dihitung lagi." },
+        `<p>dbt menambah kolom <code>dbt_valid_from</code> dan <code>dbt_valid_to</code> (kosong untuk versi yang masih berlaku), juga <code>dbt_scd_id</code> dan <code>dbt_updated_at</code>. Sesudah dua kali jalan, isinya untuk pesanan itu seperti tiruan berikut:</p>`,
+        { sql: "with v as (\n  select order_id, status, updated_at from app.orders where order_id = 111445\n  union all\n  select order_id, status, updated_at from raw.orders_batch2 where order_id = 111445\n)\nselect order_id, status, updated_at as dbt_valid_from,\n       lead(updated_at) over (partition by order_id order by updated_at) as dbt_valid_to\nfrom v\norder by dbt_valid_from;", note: "Dua baris: <code>completed</code> berlaku sampai saat <code>returned</code> mulai berlaku, dan <code>returned</code> masih berlaku (kosong). Query ini meniru hasilnya, bukan perintah dbt." },
+      ],
+      cek: {
+        q: "Di tabel snapshot, bagaimana kamu mengambil versi yang berlaku sekarang?",
+        opsi: [
+          { t: "Saring <code>dbt_valid_to is null</code>", benar: true, kenapa: "Versi yang masih berlaku belum punya waktu tutup." },
+          { t: "Saring <code>dbt_valid_from is null</code>", kenapa: "Setiap versi punya waktu mulai." },
+          { t: "Ambil baris pertama saja", kenapa: "Urutan baris tidak dijamin, dan yang pertama bisa versi lama." },
+        ],
+      },
+      latihan: ["pipe-04-24"],
+    },
+    {
+      title: "Baris yang sama ditulis di sepuluh model",
+      isi: [
+        `<p>Perapian teks <code>lower(trim(...))</code> sudah muncul di dua model, dan akan muncul lagi. <b>Macro</b> adalah potongan SQL bernama yang dipakai ulang, ditulis dengan Jinja di folder <code>macros</code>. Ia mirip fungsi, tetapi hasilnya <b>teks SQL</b> yang disisipkan sebelum database menjalankannya.</p>`,
+        { lang: "file", filename: "macros/rapikan.sql", code: `{% macro rapikan(kolom) %}
+lower(trim({{ kolom }}))
+{% endmacro %}`, note: "Dipanggil di model sebagai <code>{{ rapikan('channel') }} as channel</code>. Teks harus diberi tanda kutip di dalam panggilan." },
+        `<p>Jinja juga punya perulangan. Contoh ini membuat tiga kolom hitungan tanpa menulisnya satu per satu:</p>`,
+        { lang: "file", filename: "models/marts/jumlah_per_channel.sql", code: `{% set channels = ['web', 'android', 'ios'] %}
+
+select
+    order_date,
+    {% for c in channels %}
+    count(*) filter (where channel = '{{ c }}') as {{ c }}_count{% if not loop.last %},{% endif %}
+    {% endfor %}
+from {{ ref('stg_app__orders') }}
+group by order_date`, note: "<code>{% set %}</code> membuat daftar, <code>{% for %}</code> mengulang, dan <code>loop.last</code> benar pada putaran terakhir supaya koma tidak berlebih." },
+        `<p>Untuk melihat SQL jadinya, pakai <code>dbt compile</code>. Hasil file di atas setara dengan ini:</p>`,
+        { setup: STG, sql: "select order_date,\n       count(*) filter (where channel = 'web') as web_count,\n       count(*) filter (where channel = 'android') as android_count,\n       count(*) filter (where channel = 'ios') as ios_count\nfrom dbt_dev.stg_app__orders\nwhere order_date between '2024-09-21' and '2024-09-23'\ngroup by order_date\norder by order_date;", note: "Satu baris per tanggal dengan tiga kolom. <code>where</code> tanggal hanya ditambahkan di sini supaya tabelnya pendek." },
+        `<aside class="jebak"><p>Macro yang terlalu pintar membuat SQL sulit dibaca. Pakai kalau potongannya benar-benar berulang.</p></aside>`,
+      ],
+      cek: {
+        q: "Apa yang dihasilkan <code>{{ rapikan('status') }}</code> dengan macro di atas?",
+        opsi: [
+          { t: "Teks <code>lower(trim(status))</code>", benar: true, kenapa: "Macro menyisipkan teks SQL, lalu database yang menghitungnya." },
+          { t: "Nilai status yang sudah huruf kecil", kenapa: "Saat kompilasi belum ada data yang dibaca." },
+          { t: "Sebuah view bernama rapikan", kenapa: "Macro tidak membuat objek di database." },
+        ],
+      },
+      latihan: ["pipe-04-25"],
+    },
+    {
       title: "Satu perintah, dan catatan untuk orang berikutnya",
       isi: [
         `<p>Jawaban untuk tim keuangan sekarang tinggal satu baris di terminal. <code>dbt build</code> menjalankan model dan uji dalam urutan DAG, dan setiap model diuji tepat setelah dibangun. Kalau ujinya gagal, model yang bergantung padanya ditandai <code>SKIP</code>, sehingga angka yang salah tidak menjalar ke laporan. Uji yang cukup memberi peringatan diatur dengan <code>severity: warn</code>.</p>
@@ -461,11 +610,12 @@ docker exec pg18 psql -U postgres -d tokokita -c "select count(*) from dbt_dev.o
           - not_null`,
           note: "Tambahkan di bawah fct_orders di _marts.yml, dengan indentasi yang sama. Total uji menjadi 10." },
         { lang: "shell", code: String.raw`dbt build`,
-          note: "5 model dibangun (yang ephemeral tidak) dan 10 uji dijalankan, jadi PASS=15. Baris terakhir disusun dari format pesan dbt.",
+          note: "Tanpa tambahan dari halaman seed, uji buatan sendiri, dan snapshot: 5 model dibangun (yang ephemeral tidak) dan 10 uji dijalankan, jadi PASS=15. Tiap tambahan itu ikut dihitung oleh dbt build, jadi angkamu bisa lebih besar. Baris terakhir disusun dari format pesan dbt.",
           keluaran: String.raw`Done. PASS=15 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=15` },
         `<h3>Supaya tidak bergantung pada ingatan lagi</h3>
 <p>Urutan sudah ada di kode. Arti tabel dan kolom ditulis di kunci <code>description</code>, di YAML yang sama dengan uji: grain model, dan kolom yang tidak jelas dari namanya seperti <code>net_amount</code>.</p>
-<p><code>dbt docs generate</code> menyalin <code>index.html</code>, menulis <code>manifest.json</code> (isi proyek), dan bertanya ke katalog database untuk membuat <code>catalog.json</code> (kolom dan tipe). <code>dbt docs serve</code> membuka situsnya di port 8080, lengkap dengan diagram DAG.</p>`,
+<p><code>dbt docs generate</code> menyalin <code>index.html</code>, menulis <code>manifest.json</code> (isi proyek), dan bertanya ke katalog database untuk membuat <code>catalog.json</code> (kolom dan tipe). <code>dbt docs serve</code> membuka situsnya di port 8080, lengkap dengan diagram DAG.</p>
+<p>Diagram itu disebut <b>lineage</b>: jejak asal data, dari source sampai tabel laporan. Orang baru bisa mengklik <code>fct_orders</code> dan melihat dari tabel mana angkanya datang. Untuk penjelasan panjang yang dipakai di beberapa tempat, tulis satu <i>doc block</i> di berkas <code>.md</code> dengan <code>{% docs nama %}</code> sampai <code>{% enddocs %}</code>, lalu rujuk dari YAML dengan <code>description: '{{ doc("nama") }}'</code>.</p>`,
         { lang: "shell", code: String.raw`dbt docs generate
 dbt docs serve`,
           note: "Jalankan generate dulu, karena serve membaca berkas yang dibuatnya. Ctrl+C menghentikan server." },
@@ -482,6 +632,47 @@ dbt docs serve`,
       },
       latihan: ["pipe-04-15", "pipe-04-17", "pipe-04-18"],
     },
+    {
+      title: "Ubah satu model, jangan jalankan semuanya",
+      isi: [
+        `<p>Kamu memperbaiki <code>stg_app__order_items</code>. Menjalankan seluruh proyek untuk satu perbaikan membuang waktu. Pilihan <code>--select</code> (singkatnya <code>-s</code>) menentukan bagian yang dijalankan, dan berlaku untuk <code>run</code>, <code>test</code>, <code>build</code>, <code>seed</code>, <code>snapshot</code>, <code>compile</code>, dan <code>ls</code>.</p>
+<div class="tw"><table class="t"><tr><th>Pilihan</th><th>Yang ikut</th></tr>
+<tr><td><code>--select fct_orders</code></td><td>model itu saja</td></tr>
+<tr><td><code>--select stg_app__order_items+</code></td><td>model itu dan semua yang bergantung padanya (hilir)</td></tr>
+<tr><td><code>--select +fct_orders</code></td><td>model itu dan semua yang dibutuhkannya (hulu)</td></tr>
+<tr><td><code>--select marts</code></td><td>semua model di folder <code>marts</code></td></tr>
+<tr><td><code>--select source:app+</code></td><td>semua yang bergantung pada source <code>app</code></td></tr>
+<tr><td><code>--exclude nama</code></td><td>membuang dari pilihan</td></tr></table></div>`,
+        { lang: "shell", code: String.raw`dbt ls --select stg_app__order_items+
+dbt build --select stg_app__order_items+`, note: "<code>dbt ls</code> hanya menampilkan daftar yang terpilih, tanpa menjalankan apa pun. Periksa dulu di sana, baru bangun." },
+        { judul: "Apa yang ikut dari stg_app__order_items+", langkah: [
+          { t: "<p>Model itu sendiri dibangun.</p>", tabel: "select * from (values ('stg_app__order_items', 'dipilih')) t(model, alasan)" },
+          { t: "<p>Lalu hilirnya, menurut DAG.</p>", tabel: "select * from (values ('int_order_items_summed_to_orders', 'membaca stg_app__order_items'), ('fct_orders', 'membaca model intermediate')) t(model, alasan)" },
+        ] },
+      ],
+      cek: {
+        q: "Kamu ingin membangun <code>fct_orders</code> beserta semua yang dibutuhkannya. Pilihan yang benar?",
+        opsi: [
+          { t: "<code>--select +fct_orders</code>", benar: true, kenapa: "Tanda + di depan berarti hulunya ikut." },
+          { t: "<code>--select fct_orders+</code>", kenapa: "Itu memilih model tersebut beserta hilirnya." },
+          { t: "<code>--exclude fct_orders</code>", kenapa: "Itu justru membuang model tersebut dari pilihan." },
+        ],
+      },
+      latihan: ["pipe-04-26"],
+    },
+  ],
+  perintah: [
+    { kelompok: "Menyiapkan", bentuk: "py -m venv .venv\npython -m pip install dbt-postgres\ndbt --version\ndbt debug", arti: "Memasang dbt Core dan memeriksa sambungan.", lain: true },
+    { kelompok: "Berkas proyek", bentuk: "dbt_project.yml\nprofiles.yml\nmodels/staging/, models/intermediate/, models/marts/\nseeds/, snapshots/, macros/, tests/", arti: "Struktur proyek dan isinya per folder.", lain: true },
+    { kelompok: "Menulis model", bentuk: "{{ source('app', 'orders') }}\n{{ ref('nama_model') }}\n{{ config(materialized='table') }}", arti: "Membaca source dan model lain, mengatur cara disimpan (view, table, ephemeral, incremental).", lain: true },
+    { bentuk: "{% if is_incremental() %}\n  where updated_at >= (select max(updated_at) from {{ this }})\n{% endif %}", arti: "Menyaring hanya baris baru pada run incremental.", lain: true },
+    { kelompok: "Jinja dan macro", bentuk: "{% macro nama(argumen) %} ... {% endmacro %}\n{% set x = [...] %}\n{% for a in x %} ... {% endfor %}", arti: "Potongan SQL yang dipakai ulang.", lain: true },
+    { kelompok: "Menguji", bentuk: "data_tests: unique, not_null, accepted_values, relationships\n{% test nama(model, column_name) %}\nconfig: severity: warn\ntests/nama.sql", arti: "Uji bawaan, uji generic buatan sendiri, tingkat keparahan, dan uji singular.", lain: true },
+    { bentuk: "loaded_at_field: updated_at\nfreshness: warn_after / error_after\ndbt source freshness", arti: "Memeriksa umur data di source.", lain: true },
+    { kelompok: "Data tambahan", bentuk: "dbt seed\ndbt seed --full-refresh\ndbt snapshot\nstrategy: timestamp / check\ndbt_valid_from, dbt_valid_to", arti: "Memuat CSV kecil, dan menyimpan riwayat perubahan baris.", lain: true },
+    { kelompok: "Menjalankan", bentuk: "dbt run\ndbt test\ndbt build\ndbt compile\ndbt run --full-refresh --select nama", arti: "Membangun, menguji, atau keduanya sesuai urutan DAG.", lain: true },
+    { bentuk: "--select nama\n--select nama+\n--select +nama\n--exclude nama\ndbt ls --select ...", arti: "Memilih bagian proyek yang dijalankan.", lain: true },
+    { kelompok: "Dokumentasi", bentuk: "description:\n{% docs nama %} ... {% enddocs %}\ndbt docs generate\ndbt docs serve", arti: "Menulis arti data dan melihat lineage.", lain: true },
   ],
   tsql: [
     { pg: "order_ts::date", tsql: "CAST(order_ts AS date)", note: "Operator :: hanya ada di PostgreSQL. CAST ada di kedua dialek; dokumentasi T-SQL menyebut bagian jam dibuang saat datetime diubah ke date. Model yang ditulis dengan CAST lebih mudah dipindah adapter." },
@@ -496,6 +687,9 @@ dbt docs serve`,
     "Materialisasi: view (bawaan), table, incremental, ephemeral. Anjuran dbt: staging view, intermediate ephemeral, marts table atau incremental.",
     "Model incremental: filter di dalam is_incremental() memakai max dari {{ this }}; unique_key mencegah baris dobel; --full-refresh membangun ulang dari nol.",
     "Uji bawaan unique, not_null, accepted_values, relationships ditulis di YAML; uji lulus kalau SELECT-nya mengembalikan nol baris.",
+    "Seed memuat CSV kecil; snapshot menyimpan riwayat baris; macro memakai ulang potongan SQL.",
+    "Uji sendiri berupa uji singular atau uji generic; dbt source freshness memeriksa umur data dan tidak ikut dbt build.",
+    "--select nama+ memilih model dan hilirnya, +nama beserta hulunya.",
     "dbt build menjalankan model dan uji sesuai DAG dan melewati model sesudah uji yang gagal; dbt docs generate dan dbt docs serve menampilkan dokumentasi.",
   ],
   drills,

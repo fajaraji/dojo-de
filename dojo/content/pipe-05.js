@@ -1,6 +1,7 @@
 // Bagian 5, bab 5: uji kualitas data otomatis dan CI dengan GitHub Actions (tiket L05, rencana docs/superpowers/plans/2026-11-26-dojo-bagian-3-8.md).
 // Fakta alat dicek ke situs resmi dengan WebFetch (Context7 tidak dipakai, kuota habis): docs.github.com, docs.pytest.org,
 // docs.getdbt.com, pip.pypa.io, learn.microsoft.com. Catatan sumber: docs/riset/2026-11-27-sumber-pipe-05.md.
+// Tambahan 28 Des: catatan sumber 2026-12-28-sumber-pipe-05.md.
 // Angka data dihitung dengan tools/query.mjs dan dengan menjalankan kode di Pyodide.
 import { drills } from "./soal/pipe-05.js";
 
@@ -8,9 +9,9 @@ export default {
   id: "pipe-05",
   part: "pipeline",
   title: "Uji kualitas otomatis dan CI dengan GitHub Actions",
-  topik: "uji data, pemeriksaan kualitas, sys.exit, unit test, CI, GitHub Actions, service container",
+  topik: "uji data, pemeriksaan kualitas, sys.exit, unit test, CI, GitHub Actions, workflow_dispatch, secrets, matrix, artifact, cache, service container",
   lead: "Pipeline harga pemasok berjalan sukses, tetapi daftar harga yang terkirim salah. Di akhir bab kamu bisa membuat pipeline berhenti sebelum data buruk dimuat, dan membuat GitHub menguji kode pemeriksanya di setiap perubahan.",
-  minutes: 75,
+  minutes: 130,
   goals: [
     "Menjelaskan beda uji data (memeriksa data setiap kali pipeline jalan) dan unit test (memeriksa kode dengan masukan buatan).",
     "Menulis pemeriksaan jumlah baris, nilai kosong, duplikat, nilai yang diizinkan, rentang nilai, referensi, dan kesegaran data dengan pandas.",
@@ -18,6 +19,7 @@ export default {
     "Menulis pemeriksaan kualitas sebagai query SQL yang harus mengembalikan 0 baris.",
     "Membuat workflow GitHub Actions yang menjalankan pytest di setiap push dan pull request, lalu membaca hasilnya di tab Actions.",
     "Menjelaskan cara menjalankan dbt test di CI dengan database PostgreSQL sementara.",
+    "Menjalankan workflow manual atau terjadwal, menyimpan secret, menguji banyak versi dengan matrix, serta memakai artifact dan cache.",
   ],
   terms: [
     { term: "ci", def: "<i>Continuous integration</i>: kebiasaan sering menggabungkan perubahan kode ke repo bersama, dan setiap perubahan otomatis diuji oleh mesin, sehingga kesalahan cepat ketahuan." },
@@ -27,6 +29,10 @@ export default {
     { term: "workflow", def: "Proses otomatis di GitHub Actions, ditulis sebagai berkas YAML di folder <code>.github/workflows</code> repo. Isinya satu job atau lebih." },
     { term: "runner", def: "Mesin yang menjalankan job sebuah workflow. Runner milik GitHub dibuat baru untuk setiap kali workflow jalan." },
     { term: "service container", def: "Container tambahan, misalnya database PostgreSQL, yang dinyalakan GitHub Actions selama job berjalan supaya tes bisa memakai database sungguhan." },
+    { term: "secret", def: "Nilai rahasia yang disimpan GitHub di luar berkas repo dan dibaca workflow saat berjalan." },
+    { term: "matrix", def: "Pengaturan yang membuat satu job dijalankan untuk setiap kombinasi nilai, misalnya beberapa versi Python." },
+    { term: "artifact", def: "Berkas hasil sebuah run yang disimpan GitHub supaya bisa diunduh." },
+    { term: "cache", def: "Simpanan hasil unduhan atau hitungan yang dipakai lagi pada run berikutnya, dikenali lewat sebuah kunci." },
   ],
   introduces: [],
   sections: [
@@ -395,6 +401,183 @@ jobs:
       },
       latihan: ["pipe-05-11", "pipe-05-12"],
     },
+    {
+      title: "Jumat sore mau dites ulang, tetapi tidak ada yang di-push",
+      isi: [
+        `<p>Workflow tadi hanya jalan saat push atau pull request. Kadang kamu mau menjalankannya sendiri, misalnya sesudah pemasok mengubah format, atau setiap pagi. Dua pemicu untuk itu: <code>workflow_dispatch</code> (dijalankan manual) dan <code>schedule</code> (terjadwal). Keduanya hanya berlaku kalau berkas workflow ada di branch utama (<code>main</code>).</p>`,
+        { lang: "file", filename: ".github/workflows/manual.yml", code: `name: Uji manual dan harian
+
+on:
+  workflow_dispatch:
+    inputs:
+      batas_jam:
+        description: "Umur data maksimal (jam)"
+        type: number
+        default: 24
+  schedule:
+    - cron: "0 1 * * 1-5"
+
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "batas: \${{ inputs.batas_jam }} jam"`, note: "Lima kolom cron sama seperti di bab Airflow: menit, jam, tanggal, bulan, hari. Waktunya UTC, jadi pukul 01:00 UTC sama dengan 08:00 WIB. <code>1-5</code> berarti Senin sampai Jumat. Jarak jadwal paling pendek 5 menit." },
+        `<p>Cara menjalankannya: tab <b>Actions</b>, pilih workflow, klik <b>Run workflow</b>, pilih branch, isi masukan. Dari terminal bisa juga, dengan GitHub CLI (alat baris perintah <code>gh</code> dari GitHub):</p>`,
+        { lang: "shell", code: String.raw`gh workflow run manual.yml -f batas_jam=6
+gh run watch`, note: "<code>-f</code> mengisi masukan. <code>gh run watch</code> memantau run sampai selesai. Butuh izin tulis di repo." },
+        `<p>Pemicu juga bisa dipersempit. <code>on: push:</code> dengan <code>branches: [main]</code> hanya untuk push ke <code>main</code>, dan <code>paths: ['**.py']</code> hanya kalau ada berkas Python yang berubah.</p>`,
+      ],
+      cek: {
+        q: "Workflow dengan <code>workflow_dispatch</code> baru ada di branch fiturmu. Tombol Run workflow tidak muncul. Kenapa?",
+        opsi: [
+          { t: "Berkasnya belum ada di branch utama", benar: true, kenapa: "Pemicu manual hanya dikenali dari berkas di branch utama." },
+          { t: "Masukannya belum diberi nilai bawaan", kenapa: "Nilai bawaan tidak menentukan apakah tombolnya tampil." },
+          { t: "Tombol itu hanya untuk workflow terjadwal", kenapa: "Tombol itu justru khusus pemicu manual workflow_dispatch." },
+        ],
+      },
+      latihan: ["pipe-05-16"],
+    },
+    {
+      title: "Kata sandi database jangan sampai terbaca di repo",
+      isi: [
+        `<p>Workflow dbt tadi memakai <code>secrets.DB_PASSWORD</code>. <b>Secret</b> adalah nilai rahasia yang disimpan GitHub di luar berkas. Cara membuatnya: di repo buka <b>Settings</b>, lalu <b>Secrets and variables</b>, lalu <b>Actions</b>, lalu <b>New repository secret</b>. Atau dari terminal:</p>`,
+        { lang: "shell", code: String.raw`gh secret set DB_PASSWORD
+gh secret list`, note: "Perintah pertama menanyakan nilainya, sehingga tidak tersimpan di riwayat terminal. Yang kedua hanya menampilkan nama." },
+        `<p>Di workflow, secret dibaca lewat <code>\${{ secrets.NAMA }}</code> dan biasanya diteruskan sebagai variabel lingkungan. Kodemu tinggal membacanya:</p>`,
+        { lang: "py", code: `import os
+
+os.environ["DB_PASSWORD"] = "contoh-rahasia"
+
+sandi = os.environ.get("DB_PASSWORD")
+if not sandi:
+    raise SystemExit("DB_PASSWORD belum diisi")
+print("panjang sandi:", len(sandi))`, note: "Baris <code>os.environ[...] =</code> hanya meniru runner di halaman ini. Jangan mencetak nilai rahasianya; cukup panjangnya atau bahwa ia ada." },
+        `<p>Secret yang belum diisi menjadi teks kosong, jadi periksa seperti di atas. Workflow yang dipicu dari repo hasil <i>fork</i> (salinan repo milik orang lain) tidak mendapat secret, sehingga kode asing tidak bisa mencurinya.</p>`,
+      ],
+      cek: {
+        q: "Pull request dari fork orang lain membuat langkah yang butuh database gagal karena sandinya kosong. Apa penjelasannya?",
+        opsi: [
+          { t: "Secret tidak diberikan ke run dari fork", benar: true, kenapa: "Ini perlindungan supaya kode asing tidak bisa membaca rahasiamu." },
+          { t: "Secret hilang setelah dipakai satu kali", kenapa: "Secret tetap tersimpan sampai kamu menghapus atau menggantinya." },
+          { t: "Runner tidak mendukung variabel lingkungan", kenapa: "Variabel lingkungan bekerja biasa di runner GitHub." },
+        ],
+      },
+      latihan: ["pipe-05-17"],
+    },
+    {
+      title: "Lulus di Python 3.13. Bagaimana di 3.12 milik rekanmu?",
+      isi: [
+        `<p>Tesmu lulus di runner berisi Python 3.13, tetapi rekanmu masih memakai 3.12 di Windows. Kamu bisa menyalin job untuk tiap pasangan, dan itu cepat jadi panjang. Cara yang rapi adalah <b>matrix</b>: satu job ditulis sekali, lalu GitHub menjalankannya untuk setiap kombinasi nilai yang kamu daftar.</p>`,
+        { lang: "file", filename: ".github/workflows/matrix.yml", code: `name: Uji banyak versi
+
+on: [pull_request]
+
+jobs:
+  uji:
+    runs-on: \${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: \${{ matrix.python }}
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+  lapor:
+    needs: uji
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "semua kombinasi lulus"`, note: "Dua nilai os kali dua versi Python menjadi empat job. <code>fail-fast: false</code> membuat satu kombinasi yang gagal tidak membatalkan yang lain. <code>needs: uji</code> membuat job <code>lapor</code> menunggu job <code>uji</code> berhasil; tanpa <code>needs</code>, job berjalan bersamaan." },
+        { lang: "py", code: `os_list = ["ubuntu-latest", "windows-latest"]
+python_list = ["3.12", "3.13"]
+for os_name in os_list:
+    for versi in python_list:
+        print(os_name, versi)`, note: "Daftar empat kombinasi yang dibuat matrix. Menambah satu sumbu berisi tiga nilai membuatnya dua belas job, jadi pakai seperlunya." },
+      ],
+      cek: {
+        q: "Matrix punya 3 versi Python dan 2 database. Berapa job yang dibuat?",
+        opsi: [
+          { t: "6 job", benar: true, kenapa: "Setiap versi dipasangkan dengan setiap database." },
+          { t: "5 job", kenapa: "Sumbu matrix dikalikan, bukan dijumlahkan." },
+          { t: "1 job", kenapa: "Matrix membuat satu job untuk setiap kombinasi." },
+        ],
+      },
+      latihan: ["pipe-05-18"],
+    },
+    {
+      title: "Daftar baris yang gagal hilang bersama runner-nya",
+      isi: [
+        `<p>Tes berhenti, tetapi daftar baris bermasalah tertulis di berkas pada runner, dan runner dibuang sesudah job selesai. Orang yang membuka log hanya melihat angka. Simpan berkas itu sebagai <b>artifact</b>: berkas hasil run yang bisa diunduh dari halaman run, lama sesudah runner-nya hilang.</p>`,
+        { lang: "py", code: `import pandas as pd
+
+u = pd.read_csv("/data/raw/supplier_price_upload.csv")
+gagal = u[u["price_text"].isna()]
+gagal.to_csv("baris_gagal.csv", index=False)
+print(len(gagal), "baris ditulis")
+print(pd.read_csv("baris_gagal.csv")[["row_no", "sku_text"]].to_string(index=False))`, note: "Skrip pemeriksa menulis baris yang gagal, dan langkah berikutnya mengunggah berkasnya." },
+        { lang: "file", filename: ".github/workflows/uji.yml (tambahan langkah)", code: `      - name: Simpan baris yang gagal
+        if: \${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: baris-gagal
+          path: baris_gagal.csv
+          retention-days: 7`, note: "<code>if: \${{ failure() }}</code> membuat langkah ini jalan hanya kalau langkah sebelumnya gagal. Tanpa syarat itu, ia dilewati sesudah kegagalan. <code>retention-days</code> lama penyimpanannya. Data pelanggan jangan disimpan sebagai artifact." },
+      ],
+      cek: {
+        q: "Langkah unggah tidak diberi <code>if</code>, lalu pytest gagal. Apa yang terjadi pada artifact?",
+        opsi: [
+          { t: "Tidak diunggah, karena langkahnya dilewati", benar: true, kenapa: "Secara bawaan, langkah sesudah kegagalan tidak dijalankan." },
+          { t: "Diunggah seperti biasa oleh runner", kenapa: "Runner tidak mengunggah berkas tanpa langkah yang berjalan." },
+          { t: "Tersimpan sampai run berikutnya dimulai", kenapa: "Setiap run memakai runner baru tanpa sisa berkas lama." },
+        ],
+      },
+      latihan: ["pipe-05-19"],
+    },
+    {
+      title: "Setiap run memasang pandas dari nol",
+      isi: [
+        `<p>Runner baru tidak menyimpan paket, jadi setiap run mengunduh ulang. <b>Cache</b> menyimpan hasil unduhan antar run dengan sebuah kunci. Untuk pip, cukup satu baris di <code>setup-python</code>:</p>`,
+        { lang: "file", filename: ".github/workflows/uji.yml (bagian Python)", code: `      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: "pip"
+      - run: pip install -r requirements.txt`, note: "Kuncinya dibentuk dari isi <code>requirements.txt</code>. Kalau berkas itu berubah, kuncinya berubah dan paket diunduh ulang. Untuk folder lain ada action <code>actions/cache</code>, dengan <code>path</code>, <code>key</code>, dan <code>hashFiles(...)</code>." },
+        { lang: "py", code: `import hashlib
+
+def kunci(isi):
+    return "pip-" + hashlib.sha256(isi.encode()).hexdigest()[:8]
+
+lama = kunci("pandas\\npytest\\n")
+sama = kunci("pandas\\npytest\\n")
+baru = kunci("pandas\\npytest\\nrequests\\n")
+print(lama == sama, lama == baru)`, note: "Isi sama menghasilkan kunci sama (cache dipakai), isi berubah menghasilkan kunci baru (dibuat cache baru)." },
+        `<p>Cache bukan tempat penyimpanan tetap: yang tidak dipakai lebih dari 7 hari dihapus, dan jumlahnya dibatasi per repo. Workflow harus tetap benar walau cache kosong. Jangan simpan rahasia di cache.</p>`,
+      ],
+      cek: {
+        q: "Kamu menambah paket baru di <code>requirements.txt</code>. Apa yang terjadi pada cache pip?",
+        opsi: [
+          { t: "Kuncinya berubah, lalu cache baru dibuat", benar: true, kenapa: "Kunci dihitung dari isi berkas, sehingga perubahan isi memberi kunci baru." },
+          { t: "Cache lama dipakai, paket baru tidak terpasang", kenapa: "pip install tetap memasang paket yang belum ada." },
+          { t: "Workflow berhenti sampai cache dihapus manual", kenapa: "Cache yang tidak cocok cukup diabaikan, tanpa campur tanganmu." },
+        ],
+      },
+      latihan: ["pipe-05-20"],
+    },
+  ],
+  perintah: [
+    { kelompok: "Pemeriksaan data", bentuk: "df[kolom].isna().sum()\ndf.duplicated(subset=kolom).sum()\n~df[kolom].isin(daftar)\nsys.exit(1)", arti: "Menghitung baris gagal dan menghentikan pipeline.", lain: true },
+    { bentuk: "select ... group by ... having count(*) > 1\ncount(*) filter (where kolom is null or trim(kolom) = '')", arti: "Pemeriksaan sebagai query yang harus mengembalikan 0 baris.", lain: true },
+    { kelompok: "Unit test", bentuk: "pytest -q\ndef test_nama(): assert hasil == harapan", arti: "Menguji fungsi pemeriksa dengan data buatan.", lain: true },
+    { kelompok: "Workflow", bentuk: ".github/workflows/nama.yml\non: [push, pull_request]\njobs / runs-on / steps\nuses: actions/checkout@...\nrun: perintah", arti: "Kerangka GitHub Actions.", lain: true },
+    { kelompok: "Pemicu", bentuk: "workflow_dispatch:\n  inputs: ...\nschedule:\n  - cron: \"0 1 * * 1-5\"\npush: branches: [main]\npaths: ['**.py']", arti: "Manual, terjadwal (UTC), atau dipersempit ke branch dan berkas tertentu.", lain: true },
+    { bentuk: "gh workflow run berkas.yml -f nama=nilai\ngh run watch", arti: "Menjalankan dan memantau dari terminal.", lain: true },
+    { kelompok: "Rahasia", bentuk: "gh secret set NAMA\ngh secret list\n${{ secrets.NAMA }}", arti: "Menyimpan dan membaca nilai rahasia.", lain: true },
+    { kelompok: "Job", bentuk: "strategy:\n  fail-fast: false\n  matrix:\n    python: [\"3.12\", \"3.13\"]\n${{ matrix.python }}\nneeds: uji", arti: "Satu job untuk banyak kombinasi, dan urutan antar job.", lain: true },
+    { kelompok: "Hasil dan kecepatan", bentuk: "if: ${{ failure() }}\nuses: actions/upload-artifact@v7\ncache: \"pip\"\nservices: postgres:", arti: "Menyimpan berkas hasil, menyimpan unduhan, dan menyalakan database sementara.", lain: true },
   ],
   tsql: [
     { pg: "count(*) filter (where price_text is null or trim(price_text) = '')", tsql: "sum(case when price_text is null or trim(price_text) = '' then 1 else 0 end)", note: "Sintaks COUNT di dokumentasi SQL Server tidak memuat FILTER, jadi pemeriksaan dihitung dengan SUM dan CASE." },
@@ -409,6 +592,8 @@ jobs:
     "Di SQL, pemeriksaan adalah query yang harus mengembalikan 0 baris, seperti tes dbt. Periksa juga teks kosong <code>''</code>, bukan hanya NULL.",
     "CI menjalankan tes otomatis di setiap push dan pull request. Workflow GitHub Actions ada di <code>.github/workflows/*.yml</code>.",
     "Runner selalu baru: workflow mengambil kode (checkout), memasang Python dan paket, lalu menjalankan pytest. Hasilnya dibaca di tab Actions.",
+    "workflow_dispatch dan schedule menjalankan workflow tanpa push; keduanya dibaca dari branch utama, dan jadwal memakai UTC.",
+    "Rahasia disimpan sebagai secret, matrix menguji banyak versi, artifact menyimpan hasil, cache mempercepat pemasangan.",
     "dbt test di CI butuh database: service container PostgreSQL, dengan kata sandi dari secret GitHub.",
   ],
   drills,

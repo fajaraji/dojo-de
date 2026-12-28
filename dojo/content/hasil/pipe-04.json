@@ -1,13 +1,21 @@
 {
 "0-1": {"k":["order_id","channel","status","line_count","net_amount","shipping_fee"],"a":[1,0,0,1,1,1],"n":8,"r":[["104487","android","completed","1","111800","12000"],["104488","web","returned","2","314500","9000"],["104489","android","completed","1","166900","15000"],["104490","ios","completed","3","1234500","0"],["104491","web","completed","2","140700","9000"],["104492","android","cancelled","1","147900","9000"],["104493","web","completed","2","727100","18000"],["104494","web","returned","2","217800","12000"]]},
 "2-6": {"k":["order_id","line_no","qty","unit_price","discount","gross_amount","net_amount"],"a":[1,1,1,1,1,1,1],"n":2,"r":[["104493","1","2","273900.00","27400.00","547800.00","520400.00"],["104493","2","3","68900.00","0.00","206700.00","206700.00"]]},
+"2-8": {"k":["order_id","line_no","gross_amount","net_amount","total"],"a":[1,1,1,1,1],"n":2,"r":[["100001","1","31900.00","31900.00","328800.00"],["100001","2","296900.00","296900.00","328800.00"]]},
 "3-3-0": {"k":["model","membaca"],"a":[0,0],"n":2,"r":[["stg_app__orders","app.orders"],["stg_app__order_items","app.order_items"]]},
 "3-3-1": {"k":["model","membaca"],"a":[0,0],"n":1,"r":[["int_order_items_summed_to_orders","stg_app__order_items"]]},
 "3-3-2": {"k":["model","membaca"],"a":[0,0],"n":1,"r":[["fct_orders","stg_app__orders, int_order_items_summed_to_orders"]]},
 "3-5": {"k":["order_id","customer_id","order_date","channel","status","line_count","item_qty","net_amount","shipping_fee"],"a":[1,1,0,0,0,1,1,1,1],"n":8,"r":[["104487","1305","2024-09-21","android","completed","1","2","111800.00","12000.00"],["104488","1422","2024-09-21","web","returned","2","5","314500.00","9000.00"],["104489","1039","2024-09-21","android","completed","1","1","166900.00","15000.00"],["104490","784","2024-09-21","ios","completed","3","5","1234500.00","0.00"],["104491","1375","2024-09-21","web","completed","2","3","140700.00","9000.00"],["104492","129","2024-09-21","android","cancelled","1","1","147900.00","9000.00"],["104493","778","2024-09-21","web","completed","2","5","727100.00","18000.00"],["104494","974","2024-09-21","web","returned","2","2","217800.00","12000.00"]]},
-"5-4": {"k":["order_id"],"a":[1],"n":0,"r":[]},
-"6-5-0": {"k":["order_id","status","updated_at"],"a":[1,0,0],"n":2,"r":[["111445","completed","2025-10-05 14:19:43"],["112006","shipped","2025-10-31 23:20:33"]]},
-"6-5-1": {"k":["order_id","status","updated_at"],"a":[1,0,0],"n":2,"r":[["111445","returned","2025-11-01 04:00:00"],["112008","completed","2025-11-02 12:00:00"]]},
-"6-5-2": {"k":["order_id","status","updated_at"],"a":[1,0,0],"n":3,"r":[["111445","returned","2025-11-01 04:00:00"],["112006","shipped","2025-10-31 23:20:33"],["112008","completed","2025-11-02 12:00:00"]]},
-"6-5-3": {"k":["order_id","nasibnya"],"a":[1,0],"n":3,"r":[["111445","diganti"],["112006","diganti dengan isi yang sama"],["112008","ditambah"]]}
+"5-4": {"k":["channel_name","order_count"],"a":[0,1],"n":3,"r":[["Aplikasi Android","5426"],["Situs web","4220"],["Aplikasi iOS","2361"]]},
+"6-4": {"k":["order_id"],"a":[1],"n":0,"r":[]},
+"7-2": {"k":["order_id","net_amount"],"a":[1,1],"n":0,"r":[]},
+"8-3": {"k":["terbaru","umur_jam"],"a":[0,1],"n":1,"r":[["2025-10-31 23:20:33","12.7"]]},
+"9-5-0": {"k":["order_id","status","updated_at"],"a":[1,0,0],"n":2,"r":[["111445","completed","2025-10-05 14:19:43"],["112006","shipped","2025-10-31 23:20:33"]]},
+"9-5-1": {"k":["order_id","status","updated_at"],"a":[1,0,0],"n":2,"r":[["111445","returned","2025-11-01 04:00:00"],["112008","completed","2025-11-02 12:00:00"]]},
+"9-5-2": {"k":["order_id","status","updated_at"],"a":[1,0,0],"n":3,"r":[["111445","returned","2025-11-01 04:00:00"],["112006","shipped","2025-10-31 23:20:33"],["112008","completed","2025-11-02 12:00:00"]]},
+"9-5-3": {"k":["order_id","nasibnya"],"a":[1,0],"n":3,"r":[["111445","diganti"],["112006","diganti dengan isi yang sama"],["112008","ditambah"]]},
+"10-4": {"k":["order_id","status","dbt_valid_from","dbt_valid_to"],"a":[1,0,0,0],"n":2,"r":[["111445","completed","2025-10-05 14:19:43","2025-11-01 04:00:00"],["111445","returned","2025-11-01 04:00:00",null]]},
+"11-5": {"k":["order_date","web_count","android_count","ios_count"],"a":[0,1,1,1],"n":3,"r":[["2024-09-21","8","8","3"],["2024-09-22","3","12","4"],["2024-09-23","5","7","1"]]},
+"13-2-0": {"k":["model","alasan"],"a":[0,0],"n":1,"r":[["stg_app__order_items","dipilih"]]},
+"13-2-1": {"k":["model","alasan"],"a":[0,0],"n":2,"r":[["int_order_items_summed_to_orders","membaca stg_app__order_items"],["fct_orders","membaca model intermediate"]]}
 }
