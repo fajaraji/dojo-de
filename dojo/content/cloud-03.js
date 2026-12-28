@@ -4,7 +4,7 @@
 // api/python (install, quickstart_df, DataFrame.join/withColumn/repartition/explain/count/show/orderBy, GroupedData.agg,
 // functions.sum/count/count_distinct/col/broadcast, Column.alias, DataFrameWriter.mode). Image Docker: hub.docker.com/_/spark.
 // pandas: pandas.pydata.org/docs/user_guide/scale.html. Fabric: learn.microsoft.com/fabric/data-engineering (lakehouse-notebook-load-data,
-// lakehouse-notebook-explore, author-execute-notebook, spark-compute, runtime) dan study guide DP-700.
+// lakehouse-notebook-explore, author-execute-notebook, spark-compute, runtime).
 // Catatan sumber per klaim: docs/riset/2026-11-27-sumber-cloud-03.md. Angka data dihitung dengan tools/query.mjs dan Pyodide.
 // PySpark tidak ada di browser: kode PySpark tampil sebagai contoh `file`, latihan memakai padanan pandas dan SQL.
 import { drills } from "./soal/cloud-03.js";
@@ -97,7 +97,7 @@ export default {
 <details class="lanjut"><summary>Cocokkan hitunganmu</summary><p>Android 3 (100003, 100005, 100006), ios 2 (100004, 100008), web 3 (100001, 100002, 100007). Satu di antaranya, 100005, batal, jadi 7 yang berstatus <code>completed</code>.</p></details>
 <p>Di bab pandas kamu bisa menyelesaikannya dengan satu <code>groupby</code>. Untuk TokoKita itu cukup: <code>orders.csv</code> di mesin Dojo hanya sekitar 0,9 MB. Masalahnya, pandas menyimpan seluruh tabel di memori (RAM) satu mesin. Dokumentasi pandas sendiri menyebut data yang lebih besar dari memori sulit diolah, dan data yang sudah memakan sebagian besar memori pun merepotkan, karena beberapa operasi membuat salinan sementara.</p>
 <p>Kalau satu mesin tidak cukup, pekerjaannya dibagi ke beberapa mesin yang bekerja bersamaan. Kumpulan mesin seperti itu disebut <b>cluster</b>, dan setiap mesinnya disebut <i>node</i>. <b>Apache Spark</b> adalah alat yang mengatur pembagian kerja tersebut: ia memotong data, membagikan potongannya, lalu mengumpulkan hasilnya.</p>
-<p>Kamu tidak perlu belajar bahasa baru untuk menyuruhnya. <b>PySpark</b> adalah Spark yang diperintah lewat Python. Spark juga bisa diperintah lewat SQL (Spark SQL) dan bahasa lain seperti Scala. Saat bab ini ditulis, dokumentasi resmi ada di versi Spark 4.3.0. Ujian DP-700 (sertifikasi Microsoft untuk data engineer) meminta peserta terampil mengolah data dengan SQL, PySpark, dan KQL.</p>`,
+<p>Kamu tidak perlu belajar bahasa baru untuk menyuruhnya. <b>PySpark</b> adalah Spark yang diperintah lewat Python. Spark juga bisa diperintah lewat SQL (Spark SQL) dan bahasa lain seperti Scala. Saat bab ini ditulis, dokumentasi resmi ada di versi Spark 4.3.0.</p>`,
       ],
       cek: {
         q: "Laporan harian membaca berkas 40 MB di laptop dengan RAM 16 GB, dan selesai dalam hitungan detik. Rekanmu ingin menulis ulang semuanya dengan Spark. Apa saranmu?",
@@ -171,7 +171,7 @@ for hitung in sebagian:
 print("total:", dict(sorted(total.items())))`, note: "Ini tiruan dengan pandas, bukan Spark. <code>iloc[:4]</code> mengambil empat baris pertama dan <code>iloc[4:]</code> sisanya. Baris terakhir keluaran adalah jawaban yang sama dengan SQL." },
         `<p>Delapan baris tidak terasa apa-apa. Pada miliaran baris, shuffle adalah bagian yang mahal, karena data ditulis ke disk, diubah menjadi deretan byte supaya bisa dikirim (<i>serialisasi</i>), lalu lewat jaringan. Yang bisa memicunya antara lain <code>groupBy</code>, join, dan <code>repartition</code> (membagi ulang partisi). Menyaring baris, memilih kolom, dan menambah kolom tidak perlu shuffle, karena setiap baris selesai di partisinya sendiri.</p>
 <aside class="tips"><p>Saring baris dan pilih kolom sebelum mengelompokkan atau join, supaya yang dikirim lebih sedikit.</p></aside>
-<details class="lanjut"><summary>Berapa partisi sesudah shuffle? (materi DP-700)</summary><p>Untuk join dan agregasi, jumlahnya diatur <code>spark.sql.shuffle.partitions</code>, bawaannya 200. Sejak Spark 3.2.0, <i>Adaptive Query Execution</i> (AQE, rencana disesuaikan saat query berjalan) aktif secara bawaan. Salah satu yang ia lakukan adalah menggabungkan partisi hasil shuffle yang terlalu kecil.</p></details>`,
+<details class="lanjut"><summary>Berapa partisi sesudah shuffle?</summary><p>Untuk join dan agregasi, jumlahnya diatur <code>spark.sql.shuffle.partitions</code>, bawaannya 200. Sejak Spark 3.2.0, <i>Adaptive Query Execution</i> (AQE, rencana disesuaikan saat query berjalan) aktif secara bawaan. Salah satu yang ia lakukan adalah menggabungkan partisi hasil shuffle yang terlalu kecil.</p></details>`,
       ],
       cek: {
         q: "Kamu hanya ingin daftar nomor pesanan yang batal dari tabel raksasa. Rekanmu khawatir soal shuffle. Benarkah?",
@@ -360,7 +360,7 @@ per_pulau = (orders
         { sql: "select ci.island, count(*) as jumlah\nfrom app.orders o\njoin app.customers c on c.customer_id = o.customer_id\njoin app.cities ci on ci.city_id = c.city_id\nwhere o.order_id between 100001 and 100008\ngroup by ci.island\norder by jumlah desc, ci.island;",
           note: "Padanan SQL yang bisa dijalankan. Jawa 4 pesanan, Bali 2, Sumatera 2." },
         `<p>Spark memilih broadcast sendiri kalau sebuah tabel di bawah <code>spark.sql.autoBroadcastJoinThreshold</code>, bawaannya 10 MB. <code>sf.broadcast(...)</code> adalah cara memberi tahu bahwa tabel ini kecil. Permintaan itu tidak selalu dituruti, karena tidak semua jenis join mendukungnya. <code>groupBy</code> sesudahnya tetap butuh shuffle.</p>
-<blockquote class="tiket" lang="en"><b>Practice question, DP-700 style</b><p>A notebook joins a 3 TB sales table with a 2 MB product table and runs slowly. You need to minimize data movement. What should you do?</p></blockquote>
+<blockquote class="tiket" lang="en"><b>Practice question</b><p>A notebook joins a 3 TB sales table with a 2 MB product table and runs slowly. You need to minimize data movement. What should you do?</p></blockquote>
 <p>Kata penentunya <i>minimize data movement</i>: kurangi data yang dikirim antarmesin. Angka 2 MB memberi jalannya, yaitu broadcast tabel produk. Menambah jumlah partisi tidak mengurangi data yang dikirim.</p>`,
       ],
       cek: {

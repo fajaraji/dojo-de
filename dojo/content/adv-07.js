@@ -182,7 +182,7 @@ print("hasil:", tabel)`,
 <ul><li>Database harus diatur <code>wal_level = logical</code>.</li>
 <li>Pantau ukuran WAL yang ditahan setiap slot dan beri peringatan.</li>
 <li>Hapus slot yang sudah tidak dipakai.</li>
-<li>Kalau tabel yang dipantau jarang berubah tetapi database sibuk, dokumentasi Debezium menyarankan <code>heartbeat.interval.ms</code> supaya posisi slot tetap maju.</li></ul>`,
+<li>Kalau tabel yang dipantau jarang berubah tetapi database sibuk, dokumentasi Debezium menyarankan mengisi <code>heartbeat.interval.ms</code>. Dengan itu Debezium mengirim pesan kecil secara berkala (<i>heartbeat</i>, detak jantung), sehingga posisi slot tetap maju.</li></ul>`,
       ],
       cek: {
         q: "Tim menghapus connector Debezium dan lupa replication slot-nya. Seminggu kemudian disk server database hampir penuh. Kenapa?",
@@ -488,7 +488,7 @@ while (jalan) {
     }
     producer.sendOffsetsToTransaction(posisi(batch), consumer.groupMetadata());
     producer.commitTransaction();     // pesan dan posisi muncul bersama
-}`, note: "Contoh untuk dibaca. <code>transactional.id</code> yang sama dipakai untuk mengusir (fencing) salinan program lama yang masih hidup, supaya tidak dua-duanya menulis. Consumer hilir harus memakai <code>isolation.level=read_committed</code>; bawaannya <code>read_uncommitted</code>, yang ikut membaca pesan dari transaksi yang batal." },
+}`, note: "Contoh untuk dibaca. <code>transactional.id</code> yang sama dipakai untuk menolak salinan program lama yang masih hidup, supaya tidak dua-duanya menulis. Istilahnya <i>fencing</i>. Consumer hilir harus memakai <code>isolation.level=read_committed</code>; bawaannya <code>read_uncommitted</code>, yang ikut membaca pesan dari transaksi yang batal." },
         `<p>Transaksi menjamin tepat sekali <b>dari Kafka ke Kafka</b>. Menulis ke database atau mengirim email di tengahnya tidak ikut batal. Untuk tujuan di luar Kafka, andalkan consumer yang idempoten.</p>`,
       ],
       cek: {
@@ -667,7 +667,7 @@ for detik in range(1, 7):
     antre -= min(30, antre)              # penulis hanya sanggup 30
     print(detik, "baca", ambil, "antre", antre)`,
           note: "Detik pertama pembaca bebas, detik kedua sudah dibatasi sisa tempat, lalu ia dipaksa turun ke 30 per detik, secepat penulis. Sisanya menumpuk di Kafka sebagai lag, bukan di memori program." },
-        `<p>Mencari penyumbatnya: di Flink setiap bagian tugas melaporkan <code>backPressuredTimeMsPerSecond</code>, <code>busyTimeMsPerSecond</code>, dan <code>idleTimeMsPerSecond</code>, yang berjumlah sekitar 1.000 milidetik. Cari tugas yang <b>sibuk</b> di hilir pertama setelah rantai tugas yang <b>tertekan</b>. Itu penyumbatnya. Memperbesar antrean hanya menunda; percepat langkah lambat, tambah paralelismenya, atau perbaiki sistem tujuan.</p>`,
+        `<p>Mencari penyumbatnya: di Flink setiap bagian tugas melaporkan <code>backPressuredTimeMsPerSecond</code>, <code>busyTimeMsPerSecond</code>, dan <code>idleTimeMsPerSecond</code>, yang berjumlah sekitar 1.000 milidetik. Telusuri dari sumber ke tujuan. Tugas-tugas sebelum penyumbat berstatus <b>tertekan</b>, karena menunggu yang sesudahnya. Tugas pertama sesudah mereka yang berstatus <b>sibuk</b> adalah penyumbatnya. Memperbesar antrean hanya menunda; percepat langkah lambat, tambah paralelismenya, atau perbaiki sistem tujuan.</p>`,
       ],
       cek: {
         q: "Tugas A dan B hampir selalu tertekan, tugas C hampir 100% sibuk, urutannya A, B, C. Di mana penyumbatnya?",
@@ -692,7 +692,7 @@ sasl.mechanism=OAUTHBEARER`, note: "Potongan untuk dibaca. Pilihan lain <code>sa
         `<p>Batasan yang perlu dicek sebelum memilih (dibaca 28 Desember 2026, berubah dari waktu ke waktu):</p>
 <ul><li>Titik sambung Kafka tersedia di paket Standard, Premium, dan Dedicated, tidak di Basic.</li>
 <li>Paket Standard: paling banyak 32 partition per event hub dan retention paling lama 7 hari; Premium dan Dedicated sampai 90 hari.</li>
-<li>Transaksi Kafka dan Kafka Streams berstatus <i>public preview</i> (belum rilis penuh) di Premium dan Dedicated.</li></ul>
+<li>Transaksi Kafka dan Kafka Streams berstatus <i>public preview</i> (belum rilis penuh) di Premium dan Dedicated. Paket Standard tidak disebut di sana.</li></ul>
 <p>Event Hubs bukan cluster Kafka milikmu. Kalau kamu butuh semua fitur dan pengaturan Kafka, jalankan Kafka sungguhan atau layanan Kafka terkelola.</p>`,
       ],
       cek: {

@@ -385,7 +385,7 @@ team:
       title: "Memeriksa kontrak dengan SQL",
       topik: "pemeriksa kontrak",
       isi: [
-        `<p>Kontrak baru meminta kolom <code>currency</code>. Berkas pemasok belum punya. Kalau tabel dan kontrak dibandingkan secara otomatis, ini ketahuan sebelum dimuat. Daftar kolom kontrak disalin ke tabel sementara <code>kontrak</code>, lalu dibandingkan dengan <code>information_schema</code>:</p>`,
+        `<p>Misalkan versi berikutnya dari kontrak itu juga mewajibkan <code>row_no</code> dan <code>currency</code>. Berkas pemasok belum punya <code>currency</code>. Kalau tabel dan kontrak dibandingkan secara otomatis, ini ketahuan sebelum dimuat. Daftar kolom kontrak disalin ke tabel sementara <code>kontrak</code>, lalu dibandingkan dengan <code>information_schema</code>:</p>`,
         { sql: `select k.nama_kolom, case when c.column_name is null then 'HILANG' else 'ada' end as keadaan
 from kontrak k
 left join information_schema.columns c

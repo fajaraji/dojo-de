@@ -462,7 +462,7 @@ from (values (date '2025-06-16'), (date '2025-10-31')) as x(tanggal);`, note: "J
 <blockquote class="tiket" lang="en"><b>Rani, chat</b><p>I'm loading the supplier file. I expected 120 rows, but it stops with "date/time field value out of range: 2025-13-10". I checked the file: 38 rows have a middle part above 12, so I think the format is year-day-month. Should I change the loader, or ask the supplier to change the file?</p></blockquote>
 <p>Isinya: apa yang sedang dikerjakan, apa yang diharapkan, apa yang terjadi, apa yang sudah diperiksa, dan satu pertanyaan yang jelas.</p>
 <h3>Mengerjakan berdua di satu layar</h3>
-<p><b>Pair programming</b> berarti dua orang mengerjakan satu masalah bersama, di satu meja atau lewat berbagi layar. Satu orang mengetik (<i>driver</i>), satu orang memikirkan arah dan risikonya (<i>navigator</i>). Panduan tim layanan digital pemerintah Inggris (GDS) menyarankan pasangan sepakat dulu soal caranya, beristirahat teratur, dan berganti pasangan supaya pengetahuan menyebar. Kalau tujuannya mengajar, biarkan yang lebih baru yang mengetik.</p>
+<p><b>Pair programming</b> berarti dua orang mengerjakan satu masalah bersama, di satu meja atau lewat berbagi layar. Satu orang mengetik (<i>driver</i>), satu orang memikirkan arah dan risikonya (<i>navigator</i>). Panduan tim layanan digital pemerintah Inggris (GDS) menyarankan pasangan sepakat dulu soal caranya, beristirahat teratur, dan berganti pasangan supaya pengetahuan menyebar. Kalau pair programming dipakai untuk mentoring, biarkan yang lebih baru yang mengetik.</p>
 <p>Commit hasil kerja berdua bisa mencantumkan dua nama. GitHub mengenali baris ini di akhir pesan commit:</p>`,
         { lang: "file", filename: "pesan commit", code: `Read supplier dates as year-day-month
 
@@ -489,7 +489,7 @@ Co-authored-by: Rani <rani@example.com>` },
       title: "Grafik merah dan hijau, dan orang yang tidak bisa membedakannya",
       topik: "aksesibilitas, WCAG",
       isi: [
-        `<p>Laporan yang tidak bisa dibaca sebagian orang belum selesai. <b>Aksesibilitas</b> berarti semua orang bisa memakainya, termasuk yang memakai pembaca layar (program yang membacakan isi layar) atau tidak membedakan warna. Standarnya <b>WCAG</b> (Web Content Accessibility Guidelines) dari W3C, lembaga standar web. Layanan pemerintah Inggris harus memenuhi WCAG 2.2 tingkat AA. Empat prinsipnya: bisa ditangkap indra, bisa dioperasikan, bisa dimengerti, dan tangguh di berbagai alat.</p>
+        `<p>Laporan yang tidak bisa dibaca sebagian orang belum selesai. <b>Aksesibilitas</b> berarti semua orang bisa memakainya, termasuk yang memakai pembaca layar (program yang membacakan isi layar) atau tidak membedakan warna. Standarnya <b>WCAG</b> (Web Content Accessibility Guidelines) dari W3C, lembaga standar web. Layanan pemerintah Inggris harus memenuhi WCAG 2.2 tingkat AA, tingkat tengah dari tiga (A, AA, AAA). Empat prinsipnya: bisa ditangkap indra, bisa dioperasikan, bisa dimengerti, dan tangguh di berbagai alat.</p>
 <p>Tiga aturan yang langsung mengenai laporan data:</p>
 <ul><li>Setiap isi bukan teks, termasuk grafik, punya pengganti berupa teks (1.1.1).</li>
 <li>Warna bukan satu-satunya pembawa informasi (1.4.1). Tambahkan label atau bentuk.</li>

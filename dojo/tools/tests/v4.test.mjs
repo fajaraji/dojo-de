@@ -48,7 +48,7 @@ test("tampilan soal klik: pilihan tertandai, dan setelah dinilai yang benar dan 
 });
 
 test("simulasi ujian: tombol Selesai sebelum dinilai, lalu nilai per bagian ujian dan pembahasan", () => {
-  const L = { id: "x-01", part: "fabric", title: "Ujian", goals: ["g"], summary: ["s"], terms: [], tsql: [], minutes: 100, sections: [], lead: "l", topik: "t",
+  const L = { id: "x-01", part: "cloud", title: "Ujian", goals: ["g"], summary: ["s"], terms: [], tsql: [], minutes: 100, sections: [], lead: "l", topik: "t",
     exam: { minutes: 100, nilai: true, domain: { 1: "Satu", 2: "Dua" }, kasus: { toko: { judul: "Kasus toko", html: "<p>Isi kasus.</p>" } } },
     drills: Object.values(SOAL).map((d, i) => ({ ...d, domain: i < 2 ? 1 : 2, ...(i > 2 ? { kasus: "toko" } : {}) })) };
   const buka = (state) => lessonHtml(L, { index: 0, total: 1, at: 1, state: { progress: {}, tries: {}, drafts: {}, baca: {}, ...state } });
@@ -117,7 +117,7 @@ test("tautan ke bab lain: nomornya mengikuti menu, dan bab yang belum tampil tid
   assert.equal(nomorBab('lihat <a href="#sql-17">bab tentang tabel sementara</a> dan <a href="#kamus">kamus</a>', ids), 'lihat bab tentang tabel sementara dan <a href="#kamus">kamus</a>');
   const semua = (x) => typeof x === "string" ? [x] : Array.isArray(x) ? x.flatMap(semua) : x && typeof x === "object" ? Object.values(x).flatMap(semua) : [];
   const { loadLessons } = await import("../../content/index.js"), lessons = await loadLessons(), byId = new Map(lessons.map(L => [L.id, L])), salah = [];
-  for (const L of lessons) for (const t of semua(L)) for (const [, id, hal] of t.matchAll(/<a href="#((?:sql|model|capstone|tools|py|pipe|cloud|adv|fabric|bi|kerja|career)-\w+)(?:\/(\d+))?"/g)) {
+  for (const L of lessons) for (const t of semua(L)) for (const [, id, hal] of t.matchAll(/<a href="#((?:sql|model|capstone|tools|py|pipe|cloud|adv|bi|kerja|career)-\w+)(?:\/(\d+))?"/g)) {
     if (!LESSON_ORDER.includes(id)) salah.push(`${L.id}: bab ${id} tidak ada`);
     else if (hal && byId.has(id) && +hal > byId.get(id).sections.length + 2) salah.push(`${L.id}: ${id} tidak punya halaman ${hal}`);
   }

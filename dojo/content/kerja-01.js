@@ -160,13 +160,13 @@ union all
 select 'seharusnya pukul 14.20', count(*), sum(amount)
 from app.payments where paid_ts < '2025-10-31 14:20';`, note: "Baris pertama adalah hasil pemulihan. Baris kedua keadaan yang benar. Selisihnya 4 baris senilai Rp 976.900: pembayaran yang masuk sesudah pukul 01.00 tidak ada di cadangan." },
         `<p>Perhatikan urutan kerjanya: pulihkan, lalu <b>bandingkan</b> jumlah baris dan jumlah uang dengan sumber yang benar. Cadangan yang belum pernah dipulihkan belum terbukti berguna. Lembaga keamanan siber Inggris, NCSC, menyarankan cadangan diuji secara berkala untuk memastikan berfungsi.</p>
-<p>Di PostgreSQL ada dua cara umum. <b>pg_dump</b> membuat potret satu database pada saat ia dijalankan, dalam bentuk SQL atau berkas arsip, yang dipulihkan dengan <code>psql</code> atau <code>pg_restore</code>. Pengguna dan peran (role) tidak ikut, jadi disimpan terpisah dengan <code>pg_dumpall --globals-only</code>. Cara kedua, salinan berkas database ditambah catatan perubahan, dibahas dua halaman lagi.</p>`,
+<p>Di PostgreSQL ada dua cara umum. <b>pg_dump</b> membuat potret satu database pada saat ia dijalankan, dalam bentuk SQL atau berkas arsip, yang dipulihkan dengan <code>psql</code> atau <code>pg_restore</code>. Pengguna dan peran (role) tidak ikut, jadi disimpan terpisah dengan <code>pg_dumpall --globals-only</code>. Cara kedua, salinan berkas database ditambah catatan perubahan, dibahas tiga halaman lagi.</p>`,
         { lang: "shell", linux: true, code: `pg_dump -Fc -f tokokita-2025-10-31.dump tokokita
 pg_dumpall --globals-only > peran.sql
 
 createdb tokokita_uji
 pg_restore -d tokokita_uji tokokita-2025-10-31.dump`, note: "Perintah dibaca, tidak bisa dijalankan di sini. <code>-Fc</code> berarti format arsip khusus yang sudah dimampatkan. Pemulihan diuji ke database baru <code>tokokita_uji</code>, tidak ke produksi (database yang dipakai pelanggan sungguhan)." },
-        `<aside class="jebak"><p>Kesalahan yang sering: menganggap job cadangan berwarna hijau berarti cadangannya baik. Hijau hanya berarti programnya selesai. Tabel yang lupa dimasukkan, berkas yang terpotong, dan kunci enkripsi yang hilang baru ketahuan saat dipulihkan.</p></aside>`,
+        `<aside class="jebak"><p>Kesalahan yang sering: menganggap tugas cadangan yang berstatus hijau di penjadwal berarti cadangannya baik. Hijau hanya berarti programnya selesai. Tabel yang lupa dimasukkan, berkas yang terpotong, dan kunci enkripsi yang hilang baru ketahuan saat dipulihkan.</p></aside>`,
       ],
       cek: {
         q: "Job cadangan TokoKita hijau setiap malam selama setahun. Apa yang masih belum kamu ketahui?",
@@ -434,7 +434,7 @@ from (values (99.0), (99.9), (99.95), (99.99)) as t(persen);`, note: "Setiap ang
       latihan: ["kerja-01-09"],
     },
     {
-      title: "File supplier rusak lagi, untuk keempat kalinya bulan ini",
+      title: "File supplier rusak lagi, untuk keempat kalinya dalam dua bulan",
       topik: "problem management",
       isi: [
         `<p>Setiap kali, tim memperbaiki berkasnya dan menjalankan ulang. Itu memulihkan insiden, tetapi penyebabnya tetap ada. Mengurus penyebab yang berulang disebut <b>problem management</b>. Istilah ini dari ITIL, kumpulan praktik mengelola layanan TI. Bedanya: <b>insiden</b> ditutup saat layanan kembali, <b>problem</b> ditutup saat penyebabnya hilang.</p>
@@ -446,10 +446,10 @@ order by kejadian desc, sebab;`, note: "Format berkas supplier muncul 4 kali dan
         `<p>Catatan problem berisi: gejala, penyebab yang diketahui atau masih dicari, <b>jalan memutar</b> (<i>workaround</i>: cara bertahan sementara, misalnya memetakan ulang kolom dengan tangan), perbaikan permanen, dan pemiliknya. Problem yang penyebabnya sudah diketahui tetapi belum diperbaiki disebut <i>known error</i>. Untuk kasus ini perbaikan permanennya: periksa nama kolom sebelum memuat, dan minta supplier memberi tahu sebelum mengubah format.</p>`,
       ],
       cek: {
-        q: "Kamu sudah menjalankan ulang job dan hijau. Kejadian yang sama terjadi tiap minggu. Apa yang belum selesai?",
+        q: "Kamu sudah menjalankan ulang job dan hijau. Kejadian yang sama terulang setiap beberapa minggu. Apa yang belum selesai?",
         opsi: [
           { t: "Penyebabnya belum ditangani, buka catatan problem", benar: true, kenapa: "Insidennya pulih, tetapi sumbernya masih ada dan akan terulang." },
-          { t: "Tidak ada, karena setiap insiden sudah ditutup", kenapa: "Menutup gejala tiap minggu memakan waktu dan suatu saat tidak tertolong." },
+          { t: "Tidak ada, karena setiap insiden sudah ditutup", kenapa: "Menutup gejala yang sama berulang kali memakan waktu dan suatu saat tidak tertolong." },
           { t: "Tingkat keparahannya harus dinaikkan menjadi SEV1", kenapa: "Severity mengukur dampak sekali kejadian, bukan pengulangan." },
         ],
       },
@@ -555,7 +555,7 @@ for kali in [1, 10, 50]:
     },
   ],
   perintah: [
-    { kelompok: "Cadangan PostgreSQL", bentuk: "pg_dump -Fc -f berkas.dump nama_db", arti: "Potret satu database dalam format arsip. Peran dan tablespace tidak ikut.", lain: true },
+    { kelompok: "Cadangan PostgreSQL", bentuk: "pg_dump -Fc -f berkas.dump nama_db", arti: "Potret satu database dalam format arsip. Peran (role) dan tablespace (lokasi penyimpanan yang ditentukan admin) tidak ikut.", lain: true },
     { bentuk: "pg_dumpall --globals-only > peran.sql", arti: "Menyimpan peran (role) dan tablespace yang tidak ada di pg_dump.", lain: true },
     { bentuk: "pg_restore -d nama_db berkas.dump", arti: "Memulihkan arsip pg_dump. Uji ke database baru, bukan ke produksi.", lain: true },
     { kelompok: "Pemulihan ke satu waktu", bentuk: "archive_mode = on\narchive_command = 'test ! -f /arsip/%f && cp %p /arsip/%f'", arti: "Menyimpan setiap berkas WAL. Perintah harus gagal kalau penyalinan gagal.", lain: true },

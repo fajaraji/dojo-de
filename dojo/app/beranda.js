@@ -10,15 +10,18 @@ const HASIL = {
   python: "Membaca berkas, membersihkan data kotor dengan pandas, dan menulis kode yang punya uji otomatis.",
   pipeline: "Membuat proses harian yang mengambil, mengolah, dan memuat data, aman diulang, dan memberi tahu saat gagal.",
   cloud: "Memahami penyimpanan dan komputasi di cloud, menulis PySpark, menangani data yang mengalir terus dengan Kafka, dan mengenal Azure, AWS, Databricks, Snowflake, serta BigQuery.",
-  advanced: "Memilih database selain tabel, infrastruktur yang ditulis sebagai kode, keamanan data, rilis tanpa mengganggu yang sudah jalan, dan data untuk AI.",
-  fabric: "Menyiapkan, mengisi, mengamankan, memantau, dan mempercepat Microsoft Fabric, butir demi butir sesuai daftar ujian DP-700, ditutup simulasi ujian.",
+  advanced: "Memilih database selain tabel, infrastruktur yang ditulis sebagai kode, keamanan data, rilis tanpa mengganggu yang sudah jalan, data untuk AI, dan laporan Power BI.",
   kerja: "Menjaga layanan data tetap hidup, menerjemahkan permintaan menjadi produk data, dan mematuhi aturan data pribadi di Inggris dan Indonesia.",
   career: "Menyelesaikan satu proyek utuh untuk portofolio, lalu menyiapkan CV dan wawancara.",
 };
 
 export function homeHtml(lessons, state) {
-  const [id, part] = (state.posisi || "").split("/");
-  const at = lessons.findIndex(L => L.id === id);
+  const baca = state.baca || {};
+  let [id, part] = (state.posisi || "").split("/"), at = lessons.findIndex(L => L.id === id);
+  if (at < 0) { // bab yang terakhir dibuka bisa sudah dihapus dari kursus: lanjut dari bab terjauh yang pernah dibuka
+    at = lessons.findLastIndex(L => baca[L.id]);
+    part = at < 0 ? 1 : baca[lessons[at].id].p;
+  }
   const here = at >= 0 ? lessons[at] : null;
   const pages = here ? here.bagian : [];
   const no = Math.min(pages.length, Math.max(1, Number(part) || 1)); // bab bisa berubah jumlah bagiannya setelah diperbarui

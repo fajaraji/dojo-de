@@ -35,7 +35,7 @@ export default {
   id: "career-02",
   part: "career",
   title: "CV, LinkedIn, GitHub, dan melamar kerja UK dari Indonesia",
-  topik: "CV, poin pencapaian, README proyek, profil GitHub, LinkedIn, kredensial DP-700, izin kerja, jenis kontrak, IR35, security clearance, visa, zona waktu, gaji",
+  topik: "CV, poin pencapaian, README proyek, profil GitHub, LinkedIn, kredensial sertifikasi, izin kerja, jenis kontrak, IR35, security clearance, visa, zona waktu, gaji",
   lead: "Kamu menemukan lowongan data engineer jarak jauh di perusahaan UK. Di bab ini kamu menyiapkan lamarannya dari awal sampai terkirim: CV, bukti di GitHub, profil LinkedIn, dan jawaban jujur soal izin kerja.",
   minutes: 110,
   goals: [
@@ -44,7 +44,7 @@ export default {
     "Membedakan, berdasarkan halaman gov.uk, bekerja di UK sebagai karyawan (butuh izin kerja) dan bekerja jarak jauh dari luar UK, tanpa menebak aturan hukum atau pajak.",
     "Mengatur headline, bagian Featured, dan Open to Work di LinkedIn.",
     "Menyiapkan profil GitHub: profile README, repo yang di-pin, README proyek yang lengkap, tanpa rahasia, dan dengan lisensi.",
-    "Membagikan sertifikasi DP-700 dari profil Microsoft Learn supaya bisa diverifikasi orang lain.",
+    "Membagikan bukti sertifikasi dari profil Microsoft Learn supaya bisa diverifikasi orang lain.",
     "Membedakan karyawan tetap, kontraktor, umbrella company, dan employer of record, serta membaca tulisan IR35 di iklan.",
     "Mengenali syarat security clearance, visa, jam kerja, dan lokasi di iklan sebelum melamar, dan menyebut gaji dengan sumber.",
   ],
@@ -128,7 +128,7 @@ EDUCATION
 (gelar), (kampus), (tahun)
 
 CERTIFICATIONS
-Microsoft Certified: Fabric Data Engineer Associate (DP-700) - (tautan berbagi Microsoft Learn)
+(nama sertifikasi) - (tautan buktinya)
 
 References available on request.`, note: "Semua isinya contoh. Ganti dengan datamu, dan hapus yang tidak benar untukmu: keahlian yang belum kamu pakai, atau sertifikasi yang belum lulus. <i>Practice project</i> menyatakan terus terang bahwa TokoKita proyek latihan." },
       ],
@@ -252,8 +252,8 @@ git log --oneline -5`, note: "Jalankan di folder repo. Baris pertama menampilkan
       title: "Apakah LinkedIn menceritakan hal yang sama?",
       isi: [
         `<p>Profil LinkedIn Sari masih berbunyi <i>Student</i>. Tiga bagian perlu dibetulkan, menurut halaman bantuan LinkedIn.</p>
-<p><b>Headline</b> adalah teks di bawah namamu. Ia tampil di hasil pencarian, biasanya dibuat otomatis dari jabatan terbaru, dan boleh diganti: ikon <b>Me</b>, kartu profil, ikon <b>Edit</b> di bagian perkenalan, kolom <b>Headline</b>, <b>Save</b>. Saran penulis: peran + alat utama + bukti, misalnya <i>Data Engineer | SQL, Python, Microsoft Fabric | DP-700</i> (tulis DP-700 hanya setelah lulus).</p>
-<p><b>Featured</b> adalah etalase hasil kerja di profil: unggahan, artikel, tautan, atau media. Tambahkan lewat <b>Add profile section</b>, <b>Recommended</b>, <b>Add Featured</b>. Saran penulis: taruh tautan Capstone A, Capstone B, dan sertifikasimu.</p>
+<p><b>Headline</b> adalah teks di bawah namamu. Ia tampil di hasil pencarian, biasanya dibuat otomatis dari jabatan terbaru, dan boleh diganti: ikon <b>Me</b>, kartu profil, ikon <b>Edit</b> di bagian perkenalan, kolom <b>Headline</b>, <b>Save</b>. Saran penulis: peran + alat utama + bukti, misalnya <i>Data Engineer | SQL, Python, PostgreSQL | TokoKita data warehouse (practice project)</i>.</p>
+<p><b>Featured</b> adalah etalase hasil kerja di profil: unggahan, artikel, tautan, atau media. Tambahkan lewat <b>Add profile section</b>, <b>Recommended</b>, <b>Add Featured</b>. Saran penulis: taruh tautan Capstone A dan Capstone B, serta sertifikasi kalau kamu punya.</p>
 <p><b>Open to Work</b> menandai bahwa kamu sedang mencari kerja. Kamu mengisi jabatan, jenis lokasi kerja, lokasi, tanggal mulai, dan jenis pekerjaan, lalu memilih siapa yang melihat:</p>`,
         { judul: "Siapa yang melihat tanda Open to Work?", banding: [
           { nama: "All LinkedIn Members", t: "<p>Semua anggota melihatnya, termasuk orang di kantormu sekarang. Fotomu diberi bingkai #OpenToWork.</p>" },
@@ -261,15 +261,15 @@ git log --oneline -5`, note: "Jalankan di folder repo. Baris pertama menampilkan
           { nama: "Visible only to you", t: "<p>Hanya kamu. Perekrut tidak melihatnya. LinkedIn memakai isianmu untuk menyesuaikan saran lowongan.</p>" },
         ] },
         `<h3>Sertifikasi yang bisa diperiksa</h3>
-<p>Lulus ujian DP-700 memberi sertifikasi <b>Microsoft Certified: Fabric Data Engineer Associate</b>. Buktinya disebut <b>kredensial</b>, tersimpan di profil Microsoft Learn-mu. Bagikan lewat ikon profil, <b>Profile</b>, <b>Credentials</b>, tab <b>Certifications</b>, <b>View certification details</b>, <b>Share</b>. Microsoft menyarankan LinkedIn, unggahan media sosial tentang karier, atau tanda tangan email.</p>
+<p>Kalau kamu punya sertifikasi, sertakan bukti yang bisa diperiksa orang lain. Bukti sertifikasi Microsoft, misalnya, disebut <b>kredensial</b> dan tersimpan di profil Microsoft Learn-mu. Bagikan lewat ikon profil, <b>Profile</b>, <b>Credentials</b>, tab <b>Certifications</b>, <b>View certification details</b>, <b>Share</b>. Microsoft menyarankan LinkedIn, unggahan media sosial tentang karier, atau tanda tangan email.</p>
 <ul><li>Profil Learn harus publik. Mode <b>Private</b> menyembunyikan nama dan pencapaian, jadi tautanmu tidak bisa dibuka orang lain.</li>
 <li>Kredensial yang sah bertanda <b>Online Verifiable</b>.</li>
 <li>Ujian yang lulus bukan kredensial. Ia tampil di <i>transcript</i> (daftar semua kredensial dan ujianmu), yang bisa dibagikan lewat <b>Share link</b> atau disimpan sebagai PDF.</li>
-<li>Sertifikasi tingkat associate diperbarui tiap tahun, gratis, dengan lulus asesmen daring, yang dibuka enam bulan sebelum masa berlakunya habis. Kalau lulus, masa berlakunya bertambah satu tahun.</li></ul>
+<li>Sertifikasi tingkat <i>associate</i> (kata Associate tertulis di akhir namanya) diperbarui tiap tahun, gratis, dengan lulus asesmen daring, yang dibuka enam bulan sebelum masa berlakunya habis. Kalau lulus, masa berlakunya bertambah satu tahun.</li></ul>
 <p>Saran penulis: tempel tautannya di CV dan Featured, lalu buka di jendela penyamaran untuk memastikan orang lain bisa melihatnya. Angka dan kalimat di LinkedIn harus sama dengan CV.</p>`,
       ],
       cek: {
-        q: "Sari lulus DP-700 dan ingin buktinya bisa diperiksa perekrut dari tautan di CV. Apa yang ia lakukan?",
+        q: "Sari punya satu sertifikasi Microsoft dan ingin buktinya bisa diperiksa perekrut dari tautan di CV. Apa yang ia lakukan?",
         opsi: [
           { t: "Menempel foto layar halaman nilai ujiannya", kenapa: "Gambar tidak bisa diverifikasi, dan ujian bukan kredensial." },
           { t: "Membuat profil Learn publik lalu menempel tautannya", benar: true, kenapa: "Dengan profil publik, perekrut bisa membuka kredensial bertanda Online Verifiable." },
@@ -462,7 +462,7 @@ from (values ('Januari', timestamp '2027-01-11 09:00'),
     "GitHub: profile README di repo publik bernama sama dengan akunmu, pin sampai enam repo dan gist, README berisi Problem, Architecture, How to run, Results.",
     "Rahasia yang terlanjur di-commit harus dicabut atau diganti. Tanpa lisensi, orang lain tidak boleh menyalin atau membagikan kodemu.",
     "LinkedIn: headline tampil di hasil pencarian, Featured memamerkan hasil kerja, Open to Work bisa untuk semua anggota, hanya perekrut, atau hanya kamu.",
-    "Kredensial DP-700 dibagikan dari profil Microsoft Learn yang publik, bertanda Online Verifiable, dan diperbarui gratis setiap tahun.",
+    "Bukti sertifikasi Microsoft dibagikan dari profil Microsoft Learn yang publik dan bertanda Online Verifiable. Tingkat associate diperbarui gratis setiap tahun.",
     "Karyawan tetap, kontraktor, umbrella company, dan employer of record berbeda soal siapa yang mempekerjakan dan menggajimu.",
     "Security clearance butuh sponsor dan biasanya masa tinggal di UK 3 sampai 10 tahun. Skilled Worker butuh sponsor; Global Talent tidak butuh tawaran kerja.",
     "Baca syarat lokasi, izin, dan jam di badan iklan, bukan hanya label Remote. Sebut gaji dengan sumber.",

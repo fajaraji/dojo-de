@@ -631,7 +631,7 @@ with ThreadPoolExecutor(max_workers=8) as kolam:
       title: "Hitungannya berat: pakai beberapa proses",
       topik: "multiprocessing, ProcessPoolExecutor, __main__, pickle",
       isi: [
-        `<p>Tugas berikutnya: mengurai 40 berkas log besar dengan Python murni. Itu CPU-bound, dan thread tidak menolong. Jalankan beberapa <b>proses</b>: masing-masing program Python terpisah dengan memori dan GIL sendiri. Cara kerja ini disebut <i>multiprocessing</i>. Modul <code>multiprocessing</code> menyediakan bagian-bagian dasarnya (<code>Process</code>, <code>Pool</code>, antrean), sedangkan <code>ProcessPoolExecutor</code> dari <code>concurrent.futures</code> membungkusnya sehingga semudah thread. Mulailah dari yang kedua. Mesin Dojo tidak bisa membuat proses.</p>`,
+        `<p>Tugas berikutnya: mengurai 40 berkas log besar dengan Python murni. Itu CPU-bound, dan thread tidak menolong. Jalankan beberapa <b>proses</b>: masing-masing program Python terpisah dengan memori dan GIL sendiri. Cara kerja ini disebut <i>multiprocessing</i>. Modul <code>multiprocessing</code> menyediakan bagian-bagian dasarnya (<code>Process</code>, <code>Pool</code>, antrean), sedangkan <code>ProcessPoolExecutor</code> dari <code>concurrent.futures</code> membungkusnya sehingga semudah thread. Mulailah dari <code>ProcessPoolExecutor</code>. Mesin Dojo tidak bisa membuat proses.</p>`,
         { lang: "file", filename: "urai_log.py", code: `from concurrent.futures import ProcessPoolExecutor
 
 def hitung_error(nama_berkas):
@@ -700,7 +700,7 @@ async def menahan(nama):
     log.append("selesai " + nama)
 
 await asyncio.gather(menahan("a"), menahan("b"))
-print(log)`, note: "Sekarang berurutan: <code>b</code> baru mulai setelah <code>a</code> selesai, walau memakai <code>gather</code>. Hal yang sama terjadi dengan <code>time.sleep</code> atau pustaka jaringan biasa di dalam coroutine di Python biasa. Contoh ini memakai perulangan sibuk karena <code>time.sleep</code> di mesin Dojo diperlakukan khusus. Pakai pustaka yang mendukung <code>await</code>, atau lempar ke thread dengan <code>await asyncio.to_thread(fungsi, argumen)</code> (dijalankan di laptop)." },
+print(log)`, note: "Sekarang berurutan: <code>b</code> baru mulai setelah <code>a</code> selesai, walau memakai <code>gather</code>. Di Python biasa, <code>time.sleep</code> atau pustaka jaringan biasa di dalam coroutine juga menahan semua tugas lain seperti ini. Contoh ini memakai perulangan sibuk karena di mesin Dojo <code>time.sleep</code> tetap memberi giliran ke tugas lain, jadi akibatnya tidak akan terlihat. Pakai pustaka yang mendukung <code>await</code>, atau lempar ke thread dengan <code>await asyncio.to_thread(fungsi, argumen)</code> (dijalankan di laptop)." },
       ],
       cek: {
         q: "Di dalam coroutine kamu memanggil fungsi unduh biasa (tanpa <code>await</code>) yang butuh 3 detik. Apa akibatnya pada coroutine lain?",
@@ -753,7 +753,7 @@ try:
         lain = grup.create_task(asyncio.sleep(5))
         grup.create_task(gagal())
 except* ValueError as kumpulan:
-    print(len(kumpulan.exceptions), lain.cancelled())`, note: "<code>TaskGroup</code> (sejak Python 3.11) menunggu semua tugasnya; kalau satu gagal, sisanya <b>dibatalkan</b>, dan errornya dibungkus sebagai kelompok yang ditangkap dengan <code>except*</code>." },
+    print(len(kumpulan.exceptions), lain.cancelled())`, note: "<code>TaskGroup</code> (sejak Python 3.11) menunggu semua tugasnya; kalau satu gagal, sisanya <b>dibatalkan</b>, dan errornya dibungkus dalam <code>ExceptionGroup</code>: satu error yang isinya kumpulan error, karena beberapa tugas bisa gagal bersamaan. <code>except* ValueError</code> mengambil semua <code>ValueError</code> dari kumpulan itu." },
         `<div class="tw"><table class="t"><tr><th>Keadaan</th><th>Pilihan</th></tr>
 <tr><td>Beberapa puluh panggilan, pustaka biasa</td><td><code>ThreadPoolExecutor</code></td></tr>
 <tr><td>Ratusan atau ribuan sambungan, pustaka yang mendukung <code>await</code></td><td><code>asyncio</code></td></tr>

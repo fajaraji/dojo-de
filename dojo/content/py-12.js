@@ -76,7 +76,7 @@ export default {
       topik: "groupby, transform",
       isi: [
         `<p>Direktur minta daftar pesanan hari Sabtu, 21 September 2024, dan di samping setiap pesanan ditulis berapa persen sumbangannya terhadap channelnya. Di SQL kamu menulis <code>sum(nilai) over (partition by channel)</code>. Skrip laporan yang baru membaca CSV, jadi hitungan itu harus ditulis di pandas.</p>
-<p>Nilai satu pesanan tidak tersimpan di <code>orders</code>. Delapan baris awal contoh ini menghitungnya dulu dari <code>order_items</code> (<code>qty * unit_price - discount</code>), menempelkannya ke pesanan, lalu mengambil delapan pesanan hari itu (104487 sampai 104494) ke <code>sabtu</code> supaya hasilnya muat di layar. Di contoh berikutnya bagian ini sudah disiapkan, dan bisa kamu buka kalau lupa. <code>as_index=False</code> menyuruh <code>groupby</code> mempertahankan <code>order_id</code> sebagai kolom biasa, bukan label baris.</p>
+<p>Nilai satu pesanan tidak tersimpan di <code>orders</code>. Delapan baris kode pertama di contoh ini menghitungnya dulu dari <code>order_items</code> (<code>qty * unit_price - discount</code>), menempelkannya ke pesanan, lalu mengambil delapan pesanan hari itu (104487 sampai 104494) ke <code>sabtu</code> supaya hasilnya muat di layar. Di contoh berikutnya bagian ini sudah disiapkan, dan bisa kamu buka kalau lupa. <code>as_index=False</code> menyuruh <code>groupby</code> mempertahankan <code>order_id</code> sebagai kolom biasa, bukan label baris.</p>
 <p><code>groupby(...)["nilai"].sum()</code> yang kamu kenal memberi <b>satu baris per kelompok</b>. Yang diminta sekarang adalah satu angka untuk <b>setiap baris</b>. Itu tugas <b>transform</b>.</p>`,
         { lang: "py", code: `${SIAP}
 ringkas = sabtu.groupby("channel")["nilai"].sum()
@@ -250,7 +250,7 @@ order by tanggal`, t: "<p>Baris pertama NULL.</p>" },
 waktu = pd.to_datetime(sabtu.sort_values("order_ts")["order_ts"])
 t["menit"] = (waktu.groupby(t["channel"]).diff().dt.total_seconds() / 60).round()
 print(t.sort_values(["channel", "order_id"]).to_string(index=False))`, note: "Pesanan pertama setiap channel tidak punya jeda. Android: 104489 datang 120 menit sesudah 104487. <code>dt.total_seconds()</code> mengubah lama waktu menjadi detik." },
-        `<aside class="jebak"><p><code>shift</code> menghitung <b>baris</b>, bukan hari. Kalau satu tanggal tidak ada di tabel, "kemarin" sebenarnya dua hari lalu. Periksa bahwa tanggalnya lengkap, atau isi dulu dengan <code>harian.asfreq("D", fill_value=0)</code> ("D" berarti harian).</p></aside>
+        `<aside class="jebak"><p><code>shift</code> menghitung <b>baris</b>, bukan hari. Kalau satu tanggal tidak ada di tabel, "kemarin" sebenarnya dua hari lalu. Periksa bahwa tanggalnya lengkap, atau lengkapi dulu dengan <code>harian.asfreq("D", fill_value=0)</code>, yang menambah baris untuk setiap tanggal yang hilang dan mengisinya dengan 0 ("D" berarti harian).</p></aside>
 <p>Sejak pandas 3.0, <code>pct_change</code> tidak lagi mengisi nilai kosong diam-diam sebelum menghitung. Kalau data berlubang, hasil di sekitar lubang adalah NaN. Isi sendiri dengan <code>ffill()</code> (isi dengan nilai terakhir) kalau memang itu yang kamu maksud.</p>`,
       ],
       cek: {
@@ -497,7 +497,7 @@ v = pd.Series([0, 150000, 150001])
 print(pd.cut(v, [0, 150000, 500000]).tolist())
 print(pd.cut(v, [0, 150000, 500000], include_lowest=True, labels=False).tolist())`, note: "Nilai 0 menjadi NaN pada baris pertama. Pada baris kedua ia masuk kelompok pertama. <code>labels=False</code> memberi nomor kelompok mulai 0." },
         `<h3>qcut: kelompok berisi sama banyak</h3>
-<p><code>cut</code> membagi menurut <b>nilai</b> yang kamu tentukan. <code>qcut</code> membagi menurut <b>jumlah baris</b>: <code>qcut(v, 4)</code> membuat empat kelompok yang isinya kurang lebih sama banyak, mirip <code>NTILE(4)</code>.</p>`,
+<p><code>cut</code> membagi menurut <b>nilai</b> yang kamu tentukan. <code>qcut</code> membagi menurut <b>jumlah baris</b>: <code>qcut(v, 4)</code> membuat empat kelompok yang isinya kurang lebih sama banyak, mirip <code>NTILE(4)</code> di SQL (<a href="#sql-10">bab bingkai jendela</a>).</p>`,
         { lang: "py", setup: SIAP, siap: SUDAH, code: `empat = pd.qcut(pesanan["nilai"], 4, labels=["Q1", "Q2", "Q3", "Q4"])
 print(empat.value_counts(sort=False))
 print(pesanan.groupby(empat, observed=True)["nilai"].agg(["min", "max"]))`, note: "Setiap kelompok sekitar 3000 pesanan. Batasnya mengikuti data, jadi bulan depan bisa berubah." },

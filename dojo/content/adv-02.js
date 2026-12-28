@@ -251,7 +251,7 @@ print(barang["order_id"].dtype)
 barang["order_id"] = barang["order_id"].astype(int)
 print((barang["qty"] * barang["unit_price"] - barang["discount"]).sum())`, note: "Tiga dokumen menjadi 8 baris, grain yang sama dengan <code>app.order_items</code>. Kolom dari <code>meta</code> bertipe object di pandas 3.0.2 ini, jadi ubah dengan <code>astype(int)</code>. Totalnya 1.034.000 rupiah." },
         `<p>Kalau kunci di <code>meta</code> tidak selalu ada, fungsi itu memberi KeyError. Argumen <code>errors="ignore"</code> mengabaikannya.</p>
-<p>Di DP-700 kamu akan bertemu <b>mirroring</b> Azure Cosmos DB ke Fabric. Menurut dokumentasinya, kunci baru menjadi kolom baru, kunci yang hilang menjadi null, kunci yang diganti namanya menyisakan dua kolom (lama dan baru), dan tipe yang tidak bisa diubah menjadi null. Data bersarang tampil sebagai teks JSON. Di T-SQL, fungsi <code>OPENJSON</code> mengubah teks itu menjadi baris dan kolom.</p>`,
+<p>Data Cosmos DB juga bisa disalin terus-menerus ke Microsoft Fabric, namanya <b>mirroring</b>. Menurut dokumentasinya, kunci baru menjadi kolom baru, kunci yang hilang menjadi null, kunci yang diganti namanya menyisakan dua kolom (lama dan baru), dan tipe yang tidak bisa diubah menjadi null. Data bersarang tampil sebagai teks JSON. Di T-SQL, fungsi <code>OPENJSON</code> mengubah teks itu menjadi baris dan kolom.</p>`,
       ],
       cek: {
         q: "Kamu memeriksa 100 dokumen pertama dari satu juta. Semuanya punya <code>shipping_fee</code> berupa angka. Apa langkahmu?",

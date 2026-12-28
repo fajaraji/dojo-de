@@ -620,7 +620,7 @@ group by order_date`, note: "<code>{% set %}</code> membuat daftar, <code>{% for
 dbt docs serve`,
           note: "Jalankan generate dulu, karena serve membaca berkas yang dibuatnya. Ctrl+C menghentikan server." },
         `<p>Proyek dbt hanyalah berkas teks, jadi disimpan di Git: perubahan lewat branch dan pull request, dan rekan membaca perubahan SQL-nya (diff). <code>profiles.yml</code> dan <code>.venv</code> tidak ikut.</p>
-<aside class="kerja"><p>Untuk DP-700: Microsoft Fabric punya panduan memakai dbt dengan Fabric Warehouse lewat adapter <code>dbt-fabric</code>, dipasang dengan pip. Pindah database berarti pasang adapter baru, ganti <code>type</code> di <code>profiles.yml</code>, lalu bangun ulang. SQL khusus satu dialek, seperti <code>::date</code>, tetap perlu ditulis ulang.</p></aside>`,
+<aside class="kerja"><p>Microsoft Fabric punya panduan memakai dbt dengan Fabric Warehouse lewat adapter <code>dbt-fabric</code>, dipasang dengan pip. Pindah database berarti pasang adapter baru, ganti <code>type</code> di <code>profiles.yml</code>, lalu bangun ulang. SQL khusus satu dialek, seperti <code>::date</code>, tetap perlu ditulis ulang.</p></aside>`,
       ],
       cek: {
         q: "Uji <code>unique</code> di <code>stg_app__orders</code> gagal saat <code>dbt build</code> malam. Apa isi <code>fct_orders</code> keesokan paginya?",

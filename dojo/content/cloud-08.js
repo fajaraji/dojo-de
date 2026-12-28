@@ -37,7 +37,8 @@ export default {
       isi: [
         `<p>Permintaannya datang lewat tiket.</p>
 <blockquote class="tiket" lang="en"><b>Move the daily orders file to Azure</b><p>Every night our office server writes one CSV with yesterday's orders. Please land it in Azure and load it into the warehouse, without anyone copying it by hand.</p></blockquote>
-<p>Isinya pesanan satu hari. Untuk Sabtu 21 September 2024 ada 19 pesanan, delapan di antaranya ini.</p>`,
+<p>Artinya: setiap malam server kantor menulis satu CSV berisi pesanan kemarin. Kamu diminta mengirimnya ke Azure dan memuatnya ke gudang, tanpa ada yang menyalin dengan tangan.</p>
+<p>Isi berkasnya pesanan satu hari. Untuk Sabtu 21 September 2024 ada 19 pesanan, delapan di antaranya ini.</p>`,
         { tabel: "select order_id, order_ts, channel, status, shipping_fee from app.orders where order_id between 104487 and 104494 order by order_id", judul: "Sebagian isi berkas 21 September 2024" },
         `<p>Sebelum memindahkan apa pun, kamu butuh tempat untuk semua layanan yang akan dibuat. Azure menatanya bertingkat.</p>
 <ol class="alur">
@@ -169,8 +170,8 @@ for kunci, arti in [("sp", "izin"), ("st", "berlaku sejak"), ("se", "berlaku sam
         },
         `<p>Token ini hanya membaca satu berkas selama satu hari. Azure tidak menyimpan daftar token SAS yang sudah dibuat, jadi siapa pun yang mendapat alamatnya bisa memakainya sampai habis waktu.</p>
 <h3>Kalau bocor, bagaimana mencabutnya?</h3>
-<ul><li>User delegation SAS: cabut <i>user delegation key</i>, maka semua SAS dari kunci itu mati.</li>
-<li>Service SAS: kaitkan ke <b>stored access policy</b> di container (paling banyak 5 per container), lalu ubah atau hapus kebijakannya.</li>
+<ul><li>User delegation SAS: cabut <i>user delegation key</i>, kunci sementara dari Entra ID yang dipakai menandatanganinya. Semua SAS dari kunci itu langsung mati.</li>
+<li>Service SAS: kaitkan ke <b>stored access policy</b>, aturan izin dan masa berlaku yang disimpan di container (paling banyak 5 per container). Mengubah atau menghapus aturan itu ikut mengubah SAS-nya.</li>
 <li>Selain itu, hanya dengan mengganti kunci akun, yang mematikan juga SAS lain.</li></ul>
 <aside class="tips"><b>Kebiasaan yang aman:</b> izin sekecil mungkin, waktu sependek mungkin, hanya HTTPS, dan untuk waktu mulai, kosongkan atau mundurkan setidaknya 15 menit supaya selisih jam antar komputer tidak membuat token ditolak (403).</aside>`,
       ],
@@ -383,16 +384,17 @@ order by j.mulai;`,
           lang: "py",
           code: `awalan = "/pesanan/blobs/raw/"
 akhiran = ".csv"
-tiba = [("/pesanan/blobs/raw/pesanan_2024-09-21.csv", 1520),
-        ("/pesanan/blobs/raw/pesanan_2024-09-21.tmp", 900),
+bulan = "/pesanan/blobs/raw/tahun=2024/bulan=09/"
+tiba = [(bulan + "hari=21/pesanan_2024-09-21.csv", 1520),
+        (bulan + "hari=21/pesanan_2024-09-21.tmp", 900),
         ("/pesanan/blobs/silver/pesanan_2024-09-21.csv", 1520),
-        ("/pesanan/blobs/raw/pesanan_2024-09-22.csv", 0)]
+        (bulan + "hari=22/pesanan_2024-09-22.csv", 0)]
 
 for jalur, byte in tiba:
     cocok = jalur.startswith(awalan) and jalur.endswith(akhiran) and byte > 0
     print(("JALAN " if cocok else "abai  ") + jalur + " (" + str(byte) + " byte)")`,
         },
-        `<p>Syaratnya: penyedia layanan <code>Microsoft.EventGrid</code> terdaftar di subscription, akunnya ADLS Gen2 atau general-purpose v2, dan paling banyak 500 storage event trigger per akun. Kalau trigger event dihentikan lalu dijalankan lagi, pola lamanya bisa ikut terbawa; dokumentasi menyarankan menghapus dan membuat baru.</p>`,
+        `<p>Syaratnya: penyedia layanan <code>Microsoft.EventGrid</code> terdaftar di subscription, akunnya ADLS Gen2 atau general-purpose v2, dan paling banyak 500 storage event trigger per akun. Kalau trigger event dihentikan lalu dijalankan lagi, ia bisa tetap memakai pola nama berkas yang lama, sehingga pipeline jalan untuk berkas yang tidak kamu maksud. Dokumentasi menyarankan menghapusnya dan membuat yang baru.</p>`,
       ],
       cek: {
         q: "Laporan harian selama sebulan lalu harus dibangun ulang otomatis per hari, dengan ulang saat gagal. Trigger mana?",
@@ -455,14 +457,14 @@ Copy   : sink folder = raw/@{item().tabel}/...</pre>
 <p>Serverless membaca Parquet, Delta, atau CSV langsung dengan <code>OPENROWSET</code>. Ia tidak menyimpan tabel dan tidak menjalankan INSERT atau UPDATE, tetapi boleh membuat view dan CETAS (menulis hasil query menjadi berkas baru).</p>
 <pre>select top 10 *
 from openrowset(
-  bulk 'https://tokokita.dfs.core.windows.net/pesanan/raw/*.csv',
+  bulk 'https://tokokita.dfs.core.windows.net/pesanan/raw/tahun=2024/bulan=09/hari=*/*.csv',
   format = 'csv', parser_version = '2.0', header_row = true
 ) as r;</pre>
-<p>Contoh di atas ditulis dalam T-SQL dan tidak bisa dijalankan di halaman ini. Karena serverless ditagih menurut data yang dibaca, format Parquet dan penyaringan folder membuatnya jauh lebih murah daripada membaca semua CSV.</p>
+<p>Contoh di atas ditulis dalam T-SQL dan tidak bisa dijalankan di halaman ini. Tanda <code>*</code> berarti nama apa pun, jadi ia membaca semua CSV dari semua hari di bulan September 2024. Karena serverless ditagih menurut data yang dibaca, format Parquet dan penyaringan folder membuatnya jauh lebih murah daripada membaca semua CSV.</p>
 <h3>Memuat ke dedicated SQL pool</h3>
 <p>Perintah <b>COPY</b> adalah cara yang dianjurkan. <b>PolyBase</b> (cara lama) butuh tiga objek dulu: sumber data eksternal, format berkas, dan tabel eksternal. Polanya: muat ke tabel sementara (<i>staging</i>), lalu pindahkan dengan INSERT…SELECT ke tabel akhir.</p>
 <pre>copy into stg.pesanan
-from 'https://tokokita.blob.core.windows.net/pesanan/raw/2024-09-21/'
+from 'https://tokokita.blob.core.windows.net/pesanan/raw/tahun=2024/bulan=09/hari=21/'
 with (
   file_type = 'CSV',
   credential = (identity = 'Managed Identity'),
@@ -488,7 +490,7 @@ with (
         `<p>Dedicated SQL pool membagi setiap tabel menjadi <b>60 distribusi</b> yang dikerjakan paralel oleh beberapa <i>node</i> komputasi (komputer anggota gudang). Cara membaginya disebut <b>distribusi tabel</b>, dipilih saat tabel dibuat: distribusi hash, round robin, atau replicated.</p>
 <div class="tw"><table class="t"><tr><th>Jenis</th><th>Cara membagi</th><th>Pakai untuk</th></tr>
 <tr><td>Hash</td><td>nilai satu kolom (atau sampai 8) menentukan distribusinya</td><td>tabel fakta besar</td></tr>
-<tr><td>Round robin</td><td>bergiliran, acak (bawaan)</td><td>tabel sementara saat memuat</td></tr>
+<tr><td>Round robin</td><td>dibagi rata bergiliran, tanpa melihat isi barisnya (bawaan)</td><td>tabel sementara saat memuat</td></tr>
 <tr><td>Replicated</td><td>salinan utuh di setiap node komputasi</td><td>dimensi kecil, sekitar di bawah 2 GB terkompresi</td></tr></table></div>
 <pre>create table dbo.fact_pesanan (
   order_id int, customer_id int, order_ts datetime2, shipping_fee decimal(12,2)
@@ -581,7 +583,7 @@ order by paling_banyak;`,
 <tr><td>Event hub</td><td>topic</td><td>aliran event</td></tr>
 <tr><td>Partition</td><td>partition</td><td>jalur terurut; jumlah paralel konsumen dalam satu grup dibatasi jumlah partisi</td></tr>
 <tr><td>Consumer group</td><td>consumer group</td><td>pembaca terpisah; bawaannya <code>$Default</code></td></tr></table></div>
-<p>Pengirim memberi <i>partition key</i> (misalnya id pelanggan) supaya event yang sama masuk partisi yang sama; tanpa kunci, dibagi bergiliran. Posisi baca (<i>checkpoint</i>) menjadi tanggung jawab konsumen kalau memakai AMQP. Protokol yang diterima: AMQP, Apache Kafka 1.0 ke atas, dan HTTPS (hanya mengirim). Satu kiriman paling besar 256 KB di tier Basic, 1 MB di Standard dan Premium, dan 20 MB di Dedicated. Penyimpanan event paling lama 7 hari di tier Standard dan 90 hari di Premium atau Dedicated. Jumlah partisi tidak bisa diubah setelah dibuat, kecuali di Premium dan Dedicated (hanya bertambah). Fitur <b>Capture</b> menyimpan salinan otomatis ke Blob atau ADLS (format bawaan Avro).</p>
+<p>Pengirim memberi <i>partition key</i> (misalnya id pelanggan) supaya semua event dengan kunci yang sama masuk ke partisi yang sama; tanpa kunci, event dibagi bergiliran. Posisi baca (<i>checkpoint</i>) menjadi tanggung jawab konsumen kalau memakai AMQP. Protokol yang diterima: AMQP, Apache Kafka 1.0 ke atas, dan HTTPS (hanya mengirim). Satu kiriman paling besar 256 KB di tier Basic, 1 MB di Standard dan Premium, dan 20 MB di Dedicated. Penyimpanan event paling lama 7 hari di tier Standard dan 90 hari di Premium atau Dedicated. Jumlah partisi tidak bisa diubah setelah dibuat, kecuali di Premium dan Dedicated (hanya bertambah). Fitur <b>Capture</b> menyimpan salinan otomatis ke Blob atau ADLS (format bawaan Avro).</p>
 <h3>Stream Analytics: SQL atas aliran</h3>
 <p>Stream Analytics membaca dari Event Hubs atau IoT Hub (juga Blob/ADLS untuk data lama), menerima data referensi dari Blob atau SQL Database untuk digabungkan, lalu menulis ke Blob, SQL Database, Data Lake, Cosmos DB, Event Hubs, Power BI, dan lain-lain. Bahasanya SQL ditambah fungsi jendela waktu: tumbling, hopping, sliding, session, dan snapshot. Ditagih per <i>streaming unit</i> yang dipakai.</p>
 <pre>select page, count(*) as jumlah, System.Timestamp() as akhir_jendela
@@ -596,7 +598,7 @@ from raw.web_events
 where event_ts >= timestamp '2025-10-30 18:00' and event_ts < timestamp '2025-10-30 22:00'
 group by 1
 order by 1;`,
-          note: "date_trunc memotong waktu ke awal jam, jadi jendelanya tumbling selebar satu jam. Hanya dua baris, karena pukul 19 dan 21 tidak ada event, dan jendela kosong tidak muncul.",
+          note: "Contoh Stream Analytics di atas memakai jendela 10 menit; di sini satu jam, karena event latihannya sedikit. date_trunc memotong waktu ke awal jam, jadi jendelanya tumbling selebar satu jam. Hanya dua baris, karena pukul 19 dan 21 tidak ada event, dan jendela kosong tidak muncul.",
           tebak: "Rentangnya empat jam. Berapa baris yang muncul?",
         },
         `<ul><li><b>Tumbling</b>: potongan sama panjang, tidak tumpang tindih.</li>
@@ -619,7 +621,7 @@ order by 1;`,
       topik: "Key Vault, private endpoint",
       isi: [
         `<p>Tidak semua sumber menerima identitas Entra. Server kantor memakai nama pengguna dan kata sandi. Jangan taruh di JSON pipeline; simpan di <b>Azure Key Vault</b>, brankas untuk <i>secret</i> (kata sandi, connection string), kunci enkripsi (penyandian data), dan sertifikat. Ada tier Standard dan Premium (Premium bisa melindungi kunci dengan perangkat keras khusus, HSM).</p>
-<p>Alurnya: simpan kata sandi sebagai secret, beri managed identity Data Factory izin membaca secret, lalu linked service hanya menyimpan nama secret-nya. Ganti kata sandi cukup di Key Vault. Vault baru (dibuat dengan versi API 2026-02-01 atau lebih baru) memakai Azure RBAC secara bawaan; vault lama tetap memakai modelnya, yang bisa berupa access policy.</p>
+<p>Alurnya: simpan kata sandi sebagai secret, beri managed identity Data Factory izin membaca secret, lalu linked service hanya menyimpan nama secret-nya. Ganti kata sandi cukup di Key Vault. Vault yang baru dibuat memakai Azure RBAC secara bawaan, asalkan alat pembuatnya memakai versi API 2026-02-01 atau sesudahnya (versi antarmuka Azure). Vault lama tetap memakai pengaturan lamanya, yang bisa berupa <i>access policy</i>: daftar izin yang disimpan di vault itu sendiri.</p>
 <pre>"password": {
   "type": "AzureKeyVaultSecret",
   "store": { "referenceName": "ls_keyvault", "type": "LinkedServiceReference" },
@@ -657,7 +659,7 @@ order by 1;`,
 </ol>
 <p>Saat deploy, trigger sebaiknya dihentikan lalu dinyalakan lagi. Nama IR dan jenisnya harus sama di semua lingkungan. ADF tidak mendukung publikasi sebagian (memilih satu perubahan saja).</p>
 <h3>Monitor dan Log Analytics</h3>
-<p>Kapan memakai Azure Monitor? Saat kamu butuh peringatan, grafik metrik, atau riwayat yang panjang. Data Factory menyimpan riwayat run hanya <b>45 hari</b>. Untuk lebih lama dan untuk peringatan, pasang <i>diagnostic settings</i> agar log dikirim ke <b>Log Analytics</b>, bagian dari <b>Azure Monitor</b> (layanan Azure untuk mengumpulkan metrik dan log dari semua resource, lalu memberi peringatan). Mode <i>resource-specific</i> menulis ke tabel <code>ADFPipelineRun</code>, <code>ADFActivityRun</code>, <code>ADFTriggerRun</code>, dan dianjurkan daripada satu tabel besar AzureDiagnostics. Log bisa terlambat sampai 15 menit. Query-nya memakai KQL, sudah kamu kenal di <a href="#cloud-05">bab 5</a>.</p>
+<p>Kapan memakai Azure Monitor? Saat kamu butuh peringatan, grafik metrik, atau riwayat yang panjang. Data Factory menyimpan riwayat run hanya <b>45 hari</b>. Untuk lebih lama dan untuk peringatan, pasang <i>diagnostic settings</i> agar log dikirim ke <b>Log Analytics</b>, bagian dari <b>Azure Monitor</b> (layanan Azure untuk mengumpulkan metrik dan log dari semua resource, lalu memberi peringatan). Mode <i>resource-specific</i> menulis ke tabel <code>ADFPipelineRun</code>, <code>ADFActivityRun</code>, <code>ADFTriggerRun</code>, dan dianjurkan daripada satu tabel besar AzureDiagnostics. Log bisa terlambat sampai 15 menit. Query-nya memakai KQL, sudah kamu kenal di <a href="#cloud-02">bab 5</a>.</p>
 <pre>ADFPipelineRun
 | where Status == "Failed" and TimeGenerated > ago(1d)
 | summarize gagal = count() by PipelineName</pre>

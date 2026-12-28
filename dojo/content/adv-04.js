@@ -408,7 +408,7 @@ from pg_settings
 where name in ('log_statement', 'log_connections', 'log_disconnections')
 order by name;`, note: "pg_settings berisi semua pengaturan server. Di halaman ini ketiga pencatatan itu mati: log_connections kosong, log_disconnections off, log_statement none. Di server kantor, nilai ini diatur admin database." },
         `<p>SQL Server memakai <i>SQL Server Audit</i>: spesifikasi audit tingkat server dan tingkat database, dengan hasil ke berkas atau event log Windows.</p>
-<p>Ujian DP-700 (sertifikasi Microsoft Fabric) memuat bagian <i>Configure security and governance</i> dan <i>Monitor Fabric items</i>. Padanan alat di Fabric:</p>
+<p>Kalau timmu memakai Microsoft Fabric, padanan alatnya seperti ini:</p>
 <ul><li><i>Sensitivity label</i> dari Microsoft Purview Information Protection untuk klasifikasi. Dipasang pada item (lakehouse, laporan, dan lainnya) dan secara bawaan menurun ke item yang bergantung padanya.</li>
 <li><i>Lineage view</i> tersedia otomatis di setiap workspace: hubungan semua item di dalamnya, ditambah item di luar workspace yang berada satu langkah di hulunya.</li>
 <li><i>Endorsement</i>, lencana kepercayaan: <b>Promoted</b> (dipasang siapa pun yang punya hak tulis), <b>Certified</b> (diperiksa peninjau yang ditunjuk admin), <b>Master data</b> (sumber utama; hanya pengguna yang ditunjuk admin).</li></ul>

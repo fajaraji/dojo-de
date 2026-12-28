@@ -30,6 +30,7 @@ export default {
     { term: "alias", def: "Nama lain yang kamu berikan pada kolom hasil, ditulis dengan AS." },
     { term: "komentar", def: "Catatan untuk manusia di dalam query. Database tidak menjalankannya." },
     { term: "penentu urutan", def: "Kolom tambahan di ORDER BY yang baru dipakai kalau nilai kolom sebelumnya sama. Disebut juga <i>tie-breaker</i>." },
+    { term: "T-SQL", def: "Transact-SQL, dialek SQL milik Microsoft. Dipakai SQL Server dan Azure SQL Database." },
   ],
   introduces: ["SELECT", "FROM", "SELECT *", "AS", "LIMIT", "OFFSET", "ORDER BY", "ASC", "DESC", "NULLS", "FETCH FIRST", "ROWS"],
   sections: [

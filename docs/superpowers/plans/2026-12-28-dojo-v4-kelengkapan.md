@@ -13,11 +13,10 @@ Prinsip sejak rencana ini: **lengkap dulu, lalu mudah.** Kalau halaman terlalu p
 
 ## Ukuran lengkap
 
-Bukan pendapat penulis, tetapi tiga daftar luar yang dicocokkan butir demi butir:
+Bukan pendapat penulis, tetapi dua daftar luar yang dicocokkan butir demi butir:
 
 | Daftar | Butir | Sumber |
 |---|---|---|
-| Ujian DP-700 | 54 | Study guide Microsoft, "skills measured" per 19 Oktober 2026, dibaca 28 Desember 2026 |
 | Standar pekerjaan data engineer di Inggris (ST1386 v2.0) | 30 pengetahuan (K1–K30) dan 29 keterampilan (S1–S29) | https://skillsengland.education.gov.uk/apprenticeships/st1386-v2-0 |
 | Yang diminta lowongan di UK | 30 terbanyak | https://www.itjobswatch.co.uk/jobs/uk/data%20engineer.do, 2.331 lowongan tetap, 6 bulan sampai 27 Desember 2026. SQL 36,3%, Python 31,0%, Azure 27,3%, ETL 22,4%, data modelling 22,0%, data quality 19,5%, AI 19,3%, CI/CD 17,9%, AWS 16,3%, Databricks 16,0%, PySpark 12,4%, Azure Data Factory 10,4%, Power BI 9,9% |
 
@@ -58,17 +57,9 @@ Syarat lulus umum untuk setiap bab baru atau yang dilengkapi:
 
 51 bab dibandingkan dengan versi 2 (commit `ff6a940`), konsep demi konsep. Setiap bab mendapat tabel bentuk umum perintah, dan setiap hal yang hilang dikembalikan sebagai halaman, paragraf, atau baris tabel. Hal dasar yang wajar ada di bab itu tetapi tidak ada di versi mana pun ikut ditambahkan.
 
-### C. Microsoft Fabric lengkap (DP-700)
+### C. Microsoft Fabric lengkap (DP-700): dibatalkan
 
-`fabric-00` sampai `fabric-19` dan `bi-01`, sesudah bab adv dan sebelum bab kerja di tim. Setiap butir ujian punya minimal satu halaman dan dua soal.
-
-Materinya tidak ditulis dua kali. Sejak 28 Desember 2026 bab persiapan DP-700 ditulis ulang di folder `dp700/` (pribadi, tidak di-commit) oleh sesi lain, dari 381 butir yang dibaca langsung di dokumentasi resmi. Bab yang sudah selesai diperiksa faktanya diubah ke bentuk Dojo dengan skrip, lalu diperiksa pemeriksa Dojo seperti bab lain. Yang ditulis langsung untuk Dojo: `bi-01` (Power BI dan DAX), tabel bentuk perintah setiap bab, dan `fabric-19` (simulasi ujian).
-
-| Bab Dojo | Asal |
-|---|---|
-| `fabric-00` | bab 1, fondasi dengan istilah ujian |
-| `fabric-01`–`fabric-18` | bab 2–19 |
-| `fabric-19` | bab 20 (strategi, lembar ringkas, studi kasus), halaman aturan ujian dari bab 0, dan soal pilihan dari semua bab |
+Dibatalkan pada 28 Desember 2026 sore. Bahan ujian DP-700 punya tempat belajar sendiri, jadi bagian ini membuat materi dobel dan membingungkan. `fabric-00` sampai `fabric-19` dan `cloud-05` ("Fabric untuk DP-700") dihapus. `cloud-02` tetap ada sebagai pengenalan, karena bab Azure, Databricks, Snowflake, dan Power BI memakai penjelasannya. `bi-01` pindah ke Bagian 7. Isi lama dan rencana bagian ini bisa dibuka di riwayat Git sampai commit `dfb37dd`.
 
 ### D. Yang dibutuhkan pekerjaan
 
@@ -120,4 +111,6 @@ Ditolak: memasang Polars dan DuckDB di browser, karena butuh mengunduh paket bar
 | 28 Des 2026 | D, bab baru `adv-06` (data untuk AI dan machine learning: fitur, kebocoran data, embedding, pencarian vektor, RAG, data pribadi), `adv-07` (Kafka di produksi: Debezium, Kafka Connect, schema registry, partition, ISR, transaksi, lag, Kafka Streams, ksqlDB, Flink, Event Hubs), `bi-01` (Power BI: DAX, Power Query, refresh, gateway, RLS, PBIP), `kerja-04` (analitik, statistik, peramalan, A/B test dan jumlah pesertanya, ambang peringatan) (`9d8dc04`) |
 | 28 Des 2026 | D selesai: bab baru `kerja-01` (cadangan, pemulihan, insiden, perubahan, risiko, kapasitas), `kerja-02` (kebutuhan, ruang lingkup, estimasi, Scrum, Kanban, biaya, keberlanjutan, kerja jarak jauh, membimbing rekan, aksesibilitas), `kerja-03` (UK GDPR, UU PDP, hak hapus, kebocoran, DPIA, open data, anonimisasi, bias); halaman Power Platform di `bi-01`; E, 77 butir standar kerja dan lowongan di `cakupan.js` sudah menunjuk halamannya (`9674dec`) |
 | 28 Des 2026 | C, bab Fabric `fabric-07` (orkestrasi), `fabric-08` (shortcut dan mirroring), `fabric-10` (streaming 1), `fabric-12` (keamanan), `fabric-14` (Git, database project, deployment pipeline), `fabric-15` (memantau dan alert), masing-masing dengan daftar perintah; halaman peta ulangan di `career-03`; arti kredensial dan lisensi dijelaskan di bab awal cloud (`6bb02e2`) |
-| 28 Des 2026 | C, bab Fabric `fabric-06` (pipeline, Copy job, Dataflow Gen2, memuat yang berubah saja, change data capture) dengan daftar perintah; dua halaman jaringan di `fabric-13`: storage berfirewall (trusted workspace access) dan pembatasan sambungan keluar (outbound access protection), dengan tiga soal |
+| 28 Des 2026 | C, bab Fabric `fabric-06` (pipeline, Copy job, Dataflow Gen2, memuat yang berubah saja, change data capture) dengan daftar perintah; dua halaman jaringan di `fabric-13`: storage berfirewall (trusted workspace access) dan pembatasan sambungan keluar (outbound access protection), dengan tiga soal (`dfb37dd`) |
+| 28 Des 2026 | C dibatalkan: 20 bab Fabric dan `cloud-05` dihapus, 54 butir DP-700 dikeluarkan dari daftar cakupan, dan sebutan ujian di bab umum dibersihkan. Sisanya 83 bab. E1: halaman terakhir `sql-14` dan `capstone-a` menunjuk ke Bagian 2. Istilah T-SQL, Power BI, DirectQuery, notebook, latency, dan checkpoint masuk daftar istilah |
+| 28 Des 2026 | E2 dan E3: 31 bab baru dibaca pembaca uji (model yang hanya melihat teks, tanpa kunci jawaban): 545 dari 545 pertanyaan pemahaman benar. 166 bagian yang menurut mereka kurang jelas ditulis ulang, termasuk satu keterangan yang salah di `kerja-04` (November dan Desember hanya punya satu contoh, bukan dua). 31 soal wawancara berbahasa Inggris diberi artinya. Contoh sertifikasi di `career-02` dibuat umum. Diuji ulang di browser: 632 halaman, 580 contoh, 740 soal, dan lebar layar 375 px, tanpa masalah |

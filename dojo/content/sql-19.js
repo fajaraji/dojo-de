@@ -63,7 +63,7 @@ export default {
       isi: [
         `<p>Pesan ini masuk ke kanal tim data:</p>
 <blockquote class="tiket" lang="en"><b>Finance team, chat</b><p>The September sales report takes forever, and it only needs one month. Can you find out why it reads everything?</p></blockquote>
-<p><i>Only needs one month</i> adalah kuncinya: database diduga bekerja jauh lebih banyak daripada yang diminta. Sebelum menebak, ukur.</p>
+<p>Isinya: laporan penjualan September lama sekali, padahal yang dibutuhkan hanya satu bulan, dan kamu diminta mencari kenapa semuanya ikut dibaca. <i>Only needs one month</i> adalah kuncinya: database diduga bekerja jauh lebih banyak daripada yang diminta. Sebelum menebak, ukur.</p>
 <p>Tabel contoh bab ini <code>latihan.penjualan_lama</code>: 200.000 penjualan buatan (bukan data TokoKita) dari Januari 2023 sampai 31 Oktober 2025. Kamu sudah kenal <code>EXPLAIN</code> dari <a href="#sql-13">bab view dan index</a>. Bentuk dengan kurung <code>explain (analyze, buffers)</code> menjalankan query dan mencatat <b>halaman</b> (blok 8 kB tempat baris disimpan) yang disentuh:</p>`,
         { sql: LAPORAN_LAMA, setup: DASAR, siap: SIAP_DASAR, note: "Lihat <code>Rows Removed by Filter</code> dan <code>Buffers</code>. Angka waktunya berubah setiap dijalankan." },
         `<p>Database membaca semua 200.000 baris, membuang lebih dari 194.000, dan hanya memakai sekitar 5.800 baris September. <code>shared hit</code> berarti halaman ditemukan di memori PostgreSQL, <code>read</code> berarti diambil dari penyimpanan. Angka <code>Buffers</code> lebih stabil daripada waktu, jadi itu yang kita pakai untuk membandingkan sebelum dan sesudah.</p>`,
@@ -220,7 +220,7 @@ explain (analyze, buffers)
 select order_ts, shipping_fee from app.orders where customer_id = 151;`, t: "<p><code>Index Only Scan</code> dengan <code>Heap Fetches: 0</code>: tabel tidak dibuka sama sekali.</p>" },
         ] },
         `<p><b>Heap Fetches</b> adalah berapa kali database tetap membuka tabel. Ia tidak selalu 0. Database hanya boleh percaya pada index kalau halaman tabelnya sudah ditandai "semua baris di sini terlihat oleh semua orang" di <b>visibility map</b> (peta keterlihatan). Tanda itu dipasang oleh <code>VACUUM</code> (dibahas di bab ini). Tabel yang baru dimuat atau sering berubah membuat Index Only Scan tetap membuka tabel.</p>
-<p>Jangan memasukkan semua kolom ke <code>INCLUDE</code>. Index jadi gemuk, dan dokumentasi menyarankan hati-hati terutama untuk kolom lebar. Pakai untuk query yang sering, sedikit kolomnya, pada tabel yang tidak terus berubah. Pada index unik, kolom <code>INCLUDE</code> tidak ikut dijaga keunikannya. Di PostgreSQL, hanya index B-tree, GiST, dan SP-GiST yang mendukungnya, dan isinya harus kolom, bukan ekspresi.</p>`,
+<p>Jangan memasukkan semua kolom ke <code>INCLUDE</code>. Index jadi gemuk, dan dokumentasi menyarankan hati-hati terutama untuk kolom lebar. Pakai untuk query yang sering, sedikit kolomnya, pada tabel yang tidak terus berubah. Pada index unik, kolom <code>INCLUDE</code> tidak ikut dijaga keunikannya. Di PostgreSQL, yang mendukungnya hanya index B-tree (jenis yang biasa kamu buat) serta GiST dan SP-GiST (jenis khusus, misalnya untuk lokasi dan rentang), dan isinya harus kolom, bukan ekspresi.</p>`,
       ],
       cek: {
         q: "Rencana menunjukkan <code>Index Only Scan</code> tetapi <code>Heap Fetches: 40</code>. Penjelasan paling masuk akal?",
@@ -329,7 +329,7 @@ analyze latihan.produk_tag;`, siap: "tabel <code>latihan.produk_tag</code>", t: 
 from pg_stats
 where schemaname = 'latihan' and tablename = 'penjualan_lama'
   and attname in ('channel', 'status', 'customer_id', 'sale_id')
-order by attname;`, setup: DASAR, siap: SIAP_DASAR, note: "Angka negatif berarti perbandingan terhadap jumlah baris: -1 artinya semua nilai berbeda. Angkanya perkiraan dari contoh baris yang dibaca ANALYZE, jadi bisa meleset sedikit: <code>customer_id</code> sebenarnya punya 5.000 nilai." },
+order by attname;`, setup: DASAR, siap: SIAP_DASAR, note: "Angka negatif berarti perbandingan terhadap jumlah baris: -1 artinya semua nilai berbeda. Angkanya perkiraan dari contoh baris yang dibaca ANALYZE, jadi bisa meleset sedikit: kalau dihitung dengan <code>COUNT(DISTINCT customer_id)</code>, jumlah sebenarnya 5.000." },
         `<p>Angka kardinalitas tinggi membuat satu nilai hanya cocok dengan sedikit baris, sehingga index berguna. Kardinalitas rendah membuat satu nilai cocok dengan ribuan baris, sehingga sering lebih murah membaca tabel.</p>
 <p>Saat tebakan meleset jauh (bandingkan <code>rows=</code> dengan <code>actual rows=</code>), rencana yang dipilih bisa salah. Penyebab biasanya statistik basi sesudah muatan besar, atau dua kolom yang saling berkaitan yang dianggap terpisah. Untuk yang pertama, jalankan <code>ANALYZE</code>. Untuk yang kedua, PostgreSQL punya <code>CREATE STATISTICS</code> (statistik atas beberapa kolom sekaligus), yang dibahas di dokumentasi dan bisa dicoba di laptop.</p>`,
       ],
@@ -361,7 +361,7 @@ from latihan.pembeli p
 join latihan.penjualan_lama j on j.customer_id = p.customer_id
 group by p.segmen;`, setup: JOINAN, siap: "tabel pembeli dan penjualan, dengan index pada customer_id", t: "<p><code>Hash Join</code>: tabel kecil (pembeli) disusun menjadi tabel hash, lalu 200.000 penjualan dicocokkan sekali jalan.</p>" },
         ] },
-        `<p>Baca rencana dari dalam ke luar. Pada nested loop, langkah paling atas di dalam dipakai sebagai sisi luar, dan langkah di bawahnya diulang untuk tiap baris luar (<code>loops=</code> pada <code>EXPLAIN ANALYZE</code> menunjukkan berapa kali). Pada hash join, anak yang bertanda <code>Hash</code> adalah yang disusun di memori, biasanya sisi yang lebih kecil.</p>
+        `<p>Baca rencana mulai dari baris yang paling menjorok ke dalam. Nested loop punya dua anak yang menjoroknya sama. Anak pertama adalah <b>sisi luar</b>, dibaca sekali. Anak kedua adalah <b>sisi dalam</b>, diulang untuk setiap baris sisi luar. Di <code>EXPLAIN ANALYZE</code>, <code>loops=</code> menunjukkan berapa kali ia diulang. Pada hash join, anak yang bertanda <code>Hash</code> adalah yang disusun di memori, biasanya sisi yang lebih kecil.</p>
 <p>Nested loop jadi bencana kalau database menebak sisi luar berisi 3 baris, padahal 300.000, karena sisi dalam diulang 300.000 kali. Hash join butuh memori (pengaturan <code>work_mem</code>). Kalau tidak muat, ia menumpahkan sebagian ke disk dan melambat.</p>`,
       ],
       cek: {
@@ -427,7 +427,7 @@ from generate_series(1, 100000) as g;
 create index on latihan.a (status);
 analyze latihan.a;`, siap: "tabel <code>latihan.a</code>", t: "<p>Nilainya diketahui, tebakan sekitar 2.000 baris.</p>" },
         ] },
-        `<p>Di SQL Server, obat yang biasa dipakai, dari yang paling ringan:</p>
+        `<p>Di SQL Server, obat yang biasa dipakai:</p>
 <div class="tw"><table class="t"><tr><th>Pilihan</th><th>Artinya</th></tr>
 <tr><td><code>OPTION (RECOMPILE)</code></td><td>Rencana baru tiap eksekusi lalu dibuang. Boros CPU kalau query sangat sering.</td></tr>
 <tr><td><code>OPTION (OPTIMIZE FOR (@status = 'completed'))</code></td><td>Rencana disusun seakan nilainya itu; nilai nyata tetap dipakai saat berjalan.</td></tr>
@@ -513,7 +513,7 @@ limit 10;</pre>
       title: "Bagaimana SQL Server menyimpan tabel?",
       topik: "clustered index, nonclustered, heap, filtered index, columnstore",
       isi: [
-        `<p>Banyak perusahaan UK memakai SQL Server, dan kata-katanya berbeda. Intinya pada <b>di mana baris disimpan</b>.</p>
+        `<p>Kalau tempat kerjamu memakai SQL Server, kata-katanya berbeda. Intinya pada <b>di mana baris disimpan</b>.</p>
 <p><b>Clustered index</b> menyimpan baris tabel itu sendiri, terurut menurut kuncinya. Karena barisnya hanya bisa punya satu urutan, hanya boleh satu per tabel. <b>Nonclustered index</b> adalah struktur terpisah yang menunjuk baris, seperti index PostgreSQL. <b>Heap</b> adalah tabel tanpa clustered index: barisnya tidak punya urutan dan ditunjuk lewat nomor letak (RID). PostgreSQL selalu menyimpan tabel sebagai heap.</p>`,
         `<div class="tw"><table class="t"><tr><th>Di SQL Server</th><th>Contoh</th><th>Gunanya</th></tr>
 <tr><td>Clustered index</td><td><code>create clustered index ix on jual (sold_at);</code></td><td>rentang tanggal cepat, tabel tertata</td></tr>

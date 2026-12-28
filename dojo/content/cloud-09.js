@@ -100,7 +100,7 @@ export default {
 <ul><li><b>All-purpose compute</b>: kamu buat, matikan, dan nyalakan lagi sendiri. Bisa dipakai beberapa orang. Cocok untuk eksplorasi.</li>
 <li><b>Jobs compute</b>: dibuat oleh penjadwal saat job jalan, dimatikan saat job selesai, dan tidak bisa dinyalakan ulang. Tarifnya berbeda dari all-purpose.</li></ul>
 <p>Lalu ada dua pilihan lain:</p>
-<ul><li><b>Serverless compute</b>: mesinnya dikelola Databricks. Kamu tidak memilih ukuran server, dan ada untuk notebook, job, dan pipeline. Batasannya: tidak ada Spark UI, <code>checkpoint()</code> DataFrame tidak didukung, dan streaming hanya bisa dengan trigger <code>availableNow</code> (atau <code>once</code> yang sudah usang).</li>
+<ul><li><b>Serverless compute</b>: mesinnya dikelola Databricks. Kamu tidak memilih ukuran server, dan ada untuk notebook, job, dan pipeline. Batasannya: tidak ada Spark UI. <code>checkpoint()</code>, yang menyimpan hasil antara sebuah DataFrame ke penyimpanan, tidak didukung. Streaming hanya bisa dengan <code>availableNow</code> (olah semua yang ada, lalu berhenti) atau <code>once</code> yang sudah usang.</li>
 <li><b>SQL warehouse</b>: compute khusus untuk query SQL, dashboard, dan alat BI. Ada tiga jenis: serverless, pro, dan classic. Dokumentasi menyarankan serverless kalau tersedia.</li></ul>`,
         `<div class="tw"><table class="t"><tr><th>Kebutuhan</th><th>Pilihan</th><th>Kenapa</th></tr>
 <tr><td>Mencoba kode sambil berpikir</td><td>All-purpose atau serverless notebook</td><td>Hidup selama dipakai, hasil langsung terlihat</td></tr>
@@ -153,7 +153,7 @@ o = pd.read_csv("/data/app/orders.csv")
 hari = o[o["order_ts"].str.startswith(parameter["tanggal"])]
 print("tanggal:", parameter["tanggal"])
 print("pesanan:", len(hari))
-print("selesai:", (hari["status"] == "completed").sum())`, note: "Job yang tanggalnya tertulis di kode hanya bisa mengolah satu hari. Job yang tanggalnya parameter bisa diulang untuk hari yang gagal." },
+print("selesai:", (hari["status"] == "completed").sum())`, note: "Angka selesai 0 karena 31 Oktober adalah hari terakhir di data: pesanannya masih diproses, dikirim, atau dibatalkan. Job yang tanggalnya tertulis di kode hanya bisa mengolah satu hari. Job yang tanggalnya parameter bisa diulang untuk hari yang gagal." },
       ],
       cek: {
         q: "Kode jalan di satu cluster dan gagal di cluster lain dengan error fungsi tidak dikenal. Apa yang kamu bandingkan dulu?",
@@ -280,7 +280,7 @@ create view gold.penjualan_harian as
   from app.orders where status = 'completed' group by 1;
 create view gold.penjualan_bulanan as
   select date_trunc('month', tgl) as bulan, sum(pesanan) as pesanan
-  from gold.penjualan_harian group by 1;`, note: "Membaca dari bawah: <code>penjualan_bulanan</code> dibuat dari <code>penjualan_harian</code>, yang dibuat dari <code>app.orders</code>. Mengubah <code>status</code> di <code>app.orders</code> akan terasa sampai laporan bulanan." },
+  from gold.penjualan_harian group by 1;`, note: "Ikuti dari sumbernya: <code>app.orders</code> dipakai membuat <code>penjualan_harian</code>, lalu <code>penjualan_harian</code> dipakai membuat <code>penjualan_bulanan</code>. Mengubah <code>status</code> di <code>app.orders</code> akan terasa sampai laporan bulanan." },
       ],
       cek: {
         q: "Lineage tidak menunjukkan satu pun pemakai sebuah tabel. Bolehkah langsung kamu hapus?",
@@ -458,7 +458,7 @@ for t in TopologicalSorter(butuh).static_order():
         status[t] = "dilewati"
     else:
         status[t] = "gagal" if t in gagal else "ok"
-    print(f"{t:10} {status[t]}")`, note: "<code>arsip</code> tetap jalan karena hanya butuh <code>muat</code>. Setelah penyebabnya dibetulkan, jalankan <b>repair run</b>: hanya task yang gagal dan turunannya yang diulang." },
+    print(f"{t:10} {status[t]}")`, note: "<code>TopologicalSorter</code>, dari modul bawaan <code>graphlib</code>, mengurutkan task supaya yang dibutuhkan selalu dikerjakan lebih dulu. <code>arsip</code> tetap jalan karena hanya butuh <code>muat</code>. Setelah penyebabnya dibetulkan, jalankan <b>repair run</b>: hanya task yang gagal dan turunannya yang diulang." },
         `<p>Satu peringatan dari dokumentasi: repair run mengulang task dari awal, dan Lakeflow Jobs tidak membuat task-mu idempoten. Kalau task sempat menulis sebagian lalu gagal, mengulang <code>append</code> menggandakan data. Pakai MERGE atau overwrite per tanggal.</p>`,
       ],
       cek: {
@@ -597,7 +597,7 @@ with mlflow.start_run():
     mlflow.log_metric("mae", 3.2)
 
 mlflow.register_model("runs:/<run_id>/model", "prod.ml.permintaan")`, note: "Contoh untuk dibaca. <code>mae</code> di sini angka contoh, bukan hasil hitungan." },
-        `<p>Gagasan tracking bisa ditiru dengan sederhana. Dua cara memperkirakan pesanan selesai harian diuji pada Oktober 2025:</p>`,
+        `<p>Gagasan tracking bisa ditiru dengan sederhana. Jumlah pesanan selesai besok ditebak dari rata-rata beberapa hari sebelumnya. Tiga panjang jendela (1, 7, dan 28 hari) diuji pada Oktober 2025:</p>`,
         { lang: "py", code: `import pandas as pd
 
 o = pd.read_csv("/data/app/orders.csv")

@@ -378,7 +378,7 @@ def tipe(nilai):
 
 baris = list(csv.DictReader(io.StringIO(berkas)))
 for kolom in baris[0]:
-    print(kolom, "->", tipe([b[kolom] for b in baris]))`, note: "Crawler sungguhan memakai classifier bawaan atau buatanmu, dan bisa salah menebak." },
+    print(kolom, "->", tipe([b[kolom] for b in baris]))`, note: "Crawler sungguhan mengenali bentuk berkas dengan <i>classifier</i> (aturan pengenal format), bawaan atau buatanmu, dan bisa salah menebak." },
         `<aside class="jebak"><b>Jebakan:</b> membiarkan crawler menebak ulang setiap malam, lalu suatu hari satu nilai aneh mengubah tipe kolom dan laporan rusak. Untuk tabel yang penting, tulis skemanya sendiri dan pakai crawler hanya untuk menemukan partisi baru, atau jangan pakai sama sekali.</aside>`,
       ],
       cek: {
@@ -398,7 +398,7 @@ for kolom in baris[0]:
         `<p><b>Glue job</b> menjalankan kode pengolah data tanpa kamu menyiapkan server. Jenisnya Spark (PySpark atau Scala), Spark Streaming, dan Python shell. Ukurannya ditentukan lewat jenis worker: satu DPU (<i>data processing unit</i>) setara 4 vCPU dan 16 GB memori, dan G.1X adalah 1 DPU per worker. Glue ditagih menurut DPU dan lama jalan.</p>
 <p>Dua bawaan yang sering mengejutkan: batas waktu job pada Glue 5.0 ke atas adalah 480 menit, dan jalan bersamaan maksimum 1.</p>
 <h3>Job bookmark</h3>
-<p>Besok job dijalankan lagi. Tanpa pengaman, berkas kemarin diolah ulang. <b>Job bookmark</b> mencatat apa yang sudah diproses, dan <b>mati</b> secara bawaan. Untuk S3 ia memakai waktu terakhir berkas diubah, jadi berkas yang diubah akan diproses lagi. Untuk database (lewat JDBC) ia memakai kolom penanda yang naik. Di skrip, <code>job.init</code>, <code>transformation_ctx</code>, dan <code>job.commit</code> wajib ada.</p>`,
+<p>Besok job dijalankan lagi. Tanpa pengaman, berkas kemarin diolah ulang. <b>Job bookmark</b> mencatat apa yang sudah diproses, dan <b>mati</b> secara bawaan. Untuk S3 ia memakai waktu terakhir berkas diubah, jadi berkas yang diubah akan diproses lagi. Untuk database (lewat JDBC) ia memakai kolom penanda yang naik. Di skrip, tiga hal wajib ada: <code>job.init</code> di awal, <code>transformation_ctx</code> di setiap pembacaan (nama pengenal supaya Glue tahu catatan ini milik pembacaan yang mana), dan <code>job.commit</code> di akhir untuk menyimpan catatannya.</p>`,
         { lang: "py", code: `berkas = [("21.csv", 100), ("22.csv", 200), ("23.csv", 300)]   # (nama, waktu diubah)
 tanda = 0
 
@@ -453,7 +453,7 @@ print("jalan 3:", jalankan(berkas))`, note: "Tiruan bookmark untuk S3." },
       title: "Analis mau bertanya langsung ke berkas. Kenapa tagihannya besar?",
       topik: "Athena, partisi, partition projection, MSCK REPAIR, biaya pindai",
       isi: [
-        `<p><b>Athena</b> menjalankan SQL langsung ke berkas di S3, tanpa server. Ia ditagih menurut data yang dipindai (dibaca), dihitung sebelum berkas terkompresi dibuka. Jadi yang kecil dibaca, yang murah.</p>
+        `<p><b>Athena</b> menjalankan SQL langsung ke berkas di S3, tanpa server. Ia ditagih menurut data yang dipindai (dibaca). Untuk berkas terkompresi, yang dihitung ukuran terkompresinya. Jadi makin sedikit yang dibaca, makin murah.</p>
 <p>Tiga cara menghematnya: <b>partisi</b> (saring tanggal, hanya prefix itu yang dibaca), format kolom seperti Parquet (hanya kolom yang dipakai), dan kompresi.</p>`,
         { sql: `select 'tanpa saringan' as query, count(*) as baris_dibaca from app.orders
 union all
@@ -668,7 +668,7 @@ select order_id, status from terakhir where nomor = 1 and op <> 'delete';`, note
       topik: "Lake Formation, izin kolom dan baris",
       isi: [
         `<p>Dengan IAM saja, izin S3 bekerja per objek. Analis yang boleh membaca berkas pelanggan akan melihat semua kolomnya. <b>Lake Formation</b> menambahkan lapisan izin di atas Glue Data Catalog, gaya <code>GRANT</code> dan <code>REVOKE</code> database, sampai tingkat kolom, baris, dan sel.</p>
-<p>Izin itu ditegakkan saat data dibaca lewat layanan yang terintegrasi, misalnya Athena, Redshift Spectrum, EMR, dan Glue. Lake Formation menambah model IAM, tidak menggantikannya, dan bisa dinyalakan bertahap (<i>hybrid access mode</i>).</p>
+<p>Izin itu ditegakkan saat data dibaca lewat layanan yang terintegrasi, misalnya Athena, Redshift Spectrum, EMR, dan Glue. Lake Formation menambah model IAM, tidak menggantikannya, dan bisa dinyalakan bertahap lewat <i>hybrid access mode</i>: sebagian orang dan tabel memakai izin Lake Formation, sisanya tetap memakai izin IAM yang lama.</p>
 <p>PostgreSQL juga punya izin per kolom, jadi gagasannya bisa kamu coba di sini. Role <code>analis</code> hanya diberi tiga kolom:</p>`,
         { sql: `create role analis;
 grant usage on schema app to analis;

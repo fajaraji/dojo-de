@@ -9,7 +9,7 @@ export default {
   part: "cloud",
   title: "Peta AWS dan GCP untuk data engineer",
   topik: "S3, Cloud Storage, Redshift, BigQuery, Athena, database dan CDC, Spark terkelola, Airflow terkelola, Kinesis, Pub/Sub, IAM, BigQuery sandbox",
-  lead: "Lowongan yang kamu incar menyebut AWS atau Google Cloud, padahal kamu belajar di Azure dan Fabric. Di akhir bab kamu bisa menerjemahkan satu pipeline TokoKita ke tiga cloud, dan tahu apa yang harus dicek sebelum menyebut dua layanan sepadan.",
+  lead: "Lowongan yang kamu incar menyebut AWS atau Google Cloud, padahal contoh sampai di sini memakai Azure dan Fabric. Di akhir bab kamu bisa menerjemahkan satu pipeline TokoKita ke tiga cloud, dan tahu apa yang harus dicek sebelum menyebut dua layanan sepadan.",
   minutes: 90,
   goals: [
     "Memetakan setiap kebutuhan data (penyimpanan objek, gudang data, Spark, orkestrasi, aliran peristiwa, katalog, hak akses) ke layanan Azure/Fabric, AWS, dan Google Cloud.",
@@ -33,7 +33,7 @@ export default {
   introduces: [],
   sections: [
     {
-      title: "Lowongannya minta AWS. Kamu belajarnya Fabric.",
+      title: "Lowongannya minta AWS. Contoh yang kamu kenal dari Azure.",
       isi: [
         `<p>Kamu menemukan lowongan kerja jarak jauh yang cocok, sampai membaca baris teknologinya. Contohnya seperti ini:</p>
 <blockquote class="tiket" lang="en"><b>Job ad (example), data engineer, remote UK</b><p>You will build and run our daily order pipeline on AWS or GCP. Experience with similar tools on another cloud is welcome.</p></blockquote>
@@ -50,9 +50,9 @@ export default {
 <p>Yang pertama berbeda adalah wadah terluarnya, tempat semua layanan yang kamu sewa dikumpulkan dan ditagih. AWS memakai <b>akun AWS</b>. Azure memakai <b>subscription</b>, yang menurut Microsoft mirip akun AWS. Google Cloud memakai <b>project</b>, yang bisa dikelompokkan dalam folder dan organisasi. Di Fabric, item berada di <i>workspace</i>, dan setiap workspace memakai kapasitas yang terikat ke satu region (lokasi pusat data).</p>`,
       ],
       cek: {
-        q: "Pewawancara bertanya apakah kamu pernah memakai layanan AWS untuk pipeline harian. Kamu hanya pernah memakai Fabric. Jawaban mana yang paling berguna?",
+        q: "Pewawancara bertanya apakah kamu pernah memakai layanan AWS untuk pipeline harian. Kamu baru pernah memakai Azure. Jawaban mana yang paling berguna?",
         opsi: [
-          { t: "Sebut kebutuhannya, alatmu di Fabric, dan calon padanannya di AWS", benar: true, kenapa: "Kamu menunjukkan paham pekerjaannya dan tahu di mana harus mencari, tanpa mengaku pernah memakai yang belum." },
+          { t: "Sebut kebutuhannya, alatmu di Azure, dan calon padanannya di AWS", benar: true, kenapa: "Kamu menunjukkan paham pekerjaannya dan tahu di mana harus mencari, tanpa mengaku pernah memakai yang belum." },
           { t: "Katakan semua cloud sama saja, hanya beda nama layanan", kenapa: "Fiturnya tidak selalu sama persis. Klaim ini cepat runtuh pada pertanyaan lanjutan tentang perbedaannya." },
           { t: "Katakan belum pernah, lalu menunggu pertanyaan berikutnya", kenapa: "Jujur, tetapi pengalamanmu yang relevan tidak terlihat sama sekali oleh pewawancara." },
         ],
@@ -298,7 +298,7 @@ ORDER BY bulan;</pre>
 <div class="tw"><table class="t"><tr><th>Program</th><th>Isinya</th><th>Saat mendaftar</th></tr>
 <tr><td><b>AWS Free Tier</b></td><td>Kredit 100 dolar AS, bisa ditambah sampai 100 dolar lewat aktivitas tertentu. <i>Free account plan</i> berakhir setelah enam bulan atau saat kredit habis, tanpa tagihan kecuali kamu pindah ke paket berbayar. Lebih dari 30 layanan punya jatah gratis bulanan</td><td>Jalur <i>advanced</i> butuh metode pembayaran yang sah</td></tr>
 <tr><td><b>Azure free account</b></td><td>Kredit 200 dolar AS untuk 30 hari, lebih dari 20 layanan gratis bulanan selama 12 bulan, lebih dari 65 layanan selalu gratis</td><td>Telepon, kartu kredit atau debit (bukan prabayar), akun Microsoft atau GitHub</td></tr>
-<tr><td><b>Fabric trial</b></td><td>Kapasitas F4 atau F64 selama 60 hari, OneLake sampai 1 TB</td><td>Seperti di bab Fabric. Cocok untuk latihan DP-700</td></tr>
+<tr><td><b>Fabric trial</b></td><td>Kapasitas F4 atau F64 selama 60 hari, OneLake sampai 1 TB</td><td>Seperti di bab Fabric</td></tr>
 <tr><td><b>Google Cloud Free Trial</b></td><td>Kredit 300 dolar AS selama 90 hari. BigQuery juga punya jatah bulanan: query sampai 1 TiB (sedikit lebih besar dari 1 TB) dan simpan 10 GiB</td><td>Kartu kredit atau metode pembayaran lain</td></tr></table></div>
 <h3>Jalan tanpa kartu: BigQuery sandbox</h3>
 <p><b>BigQuery sandbox</b> memakai BigQuery tanpa kartu kredit dan tanpa <i>billing account</i> (akun penagihan). Batasnya:</p>

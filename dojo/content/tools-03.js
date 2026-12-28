@@ -31,6 +31,7 @@ export default {
     { term: "volume", def: "Tempat penyimpanan yang dikelola Docker dan hidup terpisah dari container, sehingga datanya tetap ada setelah container dihapus." },
     { term: "port", def: "Nomor pintu jaringan yang dipakai program untuk menerima sambungan, misalnya 5432 untuk PostgreSQL." },
     { term: "dockerfile", def: "Berkas teks berisi instruksi (FROM, WORKDIR, COPY, RUN, CMD) untuk membangun image." },
+    { term: "yaml", def: "Format teks untuk berkas pengaturan. Satu baris berisi <code>nama: nilai</code>, tanda <code>-</code> menandai satu isi daftar, dan lekukan di awal baris menunjukkan apa yang ada di dalam apa." },
     { term: "docker compose", def: "Alat yang membaca berkas <code>compose.yaml</code> berisi beberapa layanan, lalu menjalankan semuanya dengan satu perintah." },
     { term: "codespace", def: "Komputer Linux milik GitHub yang dipakai lewat browser dan dibuat dari sebuah repo. Docker dan Python sudah ada di dalamnya. Layanannya bernama GitHub Codespaces." },
     { term: "wsl 2", def: "<i>Windows Subsystem for Linux</i> versi 2: fitur Windows untuk menjalankan Linux. Docker Desktop memakainya untuk menjalankan container Linux di Windows." },

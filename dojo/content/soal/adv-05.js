@@ -55,7 +55,7 @@ select order_id, shipping_fee, delivery_fee from pesanan where order_id = 900001
   { id: "adv-05-07", kind: "match", prompt: "Pasangkan setiap ciri dengan alatnya.",
     rows: ["Berkas SQL bernama V nomor, dua garis bawah, keterangan", "Changeset yang dikenali dari author, id, dan lokasi berkas", "Berkas Python berisi upgrade() dan downgrade()"],
     choices: ["Flyway", "Liquibase", "Alembic"], answer: [0, 1, 2], why: "Flyway memakai nama berkas, Liquibase memakai changeset dalam changelog, Alembic memakai rantai revisi Python.", hint: "Yang satu khusus Python." },
-  { id: "adv-05-08", kind: "py", prompt: "Lengkapi <code>muat_pengaturan(env)</code>. Kalau <code>env[\"APP_ENV\"]</code> adalah <code>\"dev\"</code> atau <code>\"prod\"</code>, kembalikan <code>PENGATURAN</code> yang sesuai. Selain itu, atau kalau kunci tidak ada, kembalikan string <code>\"berhenti\"</code>. Lalu cetak hasil untuk <code>{\"APP_ENV\": \"prod\"}</code>, <code>{}</code>, dan <code>{\"APP_ENV\": \"prd\"}</code>, masing-masing satu baris.",
+  { id: "adv-05-08", kind: "py", prompt: "Lengkapi <code>muat_pengaturan(env)</code>. Di soal ini <code>PENGATURAN</code> dibuat sederhana: satu nama database untuk satu lingkungan. Kalau <code>env[\"APP_ENV\"]</code> adalah <code>\"dev\"</code> atau <code>\"prod\"</code>, kembalikan <code>PENGATURAN</code> yang sesuai. Selain itu, atau kalau kunci tidak ada, kembalikan string <code>\"berhenti\"</code>. Lalu cetak hasil untuk <code>{\"APP_ENV\": \"prod\"}</code>, <code>{}</code>, dan <code>{\"APP_ENV\": \"prd\"}</code>, masing-masing satu baris.",
     start: `PENGATURAN = {"dev": "db-dev", "prod": "db-prod"}
 
 def muat_pengaturan(env):

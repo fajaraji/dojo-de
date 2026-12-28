@@ -165,15 +165,15 @@ export default {
           note: "Aturan ini menebak 60 orang akan memesan, 31 di antaranya benar (presisi 51,7%). Dari 357 yang memang memesan, hanya 8,7% tertangkap (recall)." },
         `<div class="tw"><table class="t"><tr><th>Ukuran</th><th>Pertanyaan</th><th>Penting kalau</th></tr>
 <tr><td>Akurasi</td><td>berapa bagian tebakan yang benar</td><td>dua kelas hampir seimbang</td></tr>
-<tr><td>Presisi</td><td>dari yang ditebak ya, berapa benar</td><td>salah tebak itu mahal, misalnya voucher terbuang</td></tr>
+<tr><td>Presisi</td><td>dari yang ditebak ya, berapa benar</td><td>salah tebak itu mahal, misalnya paket terlanjur disiapkan</td></tr>
 <tr><td>Recall</td><td>dari yang sebenarnya ya, berapa tertangkap</td><td>yang terlewat itu mahal, misalnya penipuan</td></tr></table></div>
-<p>Data yang dipakai untuk menilai harus terpisah dari data latih. Data yang berurutan waktu dibagi menurut waktu: latih dengan bulan lama, uji dengan bulan sesudahnya. Mengacak baris membuat informasi masa depan menyelinap ke latihan. Aturan yang sama berlaku untuk pengolahan awal, misalnya menghitung rata-rata untuk menyamakan skala: hitung dari data latih saja. Dokumentasi scikit-learn menulisnya sebagai "jangan pernah memanggil <code>fit</code> pada data uji".</p>`,
+<p>Data yang dipakai untuk menilai harus terpisah dari data latih. Data yang berurutan waktu dibagi menurut waktu: latih dengan bulan lama, uji dengan bulan sesudahnya. Mengacak baris membuat informasi masa depan menyelinap ke latihan. Aturan yang sama berlaku untuk pengolahan awal, misalnya menghitung rata-rata untuk menyamakan skala: hitung dari data latih saja. Dokumentasi scikit-learn menulisnya sebagai "jangan pernah memanggil <code>fit</code> pada data uji". <code>fit</code> adalah perintah yang membuat model atau alat pengolah belajar dari data.</p>`,
       ],
       cek: {
-        q: "Voucher mahal, dan tim hanya mau mengirim ke orang yang sangat mungkin memesan lagi. Ukuran mana yang paling diperhatikan?",
+        q: "Gudang mau menyiapkan paket lebih awal untuk setiap pelanggan yang ditebak akan memesan. Paket yang tidak jadi dipesan harus dibongkar lagi, dan itu mahal. Ukuran mana yang paling diperhatikan?",
         opsi: [
-          { t: "Presisi", benar: true, kenapa: "Setiap tebakan ya yang salah berarti voucher terbuang." },
-          { t: "Recall", kenapa: "Recall penting kalau yang terlewat lebih merugikan daripada salah kirim." },
+          { t: "Presisi", benar: true, kenapa: "Setiap tebakan ya yang salah berarti satu paket dibongkar lagi." },
+          { t: "Recall", kenapa: "Recall penting kalau pelanggan yang terlewat lebih merugikan daripada paket yang dibongkar." },
           { t: "Akurasi", kenapa: "Kelas tidak seimbang (26,5% ya), jadi akurasi bisa tinggi tanpa menolong." },
         ],
       },
@@ -206,7 +206,7 @@ export default {
       isi: [
         `<p>Model dilatih dari SQL di gudang data. Di aplikasi, developer menulis ulang fitur "jumlah pesanan" dengan kodenya sendiri, dan lupa membuang pesanan batal. Dua angka untuk hal yang sama ini disebut <b>training-serving skew</b>. Cara menemukannya: hitung fitur yang sama lewat dua jalur untuk sampel yang sama, lalu cari selisih.</p>`,
         { sql: "with latih as (\n  select customer_id, count(*) filter (where status <> 'cancelled') as n\n  from app.orders where order_ts < '2025-09-01' group by customer_id\n),\nlayanan as (\n  select customer_id, count(*) as n\n  from app.orders where order_ts < '2025-09-01' group by customer_id\n)\nselect count(*) as pelanggan,\n       count(*) filter (where latih.n <> layanan.n) as beda,\n       max(layanan.n - latih.n) as selisih_terbesar\nfrom latih join layanan using (customer_id);",
-          note: "475 dari 1.352 pelanggan mendapat angka berbeda antara jalur latih dan jalur layanan. Model menerima masukan yang artinya lain dari yang ia pelajari." },
+          note: "475 dari 1.352 pelanggan mendapat angka berbeda antara jalur latih dan jalur layanan. (Jumlahnya 1.352, bukan 1.348 seperti tadi, karena empat pelanggan yang semua pesanannya batal ikut dihitung.) Model menerima masukan yang artinya lain dari yang ia pelajari." },
         `<p>Cara mencegahnya, dari yang paling kuat:</p>
 <ul><li>satu definisi fitur yang dipakai dua jalur (view, pustaka bersama, atau feature store);</li>
 <li>menyimpan nilai fitur yang benar-benar dipakai saat menebak, lalu melatih dari catatan itu;</li>
@@ -331,7 +331,8 @@ for nama, v in teks.items():
         `<p>Tanpa index, pgvector memeriksa semua baris: hasilnya pasti benar, tetapi lambat. Dengan index, ia memakai <b>approximate nearest neighbor</b> (ANN, tetangga terdekat perkiraan): jauh lebih cepat, sedikit hasil bisa terlewat. Bagian yang benar ditemukan disebut <i>recall</i>. Dua jenis index:</p>
 <div class="tw"><table class="t"><tr><th>Index</th><th>Cara kerja</th><th>Pengaturan (bawaan)</th><th>Ciri</th></tr>
 <tr><td>HNSW</td><td>graf berlapis, melompat ke tetangga</td><td><code>m</code> 16, <code>ef_construction</code> 64, <code>hnsw.ef_search</code> 40</td><td>pencarian lebih baik, membangun lebih lambat dan boros memori, bisa dibuat di tabel kosong</td></tr>
-<tr><td>IVFFlat</td><td>vektor dikelompokkan, hanya beberapa kelompok yang diperiksa</td><td><code>lists</code> (saran awal baris/1000), <code>ivfflat.probes</code> (sejak versi 1.0 bawaannya -1, artinya akar dari lists; sebelumnya 1)</td><td>lebih cepat dibangun, dibuat setelah tabel berisi data</td></tr></table></div>
+<tr><td>IVFFlat</td><td>vektor dikelompokkan, hanya beberapa kelompok yang diperiksa</td><td><code>lists</code> (saran awal baris/1000), <code>ivfflat.probes</code> -1 (sebelum versi 1.0: 1)</td><td>lebih cepat dibangun, dibuat setelah tabel berisi data</td></tr></table></div>
+<p>Arti pengaturannya: <code>m</code> adalah batas banyaknya sambungan tiap titik di satu lapis graf, <code>ef_construction</code> banyaknya calon tetangga yang diperiksa saat index dibangun, dan <code>hnsw.ef_search</code> banyaknya calon yang diperiksa saat mencari. <code>lists</code> adalah jumlah kelompok, dan <code>ivfflat.probes</code> jumlah kelompok yang diperiksa saat mencari. Nilai -1 berarti akar dari <code>lists</code>: dengan 100 kelompok, 10 yang diperiksa. Makin besar angka-angka saat mencari itu, makin teliti dan makin lambat.</p>
 <p>Index bisa dibuat sampai 2.000 dimensi untuk tipe <code>vector</code> (tipe <code>halfvec</code> sampai 4.000). Gagasan IVFFlat bisa ditiru dengan NumPy: kelompokkan vektor acak, lalu periksa sebagian kelompok saja.</p>`,
         { lang: "py", code: `import numpy as np
 
@@ -422,7 +423,7 @@ def biaya(masuk, keluar, jumlah):
 for nama, masuk in (("3 potongan", 2000), ("20 potongan", 12000)):
     print(f"{nama}: {biaya(masuk, 300, 10000):.2f} dolar untuk 10.000 pertanyaan")`,
           note: "Mengirim 20 potongan alih-alih 3 membuat biaya naik lebih dari tiga kali lipat, dari token masuk saja. Pencarian yang tepat juga menghemat uang." },
-        `<p>Cara menahan biaya: ambil potongan seperlunya, batasi panjang jawaban, simpan jawaban pertanyaan yang sering berulang, pilih model sekecil yang lulus ujianmu, dan catat jumlah token setiap permintaan supaya tagihan bisa dijelaskan. Atur batas belanja di layanan penyedia kalau tersedia.</p>`,
+        `<p>Cara menahan biaya: ambil potongan seperlunya, batasi panjang jawaban, simpan jawaban pertanyaan yang sering berulang, pilih model terkecil yang lulus ujianmu, dan catat jumlah token setiap permintaan supaya tagihan bisa dijelaskan. Atur batas belanja di layanan penyedia kalau tersedia.</p>`,
       ],
       cek: {
         q: "Tagihan LLM naik tajam, jumlah pertanyaan tetap. Apa yang pertama diperiksa?",
@@ -440,7 +441,7 @@ for nama, masuk in (("3 potongan", 2000), ("20 potongan", 12000)):
       isi: [
         `<p><b>RAG</b> (retrieval augmented generation) menggabungkan pencarian dengan model bahasa. Model tidak perlu hafal kebijakan tokomu. Ia diberi potongan yang relevan saat ditanya.</p>
 <ol class="alur"><li>Potong <small>dokumen</small></li><li>Embed <small>simpan vektor</small></li><li>Cari <small>saat ditanya</small></li><li>Susun <small>prompt</small></li><li>Jawab <small>periksa</small></li></ol>
-<p>Dua langkah pertama dikerjakan sebelumnya, tiga berikutnya saat ada pertanyaan. Di bawah, pencarian ditiru dengan menghitung kata yang sama. Itu <b>bukan embedding</b>: tidak mengenal sinonim. Cukup untuk melihat alurnya.</p>`,
+<p>Dua langkah pertama dikerjakan sebelumnya, tiga berikutnya saat ada pertanyaan. Di bawah, pencarian ditiru dengan menghitung kata yang sama; kata di pertanyaan yang tidak ada di satu potongan pun diabaikan. Itu <b>bukan embedding</b>: tidak mengenal sinonim. Cukup untuk melihat alurnya.</p>`,
         { lang: "py", code: RAG + `
 
 tanya = "kapan uang saya kembali"

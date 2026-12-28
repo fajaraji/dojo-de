@@ -504,7 +504,7 @@ tag["latest"] = digest(image_rabu)       # tag dipindah
 print("Rabu  :", tag["latest"])
 print("Sama? :", digest(image_senin) == tag["latest"])`,
           note: "Kodenya sama, pustakanya berbeda, digest-nya berbeda. Di berkas pemasangan prod, tulis tag yang unik per bangunan (misalnya tanggal dan nomor) atau digest, bukan <code>latest</code>." },
-        `<p>Untuk mendorong image dari GitHub Actions cukup memakai <code>GITHUB_TOKEN</code> yang disediakan otomatis, tanpa membuat token sendiri. Beri izinnya di workflow dengan <code>permissions: packages: write</code>. Menarik image dengan digest: <code>docker pull ghcr.io/namespace/nama@sha256:...</code>.</p>`,
+        `<p>Untuk mendorong image dari GitHub Actions cukup memakai <code>GITHUB_TOKEN</code>, kunci akses sementara yang dibuat GitHub setiap kali workflow berjalan. Kamu tidak perlu membuat token sendiri. Beri izinnya di workflow dengan <code>permissions: packages: write</code>. Menarik image dengan digest: <code>docker pull ghcr.io/namespace/nama@sha256:...</code>.</p>`,
       ],
       cek: {
         q: "Berkas prod menunjuk <code>api:latest</code>. Seseorang mendorong versi percobaan ke tag itu. Apa yang terjadi saat pod prod berikutnya dibuat?",
@@ -693,7 +693,7 @@ kubectl rollout undo deployment/api-laporan`,
 <p>Pipeline malam hari tidak perlu hidup terus. <b>CronJob</b> membuat <b>Job</b> (pekerjaan sekali jalan yang membuat pod sampai selesai) menurut jadwal cron (<a href="#tools-05">bab cron</a>).</p>`,
         { lang: "file", filename: "cronjob.yaml", code: CRONJOB, note: "Baca jadwalnya: setiap pukul 02.00 waktu Jakarta. <code>envFrom</code> mengisi environment variable dari ConfigMap dan Secret di halaman berikutnya." },
         `<div class="tw"><table class="t"><tr><th>Pengaturan</th><th>Bawaan</th><th>Arti</th></tr>
-<tr><td><code>timeZone</code></td><td>zona waktu kube-controller-manager</td><td>Isi selalu. Tanpa ini "jam dua" bisa jam dua UTC.</td></tr>
+<tr><td><code>timeZone</code></td><td>zona waktu kube-controller-manager</td><td>Isi selalu. Tanpa ini "jam dua" bisa berarti jam dua UTC (waktu patokan dunia), yaitu jam sembilan pagi di Jakarta.</td></tr>
 <tr><td><code>concurrencyPolicy</code></td><td><code>Allow</code></td><td><code>Forbid</code> melewati jadwal kalau yang lama belum selesai, <code>Replace</code> menggantikannya.</td></tr>
 <tr><td><code>startingDeadlineSeconds</code></td><td>tanpa batas</td><td>Terlambat lebih dari ini, jadwal itu dilewati.</td></tr>
 <tr><td><code>successfulJobsHistoryLimit</code></td><td>3</td><td>Job sukses yang disimpan.</td></tr>
@@ -716,7 +716,7 @@ kubectl rollout undo deployment/api-laporan`,
       isi: [
         `<p>Image yang sama harus bisa dipasang di staging dan prod, jadi pengaturan tidak boleh ada di dalamnya. Kubernetes punya dua objek untuk itu: <b>ConfigMap</b> untuk pengaturan biasa, <b>Secret</b> untuk rahasia.</p>`,
         { lang: "file", filename: "config.yaml", code: CONFIG, note: "Password di berkas ini hanya penanda. Jangan commit Secret berisi password asli." },
-        `<p>ConfigMap bisa dibaca pod sebagai environment variable, sebagai berkas di folder, sebagai argumen perintah, atau lewat API Kubernetes. Ukurannya maksimal 1 MiB. Ada jebakan: mengubah ConfigMap <b>tidak</b> mengubah environment variable pod yang sudah jalan; pod harus dibuat ulang (<code>kubectl rollout restart deployment/nama</code>). Yang dipasang sebagai folder berkas diperbarui setelah jeda, kecuali dipasang dengan <code>subPath</code>.</p>
+        `<p>ConfigMap bisa dibaca pod sebagai environment variable, sebagai berkas di folder, sebagai argumen perintah, atau lewat API Kubernetes. Ukurannya maksimal 1 MiB. Ada jebakan: mengubah ConfigMap <b>tidak</b> mengubah environment variable pod yang sudah jalan; pod harus dibuat ulang (<code>kubectl rollout restart deployment/nama</code>). Yang dipasang sebagai folder berkas diperbarui setelah jeda. Pengecualiannya <code>subPath</code>, yaitu memasang satu berkas saja dari ConfigMap: berkas seperti itu tidak ikut diperbarui.</p>
 <p>Secret bukan brankas. Nilai di bidang <code>data</code> hanya di-<b>base64</b>, yaitu cara menulis byte sebagai huruf, bukan enkripsi:</p>`,
         { lang: "py", code: `import base64
 

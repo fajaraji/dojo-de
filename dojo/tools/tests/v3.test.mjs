@@ -181,6 +181,14 @@ test("semua halaman semua bab bisa dibuat, tanpa isi yang bolong", async () => {
   bolong(homeHtml(daftar, { ...state, posisi: "sql-05/99" }), "halaman depan dengan posisi lama");
 });
 
+test("posisi terakhir di bab yang sudah dihapus: lanjut dari bab terjauh yang pernah dibuka", async () => {
+  const daftar = daftarOf(await loadLessons());
+  const baca = { "sql-01": { p: 2, selesai: [1, 2] }, "sql-03": { p: 4, selesai: [1] }, "bab-dihapus": { p: 5, selesai: [] } };
+  const state = { posisi: "bab-dihapus/5", baca, progress: {} };
+  assert.match(homeHtml(daftar, state), /href="#sql-03\/4"><span>Lanjutkan · Bab/);
+  assert.match(homeHtml(daftar, { ...state, baca: { "bab-dihapus": baca["bab-dihapus"] } }), /Mulai dari bab 1/);
+});
+
 test("pembuka kode yang sama dengan contoh sebelumnya dilipat, contoh pertama tetap utuh", () => {
   const buka = "with papan as (\n  select order_id,\n         channel\n  from app.orders\n  where order_id < 100010\n  order by order_id\n)\n";
   const a = { sql: buka + "select * from papan;" }, b = { sql: buka + "select channel\nfrom papan;" };

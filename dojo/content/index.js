@@ -15,15 +15,12 @@ export const LESSON_ORDER = [
   // Bagian 5: pipeline
   "pipe-01", "pipe-02", "pipe-03", "pipe-04", "pipe-05", "pipe-06", "pipe-07", "pipe-08", "pipe-09",
   // Bagian 6: cloud dan big data
-  "cloud-01", "cloud-02", "cloud-03", "cloud-04", "adv-01", "adv-07", "cloud-07", "cloud-05", "cloud-06", "cloud-08", "cloud-11", "cloud-09", "cloud-10",
+  "cloud-01", "cloud-02", "cloud-03", "cloud-04", "adv-01", "adv-07", "cloud-07", "cloud-06", "cloud-08", "cloud-11", "cloud-09", "cloud-10",
   // Bagian 7: topik lanjutan
-  "adv-02", "adv-03", "adv-04", "adv-05", "adv-06",
-  // Bagian 8: Microsoft Fabric lengkap (DP-700)
-  "fabric-00", "fabric-01", "fabric-02", "fabric-03", "fabric-04", "fabric-05", "bi-01", "fabric-06", "fabric-07", "fabric-08", "fabric-09", "fabric-10",
-  "fabric-11", "fabric-12", "fabric-13", "fabric-14", "fabric-15", "fabric-16", "fabric-17", "fabric-18", "fabric-19",
-  // Bagian 9: cara kerja di tim
+  "adv-02", "adv-03", "adv-04", "adv-05", "adv-06", "bi-01",
+  // Bagian 8: cara kerja di tim
   "kerja-01", "kerja-02", "kerja-03", "kerja-04",
-  // Bagian 10: karier
+  // Bagian 9: karier
   "career-01", "career-02", "career-03",
 ];
 

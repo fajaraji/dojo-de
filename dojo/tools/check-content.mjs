@@ -159,7 +159,7 @@ for (let i = 0; i < lessons.length; i++) {
   // panjang penjelasan dan kata terlarang
   const words = (L.sections || []).map(s => stripHtml(htmlOf(s))).join(" ").split(/\s+/).filter(Boolean).length;
   if (words < 700) report(L.id, `teks penjelasan ${words} kata (paling sedikit 700)`);
-  if (words > (L.part === "fabric" ? 18000 : 9000)) report(L.id, `teks penjelasan ${words} kata: pecah menjadi dua bab, jangan ada topik yang dibuang`);
+  if (words > 9000) report(L.id, `teks penjelasan ${words} kata: pecah menjadi dua bab, jangan ada topik yang dibuang`);
   for (const msg of periksaTopik(L)) report(L.id, msg);
   // butir daftar resmi: ditandai di bagian yang membahasnya (cakup) dan di soal yang mengujinya (butir)
   const dibahas = new Set(L.sections.flatMap(s => s.cakup || [])), diuji = new Set(L.drills.flatMap(d => d.butir || []));

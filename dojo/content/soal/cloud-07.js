@@ -70,7 +70,7 @@ print(len(o) + len(b) - cocok)`,
     why: "Ukur dulu, dari job ke stage ke task. Memperbesar cluster sebelum tahu penyebabnya bisa tidak menolong sama sekali, misalnya pada skew.", hint: "Dari yang besar ke yang kecil." },
   { id: "cloud-07-13", kind: "choice", prompt: "Di keluaran <code>explain()</code>, apa tanda bahwa Spark memakai broadcast join?",
     options: ["BroadcastHashJoin di rencana", "SortMergeJoin di rencana", "Dua Exchange di sisi join", "Kata Coalesce di rencana"], answer: 0,
-    why: "SortMergeJoin dengan dua Exchange adalah join biasa dengan shuffle.", hint: "Namanya memuat kata broadcast." },
+    why: "SortMergeJoin dengan dua Exchange adalah join biasa: Exchange nama lain shuffle di rencana Spark, dan kedua sisi harus ditukar dulu.", hint: "Namanya memuat kata broadcast." },
   { id: "cloud-07-14", kind: "py", level: "menengah", prompt: "Cari kunci timpang di <code>/data/app/order_items.csv</code>. Cetak <code>product_id</code> dengan baris terbanyak, jumlah barisnya, lalu berapa kali lipat jumlah itu dibanding median baris per produk (dibulatkan 1 desimal), masing-masing satu baris.",
     start: `import pandas as pd
 

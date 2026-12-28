@@ -114,7 +114,7 @@ print(potongan, total)
 
 db.row_factory = sqlite3.Row
 for r in db.execute("SELECT sku, harga FROM harga ORDER BY harga DESC LIMIT 2"):
-    print(r["sku"], r["harga"])`, note: "<code>:=</code> mengisi variabel sekaligus memeriksanya: list kosong dianggap False, sehingga perulangan berhenti. 53 baris terbagi menjadi 20, 20, dan 13. <code>row_factory = sqlite3.Row</code> membuat kolom bisa dipanggil dengan nama, sehingga kode tidak bergantung pada urutan kolom. Itu khas <code>sqlite3</code>." },
+    print(r["sku"], r["harga"])`, note: "<code>:=</code> mengisi variabel sekaligus memeriksanya: list kosong dianggap False, sehingga perulangan berhenti. 53 baris terbagi menjadi 20, 20, dan 13. <code>row_factory</code> adalah pengaturan koneksi yang menentukan bentuk setiap baris hasil. Dengan <code>sqlite3.Row</code>, kolom dipanggil dengan nama (<code>r[\"sku\"]</code>), bukan nomor urut, sehingga kode tidak rusak saat urutan kolomnya berubah. Pengaturan ini khas <code>sqlite3</code>." },
       ],
       cek: {
         q: "Tabel berisi 45 baris. Kamu memanggil <code>fetchmany(20)</code> empat kali. Berapa isi panggilan ketiga dan keempat?",
@@ -331,7 +331,7 @@ print(db.execute("SELECT count(*) FROM unggahan WHERE price_text = ''").fetchone
 <pre>INSERT INTO harga (sku, harga) VALUES (?, ?)
 ON CONFLICT (sku) DO UPDATE SET harga = excluded.harga
 WHERE excluded.harga &lt;&gt; harga.harga</pre>
-<p><code>ON CONFLICT (sku)</code> menyebut kunci yang bentrok, jadi <code>sku</code> harus <code>PRIMARY KEY</code> atau unik. <code>excluded</code> adalah baris yang gagal disisipkan. <code>WHERE</code> di akhir membuat baris yang harganya sama tidak disentuh.</p>`,
+<p><code>ON CONFLICT (sku)</code> menyebut kunci yang bentrok, jadi <code>sku</code> harus <code>PRIMARY KEY</code> atau unik. Kalau tidak, SQLite menolaknya dengan pesan <code>ON CONFLICT clause does not match any PRIMARY KEY or UNIQUE constraint</code>. <code>excluded</code> adalah baris yang gagal disisipkan. <code>WHERE</code> di akhir membuat baris yang harganya sama tidak disentuh.</p>`,
         { lang: "py", code: `import sqlite3
 
 db = sqlite3.connect(":memory:")
@@ -719,7 +719,7 @@ pemuat.close()`, note: "<code>BEGIN IMMEDIATE</code> mengambil hak tulis, dan <c
       topik: "dataclass, __post_init__, Pydantic",
       isi: [
         `<p>Database menolak harga negatif kalau ada <code>CHECK</code>, tetapi menolak seluruh kiriman, dan pesannya tidak menyebut baris berkas yang mana. Periksa di Python dulu: setiap baris dijadikan objek yang <b>tidak bisa dibuat</b> kalau isinya salah.</p>
-<p>Di <code>dataclass</code>, type hint tidak diperiksa. Pemeriksaan ditulis sendiri di metode <code>__post_init__</code>, yang dipanggil otomatis sesudah objek diisi:</p>`,
+<p><code>dataclass</code> (<a href="#py-08">bab class</a>) membuatkan class dari daftar kolom beserta tipenya, dan <code>frozen=True</code> membuat objeknya tidak bisa diubah sesudah dibuat. Tipe yang kamu tulis di sana tidak diperiksa saat program jalan. Pemeriksaan ditulis sendiri di metode <code>__post_init__</code>, yang dipanggil otomatis sesudah objek diisi:</p>`,
         { lang: "py", code: `import re
 from dataclasses import dataclass
 

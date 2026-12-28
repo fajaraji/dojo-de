@@ -108,9 +108,9 @@ export function shuffled(n, seedText) {
 const SATU = "Bagian 1 · SQL dan modeling";
 export const PART = { sql: SATU, model: SATU, capstone: SATU, lanjut: "Bagian 2 · SQL dan modeling lanjutan", tools: "Bagian 3 · Alat kerja",
   python: "Bagian 4 · Python", pipeline: "Bagian 5 · Pipeline", cloud: "Bagian 6 · Cloud dan big data", advanced: "Bagian 7 · Topik lanjutan",
-  fabric: "Bagian 8 · Microsoft Fabric lengkap (DP-700)", kerja: "Bagian 9 · Cara kerja di tim", career: "Bagian 10 · Karier" };
+  kerja: "Bagian 8 · Cara kerja di tim", career: "Bagian 9 · Karier" };
 
-const TAUTAN_BAB = /<a href=["']#((?:sql|model|capstone|tools|py|pipe|cloud|adv|fabric|bi|kerja|career)-[\w]+)(?:\/[\w]+)?["'][^>]*>([\s\S]*?)<\/a>/g;
+const TAUTAN_BAB = /<a href=["']#((?:sql|model|capstone|tools|py|pipe|cloud|adv|bi|kerja|career)-[\w]+)(?:\/[\w]+)?["'][^>]*>([\s\S]*?)<\/a>/g;
 /** Nomor di tautan "bab N" diambil dari urutan menu, jadi bab baru boleh disisipkan tanpa mengubah teks bab lain. Tautan ke bab yang belum tampil menjadi teks biasa. */
 export const nomorBab = (html, ids) => String(html).replace(TAUTAN_BAB, (m, id, teks) => ids.includes(id) ? m : teks).replace(/(<a href=["']#([\w-]+)(?:\/\d+)?["']>bab )\d+/gi, (m, awal, id) => ids.includes(id) ? awal + (ids.indexOf(id) + 1) : m);
 

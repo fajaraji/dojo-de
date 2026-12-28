@@ -144,19 +144,19 @@ print(batas.strftime("%Y-%m-%d %H:%M"))`,
   },
   {
     id: "kerja-03-16", kind: "explain", level: "wawancara",
-    prompt: "Pewawancara bertanya: \"A customer asks us to delete all their data. How would you handle it?\" Jawab dalam bahasa Inggris, 4 sampai 6 kalimat.",
+    prompt: "Pewawancara bertanya: \"A customer asks us to delete all their data. How would you handle it?\" (Artinya: Seorang pelanggan meminta semua datanya dihapus. Bagaimana kamu menanganinya?) Jawab dalam bahasa Inggris, 4 sampai 6 kalimat.",
     model: "First, I would make sure the request is logged and the person's identity is confirmed, and I would tell the data protection contact. Then I would find their data everywhere, including snapshots, logs, exports and backups. Some records, such as invoices we must keep by law, would stay, so erasure is not always total. I would delete or anonymise the rest, prove it with queries, and record what was done without storing the deleted details. Finally, the person gets a reply within one month that says what was removed, what was kept and why.",
     hint: "Identitas, cari, pengecualian, hapus, buktikan, jawab.",
   },
   {
     id: "kerja-03-17", kind: "explain", level: "wawancara",
-    prompt: "Pewawancara bertanya: \"You notice a CSV with customer emails was shared to a public link. What do you do?\" Jawab dalam bahasa Inggris, 4 sampai 6 kalimat.",
+    prompt: "Pewawancara bertanya: \"You notice a CSV with customer emails was shared to a public link. What do you do?\" (Artinya: Kamu melihat berkas CSV berisi email pelanggan dibagikan lewat tautan publik. Apa yang kamu lakukan?) Jawab dalam bahasa Inggris, 4 sampai 6 kalimat.",
     model: "I would remove the public link straight away and keep the access logs as evidence. Then I would tell my lead and the data protection officer immediately, because the 72-hour clock under UK GDPR starts when the organisation becomes aware. I would find out what was in the file, how many people are affected and whether anyone downloaded it. The data protection team decides whether to notify the regulator and the customers, and I give them facts, not guesses. Afterwards I would help fix the cause, for example by blocking public sharing.",
     hint: "Hentikan, simpan bukti, beri tahu, ukur, perbaiki.",
   },
   {
     id: "kerja-03-18", kind: "yesno",
-    prompt: "Eko membeli botol minum di TokoKita dan memberi alamat emailnya saat membayar. Di sana ada kotak \"Jangan kirimi saya promo\", dan ia tidak mencentangnya. Menurut PECR regulation 22, benar atau salah?",
+    prompt: "Eko membeli botol minum di TokoKita dan memberi alamat emailnya saat membayar. Di sana ada kotak \"Jangan kirimi saya promo\", dan ia tidak mencentangnya. Menurut PECR regulation 22, apakah pernyataan ini benar?",
     statements: [
       "TokoKita boleh mengirim promo botol miliknya sendiri, asal setiap email memuat cara berhenti.",
       "TokoKita boleh memberikan alamat itu ke toko lain supaya mereka mengirim promo.",

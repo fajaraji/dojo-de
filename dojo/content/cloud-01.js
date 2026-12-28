@@ -56,6 +56,7 @@ export default {
     { term: "spot vm", def: "Mesin virtual dari kapasitas menganggur dengan potongan harga, yang bisa diambil kembali oleh penyedia dengan pemberitahuan singkat." },
     { term: "tag", def: "Pasangan nama dan nilai yang ditempelkan ke sumber daya cloud, misalnya untuk mengelompokkan tagihan per proyek." },
     { term: "partisi data", def: "Membagi berkas sebuah tabel ke folder-folder menurut nilai kolom, misalnya satu folder per bulan, supaya query yang menyaring kolom itu hanya membaca folder yang perlu." },
+    { term: "latency", def: "Waktu tunggu antara mengirim permintaan dan menerima jawabannya, misalnya karena jarak jaringan yang jauh." },
   ],
   introduces: [],
   sections: [
@@ -64,7 +65,7 @@ export default {
       isi: [
         `<p>Setiap malam TokoKita menyimpan ekspor pesanan hari itu sebagai satu berkas CSV di sebuah laptop kantor. Pagi ini disk laptop itu penuh. Direktur bertanya kepadamu: beli komputer yang lebih besar, atau pindah ke cloud?</p>
 <p>Membeli artinya server milik sendiri, di ruangan sendiri. Sebutannya <b>on-premises</b>. Kamu harus menebak ukurannya sekarang: kebesaran berarti uang menganggur, kekecilan berarti bulan depan penuh lagi.</p>
-<p>Menyewa artinya memakai komputer dan penyimpanan milik penyedia lewat internet, dan membayar sesuai yang dipakai. Inilah <b>cloud</b>. Penyedia terbesarnya Microsoft Azure, Amazon Web Services (AWS), dan Google Cloud. Bagi data engineer, di sanalah data mentah disimpan, pipeline (rangkaian langkah pengolah data) dijalankan, dan gudang data dibangun. Bab ini memakai Azure dulu, karena Microsoft Fabric (paket alat data Microsoft, yang diuji di ujian sertifikasi DP-700) berjalan di atasnya.</p>
+<p>Menyewa artinya memakai komputer dan penyimpanan milik penyedia lewat internet, dan membayar sesuai yang dipakai. Inilah <b>cloud</b>. Penyedia terbesarnya Microsoft Azure, Amazon Web Services (AWS), dan Google Cloud. Bagi data engineer, di sanalah data mentah disimpan, pipeline (rangkaian langkah pengolah data) dijalankan, dan gudang data dibangun. Bab ini memakai Azure dulu, karena Microsoft Fabric (paket alat data Microsoft) berjalan di atasnya.</p>
 <h3>Seberapa banyak yang ikut disewa?</h3>
 <p>Menyewa rumah kosong beda dengan menginap di hotel: yang kamu urus sendiri tidak sama. Layanan cloud juga dibagi tiga menurut itu.</p>
 <div class="tw"><table class="t"><tr><th>Model</th><th>Contoh</th><th>Yang kamu urus</th></tr>
@@ -263,7 +264,7 @@ print("ganti nama folder raw/ menjadi mentah/ =", len(baru), "kali salin + hapus
 <tr><td><b>Di mana</b>. Sebutannya <i>scope</i> (cakupan)</td><td>Satu container <code>raw</code></td></tr></table></div>
 <p>Cakupan bertingkat, dari yang terluas: <i>management group</i> (kumpulan langganan), <i>subscription</i> (langganan, tempat tagihan), <i>resource group</i> (kelompok barang sewaan), lalu satu barang saja. Peran di tingkat atas berlaku untuk semua yang ada di bawahnya.</p>
 <p>Aturan memilihnya disebut <b>prinsip hak akses minimum</b> (<i>least privilege</i>): izin sekecil yang dibutuhkan, di cakupan sesempit mungkin. Kalau akunnya dibobol, hanya itu yang terancam. Beri peran ke grup, supaya saat orangnya pindah tim kamu cukup mengeluarkannya dari grup.</p>
-<p>Fabric punya empat peran workspace sendiri: Admin, Member, Contributor, dan Viewer. Viewer bisa membaca data lewat SQL tetapi tidak bisa mengubah isi workspace. Contributor bisa membuat dan mengubah isinya serta menjalankan pipeline, tetapi tidak bisa menambah orang. Hak akses seperti ini termasuk materi DP-700.</p>`,
+<p>Fabric punya empat peran workspace sendiri: Admin, Member, Contributor, dan Viewer. Viewer bisa membaca data lewat SQL tetapi tidak bisa mengubah isi workspace. Contributor bisa membuat dan mengubah isinya serta menjalankan pipeline, tetapi tidak bisa menambah orang.</p>`,
       ],
       cek: {
         q: "Tim pemasaran (lima orang) perlu membaca berkas di satu container. Orangnya sering berganti. Cara mana yang paling mudah dirawat dan tetap sempit?",

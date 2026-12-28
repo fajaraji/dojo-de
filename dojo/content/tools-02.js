@@ -738,7 +738,7 @@ aa8b04a Break the report query
 35c5551 Add README`,
           note: "Cukup dibaca. <code>HEAD</code> berarti commit terakhir. Commit yang salah (<code>aa8b04a</code>) tetap ada, di atasnya ada pembatalannya." },
         `<p>Kalau commit terakhir <b>belum</b> dikirim, boleh diganti: perbaiki berkas, <code>git add</code>, lalu <code>git commit --amend</code>. Dokumentasi Git menegaskan jangan mengubah riwayat yang sudah dibagikan: <code>--amend</code>, <code>git reset</code>, dan <code>git rebase</code> mengganti commit lama, sehingga push berikutnya ditolak.</p>
-<aside class="kerja"><p>Microsoft Fabric, platform yang diuji di DP-700, juga memakai Git: workspace Fabric (ruang kerja tim) bisa dihubungkan ke satu branch di repo Azure DevOps atau GitHub, dan isinya disimpan sebagai berkas di branch itu.</p></aside>`,
+<aside class="kerja"><p>Microsoft Fabric juga memakai Git: workspace Fabric (ruang kerja tim) bisa dihubungkan ke satu branch di repo Azure DevOps atau GitHub, dan isinya disimpan sebagai berkas di branch itu.</p></aside>`,
       ],
       cek: {
         q: "PR-mu mendapat <b>Request changes</b>. Apa yang kamu lakukan?",

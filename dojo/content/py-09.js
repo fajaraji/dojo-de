@@ -87,7 +87,7 @@ export default {
 <p>Kata yang menentukan adalah <i>on her machine</i> (di komputernya) dan <i>should not need you</i> (tanpa bantuanmu). Mengirim satu berkas <code>.py</code> tidak cukup. Rina tidak tahu versi Python yang dipakai, pustaka apa yang harus dipasang, versi berapa, dan perintah apa yang menjalankannya.</p>
 <p>Alat yang sudah kamu kenal adalah <b>venv</b> dan <b>pip</b>. <code>venv</code> membuat <i>virtual environment</i>: folder berisi Python dan pustaka milik satu proyek, supaya proyek lain tidak ikut berubah. <code>pip</code> memasang pustaka ke folder itu.</p>`,
         { lang: "shell", code: "py -m venv .venv\n.venv\\Scripts\\Activate.ps1\npy -m pip install pandas pytest\npy -m pip freeze > requirements.txt", note: "Baris kedua mengaktifkan environment, sehingga <code>py</code> dan <code>pip</code> sesudahnya memakai folder <code>.venv</code>. <code>pip freeze</code> menulis daftar pustaka yang terpasang beserta versinya." },
-        `<p>Ini sudah membantu, tetapi masih ada lubang. <code>requirements.txt</code> dibuat hanya kalau kamu ingat menjalankan <code>pip freeze</code>. Daftar itu juga memuat apa saja yang kebetulan terpasang, tanpa membedakan yang benar-benar dipakai kode dan yang dulu kamu coba lalu lupa. Dokumentasi pip sendiri menyebut <code>freeze</code> melaporkan yang terpasang, bukan menghitung pemecahan kebutuhan.</p>
+        `<p>Ini sudah membantu, tetapi masih ada lubang. <code>requirements.txt</code> dibuat hanya kalau kamu ingat menjalankan <code>pip freeze</code>. Pustaka yang kamu pasang sesudahnya tidak tercatat, dan di komputer orang lain baris <code>import</code>-nya berhenti dengan <code>ModuleNotFoundError</code>. Daftar itu juga memuat apa saja yang kebetulan terpasang, tanpa membedakan yang benar-benar dipakai kode dan yang dulu kamu coba lalu lupa. Dokumentasi pip sendiri menyebut <code>freeze</code> melaporkan yang terpasang, bukan menghitung pemecahan kebutuhan.</p>
 <p>Yang dibutuhkan proyek supaya bisa diserahkan:</p>
 <div class="tw"><table class="t"><tr><th>Pertanyaan Rina</th><th>Jawabannya disimpan di</th></tr>
 <tr><td>Kodenya yang mana?</td><td>folder <code>src/</code></td></tr>
@@ -361,7 +361,7 @@ def main(argv: list[str] | None = None) -> int:
       isi: [
         `<p>Argumen datang dari manusia dan dari penjadwal, jadi pasti suatu saat salah. Parser yang baik menolak di awal, sebelum satu baris pun dimuat.</p>
 <p>Dua tambahan yang sering dipakai: <code>choices</code> membatasi nilai yang boleh, dan <code>action="store_true"</code> membuat saklar yang bernilai True kalau disebut dan False kalau tidak. Saklar <code>--coba</code> berarti memeriksa tanpa menyimpan, sering disebut <i>dry run</i>.</p>
-<p>Kalau argumennya salah, argparse menulis pesan ke stderr dan menghentikan program dengan kode keluar 2. Contoh ini menangkap <code>SystemExit</code> dan mengalihkan stderr supaya pesannya terlihat:</p>`,
+<p>Kalau argumennya salah, argparse menulis pesan ke <b>stderr</b> (jalur keluaran khusus pesan error, terpisah dari keluaran biasa) dan menghentikan program dengan kode keluar 2. Contoh ini menangkap <code>SystemExit</code> dan mengalihkan stderr supaya pesannya terlihat:</p>`,
         { lang: "py", code: `import argparse
 import sys
 
@@ -552,7 +552,7 @@ warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
 module = "tokoharga.bersih"
-disallow_untyped_defs = true`, note: "<code>disallow_untyped_defs</code> menolak fungsi tanpa hint, di sini hanya untuk modul <code>bersih</code>. Kurung siku ganda di TOML berarti satu isi dari daftar tabel." },
+disallow_untyped_defs = true`, note: "<code>disallow_untyped_defs</code> menolak fungsi tanpa hint, di sini hanya untuk modul <code>bersih</code>. Kurung siku ganda berarti blok ini boleh ditulis berkali-kali: satu blok <code>[[tool.mypy.overrides]]</code> untuk satu kelompok modul, masing-masing dengan aturannya sendiri." },
         `<p>Kalau ada baris yang benar tetapi tidak bisa dipahami mypy, tandai <code># type: ignore[arg-type]</code> dengan kode error yang tertulis di pesannya. <code>warn_unused_ignores</code> melaporkan tanda seperti itu yang sudah tidak diperlukan.</p>
 <div class="tw"><table class="t"><tr><th>Alat</th><th>Menangkap</th><th>Menjalankan kode?</th></tr>
 <tr><td>Ruff</td><td>import menganggur, nama tak dikenal, tata letak</td><td>tidak</td></tr>
@@ -600,7 +600,7 @@ disallow_untyped_defs = true`, note: "<code>disallow_untyped_defs</code> menolak
       title: "Setiap tes menyiapkan berkas yang sama",
       topik: "fixture, conftest.py, yield, scope",
       isi: [
-        `<p>Tiga tes sama-sama butuh berkas CSV kecil berisi harga. Menyalin kode pembuatnya tiga kali berarti tiga tempat yang harus diubah saat kolomnya bertambah.</p>
+        `<p>Beberapa tes sama-sama butuh berkas CSV kecil berisi harga. Kalau kode pembuatnya disalin ke setiap tes, semua salinannya harus diubah saat kolomnya bertambah.</p>
 <p>Kamu sudah memakai fixture bawaan <code>tmp_path</code>. Sekarang buat sendiri. <b>Fixture</b> adalah fungsi penyiap bahan, ditandai <code>@pytest.fixture</code>. Tes memintanya dengan menulis nama fungsi itu sebagai parameter. Kalau ditaruh di <code>tests/conftest.py</code>, semua berkas tes di folder itu bisa memakainya tanpa import.</p>
 <p>Contoh di bab ini menjalankan tes lewat fungsi <code>jalankan()</code> yang sudah disiapkan. Ia memanggil <code>pytest.main</code> seperti di bab kode yang rapi, lalu mencetak baris pentingnya saja. Di laptop kamu cukup mengetik <code>uv run pytest</code>.</p>
 <p>Di dalam fixture, <code>yield</code> menyerahkan bahan kepada tes. Kode sesudah <code>yield</code> jalan setelah tes selesai, untuk beres-beres, misalnya menutup koneksi.</p>`,
@@ -740,7 +740,7 @@ except ConnectionError as e:
       topik: "unit test, integration test, marker",
       isi: [
         `<p>Semua tes <code>baca_harga</code> lulus, tetapi muatan semalam gagal: nama kolom di berkas asli tidak sama dengan yang dibayangkan. Tes yang ada hanya menguji potongan kecil sendiri-sendiri.</p>
-<p><b>Unit test</b> menguji satu fungsi, tanpa berkas asli, database, atau jaringan. <b>Integration test</b> menjalankan beberapa bagian bersama dengan benda sungguhan. Unit test cepat dan menunjuk tepat ke penyebab. Integration test lebih lambat, tetapi menangkap salah sambung.</p>
+<p><b>Unit test</b> menguji satu fungsi, tanpa berkas asli, database, atau jaringan. <b>Integration test</b> menjalankan beberapa bagian bersama dengan benda sungguhan. Unit test cepat dan menunjuk tepat ke penyebab. Integration test lebih lambat, tetapi menangkap kesalahan di sambungan antarbagian. Contohnya, fungsi pembaca menghasilkan kolom <code>harga</code>, sedangkan fungsi penyimpan mencari kolom <code>price</code>. Masing-masing lulus unit test, dan baru gagal saat dijalankan bersama.</p>
 <p>Tandai tes yang lambat dengan <b>marker</b> supaya bisa dipilih. Nama markernya didaftarkan dulu:</p>`,
         { lang: "file", filename: "pyproject.toml (bagian pytest)", code: `[tool.pytest.ini_options]
 pythonpath = ["src"]

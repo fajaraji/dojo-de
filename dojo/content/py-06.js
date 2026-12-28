@@ -1,7 +1,7 @@
 // Bab 6 Python: pandas 2. Tipe data (str pandas 3, to_numeric, Int64), teks (.str), tanggal (to_datetime, .dt, resample),
 // drop_duplicates, validasi sederhana, dan Parquet (to_parquet/read_parquet, pyarrow.parquet).
 // Fakta dicek di situs resmi: pandas 3.0 (pandas.pydata.org/pandas-docs/version/3.0/), pyarrow (arrow.apache.org/docs/python),
-// Parquet (parquet.apache.org/docs), Python (docs.python.org/3.14), Delta Lake (docs.delta.io), Fabric dan DP-700
+// Parquet (parquet.apache.org/docs), Python (docs.python.org/3.14), Delta Lake (docs.delta.io), Fabric
 // (learn.microsoft.com). Daftar klaim dan URL: docs/riset/2026-11-27-sumber-py-06.md.
 // Kasus: daftar harga kiriman pemasok (raw.supplier_price_upload, 61 baris). Potongan kecilnya baris 1, 2, 3, 8, 11, 24, 55.
 import { drills, BERSIH } from "./soal/py-06.js";
@@ -647,7 +647,7 @@ for nama in ["order_id", "order_ts", "status"]:
     print(nama, skema.field(nama).type)`, note: "12007 baris, 9 kolom, dan nomor pesanan 100001 sampai 112007." },
         `<p>Menurut dokumentasi pyarrow, pembacaan dengan saringan bisa melewati seluruh row group berdasarkan statistik min dan max, karena row group itu pasti tidak berisi data yang dicari.</p>
 <h3>Kenapa ini penting untuk lakehouse</h3>
-<p>Delta Lake menyimpan isi tabel sebagai berkas Parquet, ditambah catatan transaksi di folder <code>_delta_log</code> yang mencatat setiap perubahan. Di Microsoft Fabric, mesin-mesin analitik menyimpan data di OneLake (tempat penyimpanan Fabric) dalam format Delta Parquet, dan Delta adalah format tabel bawaan lakehouse. Panduan belajar ujian DP-700 memuat keterampilan mengoptimalkan tabel lakehouse. Delta Lake dan Fabric dibahas rinci di bab-bab cloud.</p>`,
+<p>Delta Lake menyimpan isi tabel sebagai berkas Parquet, ditambah catatan transaksi di folder <code>_delta_log</code> yang mencatat setiap perubahan. Di Microsoft Fabric, mesin-mesin analitik menyimpan data di OneLake (tempat penyimpanan Fabric) dalam format Delta Parquet, dan Delta adalah format tabel bawaan lakehouse. Delta Lake dan Fabric dibahas rinci di bab-bab cloud.</p>`,
       ],
       cek: {
         q: "Kamu hanya butuh kolom <code>status</code> dari berkas Parquet berisi puluhan kolom. Apa yang paling hemat?",

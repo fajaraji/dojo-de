@@ -148,7 +148,7 @@ export default {
 <tr><td>Semua sudut pandang dari 2 atau 3 kolom yang tidak berjenjang</td><td><code>CUBE</code></td></tr>
 <tr><td>Hanya ringkasan tertentu yang dipilih sendiri</td><td><code>GROUPING SETS</code></td></tr></table></div>
 <h3>Di SQL Server</h3>
-<p>Ketiganya ditulis sama di <b>T-SQL</b> (dialek SQL Server), dan <code>GROUPING()</code> juga ada. Kamu akan menemukan bentuk lama <code>GROUP BY island, province WITH ROLLUP</code> di kode warisan. Dokumentasi Microsoft menyebutnya hanya disediakan untuk kecocokan dengan kode lama, jadi tulisan baru memakai <code>ROLLUP (...)</code>. Untuk ROLLUP, CUBE, dan GROUPING SETS, SQL Server membatasi paling banyak 4.096 grouping set dalam satu query.</p>`,
+<p>Ketiganya ditulis sama di <b>T-SQL</b> (dialek SQL Server), dan <code>GROUPING()</code> juga ada. Kamu akan menemukan bentuk lama <code>GROUP BY island, province WITH ROLLUP</code> di kode lama yang masih dipakai. Dokumentasi Microsoft menyebutnya hanya disediakan untuk kecocokan dengan kode lama, jadi tulisan baru memakai <code>ROLLUP (...)</code>. Untuk ROLLUP, CUBE, dan GROUPING SETS, SQL Server membatasi paling banyak 4.096 grouping set dalam satu query.</p>`,
       ],
       cek: {
         q: "Laporan butuh rincian tahun, bulan, dan total, dengan subtotal per tahun. Subtotal \"semua bulan Januari lintas tahun\" tidak diminta. Pilihan yang tepat?",
@@ -226,7 +226,7 @@ ORDER BY island;</pre>
         `<p>Layanan pelanggan ingin satu baris per pesanan dengan daftar barangnya, bukan satu baris per barang. <code>SUM</code> menjumlahkan angka. Untuk teks, fungsi agregasi yang menyambung adalah <code>STRING_AGG(teks, pemisah)</code>. Pemisah adalah teks yang ditaruh di antara dua nilai, misalnya koma.</p>`,
         { sql: "select i.order_id,\n       string_agg(p.product_name, ' | ' order by i.line_no) as barang,\n       sum(i.qty) as jumlah\nfrom app.order_items i\njoin app.products p on p.product_id = i.product_id\nwhere i.order_id between 104488 and 104491\ngroup by i.order_id\norder by i.order_id;",
           note: "Empat pesanan, empat baris. <code>order by i.line_no</code> ditulis <b>di dalam</b> kurung fungsi dan mengatur urutan sambungan di tiap kelompok." },
-        `<p>Tanpa <code>ORDER BY</code> di dalam kurung, urutan sambungannya tidak dijamin. <code>ORDER BY</code> di ujung query hanya mengurutkan baris hasil, bukan isi teksnya. Nilai NULL dilewati tanpa menyisakan pemisah kosong. Kalau satu barang tercatat dua kali, pakai <code>string_agg(distinct nama, ', ')</code>. Dengan DISTINCT, yang boleh dipakai untuk mengurutkan hanya nilai yang sedang disambung itu.</p>
+        `<p>Tanpa <code>ORDER BY</code> di dalam kurung, urutan sambungannya tidak dijamin. <code>ORDER BY</code> di ujung query hanya mengurutkan baris hasil, bukan isi teksnya. Nilai NULL dilewati tanpa menyisakan pemisah kosong. Kalau satu barang tercatat dua kali, pakai <code>string_agg(distinct nama, ', ')</code>. Dengan DISTINCT, urutannya hanya boleh menurut nilai yang disambung itu sendiri: <code>string_agg(distinct nama, ', ' order by nama)</code> boleh, sedangkan mengurutkan menurut kolom lain ditolak.</p>
 <h3>Di SQL Server: WITHIN GROUP</h3>
 <p>Namanya sama, letak urutannya berbeda (SQL Server 2017 ke atas):</p>
 <pre class="code">-- T-SQL
@@ -392,7 +392,7 @@ FROM lama_kirim;</pre>`,
         { sql: "select nilai,\n       width_bucket(nilai, 0, 2000000, 8) as ember\nfrom (values (0), (249999), (250000), (1999999), (2000000), (-5)) as t(nilai);",
           note: "Delapan ember selebar 250.000. Batas bawah masuk ke embernya, batas atas tidak: 250.000 sudah ember 2. Di bawah rentang menjadi ember 0, dan mulai 2.000.000 menjadi ember 9 (banyak + 1)." },
         { sql: `${NILAI}\nselect (width_bucket(nilai, 0, 2000000, 8) - 1) * 250000 as mulai_dari,\n       count(*) as pesanan,\n       repeat('#', (count(*) / 100)::int) as batang\nfrom nilai\ngroup by width_bucket(nilai, 0, 2000000, 8)\norder by mulai_dari;`,
-          note: "<code>repeat('#', n)</code> mengulang tanda # sebanyak n kali, sehingga menjadi batang sederhana. Satu tanda berarti 100 pesanan (sisanya dibuang). Kebanyakan pesanan kecil, dengan ekor panjang ke kanan. Baris 2.000.000 menampung semua yang di atasnya: 107 pesanan, sampai 5.212.900." },
+          note: "<code>repeat('#', n)</code> mengulang tanda # sebanyak n kali, sehingga menjadi batang sederhana. Satu tanda berarti 100 pesanan (sisanya dibuang). Kebanyakan pesanan bernilai kecil, dan hanya sedikit yang bernilai besar. Baris 2.000.000 menampung semua yang di atasnya: 107 pesanan, sampai 5.212.900." },
         `<p>Bentuk berekor inilah yang membuat rata-rata (481.612) lebih besar daripada median (358.700).</p>
 <p>Ember yang kosong tidak muncul, karena tidak ada barisnya. Kalau semua rentang harus tampil, buat deretnya dengan <code>generate_series</code> lalu <code>LEFT JOIN</code>, seperti deret tanggal di <a href="#sql-08">bab CTE</a>. Untuk rentang yang tidak sama lebar, <code>width_bucket(nilai, array[0, 100000, 500000])</code> menerima daftar batas bawah yang sudah terurut.</p>`,
       ],
@@ -433,7 +433,7 @@ FROM lama_kirim;</pre>`,
       isi: [
         `<p>Di toko kita, menghitung pelanggan yang pernah memesan itu mudah: <code>count(distinct customer_id)</code>.</p>`,
         { sql: "select count(*) as pesanan,\n       count(distinct customer_id) as pelanggan\nfrom app.orders;", note: "12.007 pesanan dari 1.410 pelanggan, selesai seketika." },
-        `<p>Di tabel klik berisi ratusan juta baris, <code>COUNT(DISTINCT)</code> mahal: database harus mengingat setiap nilai berbeda yang sudah dilihat, dan kalau memorinya habis ia menulis ke disk. Kalau pertanyaannya "kira-kira berapa pengunjung bulan ini", angka perkiraan sudah cukup.</p>
+        `<p>Misalkan ada tabel yang mencatat setiap klik pengunjung, isinya ratusan juta baris. Di sana <code>COUNT(DISTINCT)</code> mahal: database harus mengingat setiap nilai berbeda yang sudah dilihat. Kalau memorinya habis, catatan itu ditulis ke berkas sementara di disk, yang jauh lebih lambat. Kalau pertanyaannya "kira-kira berapa pengunjung bulan ini", angka perkiraan sudah cukup.</p>
 <p>SQL Server 2019 ke atas, Azure SQL, dan Fabric punya <code>APPROX_COUNT_DISTINCT</code>:</p>
 <pre class="code">-- T-SQL
 SELECT APPROX_COUNT_DISTINCT(customer_id) AS pelanggan_kira_kira

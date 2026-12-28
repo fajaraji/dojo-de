@@ -585,7 +585,7 @@ jalankan("/data/raw/orders_batch2.csv")
 hasil = pd.read_parquet(STAGING)
 oktober = hasil["order_ts"].str[:7] == "2025-10"
 print(len(hasil), oktober.sum())`, note: "Panggilan pertama memuat <code>app.orders</code> penuh, lalu 365 baris batch2 masuk, watermark ke 8 November 2025 00:02. Panggilan kedua dilewati. Oktober 2025 kini 630 pesanan, bukan 590: batch2 membawa 40 pesanan baru bertanggal 25 sampai 29 Oktober. Angka ringkasan yang sudah dilaporkan bisa berubah." },
-        `<aside class="kerja"><p>Pola ini muncul di panduan ujian DP-700, domain <i>Ingest and transform data</i> (memasukkan dan mengubah data): load penuh dan bertahap, data dobel, kosong, dan terlambat, serta memilih <i>pipeline</i> Fabric atau <i>notebook</i> (dokumen berisi sel kode). Saran saya untuk wawancara: jawab "bagaimana kalau jalan dua kali?" dengan cara yang benar-benar kamu pakai.</p></aside>`,
+        `<aside class="kerja"><p>Saran saya untuk wawancara: jawab "bagaimana kalau jalan dua kali?" dengan cara yang benar-benar kamu pakai.</p></aside>`,
       ],
       cek: {
         q: "Pipeline menyimpan watermark baru sebelum menulis staging, lalu penulisannya gagal karena disk penuh. Besok diulang. Apa yang terjadi?",

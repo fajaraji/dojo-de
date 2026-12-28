@@ -117,9 +117,9 @@ Jenis soal yang diklik, seperti di ujian sertifikasi:
 | `order` | `options`: langkah-langkah, termasuk 1–2 langkah pengecoh | nomor langkah menurut urutannya: `[2, 0, 4]` |
 | `match` | `rows` dan `choices`; satu pilihan boleh dipakai lebih dari sekali | nomor pilihan untuk setiap baris: `[1, 0, 1]` |
 
-Nomor butir daftar resmi (DP-700, standar pekerjaan UK, lowongan) ada di `content/cakupan.js`. Tandai bagian yang menjelaskannya dengan `cakup`, dan soal yang mengujinya dengan `butir: ["1.8"]`. Halaman "Daftar cakupan" dibuat dari tanda itu. Pemeriksa menolak bab Fabric yang butirnya belum ditandai di bagian maupun soal. Butir hanya ditandai kalau setelah membaca bagian itu pembaca bisa mengerjakan hal yang disebut butirnya.
+Nomor butir daftar resmi (standar pekerjaan UK, lowongan) ada di `content/cakupan.js`. Tandai bagian yang menjelaskannya dengan `cakup`, dan soal yang mengujinya dengan `butir: ["K5"]`. Halaman "Daftar cakupan" dibuat dari tanda itu. Butir hanya ditandai kalau setelah membaca bagian itu pembaca bisa mengerjakan hal yang disebut butirnya.
 
-Soal bergaya ujian DP-700 ditulis dalam bahasa Inggris di `prompt` (dan pilihannya), dengan `gist` berisi inti soalnya dalam bahasa Indonesia, dan `why` berbahasa Indonesia yang menjelaskan juga kenapa pilihan lain salah. Semua soal dikarang sendiri dari dokumentasi resmi. Soal bocoran ujian tidak boleh dipakai.
+Materi persiapan ujian sertifikasi tidak ditaruh di kursus ini. Soal bocoran ujian tidak boleh dipakai.
 
 Tiga hal yang harus dihindari. Dua yang pertama ditolak pemeriksa:
 

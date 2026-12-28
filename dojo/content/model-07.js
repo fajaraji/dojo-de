@@ -46,6 +46,8 @@ export default {
     { term: "CALCULATE", def: "Fungsi DAX yang menghitung sebuah rumus dengan filter yang diubah." },
     { term: "relasi tidak aktif", def: "Relasi kedua antara dua tabel di Power BI yang baru dipakai kalau sebuah measure memintanya dengan <code>USERELATIONSHIP</code>." },
     { term: "mode penyimpanan", def: "Pengaturan model semantik tentang di mana data berada: disalin (Import), tetap di sumber (DirectQuery), atau dibaca dari tabel Delta (Direct Lake)." },
+    { term: "Power BI", def: "Alat Microsoft untuk membuat laporan dan analisis dari data yang sudah dimodelkan." },
+    { term: "DirectQuery", def: "Cara Power BI membaca data tanpa menyalinnya: tabel tetap di sumber, dan setiap visual mengirim query ke sana." },
   ],
   introduces: [],
   sections: [

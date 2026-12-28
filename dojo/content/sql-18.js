@@ -258,9 +258,9 @@ create temp table sebelum as
 select ctid as alamat from latihan.stok where sku = 'A1';`, siap: "tabel stok yang sama, dan alamat lama baris A1 dicatat di <code>sebelum</code>",
           sql: "update latihan.stok set jumlah = 4 where sku = 'A1';\n\nselect s.alamat as versi_lama, t.ctid as versi_baru\nfrom sebelum s, latihan.stok t\nwhere t.sku = 'A1';",
           note: "Alamatnya pindah: UPDATE menulis versi baris yang baru, dan versi lama tidak ditimpa." },
-        `<p>Itulah <b>MVCC</b> (multiversion concurrency control): satu baris bisa punya beberapa versi, dan setiap query memilih versi yang cocok dengan snapshot-nya. Akibatnya pembacaan biasa tidak menahan penulisan, dan penulisan tidak menahan pembacaan. Harganya: versi lama menumpuk sampai dibersihkan proses bernama vacuum, dan transaksi yang dibiarkan terbuka lama membuat pembersihan tertunda.</p>
+        `<p>Itulah <b>MVCC</b> (multiversion concurrency control): satu baris bisa punya beberapa versi, dan setiap query memilih versi yang cocok dengan snapshot-nya. Akibatnya pembacaan biasa tidak menahan penulisan, dan penulisan tidak menahan pembacaan. Harganya: versi lama menumpuk sampai dibersihkan proses bernama vacuum. Selama satu transaksi dibiarkan terbuka, versi lama yang mungkin masih ia butuhkan tidak bisa dibersihkan.</p>
 <h3>Di SQL Server</h3>
-<p>Bawaan SQL Server yang dipasang sendiri memakai lock untuk membaca: SELECT menunggu penulis yang belum selesai. Pengaturan database <code>READ_COMMITTED_SNAPSHOT</code> mengubahnya, sehingga READ COMMITTED membaca versi terakhir yang sudah di-COMMIT.</p>
+<p>SQL Server yang dipasang di server sendiri, dengan pengaturan bawaannya, memakai lock untuk membaca: SELECT menunggu penulis yang belum selesai. Pengaturan database <code>READ_COMMITTED_SNAPSHOT</code> mengubahnya, sehingga READ COMMITTED membaca versi terakhir yang sudah di-COMMIT.</p>
 <pre>ALTER DATABASE toko SET READ_COMMITTED_SNAPSHOT ON;</pre>
 <p>Di Azure SQL Database dan SQL database di Fabric, pengaturan itu sudah ON. Perbedaan dengan SNAPSHOT: yang ini memotret per perintah, SNAPSHOT memotret per transaksi.</p>
 <aside class="kerja"><p>Sebelum menyebut "laporan diblokir", cek dulu pengaturan database: <code>SELECT is_read_committed_snapshot_on FROM sys.databases</code>.</p></aside>`,
@@ -286,7 +286,7 @@ select ctid as alamat from latihan.stok where sku = 'A1';`, siap: "tabel stok ya
           ["", "potong cashback 120.000<br><code>commit</code>: ERROR 40001", "dompet = -20.000, cashback = 50.000", "Transaksi B dibatalkan seluruhnya."],
           ["", "ulangi dari awal: jumlah saldo 30.000, pembayaran ditolak aplikasi", "dompet = -20.000, cashback = 50.000", "Aturan tetap terjaga."],
         ]),
-        `<p>Kode errornya (SQLSTATE) <code>40001</code>. Error bisa muncul di perintah mana pun atau saat COMMIT. Aplikasi wajib menangkapnya dan <b>mengulang seluruh transaksi</b>, termasuk pembacaan dan keputusannya, bukan hanya perintah yang gagal.</p>
+        `<p>Kode errornya <code>40001</code>. Setiap error PostgreSQL punya kode lima karakter seperti ini, namanya <b>SQLSTATE</b>, supaya program mengenali jenis errornya tanpa membaca pesannya. Error ini bisa muncul di perintah mana pun atau saat COMMIT. Aplikasi wajib menangkapnya dan <b>mengulang seluruh transaksi</b>, termasuk pembacaan dan keputusannya, bukan hanya perintah yang gagal.</p>
 <pre>ulangi paling banyak 3 kali:
     jalankan seluruh transaksi (baca, putuskan, tulis, COMMIT)
     berhasil       -> selesai
@@ -445,7 +445,7 @@ IF @@ROWCOUNT = 0 THROW 50002, 'data sudah diubah orang lain', 1;</pre>`,
 DETAIL: Process 812 waits for ShareLock on transaction 5531; blocked by process 815.
         Process 815 waits for ShareLock on transaction 5530; blocked by process 812.
 HINT:   See server log for query details.</pre>
-<p>Bacanya per baris: proses 812 menunggu transaksi milik 815, dan 815 menunggu milik 812. Query masing-masing ada di log server.</p>
+<p>Bacanya per baris. <code>waits for ShareLock on transaction 5531</code> berarti menunggu transaksi nomor 5531 selesai. Jadi proses 812 menunggu transaksi milik 815, dan 815 menunggu milik 812. Query masing-masing ada di log server.</p>
 <p>Pencegahnya: setiap program mengunci baris dengan <b>urutan yang sama</b>, misalnya selalu menurut <code>sku</code>.</p>
 <pre>select * from latihan.stok where sku in ('C3', 'A1') order by sku for update;</pre>
 <p>Urutan yang sama berarti: Sesi B pun mengambil A1 lebih dulu, sehingga ia hanya antre di A1 tanpa memegang C3, dan lingkaran tidak terbentuk. Ditambah: transaksi pendek, dan ulangi transaksi yang jadi korban.</p>
@@ -477,7 +477,7 @@ HINT:   See server log for query details.</pre>
 <p>Ia juga tidak membebaskanmu dari semua penantian: perubahan struktur tabel tetap menahannya. Pada perintah UPDATE atau DELETE, petunjuk ini tidak berlaku untuk tabel yang diubah.</p>
 <p>Gantinya kalau laporan sering menunggu penulis: nyalakan READ_COMMITTED_SNAPSHOT, atau jalankan laporan pada SNAPSHOT, atau laporkan dari salinan data. Kalau yang kamu butuhkan hanya perkiraan kasar saat memeriksa sesuatu, NOLOCK boleh, asal angkanya tidak dikirim ke siapa pun. PostgreSQL tidak menyediakan petunjuk seperti ini.</p>
 <blockquote class="tiket" lang="en"><b>Finance analyst, chat</b><p>The daily total changes every time I refresh. Can the report stop using NOLOCK?</p></blockquote>
-<p>Jawaban yang berguna menyebut penggantinya, bukan hanya menghapus kata NOLOCK, karena tanpa pengganti laporannya akan kembali menunggu.</p>`,
+<p>Isinya: total harian berubah setiap kali laporannya dimuat ulang, dan analis itu minta laporannya berhenti memakai NOLOCK. Jawaban yang berguna menyebut penggantinya, bukan hanya menghapus kata NOLOCK, karena tanpa pengganti laporannya akan kembali menunggu.</p>`,
       ],
       cek: {
         q: "Laporan resmi di SQL Server sering diblokir penulis. Pilihan yang menjaga kebenaran angka?",

@@ -65,7 +65,7 @@ export const drills = [
 create table latihan.audit (order_id integer, lama text, baru text);
 create function latihan.catat() returns trigger language plpgsql as $$
 begin insert into latihan.audit values (old.order_id, old.status, new.status); return new; end $$;`,
-    prompt: "Function <code>latihan.catat()</code> sudah ada. Pasang trigger bernama <code>catat_status</code> di <code>latihan.pesanan</code>, sesudah UPDATE, per baris, hanya kalau status benar-benar berubah.",
+    prompt: "Untuk soal ini function <code>latihan.catat()</code> sudah dibuatkan. Pasang trigger bernama <code>catat_status</code> di <code>latihan.pesanan</code>, sesudah UPDATE, per baris, hanya kalau status benar-benar berubah.",
     solution: "create trigger catat_status after update on latihan.pesanan for each row when (old.status is distinct from new.status) execute function latihan.catat()",
     verify: "update latihan.pesanan set status = 'cancelled' where order_id in (104487, 104492); select order_id, lama, baru from latihan.audit order by order_id",
     why: "Hanya 104487 yang tercatat karena 104492 sudah cancelled. Tanpa WHEN, keduanya tercatat; tanpa trigger, tidak ada catatan.", hint: "create trigger … after update on … for each row when (old.status is distinct from new.status) execute function …" },
@@ -73,7 +73,7 @@ begin insert into latihan.audit values (old.order_id, old.status, new.status); r
     prompt: "Sebuah sequence dimulai di 10, lalu <code>nextval</code> dipanggil dua kali, lalu <code>setval(..., 50)</code>. Berapa hasil <code>nextval</code> berikutnya?",
     answerSql: "select nextval('latihan.s')",
     why: "setval(…, 50) menandai 50 sudah terpakai, jadi nextval menghasilkan 51.", hint: "setval dengan dua masukan menganggap nilai itu sudah dipakai." },
-  { id: "sql-17-17", kind: "explain", level: "wawancara", prompt: "Pewawancara: \"Your team has business logic in 200 stored procedures. What are the trade-offs, and what would you move out first?\" Jawab dalam bahasa Inggris atau Indonesia.",
+  { id: "sql-17-17", kind: "explain", level: "wawancara", prompt: "Pewawancara: \"Your team has business logic in 200 stored procedures. What are the trade-offs, and what would you move out first?\" (Artinya: Timmu menyimpan aturan bisnis di 200 stored procedure. Apa untung ruginya, dan mana yang kamu pindahkan lebih dulu?) Jawab dalam bahasa Inggris atau Indonesia.",
     model: "Kelebihan: dekat dengan data, satu pintu untuk semua aplikasi, perubahan banyak tabel bisa jadi satu transaksi. Kekurangan: riwayat perubahan dan review tidak otomatis, sulit diuji, terikat pada satu merek database, dan beban hitung menumpuk di server database. Yang dipindah lebih dulu: transformasi pembentuk tabel laporan ke dbt (paling mudah diuji dan sering berubah), lalu pekerjaan yang memanggil layanan luar ke Python. Yang dibiarkan: audit, aturan integritas, dan operasi transaksional. Pindahkan bertahap sambil membandingkan hasil lama dan baru.",
     hint: "Sebut kelebihan, kekurangan, urutan pemindahan, dan cara memastikan hasilnya sama." },
   { id: "sql-17-18", kind: "build", level: "wawancara", setup: `${PESANAN}

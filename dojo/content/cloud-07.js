@@ -39,6 +39,7 @@ export default {
     { term: "Spark UI", def: "Halaman web milik aplikasi Spark yang menunjukkan job, stage, task, dan ukuran data yang dipindahkan." },
     { term: "Structured Streaming", def: "Cara Spark mengolah data yang terus berdatangan dengan kode DataFrame yang hampir sama dengan olahan sekali jalan." },
     { term: "micro-batch", def: "Potongan kecil data yang baru datang, diolah sekali jalan. Structured Streaming bekerja sebagai rentetan micro-batch." },
+    { term: "checkpoint", def: "Hasil sementara yang ditulis Spark ke penyimpanan. Langkah berikutnya mulai dari berkas itu, jadi rencana query yang panjang tidak ikut dibawa." },
   ],
   introduces: [],
   sections: [
@@ -307,7 +308,7 @@ terbaru = (semua.withColumn("n", sf.row_number().over(jendela))
                 .drop("n"))
 
 # cukup kalau baris kembar memang identik
-tanpa_kembar = semua.dropDuplicates()`, note: "Contoh untuk dibaca. <code>dropDuplicates()</code> tanpa argumen hanya membuang baris yang seluruh kolomnya sama. Bentuk SQL-nya mirip <code>QUALIFY</code> di mesin lain atau subquery di PostgreSQL." },
+tanpa_kembar = semua.dropDuplicates()`, note: "Contoh untuk dibaca. <code>dropDuplicates()</code> tanpa argumen hanya membuang baris yang seluruh kolomnya sama. Di PostgreSQL, saringan <code>n = 1</code> seperti ini ditulis dengan subquery. Snowflake, BigQuery, dan Databricks punya <code>QUALIFY</code>, saringan khusus untuk hasil window function." },
         { lang: "py", siap: "tabel <code>semua</code> berisi data lama dan susulan", setup: BACA_PESANAN + `\nsemua = pd.concat([o, b], ignore_index=True)`, code: `terbaru = (semua.sort_values("updated_at", ascending=False)
                 .drop_duplicates("order_id"))
 print(len(terbaru))
@@ -470,7 +471,7 @@ order by 1;`, note: "Padanan SQL: berapa baris masuk tiap folder. Satu bulan Tok
       title: "Job-nya selesai 40 menit. Di mana waktunya habis?",
       topik: "Spark UI, job, stage, task, spill",
       isi: [
-        `<p>Besok pagi laporan telat. Kode belum kamu ubah, dan kamu tidak tahu bagian mana yang lambat. Jangan menebak: buka <b>Spark UI</b>, halaman web milik aplikasi yang sedang jalan. Alamat bawaannya port 4040 di mesin driver (<code>http://localhost:4040</code> di mode lokal). Di Databricks, Spark UI hanya ada untuk compute klasik (mesin yang kamu pilih sendiri). Compute serverless tidak punya Spark UI dan memakai <i>query profile</i> sebagai gantinya. Halaman Spark UI hilang saat aplikasi selesai, kecuali <code>spark.eventLog.enabled</code> dinyalakan untuk dibaca lewat history server.</p>
+        `<p>Besok pagi laporan telat. Kode belum kamu ubah, dan kamu tidak tahu bagian mana yang lambat. Jangan menebak: buka <b>Spark UI</b>, halaman web milik aplikasi yang sedang jalan. Alamat bawaannya port 4040 di mesin driver (<code>http://localhost:4040</code> di mode lokal). Di Databricks, Spark UI hanya ada untuk compute klasik (mesin yang kamu pilih sendiri). Compute serverless (mesinnya diurus Databricks) tidak punya Spark UI. Gantinya <i>query profile</i>, halaman yang menunjukkan langkah query beserta waktunya. Spark UI hilang saat aplikasi selesai. Supaya masih bisa dibuka sesudahnya, nyalakan <code>spark.eventLog.enabled</code> sejak awal: catatannya tersimpan, lalu dibaca lewat <i>history server</i>, program bawaan Spark untuk melihat aplikasi yang sudah selesai.</p>
 <div class="tw"><table class="t"><tr><th>Tab</th><th>Isinya</th><th>Kamu cari</th></tr>
 <tr><td>Jobs</td><td>Satu job per aksi, beserta stage-nya</td><td>Job mana yang paling lama</td></tr>
 <tr><td>Stages</td><td>Ringkasan setiap stage dan task-nya</td><td>Shuffle read/write, spill, task yang jauh lebih lama</td></tr>
@@ -567,7 +568,7 @@ kecil = products.withColumn("salt",
                  .otherwise(sf.array(sf.lit(0)))))
 
 hasil = besar.join(kecil, ["product_id", "salt"]).drop("salt")`, note: "Contoh untuk dibaca. Untuk <code>groupBy</code>, caranya dua tahap: jumlahkan per (kunci, salt), lalu jumlahkan lagi per kunci. Ini hanya aman untuk hitungan yang bisa digabung seperti sum dan count, bukan median." },
-        `<p>Salting menambah kode dan menggandakan baris sisi kecil, jadi pakai sesudah broadcast dan AQE (halaman berikutnya) tidak menyelesaikan.</p>`,
+        `<p>Salting menambah kode dan menggandakan baris sisi kecil. Jadi coba dulu broadcast dan AQE (halaman berikutnya), dan pakai salting hanya kalau keduanya belum cukup.</p>`,
       ],
       cek: {
         q: "Kamu menambah spark.sql.shuffle.partitions dari 200 ke 2.000, tetapi satu task tetap lama karena satu kunci sangat gemuk. Kenapa?",
@@ -785,7 +786,7 @@ for jam in datang:
       title: "Sebelum dikirim: buktikan transformasinya benar",
       topik: "assertDataFrameEqual, transform, pytest, spark-submit",
       isi: [
-        `<p>Besok job-mu jalan tanpa kamu. Cara paling murah memastikan logika dedup tidak rusak saat diubah adalah tes dengan data kecil buatan tangan. Supaya bisa dites, tulis transformasi sebagai fungsi yang menerima DataFrame dan mengembalikan DataFrame, tanpa membaca berkas di dalamnya. Fungsi seperti itu juga bisa dirangkai dengan <code>df.transform(f)</code>.</p>`,
+        `<p>Besok job-mu jalan tanpa kamu. Cara paling murah memastikan logika pembuang baris kembar tidak rusak saat diubah adalah tes dengan data kecil buatan tangan. Supaya bisa dites, tulis transformasi sebagai fungsi yang menerima DataFrame dan mengembalikan DataFrame, tanpa membaca berkas di dalamnya. Fungsi seperti itu juga bisa dirangkai dengan <code>df.transform(f)</code>.</p>`,
         { lang: "file", filename: "test_terbaru.py", code: `import pytest
 from pyspark.sql import SparkSession, Window
 from pyspark.sql import functions as sf

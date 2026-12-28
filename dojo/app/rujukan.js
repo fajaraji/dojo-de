@@ -33,7 +33,7 @@ const belumLengkap = (daftar, lessons) => {
 };
 
 export const halamanCakupan = (daftar, lessons) => `<div class="eyebrow">Alat</div><h1 tabindex="-1">Daftar cakupan</h1>
-<p class="lede">Setiap butir dari daftar resmi, dan halaman yang membahasnya. Pakai halaman ini untuk memeriksa bagian mana yang belum kamu pelajari sebelum ujian atau wawancara.</p>
+<p class="lede">Setiap butir dari daftar resmi, dan halaman yang membahasnya. Pakai halaman ini untuk memeriksa bagian mana yang belum kamu pelajari sebelum wawancara.</p>
 ${belumLengkap(daftar, lessons)}${daftar.map(D => `<h2>${D.judul}</h2><p class="prose">${D.ket}</p>${D.kelompok.map(k => `<details class="tbl cakup"${D.buka ? " open" : ""}><summary>${k.nama}</summary><div class="tw"><table class="t"><tr><th>Yang harus dikuasai</th><th>Dibahas di</th></tr>${k.butir.map(b => {
   const t = alamatButir(b, lessons);
   return `<tr><td>${b[1]}</td><td>${t.length ? t.map(a => `<a href="${a.href}" title="${esc(a.title)}">${a.teks}</a>`).join("; ") : "Menyusul"}</td></tr>`;

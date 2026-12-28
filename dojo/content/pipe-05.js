@@ -389,7 +389,7 @@ jobs:
         run: dbt build`,
           note: "Contoh untuk dibaca. --health-cmd pg_isready membuat job menunggu sampai PostgreSQL siap. dbt build menjalankan model dan tes sesuai urutan ketergantungan. requirements.txt di repo ini berisi paket dbt dan adapter PostgreSQL dari bab dbt, dan folder utama proyek berisi profiles.yml. Berkas itu boleh ikut ke repo karena tidak memuat kata sandinya, hanya env_var('DBT_PASSWORD')." },
         `<p>Database di CI selalu mulai kosong. Jadi sebelum <code>dbt build</code> perlu satu langkah yang memuat data contoh kecil (tidak ditulis di contoh ini), dan hanya data itu yang diuji. Data produksi diuji di pipeline terjadwal, misalnya dari Airflow. Jadi permintaan tim pemasaran dijawab di dua tempat: uji data menghentikan berkas buruk saat pipeline jalan, dan CI menjaga kode pemeriksanya setiap kali diubah.</p>
-<aside class="kerja"><p>Untuk DP-700: panduan ujiannya memuat <i>Implement lifecycle management in Fabric</i> (version control dan <i>deployment pipelines</i>, jalur memindahkan isi workspace dari pengembangan ke produksi), serta menangani data dobel, kosong, dan terlambat.</p></aside>`,
+<aside class="kerja"><p>Microsoft Fabric punya jalur bawaan untuk ini, namanya <i>deployment pipelines</i>: isi workspace dipindahkan dari pengembangan ke uji, lalu ke produksi.</p></aside>`,
       ],
       cek: {
         q: "Langkah Jalankan pytest berwarna merah di pull request rekanmu. Apa yang kamu lakukan sebagai peninjau?",

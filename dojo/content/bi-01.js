@@ -8,7 +8,7 @@ const SIAP = "star schema TokoKita (<code>dw.fact_order_line</code> dan tiga dim
 
 export default {
   id: "bi-01",
-  part: "fabric",
+  part: "advanced",
   title: "Power BI dan DAX dasar untuk data engineer",
   topik: "Semantic model, DAX (measure, SUMX, DIVIDE, CALCULATE), filter context, row context, time intelligence, Import/DirectQuery/Direct Lake, Power Query, refresh, gateway, RLS, PBIP dan TMDL",
   lead: "Tim penjualan TokoKita minta laporan Power BI di atas gudang data yang sudah kamu bangun. Di bab ini setiap rumus DAX dipasangkan dengan SQL yang menghasilkan angka yang sama, sampai model itu bisa diperbarui otomatis, dibatasi per wilayah, dan disimpan di Git.",
@@ -51,12 +51,12 @@ export default {
 <p>Sebuah laporan Power BI terdiri dari tiga lapisan:</p>
 <ol class="alur"><li>Sumber data <small>gudang TokoKita</small></li><li>Semantic model <small>tabel, relasi, rumus, keamanan</small></li><li>Report <small>halaman berisi visual</small></li></ol>
 <p><b>Semantic model</b> adalah nama Inggris untuk model semantik di <a href="#model-07">bab model untuk BI</a>. Satu model boleh dipakai banyak laporan, sehingga "penjualan" berarti sama di semua laporan itu. Sebagai data engineer, bagian ini yang paling sering kamu pegang: analis membuat grafiknya, kamu memastikan angkanya benar, datanya segar, dan aksesnya terbatas.</p>
-<p><b>Power BI Desktop</b> adalah program Windows untuk membuat model dan laporan. Hasilnya diterbitkan (<i>publish</i>) ke <b>Power BI service</b>, situs tempat rekanmu membukanya. Tempat menaruhnya di sana disebut workspace. Lisensi (izin pakai per orang) yang gratis, Fabric Free, hanya bisa membuat isi untuk diri sendiri. Menerbitkan ke workspace bersama dan berbagi laporan butuh lisensi Power BI Pro atau Premium Per User (PPU). Pembacanya juga butuh lisensi itu, kecuali workspace-nya ditaruh di kapasitas Fabric F64 ke atas: di sana orang berlisensi gratis dengan peran Viewer (hanya melihat) boleh membuka laporannya.</p>
+<p><b>Power BI Desktop</b> adalah program Windows untuk membuat model dan laporan. Hasilnya diterbitkan (<i>publish</i>) ke <b>Power BI service</b>, situs tempat rekanmu membukanya. Tempat menaruhnya di sana disebut workspace. Lisensi (izin pakai per orang) yang gratis, Fabric Free, hanya bisa membuat isi untuk diri sendiri. Menerbitkan ke workspace bersama dan berbagi laporan butuh lisensi Power BI Pro atau Premium Per User (PPU). Pembacanya juga butuh lisensi itu, kecuali workspace-nya ditaruh di kapasitas Fabric F64 ke atas (tenaga hitung yang disewa perusahaan; angka di belakang F menunjukkan ukurannya): di sana orang berlisensi gratis dengan peran Viewer (hanya melihat) boleh membuka laporannya.</p>
 <p>Modelnya sudah kamu punya: star schema dari bab-bab pemodelan.</p>`,
         { tabel: "select 'fact_order_line' as tabel, '1 produk di 1 pesanan' as grain, count(*) as baris from dw.fact_order_line union all select 'dim_date', '1 tanggal (ditambah 1 baris belum terjadi)', count(*) from dw.dim_date union all select 'dim_customer', '1 versi pelanggan', count(*) from dw.dim_customer union all select 'dim_product', '1 produk (ditambah 1 tidak diketahui)', count(*) from dw.dim_product",
           setup: STAR, siap: SIAP, judul: "Tabel yang masuk ke semantic model", kolom: ["Tabel", "Satu baris mewakili", "Baris"] },
         `<p>Relasinya tiga, semuanya satu-ke-banyak dari dimensi ke fakta, dengan arah filter <i>Single</i>: <code>dim_date[date_key]</code> ke <code>fact_order_line[order_date_key]</code>, <code>dim_customer[customer_sk]</code> ke <code>fact_order_line[customer_sk]</code>, dan <code>dim_product[product_sk]</code> ke <code>fact_order_line[product_sk]</code>. Tulisan <code>tabel[kolom]</code> adalah cara <b>DAX</b>, bahasa rumus Power BI, menunjuk satu kolom.</p>
-<aside class="kerja"><p>Sebelum membuat rumus apa pun, tulis satu angka kontrol dari gudang. Di sini: penjualan bersih seluruh data 5.782.717.000 dari 28.495 baris. Kalau kartu di Power BI menunjukkan angka lain, masalahnya ada di pemuatan atau relasi.</p></aside>`,
+<aside class="kerja"><p>Sebelum membuat rumus apa pun, tulis satu angka kontrol dari gudang. Di sini: jumlah kolom <code>net_amount</code> seluruh data, 5.782.717.000 dari 28.495 baris. Kalau kartu di Power BI menunjukkan angka lain, masalahnya ada di pemuatan atau relasi.</p></aside>`,
       ],
       cek: {
         q: "Dua laporan menampilkan \"penjualan\" yang berbeda untuk bulan yang sama. Tim ingin ini tidak terulang. Usul mana yang menyentuh penyebabnya?",
@@ -69,15 +69,16 @@ export default {
       latihan: ["bi-01-01"],
     },
     {
-      title: "Angka pertama: berapa penjualan bersihnya?",
+      title: "Angka pertama: berapa nilai semua pesanan?",
       topik: "measure, sintaks DAX, SUM",
       isi: [
-        `<p>Kartu pertama di laporan: total penjualan bersih. Rumusnya satu baris:</p>
+        `<p>Kartu pertama di laporan: nilai barang sesudah potongan, dari semua pesanan. Rumusnya satu baris:</p>
 <pre>Penjualan = SUM ( fact_order_line[net_amount] )</pre>
 <p>Bacanya: nama rumus, tanda sama dengan, lalu fungsi <code>SUM</code> yang menjumlah satu kolom. Rumus seperti ini disebut <b>measure</b>. Ia tidak menghasilkan kolom atau tabel baru. Ia dihitung saat sebuah visual memintanya.</p>
 <p>Padanannya di SQL:</p>`,
         { setup: STAR, siap: SIAP, sql: "select sum(net_amount) as penjualan\nfrom dw.fact_order_line;", note: "5.782.717.000, sama dengan angka kontrol. Kartu berisi measure Penjualan, tanpa slicer apa pun, harus menunjukkan angka ini." },
-        `<h3>Measure lain yang sekeluarga</h3>
+        `<aside class="jebak"><p>Jangan memberi kartu ini nama "penjualan bersih". Di <a href="#pipe-06">bab 55</a> tim sepakat nama itu hanya untuk pesanan berstatus <code>completed</code>, dan angkanya 5.244.095.600. Tabel <code>fact_order_line</code> memuat semua pesanan, termasuk yang batal, dan tidak punya kolom status. Kalau laporan harus menampilkan penjualan bersih, kolom status dibawa dulu ke tabel fakta supaya bisa disaring.</p></aside>
+<h3>Measure lain yang sekeluarga</h3>
 <div class="tw"><table class="t"><tr><th>DAX</th><th>SQL</th></tr>
 <tr><td><code>SUM ( fact_order_line[qty] )</code></td><td><code>sum(qty)</code></td></tr>
 <tr><td><code>AVERAGE ( fact_order_line[net_amount] )</code></td><td><code>avg(net_amount)</code></td></tr>
@@ -244,7 +245,7 @@ Rata-rata per Pesanan = DIVIDE ( [Penjualan], [Jumlah Pesanan] )</pre>`,
     CALCULATE ( [Penjualan], KEEPFILTERS ( dim_customer[island] = "Jawa" ) )</pre>
 <p>Sekarang di baris Papua berlaku <code>island = "Papua"</code> dan <code>island = "Jawa"</code> sekaligus. Tidak ada baris yang cocok, jadi selnya kosong. Di SQL, itu <code>filter</code> di dalam agregasi:</p>`,
         { setup: STAR, siap: SIAP, sql: "select c.island,\n       sum(f.net_amount) filter (where c.island = 'Jawa') as hanya_jawa\nfrom dw.fact_order_line as f\njoin dw.dim_customer as c on c.customer_sk = f.customer_sk\ngroup by c.island\norder by c.island;", note: "Hanya baris Jawa yang berisi angka." },
-        `<p>Beberapa filter di satu <code>CALCULATE</code> digabung dengan AND. Filter bertipe syarat sederhana seperti di atas hanya boleh menyebut kolom dari satu tabel, dan tidak boleh memanggil measure. Untuk syarat yang lebih rumit, misalnya "baris yang nilainya di atas rata-rata", berikan sebuah tabel hasil <code>FILTER ( tabel, syarat )</code>.</p>`,
+        `<p>Beberapa filter di satu <code>CALCULATE</code> digabung dengan AND. Filter yang ditulis langsung sebagai syarat, seperti <code>dim_customer[island] = "Jawa"</code>, hanya boleh menyebut kolom dari satu tabel, dan tidak boleh memanggil measure. Untuk syarat yang lebih rumit, misalnya "baris yang nilainya di atas rata-rata", berikan sebuah tabel hasil <code>FILTER ( tabel, syarat )</code>.</p>`,
       ],
       cek: {
         q: "Slicer pulau sedang memilih Sumatera. Kartu <code>CALCULATE ( [Penjualan], dim_customer[island] = \"Bali\" )</code> menunjukkan angka apa?",
@@ -356,7 +357,7 @@ Penjualan Tahun Lalu =
 Pertumbuhan =
     VAR Lalu = [Penjualan Tahun Lalu]
     RETURN DIVIDE ( [Penjualan] - Lalu, Lalu )</pre>
-<p><code>TOTALYTD</code> menjumlah dari awal tahun sampai tanggal terakhir di filter context (<i>year to date</i>). <code>SAMEPERIODLASTYEAR</code> mengembalikan daftar tanggal yang sama setahun sebelumnya, setara <code>DATEADD ( tanggal, -1, YEAR )</code>, lalu <code>CALCULATE</code> memakainya sebagai filter.</p>`,
+<p><code>TOTALYTD</code> menjumlah dari awal tahun sampai tanggal terakhir di filter context (<i>year to date</i>). <code>SAMEPERIODLASTYEAR</code> mengembalikan daftar tanggal yang sama setahun sebelumnya, setara <code>DATEADD ( tanggal, -1, YEAR )</code> yang menggeser tanggal mundur satu tahun, lalu <code>CALCULATE</code> memakainya sebagai filter.</p>`,
         { setup: STAR, siap: SIAP, sql: "with bulanan as (\n  select d.year, d.month, sum(f.net_amount) as penjualan\n  from dw.fact_order_line as f\n  join dw.dim_date as d on d.date_key = f.order_date_key\n  group by d.year, d.month\n)\nselect k.month,\n       k.penjualan,\n       l.penjualan as tahun_lalu,\n       sum(k.penjualan) over (order by k.month) as ytd,\n       round(100 * (k.penjualan - l.penjualan) / nullif(l.penjualan, 0), 1) as tumbuh_persen\nfrom bulanan as k\nleft join bulanan as l on l.year = k.year - 1 and l.month = k.month\nwhere k.year = 2025\norder by k.month;", note: "Januari sampai Oktober 2025, karena data berhenti 31 Oktober 2025. YTD bulan Oktober adalah 2.687.797.900." },
         `<h3>Jebakan tahun yang belum selesai</h3>
 <p>Kartu yang hanya disaring <code>tahun = 2025</code> membandingkan 2025 dengan seluruh 2024, termasuk November dan Desember, karena tabel tanggalnya memang sampai akhir 2025. Padahal penjualan 2025 baru ada sampai Oktober.</p>`,
@@ -564,9 +565,9 @@ Pertumbuhan =
         { setup: STAR, siap: SIAP, sql: "create table dw.akses (email text, island text);\ninsert into dw.akses values\n  ('sari@example.com', 'Sumatera'),\n  ('made@example.com', 'Bali'),\n  ('made@example.com', 'Nusa Tenggara');\n\nselect c.island, sum(f.net_amount) as penjualan\nfrom dw.fact_order_line as f\njoin dw.dim_customer as c on c.customer_sk = f.customer_sk\nwhere c.island in (select island from dw.akses\n                   where email = 'made@example.com')\ngroup by c.island\norder by c.island;", note: "Made melihat dua baris, Bali 230.293.500 dan Nusa Tenggara 73.399.700. Ganti emailnya menjadi sari@example.com dan yang tampil hanya Sumatera." },
         `<p>Sesudah diterbitkan, anggota peran diisi di service: menu semantic model, <b>Security</b>. Uji dengan <b>Test as role</b> (di Desktop: <i>View as</i>).</p>
 <h3>Hal yang sering bocor</h3>
-<ul><li>RLS hanya berlaku untuk orang berperan <b>Viewer</b> di workspace. Admin, Member, dan Contributor melihat semua, karena mereka boleh mengubah model.</li>
+<ul><li>RLS hanya berlaku untuk orang berperan <b>Viewer</b> di workspace. Tiga peran lain di workspace, yaitu Admin, Member, dan Contributor, melihat semua, karena mereka boleh mengubah model.</li>
 <li>Orang di dua peran melihat gabungan keduanya.</li>
-<li>RLS menyaring baris, bukan kolom. Untuk menyembunyikan kolom ada <i>object-level security</i>.</li>
+<li>RLS menyaring baris, bukan kolom. Untuk menyembunyikan tabel atau kolom dari peran tertentu ada <i>object-level security</i>.</li>
 <li>Arah filter keamanan bawaannya satu arah, walaupun relasinya dua arah. Ada kotak <b>Apply security filter in both directions</b> kalau memang perlu.</li>
 <li>Untuk tamu dari perusahaan lain, nilai <code>USERPRINCIPALNAME</code> bisa berbentuk lain dari emailnya. Tampilkan nilainya di kartu dan cocokkan dengan tabel <code>akses</code>.</li></ul>`,
       ],

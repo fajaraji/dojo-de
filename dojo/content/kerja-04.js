@@ -178,7 +178,7 @@ export default {
 <tr><td><b>IQR</b></td><td>di bawah Q1 - 1,5 × IQR atau di atas Q3 + 1,5 × IQR</td><td>Pada sebaran miring, menandai banyak nilai di sisi ekor</td></tr></table></div>
 <p><b>IQR</b> (<i>interquartile range</i>) adalah Q3 - Q1, lebar setengah tengah data. Kuartil 1 adalah nilai yang 25% data ada di bawahnya, kuartil 3 untuk 75%.</p>`,
         { setup: HARIAN, siap: SH, sql: "with s as (\n  select avg(jumlah) as rata, stddev_samp(jumlah) as sd,\n         percentile_cont(0.25) within group (order by jumlah) as q1,\n         percentile_cont(0.75) within group (order by jumlah) as q3\n  from harian\n)\nselect count(*) filter (where h.jumlah > s.rata + 3 * s.sd) as lewat_z3,\n       count(*) filter (where h.jumlah > s.q3 + 1.5 * (s.q3 - s.q1)) as lewat_iqr,\n       count(*) filter (where h.jumlah < s.q1 - 1.5 * (s.q3 - s.q1)) as di_bawah_iqr\nfrom harian as h\ncross join s;", note: "z-score 3 menandai 7 hari, IQR menandai 15 hari, dan tidak ada hari di bawah batas bawah." },
-        `<p>12 Desember 2024 berisi 57 pesanan, z-score-nya (57 - 16,8) / 3,94 = 10,2. Itu bukan kesalahan data hanya karena jauh: tanggalnya kembar (12/12), dan 11 November serta 10 Oktober juga tinggi. Pencilan adalah ajakan untuk memeriksa, bukan alasan menghapus.</p>`,
+        `<p>12 Desember 2024 berisi 57 pesanan, z-score-nya (57 - 16,8) / 3,94 = 10,2. Itu bukan kesalahan data hanya karena jauh: tanggalnya kembar (12/12), dan 11 November 2024 serta 10 Oktober 2025 juga tinggi. Pencilan adalah ajakan untuk memeriksa, bukan alasan menghapus.</p>`,
       ],
       cek: {
         q: "Satu nilai ekstrem membuat z-score semua nilai lain terlihat biasa. Cara yang lebih tahan?",
@@ -223,7 +223,7 @@ export default {
         { setup: PESANAN, siap: SP, sql: "select tgl, count(*) as pesanan\nfrom pesanan\nwhere extract(day from tgl) = extract(month from tgl)\n  and extract(month from tgl) >= 9\ngroup by 1\norder by 1;", note: "Tanggal kembar akhir tahun: 9/9, 10/10, 11/11, 12/12. 11/11 dan 12/12 tahun 2024 jauh di atas rata-rata 16,8." },
         `<p>Untuk memisahkan tren dari musiman, bandingkan periode yang sama di tahun berbeda (<i>year over year</i>). Januari sampai Oktober 2025 berisi lebih banyak pesanan daripada periode yang sama 2024:</p>`,
         { setup: PESANAN, siap: SP, sql: "select extract(year from tgl) as tahun,\n       count(*) as pesanan,\n       sum(nilai) as penjualan\nfrom pesanan\nwhere extract(month from tgl) <= 10\ngroup by 1\norder by 1;", note: "Keduanya sepuluh bulan, jadi musimnya sama. Selisihnya lebih dekat ke tren." },
-        `<p>Kesimpulan dengan 22 bulan data tetap terbatas: setiap bulan hanya punya dua contoh, sehingga "Desember selalu tinggi" baru satu pengulangan. Makin banyak tahun, makin kuat klaim musimannya.</p>`,
+        `<p>Kesimpulan dari 22 bulan data tetap terbatas. Januari sampai Oktober punya dua contoh, sedangkan November dan Desember baru satu, yaitu tahun 2024. Jadi "Desember selalu tinggi" belum bisa disimpulkan dari data ini. Makin banyak tahun, makin kuat klaim musimannya.</p>`,
       ],
       cek: {
         q: "Penjualan Desember lebih tinggi daripada November. Cara memastikan itu bukan hanya kenaikan umum?",
@@ -289,7 +289,7 @@ export default {
 <p>Cara mengujinya: sembunyikan beberapa bulan terakhir, ramalkan dari sisanya, lalu bandingkan dengan yang sebenarnya. Di sini Juli sampai Oktober 2025 disembunyikan, dan hanya bulan ke-1 sampai ke-18 yang dipakai:</p>`,
         { setup: BULANAN, siap: SB, sql: "with latih as (select * from bulanan where ke <= 18),\ngaris as (\n  select regr_slope(penjualan, ke) as b, regr_intercept(penjualan, ke) as a from latih\n)\nselect t.bulan,\n       t.penjualan as sebenarnya,\n       (select penjualan from latih where ke = 18) as naif,\n       (select round(avg(penjualan)) from latih where ke >= 16) as rata_3,\n       l.penjualan as naif_musiman,\n       round((g.a + g.b * t.ke)::numeric) as regresi\nfrom bulanan as t\njoin bulanan as l on l.ke = t.ke - 12\ncross join garis as g\nwhere t.ke > 18\norder by t.bulan;", note: "Naif: nilai Juni. Rata_3: rata-rata April sampai Juni. Naif musiman: bulan yang sama di 2024. Regresi: garis dari 18 bulan pertama." },
         `<p>Bagian penting: semua cara itu hanya boleh melihat data sampai Juni. Kalau garis regresinya ikut memakai Juli sampai Oktober, ujinya curang, karena ramalan sudah mengintip jawabannya. Di dunia kerja istilahnya <b>kebocoran data</b> (<i>data leakage</i>).</p>
-<p>Sekilas regresi linear selalu terlalu tinggi: lonjakan Desember 2024 dan Maret 2025 menarik garisnya naik (tanpa kedua bulan itu, kemiringannya turun dari 2,5 juta menjadi 1,1 juta per bulan). Tetapi "sekilas" bukan ukuran. Halaman berikut menghitungnya.</p>`,
+<p>Sekilas regresi linear selalu terlalu tinggi: lonjakan Desember 2024 dan Maret 2025 menarik garisnya naik (tanpa kedua bulan itu, kemiringan garis dari 18 bulan pertama ini turun dari 2,5 juta menjadi 1,1 juta per bulan; angka 1,57 juta di halaman regresi memakai semua 22 bulan). Tetapi "sekilas" bukan ukuran. Halaman berikut menghitungnya.</p>`,
       ],
       cek: {
         q: "Rekanmu melatih garis regresi dengan semua 22 bulan lalu mengukur errornya pada Juli sampai Oktober. Masalahnya?",
@@ -441,14 +441,14 @@ print(f"dilihat tiap hari, berhenti begitu beda: {beda.any(axis=1).mean():.0%} s
 <ul><li><b>Bawah:</b> peringatan kalau kurang dari 8, di bawah yang pernah terjadi. Ini menangkap muatan yang kosong atau hampir kosong. Hari ramai yang hilang separuh (28 menjadi 14) tetap lolos, jadi bandingkan juga jumlahnya dengan sistem sumber.</li>
 <li><b>Atas:</b> peringatan kalau lebih dari 29, dengan daftar pengecualian untuk tanggal kembar yang sudah diketahui.</li></ul>
 <p>Lalu uji pada riwayat: berapa kali ambang itu akan berbunyi?</p>`,
-        { setup: HARIAN, siap: SH, sql: "select count(*) filter (where jumlah < 8) as di_bawah,\n       count(*) filter (where jumlah > 29) as di_atas\nfrom harian;", note: "0 kali di bawah, 3 kali di atas dalam 670 hari: 12/12, 11/11, dan 10/10 2025." },
+        { setup: HARIAN, siap: SH, sql: "select count(*) filter (where jumlah < 8) as di_bawah,\n       count(*) filter (where jumlah > 29) as di_atas\nfrom harian;", note: "0 kali di bawah, 3 kali di atas dalam 670 hari: 11 November 2024, 12 Desember 2024, dan 10 Oktober 2025." },
         `<p>Selain jumlah baris, pasang ambang untuk hal lain yang bisa dihitung: kapan data terakhir masuk, persen nilai kosong, jumlah nilai rupiah. Perhatikan pola: kalau akhir pekan jauh berbeda, ambangnya per hari dalam seminggu. Di sini perbedaannya kecil, satu ambang cukup.</p>
 <aside class="kerja"><p>Setiap peringatan harus punya tindakan. Kalau tidak ada yang akan melakukan apa-apa saat ia berbunyi, itu catatan, bukan peringatan.</p></aside>`,
       ],
       cek: {
-        q: "Ambang \"kurang dari 16\" (rata-rata) diusulkan untuk jumlah pesanan harian. Apa masalahnya?",
+        q: "Ambang \"kurang dari 16\" (angka mediannya) diusulkan untuk jumlah pesanan harian. Apa masalahnya?",
         opsi: [
-          { t: "Berbunyi di kira-kira separuh hari normal", benar: true, kenapa: "Nilai di sekitar rata-rata adalah hari biasa, jadi peringatannya akan diabaikan." },
+          { t: "Berbunyi di 4 dari 10 hari yang sebenarnya normal", benar: true, kenapa: "Di riwayat, 269 dari 670 hari berada di bawah 16 tanpa ada yang rusak. Peringatan sesering itu akan diabaikan." },
           { t: "Terlalu longgar untuk menangkap kegagalan", kenapa: "Justru terlalu ketat: ia menandai banyak hari yang baik-baik saja." },
           { t: "Tidak bisa dihitung di SQL", kenapa: "Menghitungnya mudah. Yang salah adalah pilihan angkanya." },
         ],

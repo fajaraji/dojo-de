@@ -187,7 +187,7 @@ for induk in (["success", "skipped"], ["skipped", "skipped"], ["success", "faile
 <tr><td><code>mode="poke"</code> (bawaan)</td><td>dipegang terus</td><td>cek tiap beberapa detik, tunggu singkat</td></tr>
 <tr><td><code>mode="reschedule"</code></td><td>dipegang hanya saat mengecek</td><td>jeda cek menit ke atas</td></tr>
 <tr><td><code>deferrable=True</code></td><td>dilepas selama menunggu</td><td>operator yang mendukungnya, tunggu lama</td></tr></table></div>
-<p>Pada <b>deferrable</b>, task menyerahkan pekerjaan menunggu kepada <b>triggerer</b>, proses terpisah yang menjalankan banyak penungguan sekaligus memakai <code>asyncio</code>. Begitu kejadian terdeteksi, task dilanjutkan di pekerja. Operator harus menyediakan dukungannya.</p>`,
+<p>Pada <b>deferrable</b>, task menyerahkan pekerjaan menunggu kepada <b>triggerer</b>, proses terpisah yang menjalankan banyak penungguan sekaligus memakai <code>asyncio</code> (<a href="#py-11">bab data yang lebih besar dari memori</a>). Begitu kejadian terdeteksi, task dilanjutkan di pekerja. Operator harus menyediakan dukungannya.</p>`,
         { lang: "file", filename: "dags/tunggu_berkas.py", code: `from airflow.providers.standard.sensors.filesystem import FileSensor
 
 tunggu = FileSensor(
@@ -239,7 +239,7 @@ with DAG("muat_toko", schedule=None,
     def muat():
         raise ValueError("berkas kosong")
 
-    muat()`, note: "Lewat <code>default_args</code> callback berlaku untuk semua task. Ditaruh di argumen DAG, ia dipanggil saat DAG gagal." },
+    muat()`, note: "Lewat <code>default_args</code> callback berlaku untuk semua task. Kalau ditulis di luar <code>default_args</code>, langsung sebagai <code>DAG(..., on_failure_callback=kabari)</code>, ia dipanggil sekali saat run DAG-nya gagal." },
         `<p>Argumennya <code>context</code>, kamus berisi informasi run. Coba tiru penyusunan pesannya:</p>`,
         { lang: "py", code: `def pesan(context):
     return "GAGAL {task} untuk {tanggal} (percobaan {ke}): {sebab}".format(
@@ -293,7 +293,7 @@ for nama, acuan, selang in [("logical_date + 4 jam", logical, timedelta(hours=4)
                             ("antre + 1 jam", antre, timedelta(hours=1))]:
     batas = acuan + selang
     print(nama, "-> batas", batas.strftime("%H:%M:%S"), "| terlambat:", selesai > batas)`, note: "Run selesai 06:25, lewat dari kedua batas. Acuan logical date cocok untuk janji jam tertentu, acuan antre cocok untuk membatasi lama kerja." },
-        `<p>Selang boleh negatif, misalnya memperingatkan 30 menit sebelum batas pasti. Pada Airflow 3.1 fitur ini berstatus percobaan dan bisa berubah, jadi baca catatan rilis versimu. Untuk memberi tahu lewat layanan luar, <code>AsyncCallback</code> bisa membungkus notifier.</p>`,
+        `<p>Batas selalu dihitung dari acuan ditambah selang. Selang boleh negatif, dan itu berguna kalau acuannya jam yang pasti (<code>DeadlineReference.FIXED_DATETIME</code>): acuan pukul 10:00 dengan selang minus 30 menit memberi peringatan pukul 09:30. Pada Airflow 3.1 fitur ini berstatus percobaan dan bisa berubah, jadi baca catatan rilis versimu. Untuk memberi tahu lewat layanan luar, <code>AsyncCallback</code> bisa membungkus notifier.</p>`,
       ],
       cek: {
         q: "Kebutuhannya: \"beri tahu kalau laporan belum jadi pukul 06:00, walau belum gagal\". Alat yang pas?",
@@ -387,7 +387,7 @@ def hitung_pesanan(ds=None):
     return jumlah`, note: "Paket <code>apache-airflow-providers-postgres</code> berisi <code>PostgresHook</code>. Kode hanya menyebut nama connection, tanpa host atau sandi. <code>Variable</code> dibaca di dalam task, dan <code>pool</code> membatasi task yang menyerbu database bersamaan." },
         `<p>SQL dengan <code>%s</code> di atas mengirim tanggal sebagai parameter, bukan disambung ke teks, sehingga nilai berisi kutip tidak mengubah perintah. Query-nya bisa dicoba di sini dengan tanggal yang sudah diisi:</p>`,
         { sql: "select count(*) as jumlah\nfrom app.orders\nwhere order_ts::date = date '2025-10-31';", note: "Ini query yang dikirim hook untuk <code>ds</code> 2025-10-31. Jumlah nol akan membuat task gagal dengan pesan jelas." },
-        `<p>Connection dan Variable bisa diisi dari variabel lingkungan <code>AIRFLOW_CONN_GUDANG_DB</code> dan <code>AIRFLOW_VAR_MINIMAL_PESANAN</code>, atau dari penyimpan rahasia yang dipasang sebagai <i>secrets backend</i>. Jangan memanggil <code>Variable.get</code> di luar task: berkas DAG dibaca berulang, dan setiap bacaan menjadi permintaan.</p>`,
+        `<p>Connection dan Variable bisa diisi dari variabel lingkungan <code>AIRFLOW_CONN_GUDANG_DB</code> dan <code>AIRFLOW_VAR_MINIMAL_PESANAN</code>, atau dari layanan penyimpan rahasia di luar Airflow, misalnya HashiCorp Vault atau AWS Secrets Manager. Airflow menyebut sambungan ke layanan seperti itu <i>secrets backend</i>. Jangan memanggil <code>Variable.get</code> di luar task: berkas DAG dibaca berulang, dan setiap bacaan menjadi permintaan.</p>`,
       ],
       cek: {
         q: "Apa keuntungan utama memakai hook dibanding membuka sambungan sendiri di tiap task?",
@@ -566,7 +566,7 @@ for pilih in ("none", "failed", "completed"):
         jalan = [d for d in rentang if ada.get(d) != "success"]
     else:
         jalan = rentang
-    print(pilih, len(jalan), jalan)`, note: "Dari lima tanggal, <code>none</code> membuat 2 run, <code>failed</code> 3, dan <code>completed</code> 5." },
+    print(pilih, len(jalan), jalan)`, note: "Tiruan ini memakai lima tanggal saja, 25 sampai 29 Oktober. <code>none</code> membuat 2 run, <code>failed</code> 3, dan <code>completed</code> 5." },
         `<p>Pilihan lain: <code>--max-active-runs</code> membatasi run backfill bersamaan, <code>--run-backwards</code> mendahulukan tanggal terbaru (tidak bisa kalau ada task <code>depends_on_past</code>, yang menunggu run sebelumnya), dan <code>--dag-run-conf</code> mengirim JSON. Di UI, DAG yang sedang <i>paused</i> ditanya: <i>Unpause</i>, <i>Drain</i> (selesaikan lalu pause lagi), atau <i>Keep paused</i>. Kode yang dipakai backfill bisa dipilih dengan <code>--run-on-latest-version</code>, yang masih bersifat percobaan.</p>`,
       ],
       cek: {

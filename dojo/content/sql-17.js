@@ -98,14 +98,14 @@ export default {
 <p>Kirimannya ada di <code>raw.orders_batch2</code>, yang kamu kenal dari <a href="#sql-20">bab 17</a>: 365 baris, 290 di antaranya pesanan baru dan 75 pesanan lama yang statusnya berubah. Langkah pertama di berkas itu menyalin kiriman ke tabel penampung, supaya isinya bisa diperiksa dulu tanpa menyentuh sumbernya.</p>`,
         { sql: "create temp table kiriman as\nselect order_id, status, updated_at\nfrom raw.orders_batch2;\n\nselect status, count(*) as baris\nfrom kiriman\ngroup by status\norder by status;",
           note: "<code>create temp table … as select</code> membuat tabel baru dari hasil query: kolomnya mengikuti SELECT, isinya ikut disalin. Jumlahnya 73 + 109 + 15 + 168 = 365 baris." },
-        `<p><code>TEMP</code> (atau <code>TEMPORARY</code>) membuatnya <b>tabel sementara</b>: hanya sambunganmu yang bisa melihatnya, dan PostgreSQL membuangnya sendiri saat sambungan ditutup. Dua orang boleh punya <code>kiriman</code> masing-masing tanpa bentrok. Namanya tidak diberi skema, karena tabel sementara punya skema khusus. Selama ia ada, nama tanpa skema menunjuk ke tabel sementara, walaupun ada tabel tetap bernama sama.</p>
+        `<p><code>TEMP</code> (atau <code>TEMPORARY</code>) membuatnya <b>tabel sementara</b>: hanya sambunganmu yang bisa melihatnya, dan PostgreSQL membuangnya sendiri saat sambungan ditutup. Selama sambungannya masih terbuka tabel itu tetap ada, jadi membuat <code>kiriman</code> sekali lagi ditolak dengan error <code>already exists</code>. Dua orang boleh punya <code>kiriman</code> masing-masing tanpa bentrok. Namanya tidak diberi skema, karena tabel sementara punya skema khusus. Selama ia ada, nama tanpa skema menunjuk ke tabel sementara, walaupun ada tabel tetap bernama sama.</p>
 <p>Tanpa <code>TEMP</code>, perintah yang sama membuat tabel biasa. Bentuk ini disebut <b>CREATE TABLE AS</b>, dan sering dipakai untuk menyimpan hasil yang mahal dihitung.</p>
 <h3>Kapan ia hilang</h3>
 <div class="tw"><table class="t"><tr><th>Ditulis</th><th>Saat transaksi selesai (COMMIT)</th></tr>
 <tr><td><code>on commit preserve rows</code> (bawaan)</td><td>tabel dan isinya tetap ada sampai sambungan ditutup</td></tr>
 <tr><td><code>on commit delete rows</code></td><td>tabel tetap, isinya dikosongkan</td></tr>
 <tr><td><code>on commit drop</code></td><td>tabelnya dibuang</td></tr></table></div>
-<p>Satu hal yang sering luput: proses pembersih otomatis PostgreSQL (autovacuum) tidak bisa membaca tabel sementara, jadi statistiknya tidak terisi sendiri. Kalau tabel itu besar lalu di-join, jalankan <code>analyze kiriman;</code> setelah diisi supaya perencana tahu ukurannya.</p>`,
+<p>Satu hal yang sering luput: proses pembersih otomatis PostgreSQL (autovacuum) tidak bisa membaca tabel sementara, jadi statistiknya tidak terisi sendiri. Kalau tabel itu besar lalu di-join, jalankan <code>analyze kiriman;</code> setelah diisi, supaya planner (bagian PostgreSQL yang memilih cara menjalankan query) tahu ukurannya.</p>`,
       ],
       cek: {
         q: "Skrip malammu membuat <code>create temp table kiriman</code> dan sambungannya dibiarkan hidup oleh aplikasi. Besok skrip yang sama jalan lagi di sambungan itu. Apa yang terjadi?",
@@ -436,7 +436,7 @@ EXEC latihan.muat_pesanan @sejak = '2025-11-01', @diubah = @n OUTPUT;</pre>
           sql: "do $$\nbegin\n  update latihan.pesanan p set status = k.status\n  from latihan.kiriman_rusak k where p.order_id = k.order_id;\n\n  insert into latihan.pesanan\n  select order_id, status, updated_at from latihan.kiriman_rusak\n  where order_id = 200001;\nexception\n  when unique_violation then\n    insert into latihan.log_muat (pesan) values (sqlstate || ': ' || sqlerrm);\nend $$;\n\nselect p.status, l.pesan\nfrom latihan.pesanan p, latihan.log_muat l\nwhere p.order_id = 111445;",
           note: "Pesanan 111445 masih <code>completed</code>: UPDATE yang sudah berhasil ikut dibatalkan bersama INSERT yang gagal. Catatan di log tetap tersimpan, karena ditulis sesudah pembatalan itu." },
         `<p>Bagian <code>EXCEPTION WHEN nama_error THEN</code> menangkap error dari blok itu. Saat error ditangkap, <b>semua perubahan di dalam blok dibatalkan</b>, lalu cabang penangannya jalan. <code>sqlstate</code> berisi kode error (23505 untuk kunci kembar) dan <code>sqlerrm</code> berisi pesannya. <code>when others</code> menangkap hampir semua error.</p>
-<p>Kesalahan yang paling merusak adalah menangkap <code>others</code> lalu diam. Pemuatan gagal, tetapi penjadwal melihatnya sukses. Catat, lalu lempar lagi dengan <code>raise;</code> supaya pemanggil tahu:</p>
+<p>Kesalahan yang paling merusak adalah menangkap <code>others</code> lalu diam. Pemuatan gagal, tetapi penjadwal melihatnya sukses. Sesudah menangkapnya, lempar lagi dengan <code>raise;</code> supaya pemanggil tahu:</p>
 <pre>exception
   when others then
     raise warning 'muat gagal: %', sqlerrm;
@@ -571,7 +571,7 @@ end $$;`, siap: "function <code>latihan.cari</code> yang sama",
         `<p>Pesanan yang kemarin <code>completed</code> hari ini <code>cancelled</code>, dan tidak ada yang mengaku. Kamu ingin setiap perubahan status tercatat, siapa pun yang mengubah dan dari aplikasi mana pun. <b>Trigger</b> adalah function yang dijalankan database sendiri setiap kali tabelnya diubah. Catatan semacam ini disebut tabel <b>audit</b>.</p>`,
         { setup: AUDIT,
           sql: "create function latihan.catat_status()\nreturns trigger\nlanguage plpgsql\nas $$\nbegin\n  insert into latihan.audit_pesanan (order_id, status_lama, status_baru)\n  values (old.order_id, old.status, new.status);\n  return new;\nend $$;\n\ncreate trigger catat_status\nafter update on latihan.pesanan\nfor each row\nwhen (old.status is distinct from new.status)\nexecute function latihan.catat_status();\n\nupdate latihan.pesanan set status = 'cancelled'\nwhere order_id in (104487, 104489, 104492);\n\nselect order_id, status_lama, status_baru, diubah_oleh\nfrom latihan.audit_pesanan order by order_id;",
-          note: "Tiga baris kena UPDATE, tetapi hanya dua tercatat: 104492 memang sudah cancelled, sehingga syarat WHEN tidak terpenuhi." },
+          note: "Tiga baris kena UPDATE, tetapi hanya dua tercatat: 104492 memang sudah cancelled, sehingga syarat WHEN tidak terpenuhi. Kolom <code>diubah_oleh</code> tidak disebut di INSERT; ia terisi dari nilai bawaan kolomnya, <code>current_user</code>." },
         `<p>Trigger dibuat dalam dua langkah: function berjenis <code>returns trigger</code>, lalu <code>CREATE TRIGGER</code> yang menempelkannya ke tabel. <code>OLD</code> berisi baris sebelum perubahan, <code>NEW</code> sesudahnya (INSERT hanya punya NEW, DELETE hanya OLD). <code>AFTER</code> cocok untuk mencatat. <code>BEFORE</code> bisa mengubah baris yang akan disimpan, misalnya mengisi <code>new.updated_at</code>, dan membatalkan baris itu dengan <code>return null</code>.</p>
 <p><code>FOR EACH ROW</code> jalan sekali per baris. <code>FOR EACH STATEMENT</code> sekali per perintah, dan bisa melihat semua baris yang berubah lewat <code>referencing new table as nama</code>. Trigger sejenis di satu tabel berjalan menurut urutan abjad namanya.</p>
 <h3>Di SQL Server</h3>
@@ -636,9 +636,9 @@ WHERE d.status &lt;&gt; i.status;</pre>
 <tr><td>Audit dan aturan yang tidak boleh dilewati siapa pun</td><td>trigger atau constraint</td><td>berlaku untuk semua jalan masuk</td></tr>
 <tr><td>Beberapa perubahan yang harus jadi satu, dipanggil banyak aplikasi</td><td>procedure</td><td>satu pintu, dekat dengan data</td></tr></table></div>
 <p>Di perusahaan yang sudah punya ratusan procedure, kamu tidak memilih: kamu membacanya, membetulkannya, dan memindahkannya sedikit demi sedikit. Karena itu T-SQL tetap perlu bisa kamu baca.</p>
-<p>Kalau logikanya tetap di database, lakukan tiga hal. Simpan naskah <code>create or replace</code> di Git, dan jangan menyunting langsung di server. Beri akun penjadwal hak menjalankan procedure saja. Hati-hati dengan <code>SECURITY DEFINER</code>: function dengan pilihan itu berjalan memakai hak pemiliknya, sehingga <code>search_path</code>-nya wajib dikunci dan hak EXECUTE untuk umum dicabut.</p>
+<p>Kalau logikanya tetap di database, lakukan tiga hal. Simpan naskah <code>create or replace</code> di Git, dan jangan menyunting langsung di server. Beri akun penjadwal hak menjalankan procedure saja. Hati-hati dengan <code>SECURITY DEFINER</code>: function dengan pilihan itu berjalan memakai hak pemiliknya, sehingga <code>search_path</code>-nya (urutan skema tempat PostgreSQL mencari nama tabel) wajib dikunci dan hak EXECUTE untuk umum dicabut.</p>
 <blockquote class="tiket" lang="en"><b>Senior data engineer, code review</b><p>This nightly load lives only in the database. Can we get it into version control and make failures visible?</p></blockquote>
-<p><i>Version control</i> berarti naskahnya harus ada di Git. <i>Make failures visible</i> berarti error tidak boleh ditelan: catat, lalu lempar lagi supaya penjadwal menandainya gagal.</p>`,
+<p><i>Version control</i> berarti naskahnya harus ada di Git. <i>Make failures visible</i> berarti error tidak boleh ditelan: lempar lagi supaya penjadwal menandainya gagal dan mencatatnya.</p>`,
       ],
       cek: {
         q: "Laporan penjualan harian dibentuk dari lima tabel dengan join dan agregasi, dan sering diubah. Di mana paling enak dirawat?",

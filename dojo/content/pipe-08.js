@@ -120,7 +120,7 @@ bye`,
           note: "Jalankan dengan <code>sftp -i ~/.ssh/kurir -b ambil_kurir.sftp tokokita@sftp.kurir.example</code>. Dalam mode batch tidak ada orang yang mengetik kata sandi, jadi kunci wajib dipakai. Kalau <code>get</code>, <code>put</code>, <code>cd</code>, <code>ls</code>, atau <code>rm</code> gagal, sftp berhenti, sehingga penjadwalmu tahu ada masalah. Awali satu perintah dengan <code>-</code> kalau kegagalannya boleh dilewati." },
         `<p>Perintah lain yang sering dipakai: <code>rename lama baru</code>, <code>rm</code>, dan <code>reget</code> (atau <code>get -a</code>) untuk melanjutkan unduhan yang terputus.</p>
 <h3>Jangan matikan pemeriksaan kunci server</h3>
-<p>Saat pertama masuk, ssh bertanya apakah sidik jari kunci server itu kamu percaya, lalu menyimpannya di <code>known_hosts</code>. Penjadwal tidak bisa menjawab pertanyaan, dan banyak tutorial menyarankan <code>StrictHostKeyChecking=no</code>. Dengan nilai itu, sambungan tetap diteruskan walaupun kunci server berubah, yang bisa berarti ada yang menyamar. Cocokkan sidik jari dari kurir sekali lewat telepon atau dokumen resmi, simpan ke <code>known_hosts</code> mesin pipeline, dan biarkan pengaturannya.</p>
+<p>Saat pertama masuk, ssh bertanya apakah sidik jari kunci server itu kamu percaya, lalu menyimpannya di berkas <code>known_hosts</code>, di folder <code>.ssh</code> milik akun yang menjalankannya. Penjadwal tidak bisa menjawab pertanyaan, dan banyak tutorial menyarankan <code>StrictHostKeyChecking=no</code>. Dengan nilai itu, sambungan tetap diteruskan walaupun kunci server berubah, yang bisa berarti ada yang menyamar. Cocokkan sidik jari dari kurir sekali lewat telepon atau dokumen resmi, simpan ke <code>known_hosts</code> mesin pipeline, dan biarkan pengaturannya.</p>
 <aside class="jebak"><p>Jangan pernah menaruh kunci pribadi di repository. Simpan di penyimpan rahasia atau di mesin pipeline saja, dan minta kurir membatasi akun itu ke satu folder.</p></aside>`,
       ],
       cek: {
@@ -478,7 +478,7 @@ print("isi diubah:", hmac.compare_digest(tanda_tangan(mentah.replace(b"98800", b
       topik: "webhook ulang, idempoten",
       isi: [
         `<p>Di hari sibuk, keuangan melihat pembayaran dobel. Penyedia mengirim kejadian yang sama dua kali karena balasanmu terlambat. Dokumentasi Stripe menyatakan kejadian yang sama bisa sampai lebih dari sekali, dan urutan kedatangan tidak dijamin. GitHub menganggap kiriman gagal kalau tidak dibalas 2xx dalam 10 detik.</p>
-<p>Akibatnya penerima yang baik bekerja dalam dua tahap:</p>
+<p>Akibatnya, penerima yang baik menyimpan dan membalas dulu, lalu mengolah belakangan:</p>
 <ol class="alur"><li>periksa tanda tangan <small>byte mentah</small></li><li>simpan mentahnya <small>ke antrean atau tabel</small></li><li>balas 2xx <small>cepat</small></li><li>olah <small>di belakang</small></li></ol>
 <p>Kiriman kembar ditahan dengan kunci pada nomor kejadian. Upsert yang kamu kenal dari <a href="#sql-20">bab transaksi</a> cukup. Peragaan dengan <code>sqlite3</code>:</p>`,
         { lang: "py", code: `import sqlite3
@@ -543,7 +543,7 @@ r.raise_for_status()
 token = r.json()["access_token"]
 pesanan = requests.get("https://api.partner.example/orders",
                        headers={"Authorization": f"Bearer {token}"}, timeout=30)`,
-          note: "Rahasia diambil dari variabel lingkungan. <code>auth=(...)</code> mengirimnya lewat header Basic. Jangan menulis token di log. Dibaca di sini, dijalankan di laptop dengan akun partner sungguhan." },
+          note: "Rahasia diambil dari variabel lingkungan. <code>auth=(...)</code> mengirimnya lewat header <code>Authorization: Basic ...</code>, baris keterangan di permintaan HTTP. Isinya hanya diubah ke base64, tulisan yang bisa dibalik siapa saja, jadi alamatnya wajib HTTPS. Jangan menulis token di log. Kode ini untuk dibaca: menjalankannya butuh akun dari partner." },
         `<p>Access token diperlakukan seperti kata sandi sementara. Siapa pun yang memegang access token bisa memakainya sampai habis, jadi jangan menaruhnya di URL atau log.</p>
 <p>Token tidak perlu diminta ulang untuk setiap permintaan. Simpan sampai hampir habis:</p>`,
         { lang: "py", code: `class Token:

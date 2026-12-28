@@ -21,6 +21,6 @@
 "10-4-1": {"k":["order_id","status"],"a":[1,0],"n":2,"r":[["111445","returned"],["111445","completed"]]},
 "11-1": {"k":["ditebak_angka","disimpan_teks"],"a":[1,0],"n":1,"r":[["7","007"]]},
 "12-1": {"k":["sesudah_dibuat_ulang"],"a":[0],"n":1,"r":[["false"]]},
-"13-3": {"out":"dibangun di CI: ['fct_penjualan_bersih', 'int_nilai_per_baris', 'penjualan_per_channel']\ndibaca dari produksi: ['stg_app__order_items', 'stg_app__orders']"},
+"13-3": {"out":"dibangun di CI: ['fct_penjualan_bersih', 'penjualan_per_channel']\ndibaca dari produksi: ['stg_app__order_items', 'stg_app__orders']"},
 "14-5": {"k":["bulan","channel","penjualan_bersih"],"a":[0,0,1],"n":6,"r":[["2025-09-01","android","113679500.00"],["2025-09-01","ios","39830100.00"],["2025-09-01","web","84646500.00"],["2025-10-01","android","98511800.00"],["2025-10-01","ios","43476500.00"],["2025-10-01","web","80444200.00"]]}
 }

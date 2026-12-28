@@ -194,7 +194,7 @@ ${RENCANA}`,
     why: "Tabel 9 baris memang paling murah dibaca seluruhnya. Tiga yang lain menunjukkan statistik basi, pruning gagal, atau index yang kurang.",
     hint: "Ada satu yang wajar." },
   { id: "sql-19-20", kind: "explain", level: "wawancara",
-    prompt: "Pewawancara: <i>\"A monthly report scans three years of data. How would you find out why, and what would you change?\"</i> Jawab dalam bahasa Indonesia atau Inggris.",
+    prompt: "Pewawancara: <i>\"A monthly report scans three years of data. How would you find out why, and what would you change?\"</i> (Artinya: Laporan bulanan membaca data tiga tahun. Bagaimana kamu mencari penyebabnya, dan apa yang kamu ubah?) Jawab dalam bahasa Indonesia atau Inggris.",
     model: "Pertama kumpulkan bukti: EXPLAIN (ANALYZE, BUFFERS) pada query itu dan lihat berapa baris dibuang oleh Filter serta berapa halaman disentuh. Kedua periksa penyebabnya: apakah tabel tidak dipartisi, syaratnya tidak pada kolom partisi atau kolomnya dibungkus fungsi, atau index pada tanggal tidak ada. Ketiga perbaiki satu hal: tulis syarat sebagai rentang pada kolom tanggal, pasang index (B-tree, atau BRIN kalau tabelnya sangat besar dan berurut waktu), atau partisi per bulan menurut tanggal supaya partition pruning hanya membaca bulan yang diminta. Keempat bandingkan rencana, Buffers, dan waktu sebelum dan sesudah, lalu awasi lewat pg_stat_statements atau Query Store. Sebutkan juga biayanya: partisi menambah perawatan (membuat partisi baru, unique key harus memuat kolom partisi).",
     hint: "Bukti, penyebab, satu perbaikan, bukti lagi." },
 ];

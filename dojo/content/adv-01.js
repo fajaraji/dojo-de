@@ -1,7 +1,7 @@
 // Streaming dan Kafka, di bagian Cloud dan big data (tiket K01, rencana docs/superpowers/plans/2026-11-26-dojo-bagian-3-8.md).
 // Fakta Kafka dicek dari kafka.apache.org (quickstart, intro, dokumentasi 4.4: design, configuration, operations, streams,
 // Javadoc KafkaConsumer) dan kode sumber resmi github.com/apache/kafka cabang 4.4 (format keluaran alat konsol, cara memilih partition).
-// Fakta Fabric dicek dari learn.microsoft.com (Real-Time Intelligence, Eventstreams, Eventhouse, KQL, panduan belajar DP-700).
+// Fakta Fabric dicek dari learn.microsoft.com (Real-Time Intelligence, Eventstreams, Eventhouse, KQL).
 // Catatan sumber: docs/riset/2026-11-27-sumber-adv-01.md. Angka data dihitung dengan tools/query.mjs dan Python di Pyodide.
 
 // Fungsi bantu untuk contoh dan soal Python: meniru cara Kafka memilih partition untuk event berkunci
@@ -34,7 +34,7 @@ export default {
     "Menjelaskan Change Data Capture (CDC) dan bedanya dengan load bertahap memakai watermark.",
     "Menentukan titik mulai consumer group baru dan memakai watermark untuk memutuskan kapan sebuah window ditutup.",
     "Menjalankan Kafka satu node dengan Docker di laptop: membuat topic, mengirim dan membaca event, serta membaca lag consumer group.",
-    "Mengenali Eventstream, Eventhouse, dan KQL di Fabric Real-Time Intelligence beserta kaitannya dengan DP-700.",
+    "Mengenali Eventstream, Eventhouse, dan KQL di Fabric Real-Time Intelligence.",
   ],
   terms: [
     { term: "streaming", def: "Cara mengolah data terus-menerus, satu event demi satu event (atau kelompok kecil) segera setelah event itu terjadi, bukan menunggu jadwal lalu mengolah tumpukan data sekaligus seperti batch." },
@@ -413,7 +413,6 @@ FROM
 GROUP BY
     event_type,
     TumblingWindow(minute, 5)`, note: "HoppingWindow(minute, 10, 5) akan membuat window 10 menit yang maju setiap 5 menit. System.Timestamp di sini diberi nama WindowEnd, waktu akhir window." },
-        `<p>Di panduan belajar DP-700, bagian <i>Ingest and transform streaming data</i> meminta kamu memilih mesin streaming, mengolah data dengan eventstream, Spark structured streaming (fitur Spark untuk mengolah data begitu datang), dan KQL, serta membuat <i>windowing functions</i>. Merancang pola load streaming dan memperbaiki error eventstream atau eventhouse juga diuji.</p>`,
       ],
       cek: {
         q: "Sebuah pesanan dibuat pukul 10:00 lalu dihapus pukul 10:20. Pipeline berwatermark jalan tiap malam, CDC jalan terus. Apa bedanya di lakehouse?",
@@ -455,7 +454,7 @@ GROUP BY
     "Commit sebelum mengolah = at-most-once; mengolah sebelum commit = at-least-once (bawaan). Jadikan consumer idempoten dengan event_id.",
     "Event time adalah waktu kejadian; processing time adalah waktu diolah. Window (tumbling, hopping, sliding, session) dihitung dari event time.",
     "CDC menangkap setiap tambah, ubah, dan hapus di database sumber sebagai aliran event, termasuk perubahan yang tidak terlihat oleh watermark.",
-    "Di Fabric: Eventstream menerima dan mengolah event, Eventhouse menyimpannya, KQL menganalisisnya. Topik ini masuk bagian streaming di DP-700.",
+    "Di Fabric: Eventstream menerima dan mengolah event, Eventhouse menyimpannya, KQL menganalisisnya.",
   ],
   drills,
 };

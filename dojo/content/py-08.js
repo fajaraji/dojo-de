@@ -198,13 +198,13 @@ print(p.total_ongkir())`, note: "Sumbernya bisa diganti tanpa menyentuh <code>Pe
         `<div class="tw"><table class="t"><tr><th>Tanya</th><th>Pakai</th></tr>
 <tr><td>Apakah B <i>adalah</i> sejenis A, dan bisa dipakai di mana A dipakai?</td><td>pewarisan</td></tr>
 <tr><td>Apakah B hanya <i>memakai</i> A untuk bekerja?</td><td>komposisi</td></tr></table></div>
-<p>Saat ragu, komposisi lebih aman: mengganti bagian tidak mengubah silsilah. Pewarisan dua atau tiga tingkat membuat pembaca harus membuka banyak berkas untuk tahu metode mana yang jalan.</p>`,
+<p>Saat ragu, komposisi lebih aman: mengganti satu bagian tidak mengubah urutan pewarisan class. Pewarisan dua atau tiga tingkat membuat pembaca harus membuka banyak berkas untuk tahu metode mana yang jalan.</p>`,
       ],
       cek: {
         q: "Class <code>Laporan</code> butuh mengirim email, dan kamu punya class <code>PengirimEmail</code>. Mana yang lebih tepat?",
         opsi: [
           { t: "<code>Laporan</code> menyimpan pengirim sebagai atribut", benar: true, kenapa: "Laporan memakai pengirim; saat diuji pengirimnya bisa diganti yang palsu." },
-          { t: "<code>Laporan(PengirimEmail)</code> mewarisinya", kenapa: "Laporan bukan sejenis pengirim email, dan silsilahnya jadi sulit diubah." },
+          { t: "<code>Laporan(PengirimEmail)</code> mewarisinya", kenapa: "Laporan bukan sejenis pengirim email, dan urutan pewarisannya jadi sulit diubah." },
           { t: "Salin isi <code>PengirimEmail</code> ke <code>Laporan</code>", kenapa: "Kode kembar harus diperbaiki di dua tempat." },
         ],
       },
@@ -470,7 +470,7 @@ ke_ribuan = pembulat(1000)
 ke_lima_ratus = pembulat(500)
 print(ke_ribuan(12345))
 print(ke_lima_ratus(12345))`, note: "<code>bulatkan</code> tetap ingat <code>kelipatan</code> milik panggilan yang membuatnya, walau <code>pembulat</code> sudah selesai." },
-        `<p>Fungsi dalam yang membawa variabel dari fungsi luarnya disebut <b>closure</b>. Bentuk umumnya: fungsi luar menerima pengaturan, mendefinisikan fungsi dalam yang memakainya, lalu mengembalikan fungsi dalam itu tanpa memanggilnya. Di <a href="#py-03">bab fungsi</a> kamu melihat urutan pencarian nama; variabel fungsi pembungkus ada di urutan kedua.</p>
+        `<p>Fungsi dalam yang membawa variabel dari fungsi luarnya disebut <b>closure</b>. Bentuk umumnya: fungsi luar menerima pengaturan, mendefinisikan fungsi dalam yang memakainya, lalu mengembalikan fungsi dalam itu tanpa memanggilnya. Saat mencari sebuah nama, Python melihat isi fungsi itu sendiri dulu, lalu fungsi yang membungkusnya, lalu nama di luar semua fungsi, dan terakhir nama bawaan Python (<a href="#py-03">bab fungsi</a>).</p>
 <p>Fungsi dalam boleh membaca variabel luar, tetapi menulisinya butuh kata <code>nonlocal</code>:</p>`,
         { lang: "py", code: `def penghitung():
     jumlah = 0
@@ -481,7 +481,7 @@ print(ke_lima_ratus(12345))`, note: "<code>bulatkan</code> tetap ingat <code>kel
     return tambah
 
 gagal = penghitung()
-print(gagal(), gagal(), gagal())`, note: "Tanpa <code>nonlocal</code>, <code>jumlah += 1</code> dianggap variabel baru di <code>tambah</code> dan memunculkan <code>UnboundLocalError</code>." },
+print(gagal(), gagal(), gagal())`, note: "Tanpa <code>nonlocal</code>, <code>jumlah += 1</code> dianggap variabel baru di <code>tambah</code>. Untuk menambah 1, Python harus membaca nilainya dulu, padahal variabel baru itu belum diisi, sehingga muncul <code>UnboundLocalError</code>." },
         `<p>Closure cocok untuk satu pekerjaan dengan sedikit ingatan. Kalau ingatannya banyak atau pekerjaannya lebih dari satu, class lebih jelas. Kegunaan besarnya ada di halaman berikut: decorator.</p>`,
       ],
       cek: {
@@ -548,7 +548,7 @@ print(hitung.__name__, hitung.__doc__)`, note: "Nama asli dan docstring hilang."
       title: "Server sesekali menolak. Coba lagi",
       topik: "decorator berargumen",
       isi: [
-        `<p>Panggilan ke sistem lain kadang gagal sekali lalu berhasil. Kamu ingin mencoba ulang, dengan jumlah percobaan yang bisa diatur: <code>@coba_ulang(3)</code>. Decorator berargumen butuh satu lapis lagi: fungsi yang menerima angka, mengembalikan decorator, yang mengembalikan pembungkus.</p>`,
+        `<p>Panggilan ke sistem lain kadang gagal sekali lalu berhasil. Kamu ingin mencoba ulang, dengan jumlah percobaan yang bisa diatur: <code>@coba_ulang(3)</code>. Decorator berargumen butuh satu lapis lagi, jadi ada tiga fungsi. Yang terluar, <code>coba_ulang</code>, menerima angkanya dan mengembalikan decorator. Decorator itu menerima fungsimu dan mengembalikan pembungkus. Pembungkus itulah yang mencoba ulang.</p>`,
         { lang: "py", code: `import functools
 
 def coba_ulang(kali, jenis=ConnectionError):
@@ -575,7 +575,7 @@ def kirim(nomor):
     return "terkirim"
 
 print(kirim(104490))`, note: "Gagal dua kali, berhasil di percobaan ketiga." },
-        `<p><code>jenis</code> membatasi error yang boleh dicoba ulang. Coba ulang untuk <code>ConnectionError</code> masuk akal; untuk <code>KeyError</code> tidak, karena data yang salah akan tetap salah tiga kali.</p>
+        `<p><code>jenis</code> membatasi error yang boleh dicoba ulang. Coba ulang untuk <code>ConnectionError</code> masuk akal, begitu juga <code>TimeoutError</code>, yang muncul saat jawaban tidak datang sampai batas waktunya. Untuk <code>KeyError</code> tidak, karena data yang salah akan tetap salah tiga kali.</p>
 <p>Di kode produksi, beri jeda antar percobaan dan perbesar jedanya (1, 2, 4 detik) dengan <code>time.sleep</code>, supaya server yang kewalahan tidak dihantam terus. Dan pastikan operasinya aman diulang: mengirim ulang "tambah 12.000" bisa menambah dua kali.</p>`,
       ],
       cek: {
@@ -721,7 +721,7 @@ t = (5, 4)
 print(first(t))     # Argument 1 to "first" has incompatible type "tuple[int, int]";
                     #   expected "list[int]"  [arg-type]</pre>
 <p>Kurung siku di akhir adalah kode error. Ada juga <code>[assignment]</code> (nilai tipe lain dimasukkan ke variabel atau atribut) dan <code>[union-attr]</code> (memakai metode yang hanya ada di salah satu pilihan tipe, misalnya lupa memeriksa <code>None</code>).</p>
-<aside class="jebak"><p>Fungsi <b>tanpa</b> keterangan tipe tidak diperiksa mypy secara bawaan. "mypy lulus" pada kode tanpa hint hampir tidak berarti apa-apa; tambahkan <code>--check-untyped-defs</code> atau <code>--strict</code>.</p></aside>`,
+<aside class="jebak"><p>Fungsi <b>tanpa</b> keterangan tipe tidak diperiksa mypy secara bawaan. "mypy lulus" pada kode tanpa hint hampir tidak berarti apa-apa; tambahkan <code>--check-untyped-defs</code> (isi fungsi tanpa keterangan tipe ikut diperiksa) atau <code>--strict</code> (menyalakan sekumpulan aturan ketat, termasuk menolak fungsi tanpa keterangan tipe).</p></aside>`,
       ],
       cek: {
         q: "Fungsi <code>def f(x: int) -> None</code> dipanggil <code>f(\"5\")</code> dan dijalankan dengan <code>python</code> biasa. Apa yang terjadi?",
@@ -772,7 +772,7 @@ Lupa()`, galat: "TypeError" },
       cek: {
         q: "Kamu ingin memakai class dari pustaka lain yang sudah punya metode <code>ambil()</code>, tanpa mengubahnya. Pilihan yang pas?",
         opsi: [
-          { t: "Protocol", benar: true, kenapa: "Cukup bentuknya cocok; tidak perlu mengubah silsilah class orang." },
+          { t: "Protocol", benar: true, kenapa: "Cukup bentuknya cocok. Class buatan orang lain tidak perlu diubah." },
           { t: "ABC, dan class pustaka itu mewarisinya", kenapa: "Kamu harus mengubah kode pustaka atau membuat pembungkus tambahan." },
           { t: "Dataclass dengan <code>frozen</code>", kenapa: "Itu untuk menyimpan data, bukan menyatakan kemampuan." },
         ],

@@ -48,7 +48,7 @@ export const drills = [
   { id: "pipe-06-15", kind: "match", prompt: "Pasangkan kebutuhan dengan alatnya.", rows: ["Hak baca yang bertahan sesudah tabel dibuat ulang", "analyze sesudah model selesai", "Memilih model berlabel keuangan", "Menjalankan macro di luar run"],
     choices: ["grants", "post_hook", "tag", "run-operation"], answer: [0, 1, 2, 3], why: "grants mengurus hak, hook menjalankan SQL di saat tertentu, tag untuk memilih, run-operation untuk macro mandiri.", hint: "Satu untuk tiap kebutuhan." },
   { id: "pipe-06-16", kind: "py", prompt: "Kamus <code>baca</code> sudah disiapkan: setiap model dan daftar induknya. Tulis fungsi <code>hilir(berubah)</code> yang mengembalikan set berisi model yang berubah dan semua hilirnya (seperti <code>state:modified+</code>). Cetak <code>sorted(hilir([\"stg_app__orders\"]))</code>.",
-    setup: "baca = {\"stg_app__orders\": [], \"stg_app__order_items\": [], \"fct_penjualan_bersih\": [\"stg_app__orders\", \"stg_app__order_items\"], \"penjualan_per_channel\": [\"fct_penjualan_bersih\"], \"dim_customers\": []}",
+    setup: "baca = {\"stg_app__orders\": [], \"stg_app__order_items\": [], \"fct_penjualan_bersih\": [\"stg_app__orders\", \"stg_app__order_items\"], \"penjualan_per_channel\": [\"stg_app__orders\", \"fct_penjualan_bersih\"], \"dim_customers\": []}",
     siap: "kamus <code>baca</code>",
     start: "def hilir(berubah):\n    return set(berubah)\n\nprint(sorted(hilir([\"stg_app__orders\"])))",
     solution: "def hilir(berubah):\n    pilih = set(berubah)\n    while True:\n        baru = {n for n, induk in baca.items() if set(induk) & pilih} - pilih\n        if not baru:\n            return pilih\n        pilih = pilih | baru\n\nprint(sorted(hilir([\"stg_app__orders\"])))",

@@ -275,7 +275,7 @@ where o.status <> 'cancelled'
 <tr><td>Backfill</td><td>Bagaimana memuat ulang tanggal lama, misalnya karena data terlambat?</td></tr>
 <tr><td>Monitoring</td><td>Siapa yang tahu kalau gagal atau terlambat, dan dari mana?</td></tr>
 <tr><td>Biaya</td><td>Bagian mana yang paling mahal, dan bagaimana menghematnya (hanya data baru, hanya kolom yang perlu dari Parquet)?</td></tr></table></div>
-<p>Kalau lowongan menyebut Fabric, hubungkan unsurnya ke DP-700. Menurut dokumentasi Microsoft, Data Factory di Fabric punya <i>Copy job</i> (salinan penuh, bertahap, dan <i>change data capture</i>, yaitu mengambil perubahan baris dari database sumber), pipeline yang bisa dijadwalkan atau dipicu kejadian, dan integrasi Apache Airflow untuk DAG dengan Python.</p>`,
+<p>Kalau lowongan menyebut Fabric, siapkan padanan setiap alatnya. Menurut dokumentasi Microsoft, Data Factory di Fabric punya <i>Copy job</i> (salinan penuh, bertahap, dan <i>change data capture</i>, yaitu mengambil perubahan baris dari database sumber), pipeline yang bisa dijadwalkan atau dipicu kejadian, dan integrasi Apache Airflow untuk DAG dengan Python.</p>`,
       ],
       cek: {
         q: "Alex bertanya, \"What happens if the job runs twice for the same day?\" Unsur mana yang ia uji?",
@@ -410,7 +410,7 @@ from app.orders`, note: "Di cerita ini hari ini 31 Oktober 2025, jadi data sampa
 <tr><td><i>Data modelling</i>, <i>data warehouse</i></td><td><a href="#model-02">desain dimensional</a>, <a href="#model-03">dimensi</a>, <a href="#model-08">dimensi yang lebih rumit</a></td><td>satu baris fakta di proyekmu mewakili apa</td></tr>
 <tr><td>Python, PySpark</td><td><a href="#py-08">Python di kode produksi</a>, <a href="#py-10">Python dan database</a>, <a href="#cloud-07">PySpark sehari-hari</a></td><td>cara memuat ulang tanpa baris dobel</td></tr>
 <tr><td>ETL, Airflow, dbt</td><td><a href="#pipe-01">pipeline ETL</a>, <a href="#pipe-03">Airflow</a>, <a href="#pipe-06">dbt lanjutan</a></td><td>apa yang terjadi kalau job yang sama jalan dua kali</td></tr>
-<tr><td>Azure, Data Factory, Fabric</td><td><a href="#cloud-08">Azure</a>, <a href="#cloud-05">Fabric</a>, <a href="#fabric-01">mengenal Fabric</a></td><td>kapan memilih lakehouse, kapan warehouse</td></tr>
+<tr><td>Azure, Data Factory, Fabric</td><td><a href="#cloud-08">Azure</a>, <a href="#cloud-02">Fabric</a></td><td>kapan memilih lakehouse, kapan warehouse</td></tr>
 <tr><td>AWS, Databricks, Snowflake, BigQuery</td><td><a href="#cloud-11">AWS</a>, <a href="#cloud-09">Databricks</a>, <a href="#cloud-10">Snowflake dan BigQuery</a></td><td>padanannya di alat yang sudah kamu kuasai</td></tr>
 <tr><td>Kafka, streaming, CDC</td><td><a href="#adv-01">streaming</a>, <a href="#adv-07">Kafka di produksi</a></td><td>beda waktu kejadian dan waktu datanya tiba</td></tr>
 <tr><td>CI/CD, Terraform, DevOps</td><td><a href="#pipe-05">CI</a>, <a href="#adv-03">Terraform</a>, <a href="#adv-05">merilis perubahan</a></td><td>bagaimana perubahan sampai ke produksi, dan bagaimana mundurnya</td></tr>

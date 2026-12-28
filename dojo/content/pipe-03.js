@@ -574,7 +574,7 @@ docker compose run --rm airflow-worker airflow tasks test tokokita_harian tentuk
 <p>Di UI, tampilan <i>grid</i> (kisi) menampilkan setiap run sebagai satu kolom. Dari halaman task kamu bisa membaca log, lalu memakai <i>Clear</i> untuk menjalankan ulang satu task yang gagal saja. Itulah jawaban untuk ops lead: apa yang jalan, apa yang gagal, dan dari mana mengulang.</p>
 <h3>Selain Airflow</h3>
 <p>Ada orchestrator lain berbasis Python. <b>Dagster</b> dibangun di sekitar <i>asset</i> (data yang dihasilkan), ditulis sebagai fungsi dengan <code>@dg.asset</code>. <b>Prefect</b> mengubah fungsi Python menjadi pipeline dengan dekorator untuk task dan <i>flow</i> (rangkaian task).</p>
-<p>Di Microsoft Fabric, yang diuji di DP-700, orkestrasi dikerjakan <b>pipeline</b> Data Factory, cara tanpa kode. Materi "Orchestrate processes" mencakup memilih antara pipeline dan notebook, jadwal dan pemicu berbasis kejadian, serta pola orkestrasi dengan parameter. Fabric juga punya <b>Apache Airflow job</b>. Halaman Microsoft Learn-nya (diperbarui Juni 2026) mencantumkan Airflow 2.10.5, jadi impornya memakai jalur lama <code>airflow.decorators</code>.</p>`,
+<p>Di Microsoft Fabric, orkestrasi dikerjakan <b>pipeline</b> Data Factory, cara tanpa kode. Fabric juga punya <b>Apache Airflow job</b>. Halaman Microsoft Learn-nya (diperbarui Juni 2026) mencantumkan Airflow 2.10.5, jadi impornya memakai jalur lama <code>airflow.decorators</code>.</p>`,
       ],
       cek: {
         q: "Sepuluh menit berlalu dan DAG-mu tetap tidak ada di daftar, padahal DAG contoh lain tampil. Langkah pertamamu?",

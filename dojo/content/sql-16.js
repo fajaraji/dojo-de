@@ -104,7 +104,7 @@ export default {
       isi: [
         `<p>Dua cara menghasilkan jawaban yang sama, jadi bedanya ada di pekerjaan yang dilakukan database. <b>Index</b> (dari <a href="#sql-13">bab index</a>) sangat menentukan. Pasang index pada pelanggan lalu waktu pesanan, dan lihat rencananya untuk tiga pelanggan:</p>`,
         { sql: `explain (analyze, costs off, timing off, summary off, buffers off)\nselect c.customer_id, t.order_id\nfrom app.customers c\ncross join lateral (\n  select order_id from app.orders o\n  where o.customer_id = c.customer_id\n  order by order_ts desc limit 3\n) t\nwhere c.customer_id in ${TIGA};`, setup: IDX, siap: SIAP_IDX,
-          note: "Baca dari dalam. Index dipakai tiga kali (<code>loops=3</code>), sekali per pelanggan, dan setiap kali berhenti sesudah paling banyak 3 baris. Total hanya 6 baris." },
+          note: "<code>Nested Loop</code> berarti: untuk setiap baris dari bagian pertama (pelanggan), jalankan bagian kedua sekali. <code>Index Only Scan</code> berarti jawabannya cukup dibaca dari index, tanpa membuka tabelnya. Di bagian kedua, index pesanan dipakai tiga kali (<code>loops=3</code>), sekali per pelanggan, dan setiap kali berhenti sesudah paling banyak 3 baris. Total hanya 6 baris." },
         `<p>Sekarang minta untuk <b>semua</b> 1.500 pelanggan. LATERAL mengulang pencarian di index 1.500 kali. ROW_NUMBER membaca 12.007 pesanan sekali jalan, memberi nomor, lalu membuang yang lebih dari tiga. Rata-rata tiap pelanggan hanya punya delapan pesanan, jadi yang dibuang tidak banyak.</p>
 <div class="tw"><table class="t"><tr><th>Keadaan</th><th>Cenderung lebih cepat</th><th>Alasan</th></tr>
 <tr><td>Sedikit baris kiri, tiap kelompok punya banyak baris, ada index</td><td><code>LATERAL</code></td><td>Hanya menyentuh baris yang diambil</td></tr>
@@ -200,7 +200,7 @@ OUTER APPLY (
 SELECT p.product_id, s.value AS label
 FROM produk_berlabel AS p
 CROSS APPLY STRING_SPLIT(p.label, ',') AS s;</pre>
-<p>Urutan baris hasil <code>STRING_SPLIT</code> tidak dijamin. Versi SQL Server 2022 dan Azure SQL punya isian ketiga yang menambah kolom <code>ordinal</code> untuk mengurutkan.</p>`,
+<p>Urutan baris hasil <code>STRING_SPLIT</code> tidak dijamin. Versi SQL Server 2022 dan Azure SQL punya isian ketiga: <code>STRING_SPLIT(teks, ',', 1)</code> menambah kolom <code>ordinal</code> berisi nomor urut setiap potongan, dan kolom itu bisa dipakai untuk mengurutkan.</p>`,
       ],
       cek: {
         q: "Kamu menerjemahkan <code>OUTER APPLY</code> ke PostgreSQL. Mana padanannya?",
@@ -348,7 +348,7 @@ QUALIFY ROW_NUMBER() OVER (
 <li><code>~*</code> cocok tanpa peduli huruf besar kecil. <code>!~</code> dan <code>!~*</code> berarti "tidak cocok".</li></ul>`,
         { sql: `select count(*) as baris,\n       count(*) filter (where sku_text ~ '^TK-\\d{5}$') as sku_rapi,\n       count(*) filter (where sku_text ~* '^\\s*tk-?\\d{5}\\s*$') as sku_bisa_diperbaiki,\n       count(*) filter (where price_text !~ '^(Rp ?)?\\d{1,3}([.,]?\\d{3})?(,00)?$') as harga_aneh\nfrom ${PASOK};`,
           note: "Dari 61 baris hanya 16 SKU sudah rapi, tetapi semua 61 bisa diperbaiki: spasi di tepi, huruf kecil, atau strip yang hilang." },
-        `<p>Bacakan pola harga: awal teks, lalu boleh ada <code>Rp</code> dan satu spasi, lalu 1 sampai 3 angka, lalu boleh ada tiga angka lagi yang dipisah titik atau koma atau tanpa pemisah, lalu boleh ada <code>,00</code>, lalu akhir teks.</p>`,
+        `<p>Bacakan pola harga: awal teks, lalu boleh ada <code>Rp</code> (dengan atau tanpa satu spasi sesudahnya), lalu 1 sampai 3 angka, lalu boleh ada tiga angka lagi yang dipisah titik atau koma atau tanpa pemisah, lalu boleh ada <code>,00</code>, lalu akhir teks.</p>`,
         { sql: `select row_no, price_text\nfrom ${PASOK}\nwhere price_text !~ '^(Rp ?)?\\d{1,3}([.,]?\\d{3})?(,00)?$'\norder by row_no;`,
           note: "Satu baris, yang harganya kosong. Pola validasi menunjukkan baris yang harus ditanyakan ke pemasok." },
         `<aside class="kerja"><p><b>Uji pola dengan contoh yang harus lolos dan yang harus ditolak.</b> Pola yang terlalu longgar lolos tanpa terlihat, sedangkan yang terlalu ketat membuang data sah. Tulis juga bentuk yang dianggap sah, karena orang berikutnya harus bisa membacanya.</p></aside>`,
@@ -448,7 +448,7 @@ QUALIFY ROW_NUMBER() OVER (
 <p>Cara lain yang sering lebih jelas: sebut karakter yang <b>tidak boleh</b> dilewati, <code>&lt;[^&gt;]+&gt;</code>. Artinya kurung sudut, lalu apa saja selain kurung sudut penutup.</p>`,
         { sql: "select regexp_replace('<b>Baru</b> dan murah', '<[^>]+>', '', 'g') as bersih;",
           note: "Penanda hilang, teks tersisa utuh." },
-        `<p>PostgreSQL punya aturan sendiri: seluruh pola mengikuti sifat pengulang <b>pertama</b>. Kalau satu pola memuat dua pengulang berbeda sifat, hasilnya bisa mengejutkan. Coba di contoh kecil dulu. Untuk HTML atau JSON (format data bertingkat) sungguhan, pakai alat yang memahami formatnya, bukan regex.</p>`,
+        `<p>PostgreSQL punya aturan sendiri: pengulang <b>pertama</b> menentukan apakah seluruh cocokannya dibuat sependek atau sepanjang mungkin. Contohnya di teks <code>abc123</code>: pola <code>[a-z]+[0-9]+</code> mengambil <code>abc123</code>, sedangkan <code>[a-z]+?[0-9]+</code> hanya mengambil <code>abc1</code>, walaupun <code>[0-9]+</code> di belakangnya rakus. Jadi hindari mencampur keduanya dalam satu pola, atau coba dulu di contoh kecil. Untuk HTML atau JSON (format data bertingkat) sungguhan, pakai alat yang memahami formatnya, bukan regex.</p>`,
       ],
       cek: {
         q: "Teks <code>[a] dan [b]</code>. Pola mana yang mengambil <code>[a]</code> saja?",
@@ -485,7 +485,7 @@ WHERE REGEXP_LIKE(sku_text, '^TK-\\d{5}$');</pre>
 <tr><td><code>[0-9]</code> <code>[^0-9]</code> <code>\\d</code> <code>\\s</code> <code>\\w</code></td><td>kelas karakter</td><td>tidak ada</td></tr>
 <tr><td><code>?</code> <code>+</code> <code>*</code> <code>{n,m}</code></td><td>berapa kali</td><td>tidak ada</td></tr>
 <tr><td><code>|</code> <code>( )</code></td><td>pilihan dan kelompok</td><td>tidak ada</td></tr></table></div>
-<p>Pakai <code>LIKE</code> kalau cukup "diawali", "diakhiri", atau "mengandung": lebih mudah dibaca. Pakai regex kalau bentuk teksnya yang diperiksa. Soal kecepatan, index biasa (B-tree) di PostgreSQL bisa membantu <code>LIKE 'TK%'</code> dan <code>~ '^TK'</code> karena awalnya pasti, asalkan aturan urutan teks database cocok atau index-nya dibuat khusus untuk pola. Ia tidak membantu pola tanpa awalan pasti seperti <code>LIKE '%TK'</code>.</p>`,
+<p>Pakai <code>LIKE</code> kalau cukup "diawali", "diakhiri", atau "mengandung": lebih mudah dibaca. Pakai regex kalau bentuk teksnya yang diperiksa. Soal kecepatan, index biasa (B-tree) di PostgreSQL bisa membantu <code>LIKE 'TK%'</code> dan <code>~ '^TK'</code> karena awalnya pasti, asalkan database mengurutkan teks menurut kode karakternya (aturan urutan bernama C) atau index-nya dibuat dengan pilihan <code>text_pattern_ops</code>, yang khusus untuk pencarian awalan. Ia tidak membantu pola tanpa awalan pasti seperti <code>LIKE '%TK'</code>.</p>`,
       ],
       cek: {
         q: "Aplikasimu jalan di SQL Server 2022. Bagaimana memakai pola <code>REGEXP_LIKE</code> yang sudah kamu tulis di PostgreSQL?",

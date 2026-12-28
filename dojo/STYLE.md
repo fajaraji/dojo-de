@@ -6,7 +6,7 @@ Contoh jadi yang harus kamu baca sebelum menulis: `content/sql-05.js`.
 
 ## Lengkap dulu, lalu mudah
 
-Pembaca memakai kursus ini untuk bekerja dan untuk ujian DP-700. Topik yang hilang merugikan mereka lebih besar daripada halaman yang panjang.
+Pembaca memakai kursus ini untuk bekerja. Topik yang hilang merugikan mereka lebih besar daripada halaman yang panjang.
 
 - Topik tidak pernah dibuang atau diringkas menjadi satu kalimat supaya bab lebih pendek. Kalau satu halaman terlalu panjang, tambah halaman. Kalau satu bab sudah sekitar 16 halaman, usulkan memecahnya menjadi dua bab.
 - Mudah dibaca berarti dijelaskan pelan-pelan dari contoh kecil, bukan dikurangi isinya.

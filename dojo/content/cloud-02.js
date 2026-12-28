@@ -7,7 +7,7 @@ export default {
   part: "cloud",
   title: "Microsoft Fabric: OneLake, Lakehouse, Warehouse",
   topik: "OneLake, kapasitas, workspace, Lakehouse, Warehouse, Eventhouse, shortcut, mirroring, Direct Lake",
-  lead: "TokoKita pindah ke Microsoft Fabric, dan kamu yang menentukan setiap data disimpan di mana. Di akhir bab kamu bisa memilih tempatnya dan menjelaskan alasannya, persis seperti yang ditanyakan ujian DP-700.",
+  lead: "TokoKita pindah ke Microsoft Fabric, dan kamu yang menentukan setiap data disimpan di mana. Di akhir bab kamu bisa memilih tempatnya dan menjelaskan alasannya.",
   minutes: 85,
   goals: [
     "Menyebutkan susunan Fabric dari tenant, kapasitas, workspace, sampai item, dan membedakan lisensi dengan kapasitas.",
@@ -255,7 +255,7 @@ COMMIT TRAN;</pre>
         `<p>Jadi tanyakan dulu: sumbernya <b>berkas di penyimpanan</b>, atau <b>database yang sedang dipakai</b>? Yang pertama mengarah ke shortcut, yang kedua ke mirroring.</p>
 <aside class="jebak"><p><b>Hati-hati saat menghapus.</b> Menghapus shortcut-nya aman, karena data tujuannya tetap ada. Tetapi kalau kamu masuk ke dalam shortcut dan menghapus berkas di sana, berkas aslinya ikut terhapus, asalkan kamu punya izin tulis di sumbernya.</p></aside>
 <p>Di folder Tables, shortcut hanya boleh dibuat di tingkat teratas. Kalau tujuannya tabel Delta, ia langsung dikenali sebagai tabel. Di folder Files, shortcut boleh di tingkat mana pun.</p>
-<details class="lanjut"><summary>Daftar sumber yang didukung (berguna untuk DP-700)</summary>
+<details class="lanjut"><summary>Daftar sumber yang didukung</summary>
 <p><b>Shortcut internal</b> menunjuk ke item Fabric lain: lakehouse, warehouse, atau database KQL, di workspace yang sama atau berbeda. Akses diperiksa dengan identitas orang yang membaca. <b>Shortcut eksternal</b> menunjuk ke ADLS Gen2, Azure Blob Storage, Amazon S3 dan penyimpanan yang kompatibel dengannya, Google Cloud Storage, Dataverse, tabel Iceberg, OneDrive, dan SharePoint. Cara masuk ke sumbernya disimpan di sebuah <i>connection</i>. Penyimpanan di jaringan kantor dijangkau lewat on-premises data gateway, program penghubung yang dipasang di jaringan itu.</p>
 <p>Mirroring ada tiga jenis. <b>Database mirroring</b> menyalin tabel dari Azure SQL Database, SQL Server, Azure Database for PostgreSQL, Snowflake, Oracle, Google BigQuery, dan lainnya; Azure Database for MySQL masih pratinjau (preview). <b>Metadata mirroring</b> hanya menyamakan daftar skema dan tabelnya, lalu membaca datanya lewat shortcut, misalnya untuk Azure Databricks. <b>Open mirroring</b> menerima perubahan data yang ditulis aplikasi buatanmu sendiri, lalu Fabric menggabungkannya ke tabel Delta.</p>
 <p>Biaya mirroring: komputasi untuk menyalin tidak memakai kapasitasmu, dan setiap CU yang dibeli memberi 1 TB penyimpanan mirroring gratis (F64 berarti 64 TB). Query ke hasilnya tetap ditagih seperti biasa, dan kapasitasnya harus sedang menyala.</p></details>`,
@@ -312,7 +312,7 @@ COMMIT TRAN;</pre>
 <tr><td>Pengiriman partner</td><td>Shortcut</td><td>Berkasnya sudah ada di Amazon S3</td></tr>
 <tr><td>Database pesanan</td><td>Mirroring</td><td>Database yang sedang dipakai aplikasi</td></tr>
 <tr><td>Laporan penjualan</td><td>Direct Lake</td><td>Membaca tabel Delta tanpa menyalinnya</td></tr></table></div>
-<p>Di wawancara dan di ujian, kolom alasan itulah yang dinilai. Ujian DP-700 menguji keputusan ini secara langsung: di bagian "Ingest and transform data" ada butir memilih tempat simpan, membuat dan mengelola shortcut, dan menerapkan mirroring. Coba tutup dua kolom terakhir dan isi lagi dari ingatan sebelum lanjut ke latihan campuran.</p>`,
+<p>Di wawancara, kolom alasan itulah yang dinilai. Coba tutup dua kolom terakhir dan isi lagi dari ingatan sebelum lanjut ke latihan campuran.</p>`,
       ],
       cek: {
         q: "Laporan dengan Direct Lake on SQL tiba-tiba terasa lambat, sejak seseorang mengganti sumbernya dari tabel menjadi view. Kenapa?",

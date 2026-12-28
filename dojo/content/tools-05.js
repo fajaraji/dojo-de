@@ -42,7 +42,7 @@ export default {
       topik: "ssh, ssh-keygen, kunci publik",
       isi: [
         `<blockquote class="tiket" lang="en"><b>Data engineer senior, chat</b><p>The nightly import failed at 2 AM. The box is pipeline@203.0.113.10. Send me your public key and I'll add it.</p></blockquote>
-<p><i>Box</i> di sini berarti komputer: sebuah <b>server</b>, komputer yang menyala terus tanpa layar. <i>Public key</i> yang menentukan: ia minta kunci publikmu, bukan kata sandi.</p>
+<p><i>Box</i> di sini berarti komputer: sebuah <b>server</b>, komputer yang menyala terus tanpa layar. Kata kuncinya <i>public key</i>: ia minta kunci publikmu, bukan kata sandi. Kunci apa itu, dijelaskan sekarang.</p>
 <p>Untuk masuk ke server dipakai <b>SSH</b> (<i>Secure Shell</i>): kamu mengetik di laptop, perintahnya berjalan di server, dan percakapannya disandikan. Cara masuk yang lazim memakai sepasang kunci. <b>Kunci pribadi</b> tetap di laptopmu. <b>Kunci publik</b> ditaruh di server. Server menguji apakah kamu memegang pasangan dari kunci publik yang ia simpan, tanpa kunci pribadimu pernah dikirim.</p>
 <p>Buat pasangan kunci di PowerShell atau Git Bash:</p>`,
         { lang: "shell", code: `ssh-keygen -t ed25519 -C "laptop kerja"`, note: "<code>-t ed25519</code> memilih jenis kunci (tulis selalu, supaya tidak bergantung pada bawaan versimu). <code>-C</code> menempel catatan supaya kunci mudah dikenali." },
@@ -356,7 +356,7 @@ tidak ada PANIC`, note: "<code>a && b</code>: b hanya jalan kalau a berhasil. <c
 <tr><td>127</td><td>perintah tidak ditemukan</td></tr>
 <tr><td>128 + N</td><td>dihentikan sinyal nomor N, misalnya 137 = dipaksa mati (sinyal 9)</td></tr>
 <tr><td>255 dari <code>ssh</code></td><td>ssh-nya sendiri gagal, misalnya tidak bisa tersambung</td></tr></table></div>
-<p>Penjadwal hanya melihat angka ini. Skrip yang mencetak "ERROR" lalu selesai dengan 0 dianggap berhasil.</p>`,
+<p>Penjadwal, yaitu program yang menjalankan skripmu pada jam tertentu, hanya melihat angka ini. Skrip yang mencetak "ERROR" lalu selesai dengan 0 dianggap berhasil.</p>`,
       ],
       cek: {
         q: "Skrip dijalankan penjadwal dengan <code>./impor.sh &gt; impor.out</code>. Saat gagal, <code>impor.out</code> tidak memuat pesan errornya. Kenapa?",
@@ -540,7 +540,7 @@ web,6,88000
       isi: [
         `<p>Kamu memuat ulang satu bulan penuh lewat ssh. Saat koneksi putus, program yang menempel pada sesi itu bisa ikut dihentikan. Dua cara melepaskannya.</p>`,
         bash(`nohup ./impor.sh 2024-09-21 > ulang.log 2>&1 &
-jobs`, { keluaran: `[1]+  Running                    nohup sleep 30 > nohup-uji.log 2>&1 &`, note: "<code>nohup</code> membuat program mengabaikan sinyal putus. <code>&</code> di akhir menjalankannya di latar belakang (kamu bisa langsung mengetik perintah lain); <code>nohup</code> tidak melakukannya sendiri. Tanpa pengalihan, keluarannya masuk <code>nohup.out</code>. Contoh keluaran direkam dengan perintah pengganti <code>sleep 30</code>." }),
+jobs`, { keluaran: `[1]+  Running                    nohup sleep 30 > nohup-uji.log 2>&1 &`, note: "Keluaran di atas direkam dengan perintah pengganti <code>sleep 30</code>, jadi namanya berbeda dari perintahmu. <code>nohup</code> membuat program mengabaikan sinyal putus. <code>&</code> di akhir menjalankannya di latar belakang (kamu bisa langsung mengetik perintah lain); <code>nohup</code> tidak melakukannya sendiri. Tanpa pengalihan, keluarannya masuk <code>nohup.out</code>." }),
         `<p><b>tmux</b> lebih nyaman: ia membuat sesi terminal yang hidup di server, terlepas dari koneksimu.</p>
 <div class="tw"><table class="t"><tr><th>Perintah</th><th>Gunanya</th></tr>
 <tr><td><code>tmux new -s impor</code></td><td>sesi baru bernama impor</td></tr>
@@ -584,7 +584,7 @@ logs/
 logs/impor.log`, note: "<code>tar</code> membungkus banyak berkas jadi satu; <code>-z</code> sekalian memampatkannya dengan gzip. <code>-c</code> buat, <code>-t</code> lihat daftar isi, <code>-x</code> buka, <code>-f</code> nama berkas. Buka ke folder lain dengan <code>tar -xzf cadangan.tar.gz -C /tmp/pulih</code> (foldernya harus sudah ada)." }),
         bash(`gzip -c data/pesanan_2024-09-21.csv > pesanan.csv.gz
 gzip -l pesanan.csv.gz`, { keluaran: `         compressed        uncompressed  ratio uncompressed_name
-                358                 842  62.4% pesanan.csv`, note: "<code>gzip</code> memampatkan <i>satu</i> berkas. <code>gzip berkas</code> mengganti aslinya dengan <code>berkas.gz</code>; <code>-c</code> menulis ke keluaran sehingga aslinya utuh. Di sini 842 byte menjadi 358. <code>gunzip</code> membukanya, <code>zcat</code> membaca tanpa membuka." }),
+                358                 842  62.4% pesanan.csv`, note: "<code>gzip</code> memampatkan <i>satu</i> berkas. <code>gzip berkas</code> mengganti aslinya dengan <code>berkas.gz</code>; <code>-c</code> menulis ke keluaran sehingga aslinya utuh. Di sini 842 byte menjadi 358. Kolom <code>ratio</code> menghitung penghematan pada isinya saja, tanpa catatan kecil yang ditambahkan gzip seperti nama berkas, jadi sedikit lebih besar daripada kalau kamu menghitung dari dua ukuran itu. <code>gunzip</code> membukanya, <code>zcat</code> membaca tanpa membuka." }),
         `<aside class="jebak"><p>Uji isi arsip dengan <code>-t</code> sebelum menghapus aslinya. Arsip yang tidak pernah dicoba belum tentu cadangan.</p></aside>`,
       ],
       cek: {
@@ -601,7 +601,7 @@ gzip -l pesanan.csv.gz`, { keluaran: `         compressed        uncompressed  r
       title: "Database-nya sendiri jalan atau tidak?",
       topik: "systemctl, journalctl, apt, sudo",
       isi: [
-        `<p>Impor berikutnya mengisi PostgreSQL di server yang sama. Database berjalan sebagai <b>layanan</b>: program latar belakang yang di banyak distribusi Linux diurus <b>systemd</b>. Perintahnya <code>systemctl</code>.</p>`,
+        `<p>Impor berikutnya mengisi PostgreSQL di server yang sama. Database berjalan sebagai <b>layanan</b>: program latar belakang yang di banyak distribusi Linux (varian Linux, misalnya Ubuntu dan Debian) diurus <b>systemd</b>. Perintahnya <code>systemctl</code>.</p>`,
         bash(`systemctl status postgresql
 systemctl is-active postgresql
 sudo systemctl restart postgresql

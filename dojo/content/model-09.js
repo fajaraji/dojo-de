@@ -73,6 +73,7 @@ export default {
 <p>Periksa dulu apakah calon kuncinya memang unik dan tidak kosong di setiap sumber:</p>`,
         { sql: "select 'app.customers' as sumber, count(*) as baris, count(distinct customer_id) as kunci_unik\nfrom app.customers\nunion all\nselect 'raw.customer_snapshot', count(*), count(distinct customer_id)\nfrom raw.customer_snapshot;", note: "Di aplikasi satu baris per pelanggan: 1500 dari 1500. Di potret bulanan 13.782 baris tetapi hanya 1500 kunci, karena setiap pelanggan muncul di banyak potret." },
         `<p>Pilih business key yang stabil. Email berganti (46 perubahan email di potret), jadi email bukan kunci yang baik. <code>customer_id</code> cukup di sini karena kedua sumber memakai nomor yang sama.</p>
+<p>Kunci juga dibandingkan huruf demi huruf. Bagi database, <code>SKU-7</code>, <code>sku-7</code>, dan <code>SKU 7</code> adalah tiga kunci yang berbeda, sampai kamu menulis ketiganya dengan satu bentuk.</p>
 <p>Kalau dua sistem memakai nomor yang sama untuk orang berbeda (toko daring punya pelanggan 5, toko fisik juga punya pelanggan 5), kuncinya bertabrakan. Perbaikan yang umum: tambahkan penanda asal ke business key, misalnya <code>online|5</code> dan <code>toko|5</code>, lalu catat belakangan bahwa dua kunci itu orang yang sama lewat link khusus (dibahas di halaman riwayat).</p>`,
       ],
       cek: {
@@ -185,7 +186,7 @@ export default {
         `<h3>Kesalahan yang sering terjadi: membandingkan dengan semua riwayat</h3>
 <p>Ada yang menulis "sisipkan kalau hashdiff ini belum pernah ada untuk pelanggan itu". Lihat apa yang terjadi pada pelanggan yang pindah dari Medan ke Depok lalu kembali:</p>`,
         { sql: "with sumber(bulan, kota) as (\n  values (1, 'Medan'), (2, 'Depok'), (3, 'Medan')\n),\nbanding as (\n  select bulan, kota,\n         lag(kota) over (order by bulan) as kota_sebelumnya,\n         row_number() over (partition by kota order by bulan) as kemunculan\n  from sumber\n)\nselect bulan, kota,\n       kota is distinct from kota_sebelumnya as banding_dengan_terakhir,\n       kemunculan = 1 as banding_dengan_semua\nfrom banding\norder by bulan;", note: "Cara yang benar (dengan baris terakhir) menyimpan ketiga baris. Cara yang salah membuang bulan 3, sehingga gudang mengira dia masih di Depok." },
-        `<p>Urutan muat juga penting: kalau potret Oktober dimuat sebelum September, Oktober dibandingkan dengan Agustus. Pelanggan yang menjadi Silver di September lalu kembali Reguler di Oktober tampak tidak berubah, sehingga baris Oktobernya tidak masuk dan gudang mengira ia masih Silver. Antrekan pemuatan menurut tanggal sumber. Kalau ada kiriman yang terlambat datang, muat ulang satellite itu dari awal.</p>`,
+        `<p>Urutan muat juga penting. Misalkan seorang pelanggan Reguler di Agustus, Silver di September, lalu kembali Reguler di Oktober, dan potret Oktober terlanjur dimuat sebelum September. Oktober dibandingkan dengan Agustus: sama-sama Reguler, jadi tidak ada baris yang ditulis. Sesudah itu potret September dimuat dan menambah baris Silver. Sekarang baris terakhir di gudang berbunyi Silver, padahal pelanggan itu sudah kembali Reguler. Karena itu antrekan pemuatan menurut tanggal sumber. Kalau ada kiriman yang terlambat datang, muat ulang satellite itu dari awal.</p>`,
       ],
       cek: {
         q: "Segmen seorang pelanggan: Reguler, lalu Silver, lalu Reguler lagi. Berapa baris yang seharusnya ada di satellite (dimuat bulan demi bulan)?",
@@ -369,8 +370,8 @@ from mart.fact_order_line;`, note: "Dua syarat terakhir di dalam view memilih ve
           { nama: "Tepat sesudah dimuat", setup: `${VAULT}\n${LINES}`, sql: `select relname as tabel,\n       reltuples::int as perkiraan_baris\nfrom pg_class\nwhere oid in ('dv.sat_order_line'::regclass,\n              'dv.sat_order_app'::regclass)\norder by relname;`, t: "-1 berarti belum pernah dihitung. Perencana harus menebak." },
           { nama: "Sesudah ANALYZE", setup: `${VAULT}\n${LINES}`, sql: `${STATISTIK}\n\nselect relname as tabel,\n       reltuples::int as perkiraan_baris\nfrom pg_class\nwhere oid in ('dv.sat_order_line'::regclass,\n              'dv.sat_order_app'::regclass)\norder by relname;`, t: "Sekarang ada angka nyata untuk menyusun rencana." },
         ] },
-        `<p>Tebakannya waktu itu: sesudah semua JOIN hanya tersisa satu baris. Karena itu ia memilih Nested Loop yang menghitung ulang dimensi pelanggan untuk setiap baris pesanan. Baris yang selesai sebenarnya 25.875. Sesudah ANALYZE, query yang sama berjalan 0,14 detik.</p>
-<p>PostgreSQL juga menjalankan ANALYZE sendiri di belakang layar (autovacuum), tetapi tidak seketika. Laporan pertama di pagi hari bisa mendahuluinya. Karena itu langkah terakhir setiap pemuatan besar adalah <code>analyze</code> pada tabel yang baru diisi.</p>`,
+        `<p>Tebakannya waktu itu: sesudah semua JOIN hanya tersisa satu baris. Karena itu ia memilih Nested Loop yang menghitung ulang dimensi pelanggan untuk setiap baris pesanan. Baris yang selesai sebenarnya 25.875. Sesudah ANALYZE, query dengan syarat <code>completed</code> itu selesai dalam 0,14 detik.</p>
+<p>PostgreSQL juga menjalankan ANALYZE sendiri di belakang layar, lewat proses bernama autovacuum, tetapi tidak seketika. Laporan pertama di pagi hari bisa mendahuluinya. Karena itu langkah terakhir setiap pemuatan besar adalah <code>analyze</code> pada tabel yang baru diisi.</p>`,
       ],
       cek: {
         q: "Penjualan per segmen dari mart berbeda dengan hitunganmu yang memakai <code>app.customers</code>. Keduanya berjumlah sama. Apa sebabnya?",
@@ -411,7 +412,7 @@ from mart.fact_order_line;`, note: "Dua syarat terakhir di dalam view memilih ve
       title: "Kapan Data Vault berlebihan?",
       topik: "kapan Data Vault dipakai",
       isi: [
-        `<p>Lihat yang sudah kamu bangun: 3 hub, 2 link, 5 satellite (pelanggan CRM, pelanggan aplikasi, pesanan, voucher, baris pesanan), satu PIT, satu bridge, lalu 2 view mart. Untuk pertanyaan yang sama, "penjualan per segmen", bab tabel fakta cukup memakai satu tabel fakta dan tiga dimensi. Itu biaya nyata: lebih banyak tabel, pemuat, uji, dan penyimpanan, dan analis tetap membaca mart.</p>
+        `<p>Lihat yang sudah kamu bangun di contoh-contoh tadi: 3 hub, 2 link, 5 satellite (pelanggan CRM, pelanggan aplikasi, pesanan, voucher, baris pesanan), satu PIT, satu bridge, lalu 2 view mart. Untuk pertanyaan yang sama, "penjualan per segmen", bab tabel fakta cukup memakai satu tabel fakta dan tiga dimensi. Itu biaya nyata: lebih banyak tabel, pemuat, uji, dan penyimpanan, dan analis tetap membaca mart.</p>
 <p>Patokan kasar dari penulis bab ini (bukan aturan resmi):</p>
 <div class="tw"><table class="t"><tr><th>Cenderung berguna kalau</th><th>Cenderung berlebihan kalau</th></tr>
 <tr><td>banyak sumber membawa benda yang sama</td><td>satu atau dua sumber yang rapi</td></tr>

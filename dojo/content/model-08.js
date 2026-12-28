@@ -80,7 +80,7 @@ from latihan.fakta_pesanan f
 join latihan.jembatan_bayar b using (order_id)
 group by b.method
 order by b.method;`, setup: BAYAR, siap: SIAP_BAYAR, note: "Sekarang lima angka ini berjumlah 5.381.224.600, sama dengan total pesanan." },
-        `<p>Kimball menyebut bobot sebagai <i>allocation/weighting factor</i> pada tiap baris jembatan. Tanpa bobot, angka satu fakta menempel ke beberapa baris dimensi. Keduanya punya tempatnya:</p>
+        `<p>Kimball menamai bobot ini <i>weighting factor</i> atau <i>allocation factor</i>: bagian dari satu pesanan yang dimiliki tiap baris jembatan, misalnya 0,6 dan 0,4. Tanpa bobot, angka satu fakta menempel ke beberapa baris dimensi. Keduanya punya tempatnya:</p>
 <div class="tw"><table class="t"><tr><th>Pertanyaan</th><th>Cara hitung</th><th>Boleh dijumlah antar cara bayar?</th></tr>
 <tr><td>Berapa uang menurut cara bayar?</td><td>nilai × bobot</td><td>Ya</td></tr>
 <tr><td>Berapa pesanan yang menyentuh cara X?</td><td>hitung pesanan, tanpa bobot</td><td>Tidak, pesanan dua cara terhitung di keduanya</td></tr></table></div>
@@ -89,11 +89,11 @@ order by b.method;`, setup: BAYAR, siap: SIAP_BAYAR, note: "Sekarang lima angka 
 <aside class="jebak"><p>Uji jembatan dengan dua pemeriksaan: jumlah bobot per pesanan harus 1, dan total berbobot harus sama dengan total tanpa jembatan.</p></aside>`,
       ],
       cek: {
-        q: "Rekanmu menjumlah penjualan tanpa bobot untuk menjawab berapa pesanan yang memakai ewallet. Apakah itu salah?",
+        q: "Rekanmu memakai jembatan tanpa bobot untuk dua hal: menghitung berapa pesanan yang memakai ewallet, dan menjumlah uang dari semua cara bayar. Mana yang salah?",
         opsi: [
-          { t: "Hitungan boleh, jumlah uangnya tidak", benar: true, kenapa: "Menghitung pesanan yang menyentuh ewallet sah, tetapi menjumlah antar cara bayar akan ganda." },
-          { t: "Salah semua, karena selalu harus berbobot", kenapa: "Bobot diperlukan untuk membagi uang, bukan untuk pertanyaan ada atau tidak." },
-          { t: "Benar semua, sebab jembatan sudah membaginya", kenapa: "Jembatan tanpa bobot tidak membagi apa pun. Ia hanya menghubungkan." },
+          { t: "Jumlah uangnya; hitungan pesanannya boleh", benar: true, kenapa: "Menghitung pesanan yang menyentuh ewallet sah, tetapi menjumlah antar cara bayar akan ganda." },
+          { t: "Keduanya, karena selalu harus berbobot", kenapa: "Bobot diperlukan untuk membagi uang, bukan untuk pertanyaan ada atau tidak." },
+          { t: "Tidak ada, sebab jembatan sudah membaginya", kenapa: "Jembatan tanpa bobot tidak membagi apa pun. Ia hanya menghubungkan." },
         ],
       },
       latihan: ["model-08-02", "model-08-03"],
@@ -116,7 +116,7 @@ select tingkat, jalur
 from t
 where jalur like 'Rumah Tangga%' or jalur like 'Olahraga%'
 order by jalur;`, note: "Rumah Tangga turun sampai tingkat 3, Olahraga berhenti di tingkat 2. Ini disebut <b>ragged hierarchy</b> (tidak rata)." },
-        `<p>Dimensi produk biasanya dibuat datar: satu kolom untuk tiap tingkat. Kalau cabang berhenti di tingkat 2, ulangi nama induknya di tingkat 3, sehingga total tidak hilang dan tidak ada baris kosong. Panduan Fabric juga menyarankan mengulang nilai induk.</p>`,
+        `<p>Dimensi produk biasanya dibuat datar: satu kolom untuk tiap tingkat. Kalau cabang berhenti di tingkat 2, isi tingkat 3 dengan nama yang sama seperti di tingkat 2, sehingga total tidak hilang dan tidak ada kolom yang kosong. Panduan Fabric juga menyarankan mengulang nilai dari tingkat di atasnya.</p>`,
         { sql: `select c.category_name as kategori_produk,
        coalesce(g.category_name, p.category_name) as tingkat_1,
        case when g.category_id is null then c.category_name else p.category_name end as tingkat_2,
@@ -131,7 +131,7 @@ order by 1;`, note: "Buku hanya dua tingkat, jadi tingkat_2 dan tingkat_3 berisi
       cek: {
         q: "Kolom tingkat_3 untuk kategori Buku sebaiknya diisi apa di dimensi datar?",
         opsi: [
-          { t: "Nama Buku lagi, mengulang induknya", benar: true, kenapa: "Totalnya tetap ikut di tingkat mana pun dan tidak ada baris yang hilang dari laporan." },
+          { t: "Nama Buku lagi, sama seperti tingkat 2", benar: true, kenapa: "Totalnya tetap ikut di tingkat mana pun dan tidak ada baris yang hilang dari laporan." },
           { t: "NULL, karena memang tidak ada", kenapa: "Baris bisa tampil sebagai kelompok kosong yang membingungkan atau tersaring." },
           { t: "Tidak boleh ada di dimensi", kenapa: "Produk dalam kategori Buku tetap harus muncul." },
         ],
@@ -375,7 +375,7 @@ join latihan.kurs k
   on k.tanggal = p.tanggal and k.mata_uang = p.mata_uang
 order by p.id;`, setup: KURS, siap: "<code>latihan.penjualan_luar</code> dan <code>latihan.kurs</code> (karangan)", note: "Dua penjualan 10 pound bernilai rupiah berbeda karena tanggalnya berbeda." },
         `<p>Hal yang harus diputuskan bersama tim keuangan dan ditulis:</p>
-<ul><li>Kurs tanggal apa: tanggal pesan, tanggal bayar, atau kurs bulanan.</li><li>Dari sumber mana kurs diambil, dan apa yang dilakukan pada hari libur tanpa kurs.</li><li>Mata uang baku apa. Perusahaan bisa butuh dua: baku lokal dan baku grup.</li></ul>
+<ul><li>Kurs tanggal apa: tanggal pesan, tanggal bayar, atau kurs bulanan.</li><li>Dari sumber mana kurs diambil, dan apa yang dilakukan pada hari libur tanpa kurs.</li><li>Mata uang baku apa, yaitu mata uang yang dipakai di laporan. Perusahaan dengan cabang di beberapa negara bisa butuh dua: mata uang negara cabangnya, dan satu mata uang kantor pusat untuk menggabungkan semua cabang.</li></ul>
 <p>Konversi dihitung saat memuat lalu disimpan di fakta, supaya angka bulan lalu tidak berubah saat kurs bergerak. Mata uang asli disimpan sebagai dimensi atau kunci, sehingga pemakai bisa menyaring per mata uang.</p>`,
       ],
       cek: {
@@ -449,7 +449,7 @@ order by p.product_id;`, note: "Data karangan. Query yang hanya butuh kolom umum
 from latihan.stok_rentang
 where date '2025-10-15' between berlaku_dari and berlaku_sampai
 order by product_id;`, setup: STOK, siap: "<code>latihan.stok_rentang</code> (karangan)", note: "Tiap produk menghasilkan tepat satu baris untuk tanggal yang diminta." },
-        `<p>Syarat yang harus dijaga: rentang per produk tidak boleh tumpang tindih atau bolong. Saldo tetap semi-additive: boleh dijumlah antar produk pada satu tanggal, tidak antar waktu. Kimball menyarankan ini hanya untuk kasus yang terisolasi. Kalau hampir selalu ditanya per hari atau per bulan, potret berkala lebih mudah dipakai.</p>
+        `<p>Syarat yang harus dijaga: rentang tanggal per produk tidak boleh tumpang tindih (stok hari itu terhitung dua kali) atau bolong (stok hari itu hilang). Saldo tetap semi-additive: boleh dijumlah antar produk pada satu tanggal, tidak antar waktu. Kimball menyarankan ini hanya untuk kasus yang terisolasi. Kalau hampir selalu ditanya per hari atau per bulan, potret berkala lebih mudah dipakai.</p>
 <h3>Memilih pola</h3>
 <div class="tw"><table class="t"><tr><th>Pertanyaan bisnisnya</th><th>Pola</th></tr>
 <tr><td>Satu fakta menyentuh banyak baris dimensi</td><td>bridge table dengan bobot</td></tr>

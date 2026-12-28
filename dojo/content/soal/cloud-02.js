@@ -54,7 +54,7 @@ export const drills = [
     },
     {
       id: "cloud-02-05", kind: "choice", level: "wawancara",
-      prompt: "Gaya DP-700: tim data TokoKita terbiasa T-SQL. Setiap malam mereka memperbarui <code>fact_order_line</code> dan <code>dim_customer</code>, dan kedua tabel harus berubah bersama atau tidak sama sekali. Tempat penyimpanan apa yang dipilih?",
+      prompt: "Tim data TokoKita terbiasa T-SQL. Setiap malam mereka memperbarui <code>fact_order_line</code> dan <code>dim_customer</code>, dan kedua tabel harus berubah bersama atau tidak sama sekali. Tempat penyimpanan apa yang dipilih?",
       options: ["Lakehouse", "Warehouse", "Eventhouse", "Folder Files dengan shortcut"],
       answer: 1,
       why: "Panduan keputusan resmi: pengembangan dengan T-SQL → Warehouse, dan butuh transaksi lintas tabel → Warehouse. Lakehouse tidak mendukung transaksi lintas tabel.",
@@ -62,7 +62,7 @@ export const drills = [
     },
     {
       id: "cloud-02-06", kind: "choice",
-      prompt: "Gaya DP-700: tim data science TokoKita mengolah berkas JSON aktivitas pengguna, foto produk, dan CSV dari pemasok. Mereka menulis PySpark (Spark dengan bahasa Python) di notebook. Tempat penyimpanan apa yang dipilih?",
+      prompt: "Tim data science TokoKita mengolah berkas JSON aktivitas pengguna, foto produk, dan CSV dari pemasok. Mereka menulis PySpark (Spark dengan bahasa Python) di notebook. Tempat penyimpanan apa yang dipilih?",
       options: ["Warehouse", "SQL database di Fabric", "Lakehouse", "Model semantik Power BI"],
       answer: 2,
       why: "Data tidak terstruktur dan semi-terstruktur bercampur, dan pengembangannya dengan Spark: panduan resmi mengarah ke Lakehouse.",
@@ -70,7 +70,7 @@ export const drills = [
     },
     {
       id: "cloud-02-07", kind: "choice",
-      prompt: "Gaya DP-700: aplikasi TokoKita mengirim jutaan catatan log per jam. Tim operasional ingin mencari pola dalam hitungan detik dan menganalisis deret waktu dengan KQL. Tempat penyimpanan apa yang dipilih?",
+      prompt: "Aplikasi TokoKita mengirim jutaan catatan log per jam. Tim operasional ingin mencari pola dalam hitungan detik dan menganalisis deret waktu dengan KQL. Tempat penyimpanan apa yang dipilih?",
       options: ["Warehouse", "Eventhouse", "Lakehouse dengan folder Files", "SQL analytics endpoint"],
       answer: 1,
       why: "Panduan pemilihan tempat penyimpanan: data peristiwa yang terus berdatangan dan sangat rinci untuk analisis interaktif → Eventhouse, dengan bahasa query KQL. Dokumentasi Eventhouse menyebut telemetri, log, deret waktu, dan data sensor.",

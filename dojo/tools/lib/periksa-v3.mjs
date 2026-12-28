@@ -67,7 +67,7 @@ export function checkV3(L, order = [], pageCount = {}) {
   L.sections.forEach((s, i) => {
     const at = `bagian ${i + 1} "${s.title}"`, blocks = blocksOf(s);
     const words = count(plain(htmlOf(s)));
-    const batas = L.part === "fabric" ? 1100 : 700; // bagian Fabric memuat tabel batas angka dan nilai bawaan yang ditanyakan ujian
+    const batas = 700;
     if (words < 40 || words > batas) out.push(`${at}: ${words} kata (harus 40–${batas})`);
     if (typeof blocks[0] !== "string") out.push(`${at}: harus dibuka dengan teks, bukan contoh`);
     else if (DEFINITION.test(blocks[0])) out.push(`${at}: dibuka dengan definisi; buka dengan kejadian atau pertanyaan`);

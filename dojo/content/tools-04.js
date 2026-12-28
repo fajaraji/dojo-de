@@ -46,7 +46,7 @@ export default {
         { sql: "select count(*) as jumlah_pesanan\nfrom app.orders;", note: "Di mesin latihan hasilnya 12007." },
         `<p>Mesin di browser memang PostgreSQL sungguhan, tetapi disederhanakan: tidak ada password, tidak ada jaringan, dan setiap jawaban otomatis dibatalkan. Di tempat kerja, database berjalan sebagai <b>server database</b>: program yang terus menyala, menyimpan data di disk, dan menunggu perintah dari jaringan. Kamu menghubunginya dengan <b>klien database</b>, program yang mengirim SQL lalu menampilkan hasilnya. Untuk terhubung dibutuhkan alamat server, port, nama pengguna, dan password.</p>
 <p>Di bab ini kamu menyalakan dua server di laptop memakai Docker: PostgreSQL 18 dan SQL Server 2025. Setelahnya, query T-SQL dari bagian "Di SQL Server" di setiap bab bisa kamu coba langsung.</p>
-<aside class="kerja"><p>Untuk DP-700: Warehouse di Microsoft Fabric mendukung T-SQL penuh, dan bisa dibuka dengan SSMS memakai <i>SQL connection string</i> (alamat koneksi) dari Fabric. Kebiasaan di laptop terbawa ke sana.</p></aside>
+<aside class="kerja"><p>Warehouse di Microsoft Fabric juga memakai T-SQL, dan bisa dibuka dengan SSMS memakai <i>SQL connection string</i> (alamat koneksi) dari Fabric. Kebiasaan di laptop terbawa ke sana.</p></aside>
 <aside class="tips"><p>Belum memasang Docker? Semua penjelasan, cek pemahaman, dan soal pilihan bisa dikerjakan dengan membaca. Perintah dan soal "tempel keluaran" menunggu sampai Docker terpasang.</p></aside>`,
       ],
       cek: {

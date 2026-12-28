@@ -183,8 +183,15 @@ export async function mulai(ids, { lebar = false, soal = false } = {}) {
   const daftar = await (await fetch(new URL("../content/daftar.json", import.meta.url))).json();
   const simpanan = soal ? Object.entries(localStorage).filter(([k]) => k.startsWith("dojo2:")) : [];
   window.__uji = { selesai: false, halaman: 0, contoh: 0, soal: 0, masalah: [] };
+  // Jawaban lama mengisi kotak soal lebih dulu, sehingga "jawaban kosong" tidak pernah kosong.
+  if (simpanan.some(([k, v]) => k === "dojo2:jawab" && v !== "{}")) window.__uji.catatan = "Browser ini sudah menyimpan jawaban soal. Hapus kunci dojo2:* di localStorage dan muat ulang dulu, supaya soal yang sudah terisi tidak dilaporkan sebagai masalah.";
   for (const L of daftar.filter(x => !ids || ids.includes(x.id))) {
-    const materi = await loadLesson(L.id), halamanBab = pagesOf(materi), snaps = await fetch(new URL(`../content/hasil/${L.id}.json`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`content/hasil/${L.id}.json belum ada`); return r.json(); });
+    // Bab yang gagal dimuat (misalnya komputer sempat tidur) dicatat sebagai masalah, lalu lanjut ke bab berikutnya.
+    let materi, halamanBab, snaps;
+    try {
+      materi = await loadLesson(L.id); halamanBab = pagesOf(materi);
+      snaps = await fetch(new URL(`../content/hasil/${L.id}.json`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`content/hasil/${L.id}.json belum ada`); return r.json(); });
+    } catch (e) { window.__uji.masalah.push(`${L.id}: gagal dimuat, bab ini belum diuji (${e.message})`); continue; }
     if (halamanBab.length !== L.bagian.length) window.__uji.masalah.push(`${L.id}: daftar.json berisi ${L.bagian.length} halaman, babnya ${halamanBab.length}. Jalankan tools/build-daftar.mjs.`);
     for (let n = 1; n <= halamanBab.length; n++) {
       if (soal && !(halamanBab[n - 1] && halamanBab[n - 1].drills.length)) continue;

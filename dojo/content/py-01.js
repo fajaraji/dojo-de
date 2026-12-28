@@ -34,6 +34,7 @@ export default {
     { term: "Decimal", def: "Jenis angka desimal dari modul <code>decimal</code> yang menyimpan angka persis seperti ditulis, misalnya <code>Decimal(\"0.1\")</code>. Dipakai untuk uang berpecahan." },
     { term: "falsy", def: "Sebutan untuk nilai yang dianggap benar (<i>truthy</i>) atau salah (<i>falsy</i>) saat dipakai sebagai syarat. <code>False</code>, <code>None</code>, nol, dan teks kosong termasuk falsy." },
     { term: "Traceback", def: "Pesan error Python yang menunjukkan jejak letak kesalahan. Baris terakhirnya berisi jenis error dan penyebabnya." },
+    { term: "notebook", def: "Dokumen berisi sel kode yang dijalankan satu per satu. Hasil setiap sel muncul tepat di bawahnya." },
   ],
   introduces: ["py:print()","py:type()","py:int()","py:float()","py:str()","py:bool()","py:round()","py:abs()","py:len()","py:True","py:False","py:None","py:and","py:or","py:not","py:in","py:is","py:f-string","py:import decimal"],
   sections: [
@@ -53,7 +54,7 @@ print(2 * 273900 - 27400 + 3 * 68900 + 18000)`, note: "Cocok dengan uang yang di
 <h3>Kalau mau mencobanya di laptop</h3>
 <p>Di Windows, pasang <b>Python install manager</b>, alat resmi dari tim Python, dari python.org/downloads atau Microsoft Store (keduanya sama). Setelah itu buka PowerShell baru. Kalau belum ada Python sama sekali, mengetik <code>python</code> saja juga memasang versi stabil terbaru.</p>`,
         { lang: "shell", code: "py install 3.14\npython --version\npy list", note: "Baris pertama memasang Python 3.14, versi yang sama dengan Dojo. Baris kedua mencetak versinya, misalnya <code>Python 3.14.2</code>. Baris ketiga menampilkan semua versi yang terpasang." },
-        `<aside class="kerja"><p>Notebook di Microsoft Fabric (dokumen berisi sel kode yang dijalankan satu per satu) mendukung kernel Python, yaitu mesin yang menjalankan kodenya. PySpark, Python untuk mesin pengolah data besar Spark, juga didukung. Ini berguna kalau kamu mengejar DP-700, ujian sertifikasi data engineer untuk Fabric.</p></aside>`,
+        `<aside class="kerja"><p>Notebook di Microsoft Fabric (dokumen berisi sel kode yang dijalankan satu per satu) mendukung kernel Python, yaitu mesin yang menjalankan kodenya. PySpark, Python untuk mesin pengolah data besar Spark, juga didukung.</p></aside>`,
       ],
       cek: {
         q: "Rekanmu menulis <code>print(\"2 * 273900\")</code>, lengkap dengan tanda kutipnya. Apa yang tampil di layar?",

@@ -59,7 +59,7 @@ export default {
     { term: "UK GDPR", def: "Aturan perlindungan data umum yang berlaku di Inggris Raya, berasal dari GDPR Uni Eropa dan sudah diubah oleh undang-undang Inggris." },
     { term: "Data Protection Act 2018", def: "Undang-undang Inggris yang melengkapi UK GDPR, mengatur juga penegakan hukum dan dinas intelijen. Disingkat DPA 2018." },
     { term: "UU PDP", def: "Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi di Indonesia." },
-    { term: "ICO", def: "Information Commissioner's Office, regulator perlindungan data dan keterbukaan informasi di Inggris. Naskah UK GDPR yang sekarang menyebutnya the Commission (Information Commission)." },
+    { term: "ICO", def: "Information Commissioner's Office, regulator perlindungan data dan keterbukaan informasi di Inggris. Naskah UK GDPR yang sekarang memakai nama Information Commission. Di bab ini dipakai sebutan ICO." },
     { term: "controller", def: "Pihak yang menentukan untuk apa dan bagaimana data pribadi diproses." },
     { term: "processor", def: "Pihak yang memproses data pribadi atas nama controller." },
     { term: "dasar hukum", def: "Alasan yang diakui undang-undang untuk memproses data pribadi. Dalam bahasa Inggris: <i>lawful basis</i>." },
@@ -147,7 +147,7 @@ order by customer_id;`, note: "Daftar tiga baris sebagai contoh. Kolom yang tida
         `<p><b>Consent</b> di UK GDPR harus diberikan bebas, spesifik, berdasarkan informasi, dan jelas, lewat pernyataan atau tindakan tegas. Kotak yang sudah tercentang bukan tindakan orangnya. Orang boleh menariknya kapan saja, dan menarik harus semudah memberi. Kamu juga harus bisa membuktikan persetujuan itu, jadi simpan kapan, lewat apa, dan teks yang dilihat orang.</p>
 <p>Di UU PDP Pasal 40, kalau persetujuan ditarik, pemrosesan dihentikan paling lambat 3 x 24 jam.</p>
 <p><b>Legitimate interests</b> biasanya diuji dengan tiga pertanyaan yang ditulis: apa kepentingannya, apakah pemrosesan ini memang perlu, dan apakah kepentingan orangnya tidak mengalahkannya. Article 6 menyebut pemasaran langsung sebagai contoh yang mungkin termasuk. Namun Article 21 memberi orang hak menolak pemasaran langsung kapan saja, tanpa harus memberi alasan, dan sesudah itu datanya tidak boleh dipakai untuk pemasaran. </p>
-<p>Email promosi ke perorangan di Inggris punya aturan tambahan: <b>PECR</b>, aturan privasi untuk komunikasi elektronik. Regulation 22 meminta persetujuan lebih dulu, dengan satu kelonggaran yang biasa disebut <i>soft opt-in</i>. Syaratnya tiga: alamatnya didapat saat orang itu membeli atau menawar barangmu, isinya hanya barang serupa milikmu sendiri, dan ia diberi cara mudah untuk menolak sejak awal dan di setiap email.</p>`,
+<p>Email promosi ke perorangan di Inggris punya aturan tambahan: <b>PECR</b>, aturan privasi untuk komunikasi elektronik. Regulation 22 meminta persetujuan lebih dulu, dengan satu kelonggaran yang biasa disebut <i>soft opt-in</i>. Syaratnya tiga: alamatnya didapat saat orang itu membeli atau menawar barangmu, isinya hanya barang serupa milikmu sendiri, dan ia diberi cara mudah untuk menolak sejak awal dan di setiap email. Sesudah ia menolak, promosi berikutnya tidak boleh dikirim.</p>`,
         { lang: "file", filename: "lawful-basis-record.md", code: `Purpose: monthly offers by email
 Lawful basis: consent (checkbox, unticked by default)
 Evidence: timestamp, form version, wording shown
@@ -188,7 +188,7 @@ web events                13 months                    compare with last year   
 customer snapshots        12 months                    reporting history        delete job, monthly
 orders and payments       as required by tax law       legal obligation         ask finance and legal
 support chat exports      90 days                      resolve complaints       delete job, weekly`, note: "Angkanya contoh karangan, bukan aturan. Yang penting setiap baris punya alasan dan ada yang menjalankannya." },
-        `<p>Ada satu rem. Kalau ada sengketa atau pemeriksaan, data terkait tidak boleh ikut terhapus oleh jadwal. Perintah menahannya disebut <b>legal hold</b>. UK GDPR Article 17(3) memang mengecualikan data yang perlu untuk mengajukan atau membela klaim hukum dari penghapusan, dan UU PDP Pasal 44 menyebut syarat pemusnahan yang berkaitan dengan proses hukum. Job penghapus perlu cara mengecualikan baris yang ditahan, dan legal hold harus punya pemilik serta tanggal tinjau supaya tidak berlaku selamanya.</p>`,
+        `<p>Ada satu rem. Kalau ada sengketa atau pemeriksaan, data terkait tidak boleh ikut terhapus oleh jadwal. Perintah menahannya disebut <b>legal hold</b>. UK GDPR Article 17(3) memang mengecualikan data yang perlu untuk mengajukan atau membela klaim hukum dari penghapusan, dan UU PDP Pasal 44 menyebut syarat pemusnahan yang berkaitan dengan proses hukum. Tugas terjadwal yang menghapus data perlu cara mengecualikan baris yang ditahan, dan legal hold harus punya pemilik serta tanggal tinjau supaya tidak berlaku selamanya.</p>`,
       ],
       cek: {
         q: "Jadwal retensi berkata potret lama dihapus, tetapi tim hukum memberi legal hold untuk satu pelanggan. Apa yang dilakukan job penghapus?",
@@ -203,7 +203,7 @@ support chat exports      90 days                      resolve complaints       
       title: "\"Kirim semua yang kalian tahu tentang saya\"",
       topik: "subject access request, satu bulan",
       isi: [
-        `<p>Sebelum meminta dihapus, banyak orang lebih dulu meminta salinan. Itu <b>subject access request</b> (permintaan akses oleh orang yang datanya diproses). Di UK GDPR Article 15, orang berhak mendapat konfirmasi, salinan datanya, serta keterangan: tujuan, jenis data, penerima, lama simpan, asal data kalau bukan dari dirinya, dan hak-haknya. Controller cukup melakukan pencarian yang wajar dan sebanding, dan salinan tidak boleh merugikan hak orang lain (misalnya memuat nama pelanggan lain).</p>
+        `<p>Sebelum meminta dihapus, banyak orang lebih dulu meminta salinan. Itu <b>subject access request</b> (permintaan akses oleh orang yang datanya diproses). Permintaannya boleh datang lewat jalur apa pun, termasuk chat, tanpa formulir dan tanpa menyebut pasal. Di UK GDPR Article 15, orang berhak mendapat konfirmasi, salinan datanya, serta keterangan: tujuan, jenis data, penerima, lama simpan, asal data kalau bukan dari dirinya, dan hak-haknya. Controller cukup melakukan pencarian yang wajar dan sebanding, dan salinan tidak boleh merugikan hak orang lain (misalnya memuat nama pelanggan lain).</p>
 <p>Waktunya diatur Article 12A: <b>satu bulan</b> (<i>one month</i>) sejak permintaan diterima, atau sejak identitas yang diminta masuk. Kalau permintaannya rumit atau banyak, bisa ditambah dua bulan, asal orangnya diberi tahu beserta alasannya dalam bulan pertama. Kalau controller wajar membutuhkan keterangan untuk mengetahui data apa yang dimaksud, waktu menunggu jawabannya tidak dihitung. Biasanya gratis.</p>
 <p>Di Indonesia batasnya jauh lebih pendek: UU PDP Pasal 32 meminta akses diberikan paling lambat <b>3 x 24 jam</b> sejak permintaan diterima.</p>`,
         `<p>Tugasmu biasanya mengumpulkan datanya. Cari semua kolom yang menunjuk orang, jangan menebak dari ingatan:</p>`,
@@ -260,7 +260,7 @@ order by o.order_ts;`, note: "Empat pesanan selesai dan dibayar, yang terbaru 22
       title: "Menghapus, menyamarkan, lalu membuktikan",
       topik: "erasure, bukti",
       isi: [
-        `<p>Sekarang dikerjakan, di dalam satu transaksi, supaya tidak berhenti di tengah. Di halaman latihan ini perubahan dibatalkan setelah dijalankan:</p>`,
+        `<p>Sekarang dikerjakan. Di database sungguhan, apit semua perintah ini dengan <code>BEGIN</code> dan <code>COMMIT</code> (satu transaksi) supaya tidak berhenti di tengah. Di sini keduanya tidak ditulis, karena setiap contoh di Dojo sudah dijalankan di dalam satu transaksi yang dibatalkan sesudahnya:</p>`,
         { sql: `update app.customers
 set full_name = 'Dihapus', email = 'dihapus-579@invalid.example', phone = null,
     signup_date = date_trunc('month', signup_date)::date
@@ -434,7 +434,7 @@ select 'kota + segmen + tahun daftar',
        count(*) filter (where n = 1),
        sum(n)
 from (select count(*) as n from app.customers
-      group by city_id, segment, date_trunc('year', signup_date)) as b;`, note: "1375 dari 1500 orang tunggal pada gabungan pertama, hanya 20 pada gabungan kedua. Menumpulkan tanggal menjadi tahun mengurangi banyak, tetapi belum nol." },
+      group by city_id, segment, date_trunc('year', signup_date)) as b;`, note: "1375 dari 1500 orang tunggal pada gabungan pertama, hanya 20 pada gabungan kedua. Walaupun kolom segmen ditambahkan, mengganti tanggal lengkap dengan tahunnya saja sudah menurunkan orang tunggal sebanyak itu. Tetapi belum nol." },
         `<p>Orang yang tahu temannya tinggal di Balikpapan dan mendaftar pada tanggal tertentu bisa menemukan barisnya, lalu membaca seluruh belanjanya. Menggabungkan data dengan sumber lain memperbesar peluang itu. Dua istilah yang sering tertukar:</p>`,
         { judul: "Pseudonim atau anonim?", banding: [
           { nama: "Pseudonimisasi", t: "Pengenal diganti kode, informasi pengembalinya disimpan terpisah. Masih data pribadi." },
