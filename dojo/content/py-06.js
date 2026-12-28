@@ -12,6 +12,8 @@ u = pd.read_csv("/data/raw/supplier_price_upload.csv")
 contoh = u[u["row_no"].isin([1, 2, 3, 8, 11, 24, 55])]
 `;
 
+const SUDAH = "<code>pd</code>, <code>u</code> (isi berkas pemasok), <code>sku</code> (kode yang sudah rapi), dan <code>bersih</code> (kolom <code>row_no</code>, <code>sku</code>, <code>harga</code>, <code>berlaku_mulai</code>), kode yang sama dengan contoh terakhir di halaman “Bagaimana harga menjadi angka?”";
+
 export default {
   id: "py-06",
   part: "python",
@@ -150,8 +152,7 @@ print(tgl.dtype, "| kosong:", tgl.isna().sum())
 print("paling awal:", tgl.min(), "| paling akhir:", tgl.max())`, note: "Semua 61 tanggal terbaca, dari 1 September sampai 11 Oktober 2025. <code>datetime64[us]</code> artinya tanggal-jam dengan satuan mikrodetik (sepersejuta detik), bawaan pandas 3." },
         `<h3>Berapa harga mulai berlaku tiap bulan?</h3>
 <p>Tanggal asli punya metode lewat <code>.dt</code>, misalnya <code>.dt.year</code> (tahun) dan <code>.dt.month</code> (nomor bulan), setara EXTRACT. Untuk meringkas per bulan, pakai <code>resample("MS", on="kolom")</code>: <code>"MS"</code> (<i>month start</i>) mengelompokkan per bulan dan melabelinya dengan tanggal 1, seperti <code>date_trunc('month', …)</code>. <code>on=</code> menyebut kolom tanggalnya.</p>`,
-        { lang: "py", code: `${BERSIH}
-print(bersih["berlaku_mulai"].dt.month.value_counts().sort_index())
+        { lang: "py", setup: BERSIH, siap: SUDAH, code: `print(bersih["berlaku_mulai"].dt.month.value_counts().sort_index())
 print(bersih.resample("MS", on="berlaku_mulai")["row_no"].count())`, note: "Dua cara, angka sama: 50 baris berlaku di September dan 11 di Oktober. Untuk <code>app.orders</code>, pola yang sama setelah <code>to_datetime</code> memberi jumlah pesanan per bulan." },
       ],
       cek: {
@@ -467,15 +468,13 @@ print(kode.str.fullmatch(r"TK-\\d{5}").tolist())`, note: "Hasil <code>extract</c
       title: "Baris 55 terasa pernah dilihat",
       isi: [
         `<p>Baris 24 dan 55 isinya sama: kode, harga, dan tanggal. Di SQL dulu kamu menghapus kembaran seperti itu dan menyimpan nomor baris terkecil. Di pandas: <code>drop_duplicates(subset=[…], keep=…)</code>.</p>`,
-        { lang: "py", code: `${BERSIH}
-unik = bersih.drop_duplicates(subset=["sku", "harga", "berlaku_mulai"], keep="first")
+        { lang: "py", setup: BERSIH, siap: SUDAH, code: `unik = bersih.drop_duplicates(subset=["sku", "harga", "berlaku_mulai"], keep="first")
 print("tersisa:", len(unik), "dari", len(bersih))
 print("terbuang:", sorted(set(bersih["row_no"]) - set(unik["row_no"])))`, note: "Tujuh baris terbuang (55 sampai 61), tersisa 54. Kolom <code>sku</code> yang sudah dirapikan penting: baris 24 dan 55 baru kembar setelah dibersihkan." },
         `<p><code>subset</code> menentukan kolom yang dibandingkan; tanpa <code>subset</code>, semua kolom. <code>keep="first"</code> (bawaan) menyimpan yang pertama, <code>"last"</code> yang terakhir, <code>False</code> membuang semua yang punya kembaran. Hasilnya tabel baru.</p>
 <h3>Ambil versi terbaru</h3>
 <p>Permintaan yang sangat sering: "untuk setiap pemasok, kirim barang yang harganya paling baru berlaku." Urutkan menurut tanggal, lalu <code>keep="last"</code>. Nama pemasok dirapikan dan baris dobel dibuang dulu.</p>`,
-        { lang: "py", code: `${BERSIH}
-bersih["pemasok"] = u["supplier"].str.strip().str.upper()
+        { lang: "py", setup: BERSIH, siap: SUDAH, code: `bersih["pemasok"] = u["supplier"].str.strip().str.upper()
 unik = bersih.drop_duplicates(subset=["sku", "harga", "berlaku_mulai"], keep="first")
 urut = unik.sort_values(["berlaku_mulai", "row_no"])
 terbaru = urut.drop_duplicates(subset="pemasok", keep="last")
@@ -509,8 +508,7 @@ print("salah pilih keep:", terlama["segment"].value_counts().sort_index().to_dic
         `<blockquote class="tiket" lang="en"><b>Purchasing team, chat</b><p>Please load the new price list into the lakehouse. Report how many rows fail each check, and keep the data types.</p></blockquote>
 <p><i>Each check</i> berarti setiap pemeriksaan dilaporkan sendiri-sendiri, bukan hanya totalnya. <i>Keep the data types</i> berarti angka tetap angka dan tanggal tetap tanggal saat disimpan. <b>Lakehouse</b> adalah penyimpanan berkas besar (<i>data lake</i>) yang tabelnya bisa di-query seperti gudang data.</p>
 <p>Tiga pemeriksaan: harga terisi, kode produk ada di katalog (<code>app.products</code>), dan bukan baris dobel. Setiap pemeriksaan menghasilkan Series True/False. Gabungkan dengan <code>|</code> (atau), balik dengan <code>~</code> (bukan), dan <code>.sum()</code> menghitung True. <code>.isin(daftar)</code> mirip IN, dan <code>.duplicated()</code> menandai kembaran dengan aturan <code>keep</code> yang sama (<code>.duplicated(subset=…)</code> kalau hanya sebagian kolom).</p>`,
-        { lang: "py", code: `${BERSIH}
-p = pd.read_csv("/data/app/products.csv")
+        { lang: "py", setup: BERSIH, siap: SUDAH, code: `p = pd.read_csv("/data/app/products.csv")
 
 harga_kosong = bersih["harga"].isna()
 sku_asing = ~bersih["sku"].isin(p["sku"])
@@ -537,8 +535,7 @@ print("gagal:", gagal.sum(), "| lolos:", (~gagal).sum())`, note: "1 harga kosong
       topik: "laporan baris ditolak, to_csv",
       isi: [
         `<p>Tim pembelian membalas laporanmu: "12 baris gagal. Yang mana, dan kenapa?" Angka saja tidak bisa ditindaklanjuti. Kirim barisnya, lengkap dengan alasan, dalam bentuk asli supaya pemasok mengenalinya.</p>`,
-        { lang: "py", code: `${BERSIH}
-p = pd.read_csv("/data/app/products.csv")
+        { lang: "py", setup: BERSIH, siap: SUDAH, code: `p = pd.read_csv("/data/app/products.csv")
 dobel = pd.DataFrame({"s": sku, "h": u["price_text"], "t": u["effective_date_text"]}).duplicated()
 
 alasan = pd.Series("", index=u.index)
@@ -575,8 +572,7 @@ print(open("/kerja/kirim.csv", encoding="utf-8-sig").read())`, note: "<code>sep<
       title: "Simpan ke CSV, lalu tipenya hilang lagi",
       isi: [
         `<p>Hasil bersih mau disimpan. Kalau kamu menulis CSV, sebagian kerja tadi hilang lagi. Coba tulis, baca lagi, lalu lihat tipenya.</p>`,
-        { lang: "py", code: `${BERSIH}
-bersih["harga"] = bersih["harga"].astype("Int64")
+        { lang: "py", setup: BERSIH, siap: SUDAH, code: `bersih["harga"] = bersih["harga"].astype("Int64")
 bersih.to_csv("/kerja/harga.csv", index=False)
 bersih.to_parquet("/kerja/harga.parquet", engine="pyarrow", index=False)
 
@@ -622,8 +618,7 @@ for cara in ["snappy", "gzip", "zstd", None]:
       isi: [
         `<p>Analis membuka berkas harga Parquet-mu hanya untuk melihat kode produk dan harga. Apakah seluruh berkas harus dibaca? Tidak: karena setiap kolom disimpan terpisah, <code>pd.read_parquet(path, columns=[…])</code> mengambil yang diminta saja. Menurut dokumentasi pyarrow, ini bisa jauh lebih cepat daripada membaca seluruh berkas. Contoh tabel lebar di dokumentasi pandas memakai sekitar sepersepuluh memori. Di CSV, nilai semua kolom satu baris berdampingan, jadi tiap baris tetap harus dilewati utuh.</p>
 <p>Berkas Parquet terbagi menjadi <b>row group</b> (potongan baris), dan di dalamnya ada satu <i>column chunk</i> (potongan kolom) per kolom. Catatan tentang isinya, disebut <b>metadata</b>, ditulis di akhir berkas: daftar kolom dan tipenya, letak tiap column chunk, dan statistik seperti nilai terkecil, terbesar, serta jumlah kosong. Modul <code>pyarrow.parquet</code> membacanya tanpa membaca data.</p>`,
-        { lang: "py", code: `${BERSIH}
-import pyarrow.parquet as pq
+        { lang: "py", setup: BERSIH, siap: SUDAH, code: `import pyarrow.parquet as pq
 
 bersih.to_parquet("/kerja/harga.parquet", index=False)
 print(pd.read_parquet("/kerja/harga.parquet", columns=["sku", "harga"]).shape)

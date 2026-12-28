@@ -134,8 +134,7 @@ print(hasil.to_string(index=False))`, note: "Satu baris untuk September 2024: 8 
       isi: [
         `<p>Hasil ringkasan harus disimpan di database. Pandas punya <code>df.to_sql(nama_tabel, con, if_exists=..., index=False)</code>. Di sini dipakai SQLite, database ringan yang disimpan di satu berkas tanpa server, lewat modul bawaan <code>sqlite3</code>. <code>con</code> bisa berupa koneksi <code>sqlite3</code> atau <i>engine</i> SQLAlchemy (pustaka penghubung Python ke banyak jenis database).</p>
 <p>Pilihan yang paling terasa wajar adalah <code>"append"</code>: tambahkan saja baris baru. Jalankan pemuatannya dua kali, seperti jadwal yang tidak sengaja dobel:</p>`,
-        { lang: "py", code: `${DELAPAN}
-
+        { lang: "py", setup: DELAPAN, siap: "<code>orders</code> dan <code>items</code> (delapan pesanan), dan fungsi <code>ringkas</code>, sama dengan contoh di halaman pertama", code: `import pandas as pd
 import sqlite3
 
 hasil = ringkas(orders, items)

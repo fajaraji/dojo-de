@@ -1,0 +1,16 @@
+{
+"0-3": {"out":"expand dua daftar: 6 salinan\n[('sg', '2025-10-30'), ('sg', '2025-10-31'), ('my', '2025-10-30')]\nexpand_kwargs: 2 salinan"},
+"1-3": {"out":"6 task, 6 id unik\n['toko.ambil', 'toko.periksa', 'toko.muat']"},
+"2-3": {"out":"['success', 'skipped'] | all_success: False | none_failed_min_one_success: True\n['skipped', 'skipped'] | all_success: False | none_failed_min_one_success: False\n['success', 'failed'] | all_success: False | none_failed_min_one_success: False"},
+"3-3": {"out":"['sg', 'my', 'ph', 'th', 'vn']\nkurang dari 0,9 detik: True"},
+"4-3": {"out":"GAGAL muat untuk 2025-10-31 (percobaan 3): berkas kosong"},
+"5-2": {"out":"logical_date + 4 jam -> batas 06:00:00 | terlambat: True\nantre + 1 jam -> batas 03:00:05 | terlambat: True"},
+"6-3": {"out":"retry 1: 5 sampai 10 menit\nretry 2: 10 sampai 20 menit\nretry 3: 20 sampai 30 menit\nretry 4: 30 sampai 30 menit\npaling cepat habis sesudah 65 menit"},
+"7-1": {"out":"isi tabel: 744434 byte\nalamat saja: 34 byte"},
+"8-3": {"k":["jumlah"],"a":[1],"n":1,"r":[["17"]]},
+"9-2": {"out":"02:05 menunggu ['partner']\n02:30 menunggu ['partner']\n05:10 laporan jalan\n07:00 menunggu ['pesanan']"},
+"10-3": {"out":"['ambil', 'periksa', 'muat']\nada lingkaran: ['ambil', 'periksa', 'muat', 'ambil']"},
+"11-4": {"out":"lulus"},
+"12-2": {"out":"jalan sekaligus: 3\ntanpa pool: 16"},
+"13-2": {"out":"none 2 ['2025-10-28', '2025-10-29']\nfailed 3 ['2025-10-26', '2025-10-28', '2025-10-29']\ncompleted 5 ['2025-10-25', '2025-10-26', '2025-10-27', '2025-10-28', '2025-10-29']"}
+}

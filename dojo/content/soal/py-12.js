@@ -85,4 +85,13 @@ persen = (lebar["2025-10"] / lebar["2025-09"] - 1) * 100
 persen.name = None
 persen.index.name = "channel"
 print(persen.round(1))`, why: "Ubah ke bentuk lebar, lalu bagi dua kolom. <code>pct_change</code> per kelompok juga bisa. android turun 13,3, ios naik 9,2, web turun 5,0.", hint: "Satu kolom per bulan memudahkan pembagian." },
+  { id: "py-12-25", kind: "py", level: "wawancara", prompt: "Dari <code>/data/app/orders.csv</code>, ambil pesanan <b>pertama</b> setiap channel (<code>order_ts</code> paling awal, kalau sama ambil <code>order_id</code> terkecil). Cetak kolom <code>channel</code> dan <code>order_id</code>, urut channel, dengan <code>to_string(index=False)</code>.", start: `import pandas as pd
+
+orders = pd.read_csv("/data/app/orders.csv")
+`, solution: `import pandas as pd
+
+orders = pd.read_csv("/data/app/orders.csv")
+pertama = orders.sort_values(["order_ts", "order_id"]).drop_duplicates("channel")
+print(pertama.sort_values("channel")[["channel", "order_id"]].to_string(index=False))`, why: "Urutkan dulu, lalu sisakan baris pertama tiap channel. Padanan SQL-nya row_number() = 1.", hint: "<code>sort_values</code> lalu <code>drop_duplicates</code>." },
+  { id: "py-12-26", kind: "choice", level: "wawancara", prompt: "Nilai <code>[100, 90, 90, 80]</code> diberi peringkat dengan <code>rank(method=\"dense\", ascending=False)</code>. Berapa peringkat nilai 80?", options: ["3", "4", "2", "3,5"], answer: 0, why: "dense tidak meloncati nomor sesudah nilai kembar: 1, 2, 2, 3.", hint: "Bandingkan dengan DENSE_RANK di SQL." },
 ];

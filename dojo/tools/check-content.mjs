@@ -222,7 +222,10 @@ for (let i = 0; i < lessons.length; i++) {
       // laporan pytest memuat lama waktu jalan ("3 passed in 0.04s"), yang kadang kebetulan sama dua kali
       // hasil yang memuat tanggal hari ini (now(), current_date) sama hari ini tetapi berbeda besok
       const hariIni = [new Date().toISOString().slice(0, 10), new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)];
-      const berubah = again.ok !== r.ok || !same(again.snap, r.snap) || /\b(passed|failed) in \d+\.\d+s\b/.test(r.snap.out || "") || hariIni.some(h => JSON.stringify(r.snap).includes(h));
+      // waktu yang dibulatkan kadang sama dua kali: tanda lama dipertahankan kalau yang berbeda hanya angkanya
+      const bentuk = s => JSON.stringify({ ...s, ubah: 1 }).replace(/\d+/g, "#");
+      const dulu = !!old[key]?.ubah && bentuk(old[key]) === bentuk(r.snap);
+      const berubah = dulu || again.ok !== r.ok || !same(again.snap, r.snap) || /\b(passed|failed) in \d+\.\d+s\b/.test(r.snap.out || "") || hariIni.some(h => JSON.stringify(r.snap).includes(h));
       now[key] = berubah ? { ...r.snap, ubah: 1 } : r.snap;
     } else if (!old[key]) report(L.id, `rekaman hasil di ${at} belum ada (jalankan dengan --rekam)`);
     else if (!old[key].ubah && !same(old[key], r.snap)) report(L.id, `rekaman hasil di ${at} sudah basi (jalankan dengan --rekam)`);
