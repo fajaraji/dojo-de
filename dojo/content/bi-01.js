@@ -34,6 +34,9 @@ export default {
     { term: "gateway", def: "Program di komputer jaringan kantor yang menyambungkan layanan Power BI ke sumber data yang tidak bisa dijangkau lewat internet." },
     { term: "incremental refresh", def: "Refresh yang hanya memuat ulang potongan data terbaru, sedangkan potongan lama dibiarkan." },
     { term: "pbip", def: "Power BI Project: laporan dan semantic model disimpan sebagai folder berisi berkas teks, bukan satu berkas PBIX." },
+    { term: "power platform", def: "Keluarga alat Microsoft untuk membuat aplikasi, otomatisasi, laporan, situs, dan asisten: Power Apps, Power Automate, Power BI, Power Pages, dan Copilot Studio." },
+    { term: "flow", def: "Satu rangkaian langkah otomatis di Power Automate, dipicu oleh kejadian, tombol, atau jadwal." },
+    { term: "dataverse", def: "Penyimpanan bawaan Power Platform: sekumpulan tabel yang dipakai bersama oleh aplikasi dan flow." },
     { term: "tmdl", def: "Tabular Model Definition Language: bentuk teks berindentasi untuk mendefinisikan tabel, kolom, measure, dan relasi sebuah semantic model." },
   ],
   introduces: [],
@@ -642,6 +645,45 @@ ORDER BY dim_customer[island]</pre>`,
       },
       latihan: ["bi-01-22"],
     },
+    {
+      title: "Retur besar harus disetujui manajer. Bisakah dari laporan?",
+      topik: "Power Platform, Power Apps, Power Automate, Dataverse",
+      isi: [
+        `<blockquote class="tiket" lang="en"><b>Customer service manager, Teams</b><p>Returns over 1 million need my approval. Can I approve them from my phone, and can the report show who approved what?</p></blockquote>
+<p>Laporan Power BI menampilkan data. Menyetujui berarti <b>menulis</b> data baru: retur mana, siapa yang memutuskan, apa keputusannya, dan kapan. Untuk itu ada saudara-saudara Power BI. Kumpulan alat ini bernama <b>Power Platform</b>. Sekitar satu dari sepuluh lowongan data engineer di UK menyebutnya (10,1% menurut IT Jobs Watch, Desember 2026).</p>
+<div class="tw"><table class="t"><tr><th>Anggota</th><th>Untuk apa</th><th>Contoh di TokoKita</th></tr>
+<tr><td><b>Power BI</b></td><td>Model data dan laporan</td><td>Penjualan per pulau</td></tr>
+<tr><td><b>Power Apps</b></td><td>Aplikasi isian untuk ponsel dan browser, disusun dari komponen siap pakai</td><td>Petugas gudang mencatat kondisi barang retur</td></tr>
+<tr><td><b>Power Automate</b></td><td>Pekerjaan otomatis yang dipicu kejadian, tombol, atau jadwal. Satu rangkaian langkahnya disebut <b>flow</b></td><td>Meminta persetujuan manajer</td></tr>
+<tr><td><b>Power Pages</b></td><td>Situs web yang tersambung ke data</td><td>Pemasok melihat status pesanannya</td></tr>
+<tr><td><b>Copilot Studio</b></td><td>Asisten yang bisa diajak bicara (<i>agent</i>)</td><td>Menjawab "retur saya sampai mana?"</td></tr></table></div>
+<p>Aplikasi dan flow bisa membaca SharePoint, SQL Server, dan banyak layanan lain lewat <b>connector</b>, yaitu sambungan siap pakai. Penyimpanan bawaannya bernama <b>Dataverse</b>: sekumpulan tabel, seperti database, yang dipakai bersama oleh aplikasi dan flow.</p>
+<h3>Dari retur sampai laporan</h3>`,
+        { judul: "Satu flow persetujuan, dari awal sampai akhir", langkah: [
+          { t: "<p><b>Jadwal berjalan.</b> Tiap jam, flow terjadwal membaca retur di atas satu juta yang belum pernah dimintakan persetujuan. Cara menghitung nilainya sama dengan query SQL di bawah panel ini.</p>" },
+          { t: "<p><b>Meminta keputusan.</b> Langkah <code>Start and wait for an approval</code> mengirim permintaan ke manajer, lalu flow menunggu. Manajer menjawab dari email, dari halaman Approvals, atau dari aplikasi Power Automate di ponsel.</p>" },
+          { t: "<p><b>Menyimpan.</b> Jawabannya ditulis sebagai satu baris di tabel persetujuan di Dataverse: nomor pesanan, keputusan, nama, dan waktu.</p>" },
+          { t: "<p><b>Masuk ke gudang.</b> Fitur <i>Link to Microsoft Fabric</i> membuat salinan tabel Dataverse berformat Delta yang bisa dibaca dari workspace Fabric. Kamu tidak perlu menulis pipeline penyalin.</p>" },
+          { t: "<p><b>Tampil di laporan.</b> Tabel persetujuan disambungkan ke pesanan lewat nomor pesanan, lalu muncul di model Power BI.</p>" },
+        ] },
+        { sql: "select o.order_id, o.order_ts::date as tanggal, sum(i.qty * i.unit_price - i.discount) as nilai\nfrom app.orders as o\njoin app.order_items as i on i.order_id = o.order_id\nwhere o.status = 'returned' and o.order_ts >= date '2025-09-01'\ngroup by o.order_id, o.order_ts\nhaving sum(i.qty * i.unit_price - i.discount) > 1000000\norder by nilai desc;", note: "Dari pesanan sejak September 2025, hanya dua retur yang melewati satu juta. Manajer tidak akan kebanjiran permintaan." },
+        `<h3>Lalu, bagian mana yang jadi urusanmu?</h3>
+<p>Flow sering dibuat sendiri oleh orang bisnis. Data engineer biasanya dipanggil saat datanya harus masuk laporan. Masalah pertama: satu retur bisa punya dua keputusan, misalnya karena manajer salah tekan lalu memperbaikinya.</p>`,
+        { setup: "create table app.persetujuan_retur (order_id bigint, keputusan text, oleh text, waktu timestamp);\ninsert into app.persetujuan_retur values\n  (111840, 'Reject',  'Dewi', '2025-10-23 09:10'),\n  (111840, 'Approve', 'Dewi', '2025-10-23 09:14'),\n  (111012, 'Reject',  'Dewi', '2025-09-09 08:30');", siap: "Tabel <code>app.persetujuan_retur</code> berisi tiga baris buatan: pesanan 111840 ditolak pukul 09.10 lalu disetujui pukul 09.14, dan pesanan 111012 ditolak.", sql: "select distinct on (p.order_id)\n       p.order_id, p.keputusan, p.oleh, p.waktu\nfrom app.persetujuan_retur as p\norder by p.order_id, p.waktu desc;", note: "Satu baris per pesanan, yaitu keputusan terakhir. Tanpa langkah ini, JOIN ke tabel pesanan membuat nilai 111840 terhitung dua kali." },
+        `<p>Masalah kedua: ukuran. Flow mengerjakan daftar satu per satu dengan <b>Apply to each</b>. Batasnya 5.000 baris per daftar untuk lisensi berprofil <i>Low</i> (misalnya bawaan Microsoft 365) dan 100.000 untuk yang lain. Satu flow juga paling lama hidup 30 hari, dan permintaan persetujuan yang belum dijawab ikut berakhir. Jadi flow cocok untuk puluhan keputusan, sedangkan jutaan baris tetap dipindahkan oleh pipeline.</p>
+<p>Masalah ketiga: kebocoran. Orang bisa membuat flow yang mengirim data pelanggan ke layanan pribadinya. Admin mencegahnya dengan <b>data policy</b>, aturan yang memasukkan tiap connector ke kelompok <b>Business</b>, <b>Non-business</b>, atau <b>Blocked</b>. Satu flow tidak boleh memakai connector dari Business dan Non-business sekaligus, dan yang Blocked tidak boleh dipakai sama sekali.</p>
+<aside class="kerja"><p>Kalau ada yang bilang "datanya dari Power Apps", tanyakan dua hal: disimpan di mana (Dataverse, SharePoint, atau SQL), dan kolom mana yang menjadi kuncinya.</p></aside>`,
+      ],
+      cek: {
+        q: "Tiap malam 3 juta baris klik harus pindah dari SQL Server ke gudang. Seorang rekan mengusulkan flow Power Automate dengan Apply to each. Apa jawabanmu?",
+        opsi: [
+          { t: "Pakai pipeline; flow dibuat untuk pekerjaan kecil seperti persetujuan", benar: true, kenapa: "Satu daftar di Apply to each dibatasi 5.000 atau 100.000 baris, dan bawaannya dikerjakan satu per satu." },
+          { t: "Setuju, asal jadwalnya tengah malam", kenapa: "Jam jalannya tidak mengubah batas jumlah baris." },
+          { t: "Pakai Power Apps, karena datanya masuk lewat aplikasi", kenapa: "Power Apps untuk orang yang mengisi data lewat layar. Tiga juta baris ini berpindah tanpa ada yang mengetik." },
+        ],
+      },
+      latihan: ["bi-01-29", "bi-01-30", "bi-01-31"],
+    },
   ],
   perintah: [
     { kelompok: "DAX: menghitung", bentuk: "Nama = SUM ( tabel[kolom] )", arti: "Measure: dihitung saat visual bertanya, mengikuti filter context.", lain: true },
@@ -677,6 +719,7 @@ ORDER BY dim_customer[island]</pre>`,
     "Query folding menjaga kerja di sumber; incremental refresh hanya memuat potongan baru; gateway menjangkau sumber di jaringan kantor.",
     "RLS berlaku untuk Viewer, bisa dinamis dengan USERPRINCIPALNAME.",
     "PBIP dan TMDL membuat model bisa ditinjau di Git; Performance analyzer menunjukkan bagian yang lambat.",
+    "Power Apps dan Power Automate menulis data dari orang bisnis, sering ke Dataverse; data itu masuk gudang lewat Link to Microsoft Fabric, dan jumlah besar tetap urusan pipeline.",
   ],
   jebakan: [
     "<code>SUM</code> di dalam <code>SUMX</code> atau calculated column tidak menyaring per baris. Butuh <code>CALCULATE</code> untuk context transition.",
@@ -697,6 +740,10 @@ ORDER BY dim_customer[island]</pre>`,
     { judul: "Direct Lake overview", url: "https://learn.microsoft.com/en-us/fabric/fundamentals/direct-lake-overview" },
     { judul: "Power BI Desktop projects (PBIP)", url: "https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-overview" },
     { judul: "Performance Analyzer", url: "https://learn.microsoft.com/en-us/power-bi/create-reports/performance-analyzer" },
+    { judul: "Create and test an approval workflow with Power Automate", url: "https://learn.microsoft.com/en-us/power-automate/modern-approvals" },
+    { judul: "Limits of automated, scheduled, and instant flows", url: "https://learn.microsoft.com/en-us/power-automate/limits-and-config" },
+    { judul: "Link your Dataverse environment to Microsoft Fabric", url: "https://learn.microsoft.com/en-us/power-apps/maker/data-platform/azure-synapse-link-view-in-fabric" },
+    { judul: "Data policies (Power Platform)", url: "https://learn.microsoft.com/en-us/power-platform/admin/wp-data-loss-prevention" },
   ],
   drills,
 };

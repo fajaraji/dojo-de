@@ -1,0 +1,11 @@
+{
+"0-1": {"k":["tabel","baris","total"],"a":[0,1,1],"n":2,"r":[["sekarang","11701","5683221600.00"],["seharusnya pukul 14.20","11705","5684198500.00"]]},
+"1-1": {"k":["data_hilang","lama_mati"],"a":[0,0],"n":1,"r":[["13:20:00","02:20:00"]]},
+"3-1": {"out":"01:00 11701 5683221600\n12:00 11703 5683952900\n14:19 11705 5684198500"},
+"4-1": {"k":["persen","menit_mati_per_30_hari"],"a":[1,1],"n":4,"r":[["99.0","432.0"],["99.9","43.2"],["99.95","21.6"],["99.99","4.3"]]},
+"11-1": {"k":["sebab","kejadian","total_menit"],"a":[0,1,1],"n":3,"r":[["file supplier berubah format","4","160"],["disk staging penuh","2","175"],["token API kedaluwarsa","2","45"]]},
+"12-3": {"k":["jam","pesanan"],"a":[1,1],"n":6,"r":[["3","0"],["4","0"],["5","0"],["2","56"],["0","64"],["1","132"]]},
+"13-1": {"k":["risiko","kemungkinan","dampak","skor","mitigasi","pemilik"],"a":[0,1,1,1,0,0],"n":5,"r":[["File supplier berubah format","5","3","15","Periksa nama kolom sebelum memuat","data engineer"],["Disk staging penuh","4","3","12","Alert di 80% dan hapus berkas lama","platform"],["Hanya satu orang paham pipeline","3","4","12","Runbook dan giliran berpasangan","data lead"],["Cadangan ternyata tidak bisa dipulihkan","2","5","10","Uji restore setiap bulan","data engineer"],["Token API kedaluwarsa","3","2","6","Pengingat dua minggu sebelumnya","data engineer"]]},
+"14-1": {"k":["mb_sekarang","byte_per_pesanan","pesanan_per_bulan","mb_per_bulan"],"a":[1,1,1,1],"n":1,"r":[["4.7","413","569","0.22"]]},
+"14-3": {"out":"penjualan x1: 2273 bulan\npenjualan x10: 227 bulan\npenjualan x50: 45 bulan"}
+}

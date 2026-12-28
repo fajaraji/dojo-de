@@ -1,0 +1,14 @@
+{
+"1-1": {"k":["hari","pelanggan_aktif"],"a":[1,1],"n":4,"r":[["30","428"],["60","673"],["90","870"],["180","1185"]]},
+"2-3": {"k":["di_daftar","melanggar_butir_2"],"a":[1,1],"n":1,"r":[["536","0"]]},
+"4-1": {"k":["customer_id","island","pesanan_terakhir"],"a":[1,0,0],"n":5,"r":[["84","Jawa","2025-08-02"],["276","Jawa","2025-08-02"],["665","Jawa","2025-08-02"],["1356","Sumatera","2025-08-02"],["473","Jawa","2025-08-02"]]},
+"5-1": {"out":"50 % selesai dalam 5 minggu\n85 % selesai dalam 6 minggu\n95 % selesai dalam 7 minggu"},
+"7-1": {"k":["wip","selesai","median_hari","hari_85"],"a":[1,1,1,1],"n":1,"r":[["2","10","4","11"]]},
+"7-2": {"k":["no","umur_hari"],"a":[0,1],"n":2,"r":[["D-112","12"],["D-111","5"]]},
+"8-1": {"out":"12 bulan | buat 5480 | beli 4240\n36 bulan | buat 10040 | beli 11440"},
+"11-1": {"out":"tiap jam, 6 menit: 72 jam/bulan, 7.2 kWh, 1.44 kg CO2e\nsekali sehari, 6 menit: 3 jam/bulan, 0.3 kWh, 0.06 kg CO2e"},
+"12-1": {"k":["tanggal","buka_di_jakarta","tutup_di_jakarta"],"a":[0,0,0],"n":2,"r":[["2025-06-16","2025-06-16 15:00:00","2025-06-16 23:00:00"],["2025-10-31","2025-10-31 16:00:00","2025-11-01 00:00:00"]]},
+"13-3": {"galat":{"code":"22008","message":"date/time field value out of range: \"2025-13-10\""}},
+"13-4": {"k":["tanggal"],"a":[0],"n":1,"r":[["2025-10-13"]]},
+"14-1": {"out":"000000 21.0 lolos\n767676 4.54 lolos\n777777 4.48 gagal\nFFD700 1.4 gagal"}
+}

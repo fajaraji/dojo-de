@@ -102,4 +102,20 @@ export const drills = [
   { id: "bi-01-28", kind: "explain", level: "wawancara", prompt: "Kepala tim bertanya: \"Laporan penjualan lambat dan datanya sering basi. Apa yang akan kamu periksa, berurutan?\"",
     model: "Pertama pastikan keluhan mana: lambat saat dibuka, atau data lama. Untuk basi: lihat riwayat refresh, apakah gagal (skema berubah, gateway mati, kredensial) atau jadwalnya sebelum pipeline gudang selesai; pertimbangkan incremental refresh kalau pemuatan terlalu lama, dan pastikan query folding terjadi. Untuk lambat: rekam dengan Performance analyzer, ambil visual terlambat, lihat apakah waktunya di DAX query, Direct query, Visual display, atau Other, ubah satu hal, ukur lagi. Selalu cocokkan angka dengan SQL di gudang sebelum dan sesudah.",
     hint: "Pisahkan dua keluhan, lalu ukur sebelum mengubah." },
+  { id: "bi-01-29", kind: "match", prompt: "Untuk setiap kebutuhan, pilih anggota Power Platform yang paling cocok.",
+    rows: ["Petugas gudang mengisi kondisi barang retur di ponsel", "Email terkirim otomatis setiap ada retur baru", "Tabel tempat aplikasi menyimpan isiannya", "Grafik penjualan yang bisa disaring per bulan"],
+    choices: ["Power BI", "Power Apps", "Power Automate", "Dataverse"], answer: [1, 2, 3, 0],
+    why: "Mengisi lewat layar: Power Apps. Sesuatu yang jalan sendiri karena ada kejadian: Power Automate. Penyimpanan bawaan keduanya: Dataverse. Membaca angka: Power BI.", hint: "Mengisi, menjalankan otomatis, menyimpan, atau menampilkan?" },
+  { id: "bi-01-30", kind: "sql", level: "menengah", prompt: "Manajer ingin menurunkan batas persetujuan menjadi 500.000. Sebelum flow-nya diubah, hitung berapa permintaan yang akan ia terima per bulan. Pakai pesanan berstatus <code>returned</code> sejak 1 Juli 2025. Tampilkan bulan (format <code>2025-07</code>) dan jumlah permintaan, urut bulan.",
+    solution: `select to_char(x.order_ts, 'YYYY-MM') as bulan, count(*) as permintaan
+from (select o.order_id, o.order_ts, sum(i.qty * i.unit_price - i.discount) as nilai
+      from app.orders as o join app.order_items as i on i.order_id = o.order_id
+      where o.status = 'returned' and o.order_ts >= date '2025-07-01'
+      group by o.order_id, o.order_ts) as x
+where x.nilai > 500000
+group by 1 order by 1`, ordered: true,
+    why: "Jumlahkan dulu per pesanan, baru saring dan hitung per bulan. Hasilnya 8, 8, 4, dan 2 permintaan: masih sanggup dijawab satu orang.", hint: "Subquery per pesanan, saring nilai > 500000, lalu count per bulan." },
+  { id: "bi-01-31", kind: "yesno", prompt: "Data policy perusahaan menaruh connector Dataverse di kelompok Business dan connector Gmail di Non-business. Benar atau salah?",
+    statements: ["Satu flow boleh membaca Dataverse lalu mengirimnya lewat Gmail.", "Flow yang hanya memakai Gmail tetap boleh dibuat.", "Kalau Gmail dipindahkan ke Blocked, semua flow yang memakainya berhenti bekerja."], answer: [false, true, true],
+    why: "Connector Business dan Non-business tidak boleh dicampur dalam satu flow, tetapi masing-masing boleh dipakai sendiri. Blocked berarti tidak boleh dipakai sama sekali.", hint: "Yang dilarang adalah mencampur dua kelompok dalam satu flow." },
 ];

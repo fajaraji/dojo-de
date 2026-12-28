@@ -1,0 +1,13 @@
+{
+"0-2": {"k":["customer_id","full_name","email","phone","city_name","signup_date"],"a":[1,0,0,0,0,0],"n":1,"r":[["579","Teguh Hakim","teguh.hakim579@mail.example","088755367982","Balikpapan","2024-07-27"]]},
+"1-2": {"k":["customer_id","email"],"a":[1,0],"n":3,"r":[["47","dian.wardhana47@mail.example"],["242","teguh.gunawan242@surel.example"],["579","teguh.hakim579@mail.example"]]},
+"3-1": {"k":["salinan","paling_lama","terbaru"],"a":[1,0,0],"n":1,"r":[["10","2025-01-31","2025-10-31"]]},
+"4-2": {"k":["table_schema","table_name","column_name"],"a":[0,0,0],"n":11,"r":[["app","customers","customer_id"],["app","customers","email"],["app","customers","full_name"],["app","customers","phone"],["app","orders","customer_id"],["app","staff","full_name"],["raw","customer_snapshot","customer_id"],["raw","customer_snapshot","email"],["raw","customer_snapshot","full_name"],["raw","orders_batch2","customer_id"],["raw","web_events","customer_id"]]},
+"5-1": {"k":["order_id","order_ts","status","bayar"],"a":[1,0,0,0],"n":4,"r":[["103682","2024-08-06 14:38:37","completed","success"],["108402","2025-04-15 11:02:50","completed","success"],["111163","2025-09-16 10:29:50","completed","success"],["111839","2025-10-22 15:45:38","completed","success"]]},
+"6-1": {"k":["full_name","email","phone","signup_date"],"a":[0,0,0,0],"n":1,"r":[["Dihapus","dihapus-579@invalid.example",null,"2024-07-01"]]},
+"6-3": {"k":["tempat","sisa"],"a":[0,1],"n":4,"r":[["customers","0"],["customer_snapshot","0"],["web_events","0"],["orders (disimpan)","4"]]},
+"7-2": {"out":"batas UTC: Monday 03 November 16:40\nbatas WIB: Monday 03 November 23:40"},
+"10-1": {"out":"population.csv -> boleh, cantumkan: Contains public sector information\npostcodes_scraped.csv -> tahan: tidak ada lisensi"},
+"11-1": {"k":["gabungan","orang_unik","semua_orang"],"a":[0,1,1],"n":2,"r":[["kota + tanggal daftar","1375","1500"],["kota + segmen + tahun daftar","20","1500"]]},
+"12-1": {"k":["island","pelanggan","punya_riwayat","persen"],"a":[0,1,1,1],"n":7,"r":[["Jawa","1030","322","31.3"],["Sumatera","209","51","24.4"],["Kalimantan","100","27","27.0"],["Sulawesi","71","22","31.0"],["Bali","59","21","35.6"],["Papua","16","5","31.3"],["Nusa Tenggara","15","2","13.3"]]}
+}
