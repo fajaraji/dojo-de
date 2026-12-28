@@ -103,12 +103,14 @@ export default {
   title: "Uji kualitas data & rekonsiliasi",
   topik: "uji data (unique, not null, relasi, accepted values, freshness, volume) dan rekonsiliasi",
   lead: "Tim keuangan bilang angka penjualanmu tidak cocok dengan catatan mereka. Di bab ini kamu memeriksa dulu apakah datamu rusak, satu dugaan per satu uji, lalu menjelaskan selisihnya sampai setiap rupiah punya asal.",
-  minutes: 100,
+  minutes: 130,
   goals: [
     "Menulis uji data sebagai query yang mengembalikan baris pelanggar: 0 baris berarti lulus.",
     "Menguji grain unik, kolom wajib terisi, relasi ke dimensi (orphan), nilai yang diizinkan, kesegaran data, dan volume.",
     "Menggabung beberapa uji menjadi satu tabel ringkas dengan UNION ALL dan menyimpannya ke tabel hasil uji.",
     "Membandingkan <code>mart.sales_monthly</code> dengan laporan keuangan per bulan, memakai toleransi, dan menjelaskan setiap selisih dengan angka dari query.",
+    "Menulis uji aturan bisnis dan membandingkan total tujuan dengan sumbernya.",
+    "Menentukan tindakan saat uji gagal: menahan, memperingatkan, atau menyisihkan baris ke karantina.",
   ],
   terms: [
     { term: "kualitas data", def: "Seberapa layak data dipercaya untuk dipakai: tidak ada baris dobel, kolom wajib terisi, kunci punya pasangan, nilainya sah, datanya baru, dan jumlahnya wajar." },
@@ -120,6 +122,10 @@ export default {
     { term: "rekonsiliasi", def: "Lebih luas dari pengertian di bab tabel fakta: membandingkan dua angka yang seharusnya menceritakan hal yang sama (misalnya mart dan laporan keuangan, atau hasil muatan dan sumbernya), lalu menjelaskan setiap perbedaannya." },
     { term: "selisih", def: "Beda antara dua angka yang direkonsiliasi. Di bab ini: angka finance dikurangi angka mart. Dalam bahasa Inggris disebut <i>variance</i>." },
     { term: "toleransi", def: "Batas selisih yang masih diterima tanpa penjelasan, misalnya Rp 1.000 atau 0,5% dari angka pembanding." },
+    { term: "uji aturan bisnis", def: "Uji data untuk aturan milik bisnis sendiri, misalnya potongan tidak boleh melebihi harga kotor." },
+    { term: "total kontrol", def: "<i>Control total</i>: jumlah baris atau jumlah rupiah yang dibandingkan antara sumber dan tujuan." },
+    { term: "severity", def: "Tingkat keparahan sebuah uji: kegagalannya menahan proses (<code>error</code>) atau hanya memberi peringatan (<code>warn</code>)." },
+    { term: "karantina", def: "Tabel tempat menyimpan baris yang gagal uji, supaya bisa diperiksa tanpa ikut terpakai." },
   ],
   introduces: ["ABS()"],
   sections: [
@@ -220,6 +226,44 @@ export default {
       latihan: ["model-06-02", "model-06-09"],
     },
     {
+      title: "Angka yang mustahil",
+      isi: [
+        `<p>Gudang melapor: satu baris penjualan punya potongan minus. Kolomnya terisi, kuncinya lengkap, tidak dobel, jadi empat uji tadi lulus semua. Yang dilanggar aturan milik bisnis sendiri: potongan tidak boleh minus, tidak boleh lebih besar dari harga kotor, dan nilai bersih harus sama dengan kotor dikurangi potongan.</p>
+<p>Uji seperti ini disebut <b>uji aturan bisnis</b>. Bentuknya tetap sama: WHERE berisi kebalikan aturan. Contoh ini merusak dua baris pesanan 104490 lalu mencarinya:</p>`,
+        { setup: WITH_MART, sql: "update dw.fact_order_line set discount = -5000 where order_id = 104490 and line_no = 1;\nupdate dw.fact_order_line set net_amount = net_amount + 100 where order_id = 104490 and line_no = 2;\n\nselect order_id, line_no, gross_amount, discount, net_amount,\n       case\n         when discount < 0 then 'potongan minus'\n         when discount > gross_amount then 'potongan melebihi harga'\n         else 'nilai bersih tidak cocok'\n       end as alasan\nfrom dw.fact_order_line\nwhere qty <= 0\n   or discount < 0\n   or discount > gross_amount\n   or net_amount <> gross_amount - discount\norder by order_id, line_no;", note: "Dua baris, masing-masing dengan alasannya. Tanpa dua UPDATE di atas, hasilnya 0 baris." },
+        `<p>Dari mana aturannya? Dari kamus data, dari rumus yang dipakai saat memuat, atau dari orang yang memakai angkanya. Jangan mengarang batas. "Potongan paling banyak 50%" terdengar wajar, tetapi kalau tidak ada yang pernah memutuskannya, uji itu hanya menghasilkan alarm palsu.</p>
+<aside class="jebak"><p><code>net_amount &lt;&gt; gross_amount - discount</code> tidak menangkap baris yang salah satunya NULL, karena hasilnya tidak diketahui. Jalankan uji not null juga.</p></aside>`,
+      ],
+      cek: {
+        q: "Uji <code>where discount > gross_amount</code> lulus, padahal ada baris dengan potongan minus. Kenapa?",
+        opsi: [
+          { t: "Uji itu hanya memeriksa batas atas, bukan batas bawah", benar: true, kenapa: "Setiap aturan harus ditulis sendiri. Tambahkan <code>or discount < 0</code>." },
+          { t: "Angka minus selalu dianggap NULL oleh database saat dibandingkan", kenapa: "Angka minus adalah angka biasa dan ikut dibandingkan." },
+          { t: "WHERE hanya boleh memuat satu perbandingan untuk satu kolom", kenapa: "Syarat bisa digabung dengan OR sebanyak yang dibutuhkan." },
+        ],
+      },
+      latihan: ["model-06-20"],
+    },
+    {
+      title: "Apakah semua baris sampai?",
+      isi: [
+        `<p>Ada uji yang tidak melihat satu baris pun sendirian: membandingkan tabel tujuan dengan sumbernya. Hitung jumlah baris dan jumlah rupiah di kedua sisi. Angka pembanding seperti ini disebut <b>total kontrol</b> (<i>control total</i>).</p>`,
+        { setup: RUSAK, sql: "select 'sumber' as sisi, count(*) as baris,\n       sum(qty * unit_price - discount) as nilai_bersih\nfrom app.order_items\nunion all\nselect 'fakta', count(*), sum(net_amount)\nfrom dw.fact_order_line;", note: "Fakta 3 baris lebih banyak daripada sumber, dan nilainya ikut lebih besar." },
+        `<p>Jumlah yang beda hanya memberi tahu <b>bahwa</b> ada masalah. Untuk tahu <b>di mana</b>, hitung per pesanan di kedua sisi lalu pasangkan dengan FULL JOIN, supaya pesanan yang hanya ada di satu sisi ikut terlihat:</p>`,
+        { setup: RUSAK, sql: "with s as (\n  select order_id, count(*) as baris from app.order_items group by order_id\n),\nf as (\n  select order_id, count(*) as baris from dw.fact_order_line group by order_id\n)\nselect order_id, s.baris as di_sumber, f.baris as di_fakta\nfrom s\nfull join f using (order_id)\nwhere s.baris is distinct from f.baris\norder by order_id;", note: "Hanya 111991: 3 baris di sumber, 6 di fakta. <code>is distinct from</code> juga benar saat satu sisi NULL, sedangkan <code>&lt;&gt;</code> akan membuang baris itu." },
+        `<p>Jumlah baris yang sama belum berarti aman: satu baris hilang dan satu baris dobel saling menutupi. Karena itu bandingkan juga jumlah rupiah, atau bandingkan per kunci.</p>`,
+      ],
+      cek: {
+        q: "Sumber dan tujuan sama-sama 28.495 baris. Apakah muatannya pasti benar?",
+        opsi: [
+          { t: "Belum, karena baris hilang dan baris dobel bisa saling menutupi", benar: true, kenapa: "Periksa juga total nilai dan keunikan kunci." },
+          { t: "Ya, karena jumlah baris yang sama berarti isinya juga sama", kenapa: "Jumlah tidak mengatakan apa pun tentang baris mana yang ada." },
+          { t: "Ya, asalkan tabel tujuan punya kolom dengan tipe yang sama", kenapa: "Tipe kolom tidak membuktikan barisnya lengkap." },
+        ],
+      },
+      latihan: ["model-06-21"],
+    },
+    {
       title: "Dugaan 4: datanya belum lengkap",
       isi: [
         `<p>Mungkin angkanya beda karena sebagian data belum datang. <b>Freshness</b> (kesegaran) memeriksa bahwa data terbaru tidak lebih tua dari batas yang disepakati. Umurnya dihitung dari "hari ini", <code>date '2025-10-31'</code>.</p>
@@ -227,7 +271,7 @@ export default {
         { sql: "select tabel, data_terakhir, umur_hari, batas_hari\nfrom (\n  select 'app.orders' as tabel, max(order_ts) as data_terakhir,\n         date '2025-10-31' - max(order_ts)::date as umur_hari, 0 as batas_hari\n  from app.orders\n  union all\n  select 'raw.web_events', max(event_ts),\n         date '2025-10-31' - max(event_ts)::date, 0\n  from raw.web_events\n  union all\n  select 'raw.customer_snapshot', max(snapshot_date),\n         date '2025-10-31' - max(snapshot_date), 31\n  from raw.customer_snapshot\n) as t\nwhere umur_hari > batas_hari;", note: "Hanya raw.web_events yang gagal: data terakhirnya 30 Oktober 20:46:27, umur 1 hari. Pesanan tercatat sampai 31 Oktober 22:57:41, tetapi tidak ada satu pun aktivitas 31 Oktober. Penyebabnya tidak diketahui dari data; tugas uji hanya menandainya supaya ditanyakan ke pemilik sumber." },
         `<p>Data bisa juga datang tetapi jauh lebih sedikit. <b>Uji volume</b> membandingkan jumlah baris hari ini dengan rata-rata per hari 28 hari sebelumnya (3–30 Oktober), dan gagal kalau kurang dari separuhnya. Angka separuh itu pilihan; sesuaikan dengan naik-turun datamu.</p>
 <p>Hitung dengan <code>count(*) filter (where …)</code>, bukan GROUP BY per tanggal. Hari tanpa baris tidak muncul di GROUP BY, jadi kasus terburuk tidak terlihat; COUNT dengan FILTER tetap mengembalikan 0.</p>`,
-        { sql: "select tabel, hari_ini, round(rata_rata_28_hari, 2) as rata_rata_28_hari\nfrom (\n  select 'app.orders' as tabel,\n         count(*) filter (where order_ts >= date '2025-10-31') as hari_ini,\n         count(*) filter (where order_ts < date '2025-10-31') / 28.0 as rata_rata_28_hari\n  from app.orders\n  where order_ts >= date '2025-10-31' - interval '28 days'\n    and order_ts < date '2025-11-01'\n  union all\n  select 'raw.web_events',\n         count(*) filter (where event_ts >= date '2025-10-31'),\n         count(*) filter (where event_ts < date '2025-10-31') / 28.0\n  from raw.web_events\n  where event_ts >= date '2025-10-31' - interval '28 days'\n    and event_ts < date '2025-11-01'\n) as t\nwhere hari_ini < 0.5 * rata_rata_28_hari;", note: "raw.web_events gagal: 0 aktivitas, rata-rata 393,71. <code>app.orders</code> lulus (17 pesanan, rata-rata 19,25). Pembaginya 28.0 supaya hasilnya desimal." },
+        { sql: "select tabel, hari_ini, round(rata_rata_28_hari, 2) as rata_rata_28_hari\nfrom (\n  select 'app.orders' as tabel,\n         count(*) filter (where order_ts >= date '2025-10-31') as hari_ini,\n         count(*) filter (where order_ts < date '2025-10-31') / 28.0 as rata_rata_28_hari\n  from app.orders\n  where order_ts >= date '2025-10-31' - interval '28 days'\n    and order_ts < date '2025-11-01'\n  union all\n  select 'raw.web_events',\n         count(*) filter (where event_ts >= date '2025-10-31'),\n         count(*) filter (where event_ts < date '2025-10-31') / 28.0\n  from raw.web_events\n  where event_ts >= date '2025-10-31' - interval '28 days'\n    and event_ts < date '2025-11-01'\n) as t\nwhere hari_ini < 0.5 * rata_rata_28_hari;", note: "raw.web_events gagal: 0 aktivitas, rata-rata 393,71. <code>app.orders</code> lulus (17 pesanan, rata-rata 19,25). Pembaginya 28.0 supaya hasilnya desimal. Uji kesegaran dan uji volume sering menunjuk masalah yang sama dari dua sisi." },
       ],
       cek: {
         q: "Uji volume-mu memakai GROUP BY tanggal lalu menyaring tanggal yang jumlahnya kecil. Malam ini tidak ada satu baris pun untuk hari ini. Apa hasil ujinya?",
@@ -257,6 +301,29 @@ export default {
         ],
       },
       latihan: ["model-06-12"],
+    },
+    {
+      title: "Uji gagal jam dua pagi. Lalu apa?",
+      isi: [
+        `<p>Uji dijalankan otomatis sesudah muatan malam. Tidak semua kegagalan sama beratnya. Kunci dobel merusak setiap total, jadi muatan berikutnya harus <b>ditahan</b>. Satu status yang salah eja cukup <b>diperingatkan</b> dan diperbaiki pagi hari. Tingkat ini disebut <b>severity</b> (tingkat keparahan).</p>
+<p>Di dbt, tiap uji punya <code>severity</code> bernilai <code>error</code> (bawaan) atau <code>warn</code>. Berkas ini hanya untuk dibaca; dbt tidak jalan di halaman ini:</p>`,
+        { lang: "file", filename: "models/schema.yml", code: "models:\n  - name: fact_order_line\n    columns:\n      - name: customer_sk\n        data_tests:\n          - not_null\n          - relationships:\n              arguments:\n                to: ref('dim_customer')\n                field: customer_sk\n              config:\n                severity: warn\n                store_failures: true", note: "<code>store_failures</code> menyimpan baris pelanggar ke tabel tersendiri, secara bawaan di skema berakhiran <code>_dbt_test__audit</code>." },
+        `<p>Tanpa dbt pun idenya sama. Simpan baris pelanggar di tabel <b>karantina</b> supaya bisa diperiksa pemilik sumber, dan simpan hasil uji beserta tanggalnya supaya kelihatan sejak kapan masalahnya muncul:</p>`,
+        { setup: RUSAK, sql: "create schema dq;\ncreate table dq.karantina as\nselect date '2025-10-31' as tanggal_uji, 'relasi_customer_sk' as nama_uji,\n       f.order_id, f.line_no\nfrom dw.fact_order_line as f\nwhere f.customer_sk is not null\n  and not exists (select 1 from dw.dim_customer as c where c.customer_sk = f.customer_sk);\n\nselect nama_uji, order_id, line_no\nfrom dq.karantina\norder by order_id, line_no;", note: "Lima baris pesanan 111992 tersimpan beserta nama uji yang menangkapnya." },
+        `<div class="tw"><table class="t"><tr><th>Pilihan saat gagal</th><th>Cocok untuk</th><th>Risikonya</th></tr>
+<tr><td>Tahan muatan</td><td>Kunci dobel, total tidak cocok</td><td>Laporan pagi terlambat</td></tr>
+<tr><td>Muat, lalu beri peringatan</td><td>Masalah kecil yang tidak mengubah angka utama</td><td>Peringatan yang terlalu sering akhirnya diabaikan</td></tr>
+<tr><td>Sisihkan baris buruk ke karantina, muat sisanya</td><td>Data mentah dari luar</td><td>Total kurang sampai baris itu diperbaiki</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Uji unique pada tabel fakta gagal tepat sebelum laporan bulanan dikirim ke direktur. Tindakan mana yang tepat?",
+        opsi: [
+          { t: "Tahan laporan, beri tahu penerimanya, lalu perbaiki data", benar: true, kenapa: "Setiap total dari tabel itu bisa berlipat. Angka terlambat lebih baik daripada angka salah." },
+          { t: "Kirim laporan, lalu ubah severity uji itu menjadi warn", kenapa: "Mengubah tingkat uji tidak memperbaiki datanya." },
+          { t: "Kirim laporan karena uji lain semuanya lulus malam itu", kenapa: "Uji lain tidak memeriksa baris dobel." },
+        ],
+      },
+      latihan: ["model-06-22", "model-06-23"],
     },
     {
       title: "Datanya sehat. Kenapa masih beda?",
@@ -308,6 +375,18 @@ export default {
       latihan: ["model-06-03", "model-06-17", "model-06-18"],
     },
   ],
+  perintah: [
+    { kelompok: "Uji data: hasil 0 baris berarti lulus", bentuk: "SELECT kunci, count(*) FROM tabel\nGROUP BY kunci HAVING count(*) > 1", arti: "Unik. Jalankan pada nilai yang sudah dirapikan." },
+    { bentuk: "SELECT * FROM tabel WHERE kolom1 IS NULL OR kolom2 IS NULL", arti: "Kolom wajib terisi. Teks kosong bukan NULL." },
+    { bentuk: "SELECT f.* FROM fakta AS f\nWHERE f.kunci IS NOT NULL\n  AND NOT EXISTS (SELECT 1 FROM dimensi AS d WHERE d.kunci = f.kunci)", arti: "Relasi: mencari orphan." },
+    { bentuk: "SELECT * FROM tabel WHERE kolom NOT IN ('a', 'b') OR kolom IS NULL", arti: "Nilai yang diizinkan. Tanpa IS NULL, baris kosong lolos." },
+    { bentuk: "SELECT * FROM tabel WHERE kolom < 0 OR kolom > batas", arti: "Aturan bisnis: tulis kebalikan aturannya." },
+    { kelompok: "Kesegaran dan jumlah", bentuk: "date 'hari_ini' - max(kolom_waktu)::date", arti: "Umur data terbaru dalam hari." },
+    { bentuk: "count(*) FILTER (WHERE kolom_waktu >= date 'hari_ini')", arti: "Jumlah hari ini. Tetap 0 walaupun tidak ada baris." },
+    { bentuk: "FULL JOIN f USING (kunci)\nWHERE s.baris IS DISTINCT FROM f.baris", arti: "Mencari kunci yang jumlahnya beda di sumber dan tujuan." },
+    { kelompok: "Merangkum dan membandingkan", bentuk: "SELECT 'nama uji', count(*) FROM …\nUNION ALL\nSELECT 'uji lain', count(*) FROM …", arti: "Banyak uji jadi satu tabel. Nama kolom dari bagian pertama." },
+    { bentuk: "ABS(angka_a - angka_b) > 0.005 * angka_b", arti: "Selisih ke dua arah dibandingkan dengan toleransi." },
+  ],
   tsql: [
     { pg: "select … from information_schema.table_constraints", tsql: "select … from information_schema.table_constraints", note: "View ini juga ada di SQL Server, tetapi menurut dokumentasi CONSTRAINT_TYPE-nya hanya CHECK, UNIQUE, PRIMARY KEY, dan FOREIGN KEY, tanpa keterangan bahwa NOT NULL ikut dihitung sebagai CHECK seperti di PostgreSQL. Dokumentasi juga mengingatkan bahwa cara yang pasti untuk mengetahui skema sebuah objek adalah katalog sys.objects." },
     { pg: "(membaca beberapa katalog)", tsql: "exec sp_help 'app.orders';", note: "Prosedur sistem sp_help menampilkan keterangan satu tabel dalam beberapa hasil terpisah, antara lain daftar kolom (termasuk kolom Nullable: boleh NULL atau tidak) dan daftar constraint. Untuk CHECK dan FOREIGN KEY, kolom status_enabled-nya berisi Enabled (aktif) atau Disabled (dimatikan)." },
@@ -320,6 +399,8 @@ export default {
     { pg: "abs(selisih)", tsql: "abs(selisih)", note: "Sama di keduanya. Di SQL Server, hasil ABS dari decimal(p, s) bertipe decimal(38, s), dan ABS bisa gagal dengan error overflow kalau nilai mutlaknya melewati batas tipe, misalnya abs dari -2.147.483.648 bertipe int." },
   ],
   summary: [
+    "Aturan bisnis dan total kontrol menangkap kesalahan yang lolos dari empat uji dasar.",
+    "Tentukan sejak awal uji mana yang menahan muatan dan mana yang hanya memperingatkan.",
     "Uji data adalah query yang mengembalikan baris pelanggar. 0 baris berarti lulus. dbt memakai pola yang sama.",
     "Unique: GROUP BY kolom grain HAVING count(*) &gt; 1. Jalankan pada nilai yang sudah dirapikan.",
     "Not null: <code>where kolom is null</code>. Untuk teks mentah, periksa juga teks kosong.",

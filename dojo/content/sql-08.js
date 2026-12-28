@@ -7,10 +7,12 @@ export default {
   title: "CTE dan query panjang",
   topik: "WITH (CTE), WITH RECURSIVE, dan generate_series",
   lead: "Kamu mewarisi query laporan yang tidak bisa dibaca siapa pun. Di bab ini kamu menulis ulang query itu menjadi langkah-langkah bernama, lalu melayani permintaan lanjutannya: total per kategori utama, susunan tim, dan laporan harian tanpa tanggal yang bolong.",
-  minutes: 80,
+  minutes: 115,
   goals: [
     "Memberi nama pada satu langkah query dengan <code>WITH</code> (CTE), lalu memakainya seperti tabel.",
     "Memecah query panjang menjadi beberapa CTE berantai yang dibaca dari atas ke bawah, dan membandingkannya dengan subquery.",
+    "Memilih antara CTE, <code>materialized</code>, <code>not materialized</code>, dan tabel sementara.",
+    "Menandai data yang berputar dengan kolom jalur atau klausa <code>CYCLE</code>, dan membuat deret dengan rekursi.",
     "Menelusuri hierarki (kategori bertingkat, atasan dan bawahan) dengan <code>WITH RECURSIVE</code>, lengkap dengan kolom kedalaman.",
     "Mengenali rekursi tanpa ujung dan memberinya batas.",
     "Membuat deret angka dan tanggal dengan <code>generate_series</code>, lalu menampilkan tanggal tanpa data sebagai 0.",
@@ -24,9 +26,11 @@ export default {
     { term: "anchor", def: "Bagian awal <code>WITH RECURSIVE</code>, sebelum <code>UNION ALL</code>. Dijalankan sekali dan menghasilkan baris pertama. Kata Inggris <i>anchor</i> berarti jangkar." },
     { term: "bagian rekursif", def: "Bagian <code>WITH RECURSIVE</code> sesudah <code>UNION ALL</code> yang merujuk ke nama CTE itu sendiri. Dijalankan berulang; setiap putaran hanya memakai baris yang baru dihasilkan putaran sebelumnya." },
     { term: "kedalaman", def: "Tingkat sebuah baris di hierarki, dihitung dari titik awal rekursi, misalnya 1 untuk akar, 2 untuk anaknya, dan seterusnya." },
+    { term: "materialized", def: "Cara kerja CTE ketika hasilnya dihitung sekali lalu disimpan sementara untuk dibaca ulang. Kebalikannya, <i>not materialized</i>, melebur isi CTE ke query yang memakainya." },
+    { term: "klausa CYCLE", def: "Tambahan PostgreSQL di belakang CTE rekursif yang menandai baris yang kembali ke nilai yang sudah dilewati, lalu tidak meneruskannya." },
     { term: "deret", def: "Urutan nilai dengan jarak tetap, misalnya 1, 2, 3, atau tanggal 1 di setiap bulan. Di PostgreSQL dibuat dengan <code>generate_series</code>." },
   ],
-  introduces: ["WITH", "WITH RECURSIVE", "GENERATE_SERIES()"],
+  introduces: ["WITH", "WITH RECURSIVE", "GENERATE_SERIES()", "MATERIALIZED", "SET"],
   sections: [
     {
       title: "Laporan warisan yang tidak bisa dibaca",
@@ -42,6 +46,8 @@ export default {
         `<p>Hasil bernama seperti itu disebut <b>CTE</b>, singkatan dari <i>Common Table Expression</i> (ungkapan tabel bersama). Menurut dokumentasi PostgreSQL, ia seperti tabel sementara yang hanya ada selama satu query. Setelah query selesai, namanya hilang:</p>`,
         { sql: "select * from barang;", galat: "42P01" },
         `<p>Namanya ditulis tanpa skema, karena ia bukan tabel tersimpan. Pilih nama yang menjelaskan isinya: <code>barang</code>, bukan <code>t2</code>.</p>`,
+        `<p>Contoh di luar delapan pesanan itu: ambil dulu pesanan Oktober 2025 sebagai langkah bernama, lalu ringkas per status.</p>`,
+        { sql: "with pesanan_oktober as (\n  select order_id, customer_id, status\n  from app.orders\n  where order_ts >= '2025-10-01' and order_ts < '2025-11-01'\n)\nselect status, count(*) as jumlah\nfrom pesanan_oktober\ngroup by status\norder by jumlah desc;", note: "Langkah pertama mengambil 590 pesanan. Hasil akhirnya 482 completed, 49 shipped, 33 cancelled, 13 returned, dan 13 processing." },
       ],
       cek: {
         q: "Rekanmu membuat CTE <code>pesanan_sabtu</code> pagi tadi. Sore ini ia menjalankan <code>select count(*) from pesanan_sabtu</code> saja dan mendapat error. Kenapa?",
@@ -87,7 +93,7 @@ export default {
           note: "Dari 1.410 pelanggan yang pernah memesan, 502 berada di atas rata-rata 8,52 pesanan. per_pelanggan ditulis sekali dan dipakai tiga kali." },
         `<p>Soal kecepatan: menurut dokumentasi PostgreSQL, CTE bukan rekursif yang dipakai sekali biasanya digabung ke query utama, sehingga dikerjakan seperti subquery. CTE yang dipakai lebih dari sekali dihitung terpisah satu kali. Jadi pilih CTE terutama karena lebih mudah dibaca.</p>
 <h3>Mengintip satu langkah</h3>
-<p>Kalau angka akhirnya aneh, ganti sementara query utama dengan <code>select *</code> dari satu langkah. Langkah lain tidak perlu disentuh:</p>`,
+<p>Biarkan query utama tetap pendek: idealnya ia hanya memilih kolom akhir dan urutannya, dan semua hitungan ada di CTE bernama. Kalau angka akhirnya aneh, ganti sementara query utama dengan <code>select *</code> dari satu langkah. Langkah lain tidak perlu disentuh:</p>`,
         { sql: "with barang as (\n  select order_id, sum(qty * unit_price - discount) as total_barang\n  from app.order_items\n  group by order_id\n)\n-- query utama sementara: mengintip isi langkah barang\nselect * from barang\norder by order_id\nlimit 5;",
           note: "Setelah isinya benar, kembalikan query utama. Biasakan juga satu CTE untuk satu tujuan, dan tahu arti satu baris di setiap langkah." },
       ],
@@ -99,6 +105,54 @@ export default {
           { t: "Ganti semua CTE menjadi subquery", kenapa: "Hasilnya tetap sama salahnya, dan sekarang lebih sulit diperiksa." },
         ],
       },
+    },
+    {
+      title: "Satu CTE dipakai dua kali, dihitung berapa kali?",
+      isi: [
+        `<p>Di contoh rata-rata tadi, <code>per_pelanggan</code> ditulis sekali tetapi disebut tiga kali. Apakah PostgreSQL menghitungnya tiga kali?</p>
+<p>Ada dua cara kerja yang bisa dipilih database. <b>Dihitung sekali lalu disimpan</b> sementara (istilahnya <i>materialized</i>, diwujudkan): hasilnya dibaca ulang dari simpanan. Atau <b>dilebur</b> ke query utama (<i>inlined</i>): isi CTE disalin ke tempat namanya disebut, sehingga bisa dihitung ulang, tetapi saringan dari luar boleh ikut masuk ke dalamnya.</p>
+<p>Bawaan PostgreSQL untuk CTE bukan rekursif yang hanya membaca: dipakai satu kali dilebur, dipakai lebih dari satu kali dihitung sekali. Kamu bisa memaksanya dengan menulis <code>materialized</code> atau <code>not materialized</code> sesudah <code>as</code>.</p>`,
+        { judul: "Hasil yang sama, cara kerja berbeda", banding: [
+          { nama: "MATERIALIZED", sql: "with barang as materialized (\n  select order_id, sum(qty * unit_price - discount) as total_barang\n  from app.order_items\n  group by order_id\n)\nselect order_id, total_barang\nfrom barang\nwhere order_id = 104490;", t: "<p>Seluruh ringkasan dihitung dan disimpan dulu, baru disaring ke pesanan 104490. Saringan luar tidak ikut masuk ke dalam CTE.</p>" },
+          { nama: "NOT MATERIALIZED", sql: "with barang as not materialized (\n  select order_id, sum(qty * unit_price - discount) as total_barang\n  from app.order_items\n  group by order_id\n)\nselect order_id, total_barang\nfrom barang\nwhere order_id = 104490;", t: "<p>CTE dilebur, sehingga PostgreSQL boleh menyaring pesanan 104490 lebih dulu lalu meringkas sedikit baris saja.</p>" },
+        ] },
+        `<div class="tw"><table class="t"><tr><th>Tulis</th><th>Kapan</th><th>Risikonya</th></tr>
+<tr><td>tidak ditulis</td><td>Hampir selalu. Biarkan database memilih.</td><td>Sedikit</td></tr>
+<tr><td><code>materialized</code></td><td>Hitungan mahal yang tidak boleh diulang, atau kamu ingin memisahkan langkah itu dari query utama.</td><td>Saringan dari luar tidak bisa mempersempit kerjanya.</td></tr>
+<tr><td><code>not materialized</code></td><td>CTE dipakai beberapa kali, tetapi tiap pemakaian hanya butuh sedikit baris.</td><td>Hitungan di dalamnya bisa dijalankan berulang.</td></tr></table></div>
+<p>Keduanya tidak mengubah hasil untuk query yang hanya membaca. Yang berubah hanya cara kerja dan waktunya. SQL Server tidak punya kedua kata kunci ini: menurut dokumentasinya, hasil CTE tidak disimpan, dan tiap pemakaian menjalankan ulang query-nya.</p>`,
+      ],
+      cek: {
+        q: "Sebuah CTE berisi ringkasan seluruh tabel pembayaran dipakai dua kali, dan tiap pemakaian hanya butuh satu pelanggan. Query-nya lambat. Apa yang layak dicoba di PostgreSQL?",
+        opsi: [
+          { t: "Tulis <code>as not materialized</code> supaya saringan bisa masuk ke dalam CTE", benar: true, kenapa: "Dipakai dua kali membuat bawaannya menghitung seluruh ringkasan dulu. Dilebur, hitungan cukup untuk satu pelanggan." },
+          { t: "Tulis <code>as materialized</code> supaya lebih cepat", kenapa: "Itu yang sudah terjadi pada CTE yang dipakai dua kali. Seluruh ringkasan tetap dihitung." },
+          { t: "Ganti nama CTE menjadi lebih pendek", kenapa: "Nama tidak mempengaruhi cara kerja." },
+        ],
+      },
+      latihan: ["sql-08-12"],
+    },
+    {
+      title: "CTE, atau simpan jadi tabel sementara?",
+      isi: [
+        `<p>Keuangan mulai memakai ringkasan <code>barang</code> untuk tiga laporan berbeda, dan kamu menyalin CTE yang sama ke tiga query. CTE hanya hidup selama satu query, jadi tidak bisa dipinjam query berikutnya.</p>
+<p>Pilihan lain adalah <b>tabel sementara</b>: tabel sungguhan yang kamu isi sekali, lalu dibaca oleh query mana pun dalam <b>sesi</b> yang sama. Sesi adalah satu sambungan ke database, dari saat tersambung sampai terputus. Saat sesi berakhir, tabel sementara dibuang sendiri. Orang lain yang tersambung bersamaan tidak melihatnya. Cara membuatnya dipelajari di <a href="#sql-17">bab tentang tabel sementara</a>; di sini cukup tahu kapan ia dipakai.</p>
+<div class="tw"><table class="t"><tr><th>Keadaan</th><th>Pilih</th><th>Alasan</th></tr>
+<tr><td>Langkah hanya dipakai satu query</td><td>CTE</td><td>Tidak membuat apa pun di database, tidak perlu dibereskan.</td></tr>
+<tr><td>Hasil yang sama dibaca beberapa query berurutan</td><td>Tabel sementara</td><td>Dihitung sekali, dipakai berkali-kali.</td></tr>
+<tr><td>Hasil antara besar dan ingin diperiksa dulu sebelum lanjut</td><td>Tabel sementara</td><td>Isinya tetap ada untuk dicek dan dihitung.</td></tr>
+<tr><td>Kamu hanya punya izin membaca</td><td>CTE</td><td>Tabel sementara butuh izin membuat tabel.</td></tr></table></div>
+<aside class="jebak"><p>Jangan menyimpan hasil CTE ke tabel biasa "sebentar saja" lalu lupa. Tabel biasa tetap ada, terlihat oleh orang lain, dan isinya cepat basi.</p></aside>`,
+      ],
+      cek: {
+        q: "Kamu perlu ringkasan penjualan yang sama untuk lima query pemeriksaan sepanjang pagi, lewat satu sambungan. Mana yang paling masuk akal?",
+        opsi: [
+          { t: "Tabel sementara", benar: true, kenapa: "Sekali dihitung, lima query membacanya, dan hilang sendiri saat sambungan ditutup." },
+          { t: "CTE yang disalin di lima query", kenapa: "Jalan, tetapi ringkasannya dihitung lima kali dan salinannya gampang berbeda." },
+          { t: "Satu CTE untuk semuanya, ditulis di query pertama", kenapa: "Nama CTE hilang begitu query pertama selesai." },
+        ],
+      },
+      latihan: ["sql-08-13"],
     },
     {
       title: "Earphone itu masuk kelompok apa?",
@@ -201,12 +255,61 @@ select n from angka;</pre>
       latihan: ["sql-08-11"],
     },
     {
+      title: "Data berputar: tandai di mana putarannya",
+      isi: [
+        `<p>Batas kedalaman menghentikan putaran, tetapi tidak memberi tahu baris mana yang rusak. Lebih baik setiap baris membawa <b>jalur</b>: daftar nomor yang sudah dilewati. Kalau nomor berikutnya sudah ada di jalur, berarti kita kembali ke tempat lama, dan putaran itu tidak diteruskan.</p>`,
+        { sql: "with recursive atasan (staff_id, manager_id) as (\n  select 1, 3\n  union all select 2, 1\n  union all select 3, 2\n),\nputaran as (\n  select 1 as staff_id, '/1/' as jalur\n  union all\n  select a.manager_id, p.jalur || a.manager_id || '/'\n  from atasan as a\n  join putaran as p on a.staff_id = p.staff_id\n  where p.jalur not like '%/' || a.manager_id || '/%'\n)\nselect staff_id, jalur\nfrom putaran;", note: "Berhenti setelah 1, 3, 2: berikutnya 1 lagi, dan /1/ sudah ada di jalur. Garis miring di kedua sisi mencegah nomor 1 cocok dengan 11 atau 21." },
+        `<p>PostgreSQL punya kata kunci khusus untuk hal ini, klausa <code>CYCLE</code> (putaran), yang ditulis sesudah kurung CTE:</p>`,
+        { sql: "with recursive atasan (staff_id, manager_id) as (\n  select 1, 3\n  union all select 2, 1\n  union all select 3, 2\n),\nputaran as (\n  select 1 as staff_id\n  union all\n  select a.manager_id\n  from atasan as a\n  join putaran as p on a.staff_id = p.staff_id\n) cycle staff_id set berputar using jalur_id\nselect staff_id, berputar, jalur_id\nfrom putaran;", note: "Empat baris. Baris terakhir bertanda berputar = true: nomor 1 sudah pernah dilewati, dan di situ penelusuran berhenti. jalur_id mencatat urutannya." },
+        `<p><code>cycle staff_id</code> menyebut kolom yang menentukan "sudah pernah", <code>set berputar</code> memberi nama kolom penanda, dan <code>using jalur_id</code> memberi nama kolom jalur. Saring <code>where berputar</code> untuk mendapat daftar data yang harus dibetulkan.</p>
+<p>Ada klausa saudara, <code>SEARCH DEPTH FIRST BY kolom SET urutan</code>, yang membuat kolom pengurut supaya anak tampil di bawah induknya tanpa kamu menyusun jalur sendiri. <code>BREADTH FIRST</code> mengurutkan tingkat demi tingkat. Keduanya tidak ada di SQL Server.</p>`,
+        { sql: "with recursive pohon as (\n  select category_id, category_name\n  from app.categories\n  where category_id = 1\n  union all\n  select c.category_id, c.category_name\n  from app.categories as c\n  join pohon as p on c.parent_id = p.category_id\n) search depth first by category_id set urutan\nselect category_id, category_name\nfrom pohon\norder by urutan;", note: "Elektronik, Audio, Earphone, Speaker, Aksesoris HP, Charger & Kabel, Casing & Pelindung. Setiap cabang selesai dulu sebelum pindah ke cabang berikutnya." },
+      ],
+      cek: {
+        q: "Di query <code>cycle</code> di atas, apa arti baris dengan <code>berputar = true</code>?",
+        opsi: [
+          { t: "Baris itu kembali ke nomor yang sudah ada di jalurnya", benar: true, kenapa: "Itu tanda data atasan saling menunjuk. Penelusuran tidak diteruskan dari baris itu." },
+          { t: "Karyawan itu tidak punya atasan", kenapa: "Karyawan tanpa atasan membuat penelusuran berhenti biasa, tanpa tanda." },
+          { t: "Query gagal pada baris itu", kenapa: "Tidak ada error. Kolom penandanya saja yang bernilai true." },
+        ],
+      },
+      latihan: ["sql-08-14"],
+    },
+    {
+      title: "Deret tanpa generate_series",
+      isi: [
+        `<p>Data engineer senior mengingatkan bahwa gudang data kantor lain memakai SQL Server versi lama, yang tidak punya <code>generate_series</code>. Deret tanggal bisa dibuat dengan CTE rekursif: anchor berisi tanggal pertama, lalu tambah satu hari per putaran sampai tanggal akhir.</p>`,
+        { sql: "with recursive tanggal as (\n  select date '2025-10-01' as tgl\n  union all\n  select tgl + 1\n  from tanggal\n  where tgl < date '2025-10-31'\n)\nselect count(*) as jumlah_hari, min(tgl) as awal, max(tgl) as akhir\nfrom tanggal;", note: "31 hari. Di PostgreSQL, tanggal ditambah angka 1 berarti hari berikutnya. Hasil CTE ini bisa dipakai sebagai kerangka LEFT JOIN, sama seperti deret generate_series." },
+        `<p>Ada satu perbedaan yang sering menjatuhkan orang. SQL Server membatasi rekursi: bawaannya 100 putaran, dan lewat batas itu query berhenti dengan error. Deret 31 hari aman, tetapi deret harian dua tahun tidak. Batasnya diubah dengan <code>OPTION (MAXRECURSION n)</code> di paling akhir query utama:</p>
+<pre>-- T-SQL (SQL Server), hanya dibaca di sini
+with tanggal as (
+  select cast('2024-01-01' as date) as tgl
+  union all
+  select dateadd(day, 1, tgl)
+  from tanggal
+  where tgl &lt; '2025-10-31'
+)
+select tgl from tanggal
+option (maxrecursion 1000);</pre>
+<p>Nilainya 0 sampai 32767, dan 0 berarti tanpa batas. Hindari 0 kalau datanya belum tentu bebas putaran. PostgreSQL tidak punya pengaturan ini, jadi batas harus selalu kamu tulis di WHERE.</p>`,
+      ],
+      cek: {
+        q: "Di SQL Server, deret harian 730 hari yang dibuat dengan CTE rekursif berhenti dengan error. Apa sebab yang paling mungkin?",
+        opsi: [
+          { t: "Melewati batas bawaan 100 putaran", benar: true, kenapa: "Tulis <code>option (maxrecursion 1000)</code> di akhir query utama." },
+          { t: "SQL Server tidak mendukung CTE rekursif", kenapa: "Didukung, hanya tanpa kata RECURSIVE." },
+          { t: "Tanggal tidak boleh ditambah dalam rekursi", kenapa: "Menambah tanggal dengan <code>dateadd</code> di dalam rekursi itu sah." },
+        ],
+      },
+      latihan: ["sql-08-15"],
+    },
+    {
       title: "Tanggal tanpa pesanan menghilang",
       isi: [
         `<p>Permintaan terakhir: jumlah pesanan yang ditangani agen (<code>handled_by</code> terisi) untuk setiap tanggal Oktober 2025. Ada 65 pesanan seperti itu. Dengan GROUP BY saja, hasilnya hanya 26 baris, padahal Oktober punya 31 hari. GROUP BY tidak bisa membuat kelompok untuk tanggal yang tidak punya baris, dan grafik dari hasil itu akan melompati lima hari.</p>
 <p>Kamu butuh daftar tanggal yang tidak bergantung pada data. <code>generate_series(awal, akhir, langkah)</code> menghasilkan satu baris untuk setiap nilai dari awal sampai akhir. Urutan seperti itu disebut <b>deret</b>, dan karena berupa baris, ia ditulis di FROM:</p>`,
         { sql: "select n\nfrom generate_series(0, 100, 25) as n;", note: "0, 25, 50, 75, 100. Untuk angka, langkah boleh tidak ditulis (bawaannya 1). Langkah 0 ditolak, dan awal yang lebih besar dari akhir dengan langkah positif menghasilkan nol baris." },
-        `<p>Untuk tanggal, langkahnya wajib interval. Daftar fungsi di dokumentasi PostgreSQL tidak memuat versi untuk tipe date: awal dan akhir diubah ke timestamptz (<a href="#sql-04">bab 4</a>), jadi tambahkan <code>::date</code>. Contoh satu tahun:</p>`,
+        `<p>Untuk tanggal, langkahnya wajib interval. Daftar fungsi di dokumentasi PostgreSQL tidak memuat versi untuk tipe date: awal dan akhir diubah ke timestamptz (<a href="#sql-21">bab 4</a>), jadi tambahkan <code>::date</code>. Contoh satu tahun:</p>`,
         { sql: "select bulan::date as bulan\nfrom generate_series(date '2025-01-01', date '2025-12-01',\n                     interval '1 month') as bulan;", note: "12 baris. November dan Desember ada walaupun data TokoKita berhenti 31 Oktober 2025." },
         `<p>Sekarang gabungkan: deret tanggal sebagai kerangka di kiri, ringkasan pesanan di kanan, lalu NULL diubah menjadi 0.</p>`,
         { sql: "with tanggal as (\n  select d::date as tgl\n  from generate_series(date '2025-10-01', date '2025-10-31',\n                       interval '1 day') as d\n),\nditangani as (\n  select order_ts::date as tgl, count(*) as jumlah\n  from app.orders\n  where handled_by is not null\n    and order_ts >= '2025-10-01' and order_ts < '2025-11-01'\n  group by order_ts::date\n)\nselect t.tgl, coalesce(d.jumlah, 0) as jumlah_pesanan\nfrom tanggal as t\nleft join ditangani as d on d.tgl = t.tgl\norder by t.tgl;",
@@ -222,6 +325,20 @@ select n from angka;</pre>
       },
       latihan: ["sql-08-05", "sql-08-10"],
     },
+  ],
+  perintah: [
+    { kelompok: "CTE", bentuk: "WITH nama AS (\n  SELECT kolom FROM tabel\n)\nSELECT * FROM nama", arti: "Langkah bernama yang hanya berlaku selama satu query. Menyebut namanya di query berikutnya memunculkan error." },
+    { bentuk: "WITH a AS (SELECT kolom FROM tabel),\n     b AS (SELECT kolom FROM a)\nSELECT * FROM b", arti: "CTE berantai. WITH ditulis sekali, dipisah koma. b boleh memakai a, tidak sebaliknya." },
+    { bentuk: "WITH nama AS MATERIALIZED (SELECT kolom FROM tabel)\nSELECT * FROM nama", arti: "Hitung sekali, simpan, baru dipakai. Saringan luar tidak masuk ke dalam CTE." },
+    { bentuk: "WITH nama AS NOT MATERIALIZED (SELECT kolom FROM tabel)\nSELECT * FROM nama", arti: "Lebur ke query utama, sehingga saringan luar bisa mempersempit hitungan. Bisa dihitung berulang." },
+    { kelompok: "Rekursif", bentuk: "WITH RECURSIVE nama AS (\n  SELECT kolom FROM tabel WHERE syarat_awal\n  UNION ALL\n  SELECT t.kolom FROM tabel AS t JOIN nama AS n ON t.induk = n.kunci\n)\nSELECT * FROM nama", arti: "Anchor dijalankan sekali, bagian kedua diulang sampai tidak ada baris baru. Arah syarat JOIN menentukan naik atau turun." },
+    { bentuk: "WITH RECURSIVE nama AS (\n  SELECT 1 AS n\n  UNION ALL\n  SELECT n + 1 FROM nama WHERE n < batas\n)\nSELECT * FROM nama", arti: "Deret angka. Tanpa WHERE, tidak pernah berhenti." },
+    { bentuk: "... WHERE jalur NOT LIKE '%/' || kolom || '/%'", arti: "Penjaga putaran yang dibawa sendiri: jangan teruskan ke nomor yang sudah ada di jalur." },
+    { bentuk: "WITH RECURSIVE nama AS (...)\nCYCLE kolom SET penanda USING jalur\nSELECT * FROM nama", arti: "Menandai baris yang berputar dengan penanda = true. Khusus PostgreSQL." },
+    { bentuk: "WITH RECURSIVE nama AS (...)\nSEARCH DEPTH FIRST BY kolom SET urutan\nSELECT * FROM nama ORDER BY urutan", arti: "Membuat kolom pengurut induk lalu anak. BREADTH FIRST mengurutkan per tingkat." },
+    { bentuk: "SELECT ... OPTION (MAXRECURSION n)", arti: "SQL Server: batas putaran (bawaan 100, 0 tanpa batas). Ditulis di akhir query utama.", lain: true },
+    { kelompok: "Deret", bentuk: "SELECT n FROM generate_series(awal, akhir, langkah) AS n", arti: "Satu baris per nilai. Langkah boleh tidak ditulis untuk angka (bawaan 1), tidak boleh 0." },
+    { bentuk: "SELECT d::date FROM generate_series(date '2025-01-01', date '2025-01-31', interval '1 day') AS d", arti: "Deret tanggal. Hasilnya berwaktu, jadi tambahkan ::date." },
   ],
   tsql: [
     { pg: "with nama as (select …) select … from nama", tsql: ";with nama as (select …) select … from nama", note: "Bentuknya sama. Dokumentasi SQL Server mensyaratkan pernyataan sebelum WITH diakhiri titik koma kalau keduanya ada dalam satu kumpulan perintah (<i>batch</i>). Karena itu banyak orang menulis titik koma tepat di depan WITH, supaya aman walaupun pernyataan sebelumnya lupa diberi titik koma." },
@@ -243,6 +360,9 @@ select n from angka;</pre>
     "<code>WITH RECURSIVE</code> terdiri dari anchor (dijalankan sekali) dan bagian rekursif (diulang sampai tidak ada baris baru), disambung UNION ALL.",
     "Arah join di bagian rekursif menentukan arah penelusuran: naik ke atasan atau turun ke bawahan.",
     "Rekursi tanpa ujung terjadi kalau bagian rekursif selalu menghasilkan baris. Bawa kolom kedalaman dan batasi di WHERE.",
+    "<code>materialized</code> menghitung CTE sekali, <code>not materialized</code> meleburnya. Keduanya tidak mengubah hasil query baca.",
+    "Hasil yang dibaca beberapa query sekaligus disimpan di tabel sementara, bukan CTE.",
+    "Putaran pada data ditandai dengan kolom jalur atau <code>CYCLE</code>. SQL Server membatasi rekursi 100 putaran (MAXRECURSION).",
     "<code>generate_series</code> membuat deret angka atau tanggal. LEFT JOIN dari deret tanggal ke ringkasan data menampilkan tanggal tanpa data sebagai 0.",
   ],
   drills,

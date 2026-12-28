@@ -1,28 +1,25 @@
-// Bab 4 SQL: fungsi teks, fungsi tanggal, dan membersihkan data mentah.
+// Fungsi teks dan membersihkan data mentah. Lanjutannya, fungsi tanggal dan zona waktu, ada di sql-21.
 import { drills } from "./soal/sql-04.js";
 
 export default {
   id: "sql-04",
   part: "sql",
-  title: "Teks, tanggal, dan membersihkan data mentah",
-  topik: "TRIM, UPPER, REPLACE, SPLIT_PART, TO_DATE, DATE_TRUNC, dan kawan-kawannya",
-  lead: "Pemasok mengirim daftar harga baru, dan isinya berantakan: spasi nyasar, harga ditulis lima cara, tanggal dua format. Di bab ini kamu membereskannya satu per satu sampai berkasnya bisa dipakai.",
-  minutes: 80,
+  title: "Membersihkan teks dari data mentah",
+  topik: "TRIM, UPPER, REPLACE, SUBSTRING, LEFT, LPAD, SPLIT_PART, CONCAT_WS, dan kawan-kawannya",
+  lead: "Pemasok mengirim daftar harga baru, dan isinya berantakan: spasi nyasar, kode produk ditulis macam-macam, harga ditulis lima cara. Di bab ini kamu membereskan teksnya satu per satu.",
+  minutes: 90,
   goals: [
     "Merapikan teks dengan <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code>, dan <code>REPLACE</code>.",
     "Menggabung dan memotong teks dengan <code>||</code>, <code>CONCAT</code>, <code>SUBSTRING</code>, <code>LEFT</code>, <code>POSITION</code>, dan <code>SPLIT_PART</code>.",
-    "Mengolah tanggal dengan <code>DATE_TRUNC</code>, <code>EXTRACT</code>, <code>INTERVAL</code>, dan pengurangan tanggal.",
-    "Mengubah teks menjadi tanggal dengan <code>TO_DATE</code>, dan tanggal menjadi teks dengan <code>TO_CHAR</code>.",
     "Membersihkan data mentah yang formatnya tidak seragam, selangkah demi selangkah.",
+    "Memotong, memberi bantalan, dan membersihkan tepi teks dengan <code>LEFT</code>, <code>RIGHT</code>, <code>SUBSTRING</code>, <code>LPAD</code>, dan <code>LTRIM</code>.",
   ],
   terms: [
     { term: "fungsi", def: "Perintah bernama yang menerima nilai di dalam tanda kurung dan mengembalikan hasil, misalnya <code>UPPER(full_name)</code>." },
     { term: "data mentah", def: "Data apa adanya dari sumbernya (berkas, sistem lain), sebelum dirapikan. Di TokoKita ada di skema <code>raw</code>." },
-    { term: "format ISO", def: "Cara menulis tanggal tahun-bulan-tanggal, misalnya 2025-10-31. Bisa diurutkan dan dibandingkan dengan benar." },
-    { term: "interval", def: "Nilai berupa lama waktu, misalnya 3 hari atau 2 jam. Dipakai untuk menambah atau mengurangi tanggal." },
   ],
   introduces: ["UPPER()", "LOWER()", "TRIM()", "LENGTH()", "SUBSTRING()", "LEFT()", "REPLACE()", "POSITION()", "SPLIT_PART()", "||", "CONCAT()",
-    "CURRENT_DATE", "NOW()", "DATE_TRUNC()", "EXTRACT()", "INTERVAL", "AGE()", "TO_CHAR()", "TO_DATE()"],
+    "RIGHT()", "LPAD()", "RPAD()", "LTRIM()", "RTRIM()", "INITCAP()", "CONCAT_WS()", "SUBSTR()", "STRPOS()"],
   sections: [
     {
       title: "Berkas harga dari pemasok sudah masuk",
@@ -80,6 +77,81 @@ export default {
       latihan: ["sql-04-04"],
     },
     {
+      title: "Gudang hanya mau lima angka di belakang",
+      isi: [
+        `<p>Alat pemindai di gudang hanya menerima angka, tanpa <code>TK-</code>. Petugas gudang minta: kirim lima angka terakhir dari setiap kode produk. Ada tiga fungsi untuk memotong teks, dan semuanya menghitung karakter mulai dari 1.</p>
+<p><code>left(x, n)</code> mengambil n karakter dari depan (<i>left</i> berarti kiri), <code>right(x, n)</code> mengambil n karakter dari belakang (<i>right</i> berarti kanan), dan <code>substring</code> mengambil dari posisi mana saja.</p>`,
+        { sql: "select sku,\n       left(sku, 2) as depan,\n       right(sku, 5) as belakang,\n       substring(sku from 4) as dari_ke4,\n       substring(sku from 4 for 3) as tiga_dari_ke4\nfrom app.products\nwhere product_id in (1, 2, 3)\norder by product_id;",
+          note: "<code>right(sku, 5)</code> dan <code>substring(sku from 4)</code> memberi hasil sama di sini karena setiap kode panjangnya 8 karakter. Kalau panjang kode tidak sama, hasilnya akan berbeda." },
+        `<p>SUBSTRING punya beberapa cara tulis yang artinya sama. Kamu akan menemukan semuanya di query buatan orang lain:</p>`,
+        { sql: "select sku,\n       substring(sku from 4 for 3) as gaya_from_for,\n       substring(sku, 4, 3) as gaya_koma,\n       substr(sku, 4, 3) as nama_pendek,\n       substring(sku for 2) as tanpa_from,\n       substring(sku from '[0-9]+') as deretan_angka\nfrom app.products\nwhere product_id = 1;",
+          note: "Tiga kolom pertama sama. Tanpa <code>from</code>, potongan dimulai dari karakter ke-1. Bentuk terakhir berbeda: isinya pola, bukan posisi. <code>[0-9]</code> berarti satu angka dan <code>+</code> berarti satu atau lebih, jadi yang diambil deretan angka pertama." },
+        `<h3>Angka minus: buang, bukan ambil</h3>
+<p>Di PostgreSQL, <code>left</code> dan <code>right</code> menerima angka minus. Artinya menjadi "semua karakter kecuali sekian": <code>left(x, -3)</code> membuang tiga karakter terakhir, dan <code>right(x, -3)</code> membuang tiga karakter pertama.</p>`,
+        { sql: "select sku,\n       left(sku, -3) as tanpa_3_di_belakang,\n       right(sku, -3) as tanpa_3_di_depan\nfrom app.products\nwhere product_id = 1;",
+          note: "<code>TK-10007</code> menjadi <code>TK-10</code> dan <code>10007</code>." },
+        `<aside class="jebak"><p>Posisi ditulis pasti, jadi salah hitung satu karakter tidak memunculkan error. <code>substring(sku from 3)</code> pada <code>TK-10007</code> menghasilkan <code>-10007</code>, lengkap dengan tanda minus. Selalu lihat hasilnya di beberapa baris.</p></aside>`,
+      ],
+      cek: {
+        q: "Nomor nota berbentuk <code>INV-2025-000917</code>. Panjang bagian belakang selalu 6 angka, tetapi huruf di depannya kelak bisa lebih panjang dari <code>INV</code>. Cara mana yang tetap benar?",
+        opsi: [
+          { t: "<code>right(nota, 6)</code>", benar: true, kenapa: "Potongan dihitung dari belakang, jadi panjang bagian depan tidak berpengaruh." },
+          { t: "<code>substring(nota from 10)</code>", kenapa: "Posisi 10 hanya benar selama bagian depannya sepanjang sekarang." },
+          { t: "<code>left(nota, -6)</code>", kenapa: "Itu membuang enam angka terakhir, kebalikan dari yang diminta." },
+        ],
+      },
+      latihan: ["sql-04-13", "sql-04-14"],
+    },
+    {
+      title: "Nomor pesanan di label harus 8 angka",
+      isi: [
+        `<p>Mesin cetak label gudang hanya membaca nomor sepanjang 8 angka. Pesanan 104487 baru 6 angka, jadi perlu ditambah nol di depan. <code>lpad(x, panjang, isian)</code> menambah isian di <b>kiri</b> sampai panjangnya pas (<i>left pad</i>, bantalan kiri). <code>rpad</code> menambahnya di kanan. Keduanya bekerja pada teks, jadi angka diubah dulu dengan <code>::text</code>.</p>`,
+        { sql: "select order_id,\n       lpad(order_id::text, 8, '0') as nomor_label,\n       rpad(channel, 8, '.') as channel_rata\nfrom app.orders\nwhere order_id in (104487, 104490, 104494)\norder by order_id;",
+          note: "<code>104487</code> menjadi <code>00104487</code>. <code>web</code> dan <code>ios</code> diberi titik sampai 8 karakter, sehingga kolomnya rata kalau dicetak dengan huruf selebar sama." },
+        `<h3>Kalau teksnya sudah terlalu panjang</h3>
+<p>LPAD dan RPAD juga <b>memotong</b>. Teks yang lebih panjang dari ukuran yang diminta dipangkas dari kanan, tanpa error:</p>`,
+        { sql: "select lpad('7', 5, '0') as pendek,\n       lpad('123456', 5, '0') as kepanjangan,\n       lpad('7', 5) as tanpa_isian;",
+          note: "<code>123456</code> menjadi <code>12345</code>: angka terakhirnya hilang. Tanpa isian, yang dipakai spasi." },
+        `<aside class="jebak"><p>Nomor yang terpotong menjadi nomor lain yang terlihat sah. Sebelum memakai <code>lpad</code> pada nomor identitas, pastikan nilai terpanjang di data tidak melebihi ukuran yang kamu tulis.</p></aside>`,
+      ],
+      cek: {
+        q: "Kode karyawan harus 4 angka. Kamu menulis <code>lpad(staff_id::text, 4, '0')</code>. Kelak ada karyawan nomor 10250. Apa yang keluar untuknya?",
+        opsi: [
+          { t: "<code>10250</code>, dibiarkan apa adanya", kenapa: "LPAD selalu menghasilkan tepat sepanjang yang diminta." },
+          { t: "<code>1025</code>, angka terakhirnya terpotong", benar: true, kenapa: "Teks lebih dari 4 karakter dipangkas dari kanan, tanpa peringatan." },
+          { t: "Error karena melebihi 4 karakter", kenapa: "Tidak ada error. Itu sebabnya kesalahan ini susah terlihat." },
+        ],
+      },
+      latihan: ["sql-04-15"],
+    },
+    {
+      title: "Spasi sudah dibuang, lalu nol dan titik di tepi?",
+      isi: [
+        `<p>Berkas berikutnya dari pemasok punya kode seperti <code>000123</code> dan catatan seperti <code>..segera..</code>. <code>trim</code> ternyata bisa membuang karakter lain, bukan hanya spasi. Ada tiga arah:</p>
+<div class="tw"><table class="t"><tr><th>Bentuk</th><th>Sisi yang dibersihkan</th></tr>
+<tr><td><code>trim(x)</code> atau <code>trim(both … from x)</code></td><td>depan dan belakang</td></tr>
+<tr><td><code>ltrim(x)</code> atau <code>trim(leading … from x)</code></td><td>depan saja</td></tr>
+<tr><td><code>rtrim(x)</code> atau <code>trim(trailing … from x)</code></td><td>belakang saja</td></tr></table></div>
+<p><i>Leading</i> berarti yang di depan, <i>trailing</i> yang di belakang, <i>both</i> keduanya. PostgreSQL juga punya <code>btrim(x, karakter)</code>, sama dengan trim dua sisi.</p>`,
+        { sql: "select ltrim('000123', '0') as nol_depan,\n       trim(leading '0' from '000123') as cara_panjang,\n       rtrim('12,500', '0') as nol_belakang,\n       trim(both '.' from '..segera..') as titik_dua_sisi,\n       ltrim('  kode  ') || '|' as hanya_depan,\n       rtrim('  kode  ') || '|' as hanya_belakang;",
+          note: "Tanda <code>|</code> disambung supaya spasi yang tersisa kelihatan. <code>rtrim('12,500', '0')</code> membuang nol di ujung dan menghasilkan <code>12,5</code>." },
+        `<h3>Yang dibuang adalah daftar karakter, bukan sebuah kata</h3>
+<p>Isian kedua dibaca sebagai kumpulan karakter. Selama karakter di tepi ada di kumpulan itu, ia dibuang, dalam urutan apa pun.</p>`,
+        { sql: "select rtrim('Rp141.900,00', ',0') as buang_ekor,\n       rtrim('1.000,00', ',0') as kebablasan,\n       trim('Rp 63.900', 'Rp ') as buang_rp;",
+          note: "Baris pertama tampak berhasil (<code>Rp141.9</code>), padahal nol milik angka 900 ikut terbuang. <code>1.000,00</code> menjadi <code>1.</code>. Hanya bagian <code>Rp </code> di depan yang aman di contoh ketiga." },
+        `<aside class="jebak"><p>Jangan membuang akhiran <code>,00</code> dengan <code>rtrim</code>. Cara yang aman adalah memeriksa dulu dengan <code>like '%,00'</code> lalu memotong tiga karakter, seperti di halaman berikutnya.</p></aside>`,
+      ],
+      cek: {
+        q: "Apa hasil <code>rtrim('2000', '0')</code>?",
+        opsi: [
+          { t: "<code>200</code>, satu nol terakhir", kenapa: "Pembuangan diulang selama karakter di ujung masih ada di daftar." },
+          { t: "<code>2</code>, semua nol di ujung", benar: true, kenapa: "Ketiga nol di belakang ada di daftar, jadi semuanya dibuang sampai bertemu angka 2." },
+          { t: "Teks kosong, karena ada angka nol", kenapa: "Hanya karakter di ujung yang diperiksa. Angka 2 tidak ada di daftar, jadi berhenti di sana." },
+        ],
+      },
+      latihan: ["sql-04-16"],
+    },
+    {
       title: "Harga \"Rp141.900,00\" harus jadi angka",
       isi: [
         `<p>Bagian pembelian akan membandingkan harga baru dengan harga lama, jadi teks seperti <code>Rp141.900,00</code> harus menjadi angka 141900. Caranya: buang <code>Rp</code>, spasi, titik, dan koma, lalu ubah tipenya dengan <code>::numeric</code>.</p>
@@ -131,6 +203,30 @@ export default {
       latihan: ["sql-04-01", "sql-04-09"],
     },
     {
+      title: "Satu baris alamat label, tanpa koma menggantung",
+      isi: [
+        `<p>Label gudang berbunyi "nama | telepon | email". Dengan <code>concat</code>, pelanggan tanpa telepon mendapat pemisah ganda. <code>concat_ws(pemisah, a, b, …)</code> menaruh pemisah di antara nilai dan <b>melewati</b> nilai NULL beserta pemisahnya. <i>ws</i> singkatan dari <i>with separator</i>, dengan pemisah.</p>`,
+        { sql: "select customer_id,\n       concat(full_name, ' | ', phone, ' | ', email) as pakai_concat,\n       concat_ws(' | ', full_name, phone, email) as pakai_concat_ws\nfrom app.customers\nwhere customer_id in (3, 4)\norder by customer_id;",
+          note: "Pelanggan 4 tidak punya telepon. Di kolom <code>concat</code> ada dua pemisah berdempetan, di <code>concat_ws</code> hanya satu." },
+        `<h3>Teks kosong tidak dilewati</h3>
+<p>Yang dilewati hanya NULL. Teks kosong <code>''</code> tetap dianggap nilai, sehingga pemisahnya muncul:</p>`,
+        { sql: "select concat_ws(', ', 'Jalan Melati', null, 'Depok') as dengan_null,\n       concat_ws(', ', 'Jalan Melati', '', 'Depok') as dengan_teks_kosong,\n       concat_ws(', ', 'Jalan Melati', nullif('', ''), 'Depok') as kosong_dijadikan_null;",
+          note: "Data dari berkas sering berisi <code>''</code>, bukan NULL. Bungkus dengan <code>nullif(kolom, '')</code> supaya pemisahnya tidak ganda." },
+        `<p>Untuk dua bagian dengan tanda baca yang berbeda, <code>||</code> tetap paling jelas, misalnya <code>full_name || ' (' || segment || ')'</code>:</p>`,
+        { sql: "select full_name || ' (' || segment || ')' as nama_dan_golongan\nfrom app.customers\nwhere customer_id in (3, 4)\norder by customer_id;",
+          note: "Kedua kolom ini selalu terisi untuk dua pelanggan itu, jadi <code>||</code> aman." },
+      ],
+      cek: {
+        q: "Alamat terdiri dari jalan, kecamatan, dan kota. Kecamatan sering NULL. Cara mana yang menghasilkan alamat rapi tanpa koma ganda?",
+        opsi: [
+          { t: "<code>jalan || ', ' || kecamatan || ', ' || kota</code>", kenapa: "Satu NULL membuat seluruh alamat hilang." },
+          { t: "<code>concat(jalan, ', ', kecamatan, ', ', kota)</code>", kenapa: "Kecamatan kosong meninggalkan dua koma berurutan." },
+          { t: "<code>concat_ws(', ', jalan, kecamatan, kota)</code>", benar: true, kenapa: "Nilai NULL dilewati bersama pemisahnya." },
+        ],
+      },
+      latihan: ["sql-04-17"],
+    },
+    {
       title: "Sebenarnya ada berapa pemasok?",
       isi: [
         `<p>Kolom pemasok di enam baris tadi terlihat punya beberapa nama. Bagian pembelian bertanya: berkas ini gabungan dari berapa pemasok? Kalau kamu menghitung nama apa adanya, jawabannya lima, padahal sebagian hanya beda huruf dan spasi.</p>
@@ -160,108 +256,63 @@ export default {
       latihan: ["sql-04-03"],
     },
     {
-      title: "Harga mana yang paling baru berlaku?",
+      title: "Nama pemasok harus tampil rapi di surat",
       isi: [
-        `<p>Kamu mengurutkan enam baris menurut kolom tanggal untuk mencari harga terbaru. Hasilnya aneh. Coba bandingkan:</p>`,
-        { judul: "Mengurutkan teks vs mengurutkan tanggal", banding: [
-          { nama: "Sebagai teks", sql: "select row_no, effective_date_text\nfrom raw.supplier_price_upload\nwhere row_no in (1, 2, 3, 8, 11, 12)\norder by effective_date_text desc;",
-            t: "<p>29/09/2025 tampil paling atas, padahal 11/10/2025 lebih baru dan malah di bawah. Teks dibandingkan karakter demi karakter dari kiri.</p>" },
-          { nama: "Sebagai tanggal", sql: "select row_no,\n       case\n         when effective_date_text like '__/__/____' then to_date(effective_date_text, 'DD/MM/YYYY')\n         else to_date(effective_date_text, 'YYYY-MM-DD')\n       end as berlaku_mulai\nfrom raw.supplier_price_upload\nwhere row_no in (1, 2, 3, 8, 11, 12)\norder by berlaku_mulai desc;",
-            t: "<p>Baris 12 (11 Oktober) di atas, baris 3 (2 September) di bawah. Urutannya benar.</p>" },
-        ] },
-        `<p><code>to_date(teks, 'pola')</code> membaca teks menjadi tanggal. Polanya memberi tahu urutan bagiannya: <code>DD</code> tanggal, <code>MM</code> bulan, <code>YYYY</code> tahun. Berkas ini punya dua bentuk, jadi CASE memilih polanya. Di dalam <code>like</code>, setiap <code>_</code> mewakili satu karakter, sehingga <code>'__/__/____'</code> cocok dengan bentuk seperti 29/09/2025.</p>
-<p>Bentuk tahun-bulan-tanggal seperti 2025-09-16 disebut <b>format ISO</b>. Bentuk itu aman diurutkan walaupun masih teks. Bentuk DD/MM/YYYY tidak: kamu bisa membuktikannya dengan <code>select '01/12/2024' &lt; '15/02/2023'</code>, yang menghasilkan true. Jadi simpan dan bandingkan tanggal sebagai tipe <code>date</code> atau <code>timestamp</code>.</p>
-<h3>Arah sebaliknya: tanggal menjadi teks</h3>
-<p>Laporan untuk bagian pembelian minta tanggal ditulis seperti di Indonesia. <code>to_char(tanggal, 'pola')</code> menghasilkan teks. Selain tiga pola tadi, ada <code>HH24:MI</code> untuk jam dan menit. Ini untuk pesanan 104487:</p>`,
-        { sql: "select order_ts,\n       to_char(order_ts, 'YYYY-MM') as bulan_teks,\n       to_char(order_ts, 'DD/MM/YYYY HH24:MI') as format_indonesia\nfrom app.orders\nwhere order_id = 104487;",
-          note: "Dua kolom terakhir berupa teks. Pakai TO_CHAR untuk tampilan akhir saja, karena teks itu tidak bisa dihitung selisihnya." },
+        `<p>Surat ke pemasok tidak boleh menulis <code>CV MEKAR ABADI</code> di satu tempat dan <code> pt sumber elektronik</code> di tempat lain. <code>initcap(x)</code> membuat huruf pertama setiap kata menjadi besar dan sisanya kecil.</p>`,
+        { sql: "select row_no, supplier,\n       initcap(trim(supplier)) as rapi\nfrom raw.supplier_price_upload\nwhere row_no in (2, 3, 12)\norder by row_no;",
+          note: "Lihat hasilnya: <code>Pt Sumber Elektronik</code> dan <code>Cv Mekar Abadi</code>. INITCAP tidak tahu bahwa PT dan CV adalah singkatan." },
+        `<p>Perbaikannya: besarkan singkatan secara terpisah, atau ganti sesudah INITCAP dengan <code>replace</code>.</p>`,
+        { sql: "select row_no,\n       replace(replace(initcap(trim(supplier)), 'Pt ', 'PT '), 'Cv ', 'CV ') as rapi\nfrom raw.supplier_price_upload\nwhere row_no in (2, 3, 12)\norder by row_no;",
+          note: "<code>replace</code> membedakan huruf besar dan kecil, jadi hanya bentuk hasil INITCAP yang diganti." },
+        `<aside class="jebak"><p>INITCAP cocok untuk tampilan, bukan untuk nama orang yang sudah benar. <code>McDonald</code> menjadi <code>Mcdonald</code>. Jangan menimpa nama asli dengan hasilnya.</p></aside>
+<h3>Mengambil kata dari belakang</h3>
+<p><code>split_part</code> menerima nomor minus untuk menghitung dari belakang: <code>-1</code> berarti bagian terakhir. Ini berguna kalau jumlah katanya tidak tetap. <code>strpos(x, 'cari')</code> adalah cara lain menulis <code>position('cari' in x)</code>, dengan urutan isian terbalik.</p>`,
+        { sql: "select full_name,\n       split_part(full_name, ' ', 1) as kata_pertama,\n       split_part(full_name, ' ', -1) as kata_terakhir,\n       strpos(full_name, ' ') as posisi_spasi\nfrom app.customers\nwhere customer_id in (1305, 1422)\norder by customer_id;",
+          note: "Kalau pemisah tidak ada sama sekali, <code>split_part(x, ' ', 1)</code> mengembalikan seluruh teks, dan bagian ke-2 berupa teks kosong." },
       ],
       cek: {
-        q: "Sebuah laporan menyimpan tanggal sebagai teks <code>to_char(order_ts, 'DD/MM/YYYY')</code> lalu memakai <code>order by</code> pada teks itu. Apa akibatnya?",
+        q: "Apa hasil <code>initcap('PT sumber JAYA')</code>?",
         opsi: [
-          { t: "Urutannya mengikuti tanggal dalam bulan, bukan waktu", benar: true, kenapa: "Teks dibandingkan dari kiri, jadi '01/12/2024' muncul sebelum '15/02/2023'." },
-          { t: "Urutannya benar, karena tahun ikut tertulis", kenapa: "Tahun ada di ujung kanan, baru dibandingkan setelah tanggal dan bulan sama." },
-          { t: "Query gagal, teks tidak bisa diurutkan", kenapa: "Teks bisa diurutkan tanpa error. Itu sebabnya kesalahan ini sering lolos." },
+          { t: "<code>PT Sumber Jaya</code>", kenapa: "INITCAP tidak mempertahankan huruf besar yang sudah ada di tengah kata." },
+          { t: "<code>Pt Sumber Jaya</code>", benar: true, kenapa: "Huruf pertama tiap kata dibesarkan, sisanya dikecilkan, termasuk huruf T di PT." },
+          { t: "<code>PT sumber JAYA</code>", kenapa: "Teksnya pasti berubah, karena setiap kata diproses." },
         ],
       },
-      latihan: ["sql-04-05"],
+      latihan: ["sql-04-18"],
     },
-    {
-      title: "Sudah berapa hari harga baru itu berlaku?",
-      isi: [
-        `<p>Hari ini di cerita kita tanggal 31 Oktober 2025. Bagian pembelian ingin tahu harga mana di berkas yang sudah berlaku lebih dari sebulan, karena itu yang harus segera dimasukkan ke katalog.</p>
-<p>Tanggal dikurangi tanggal menghasilkan jumlah hari, berupa bilangan bulat. Menambah lama waktu ditulis dengan <b>interval</b>, misalnya <code>interval '30 days'</code>. Satuan lain: <code>'2 hours'</code>, <code>'1 month'</code>, <code>'1 year'</code>. Kata <code>date</code> di depan teks memberi tahu PostgreSQL bahwa teks itu tanggal. Baris 1, 8, dan 12 semuanya ditulis DD/MM/YYYY, jadi polanya cukup satu:</p>`,
-        { sql: "select row_no,\n       date '2025-10-31' - to_date(effective_date_text, 'DD/MM/YYYY') as hari_berlaku,\n       (to_date(effective_date_text, 'DD/MM/YYYY') + interval '30 days')::date as genap_30_hari\nfrom raw.supplier_price_upload\nwhere row_no in (1, 8, 12)\norder by row_no;",
-          note: "Baris 1 dan 8 sudah 32 hari, baris 12 baru 20 hari. Tanggal ditambah interval menghasilkan timestamp, jadi <code>::date</code> membuang jamnya." },
-        `<h3>Kenapa bukan tanggal hari ini sungguhan?</h3>
-<p><code>current_date</code> memberi tanggal hari ini, dan <code>now()</code> tanggal beserta jam sekarang. Di pekerjaan keduanya dipakai untuk syarat seperti "pesanan 7 hari terakhir". Data TokoKita berhenti pada 31 Oktober 2025, jadi kalau latihan memakai current_date, jawabannya berubah setiap hari. Karena itu dipakai <code>date '2025-10-31'</code>. Untuk tanggal berjam, tulis <code>timestamp '2025-10-31 08:00:00'</code>.</p>`,
-        { sql: "select current_date as hari_ini_sebenarnya,\n       now() as sekarang,\n       date '2025-10-31' as hari_ini_di_latihan;", note: "Dua kolom pertama mengikuti jam dan zona waktu komputermu. Kolom ketiga selalu sama." },
-        `<p>Kolom bertipe <code>timestamp</code> di TokoKita tidak menyimpan zona waktu, dan kamus data juga tidak menyebutnya. Di kursus ini, anggap semuanya WIB (Waktu Indonesia Barat, tujuh jam di depan UTC, waktu acuan dunia). Sistem nyata sering memakai <code>timestamptz</code>, yang menyimpan satu titik waktu yang pasti (dalam UTC) lalu menampilkannya sesuai zona yang sedang dipakai, misalnya WIB atau WITA. Hati-hati membandingkan data dari dua sistem yang zonanya berbeda.</p>
-<h3>Pertanyaan sampingan: berapa lama kiriman di jalan?</h3>
-<p>Tabel <code>app.shipments</code> mencatat dua waktu untuk setiap paket: <code>shipped_ts</code> saat diserahkan ke kurir dan <code>delivered_ts</code> saat diterima.</p>
-<p>Untuk kolom tanggal-dan-jam, ubah dulu dengan <code>::date</code> kalau yang dibutuhkan jumlah hari. Kalau dua timestamp dikurangi langsung, hasilnya interval, misalnya <code>2 days 05:00:00</code>. <code>age(a, b)</code> menulis selisih dalam tahun, bulan, dan hari, cocok untuk umur atau lama menjadi pelanggan.</p>`,
-        { sql: "select order_id,\n       delivered_ts::date - shipped_ts::date as hari_kirim,\n       delivered_ts - shipped_ts as lama_tepat\nfrom app.shipments\nwhere order_id in (104487, 104489, 104493)\norder by order_id;",
-          note: "104489 tercatat 3 hari, padahal lamanya 2 hari 5 jam. <code>hari_kirim</code> menghitung pergantian tanggal, <code>lama_tepat</code> menghitung jam." },
-        { sql: "select full_name, signup_date,\n       age(date '2025-10-31', signup_date) as lama_jadi_pelanggan\nfrom app.customers\nwhere customer_id = 1305;", note: "Eko Harahap, pemesan 104487, sudah menjadi pelanggan 2 tahun (years), 3 bulan (mons), dan 12 hari (days)." },
-      ],
-      cek: {
-        q: "Paket dikirim 1 Oktober pukul 23:00 dan sampai 2 Oktober pukul 01:00. Apa hasil <code>delivered_ts::date - shipped_ts::date</code>?",
-        opsi: [
-          { t: "0, karena belum genap sehari", kenapa: "Jamnya sudah dibuang oleh ::date, jadi yang dihitung hanya selisih tanggal." },
-          { t: "1, walaupun hanya dua jam", benar: true, kenapa: "Tanggalnya berganti sekali. Kalau yang ditanyakan lama sebenarnya, kurangkan timestamp-nya langsung." },
-          { t: "Interval 2 jam", kenapa: "Itu hasil kalau timestamp dikurangi langsung, tanpa ::date." },
-        ],
-      },
-      latihan: ["sql-04-10", "sql-04-07"],
-    },
-    {
-      title: "Harga ini masuk laporan bulan yang mana?",
-      isi: [
-        `<p>Permintaan terakhir: tandai setiap harga dengan bulan mulai berlakunya, September atau Oktober. Ada dua alat. <code>date_trunc('month', x)</code> memotong tanggal ke awal bulan. <code>extract(month from x)</code> mengambil satu bagian sebagai angka.</p>`,
-        { sql: "select row_no,\n       date_trunc('month', case when effective_date_text like '__/__/____' then to_date(effective_date_text, 'DD/MM/YYYY') else to_date(effective_date_text, 'YYYY-MM-DD') end)::date as bulan,\n       extract(month from case when effective_date_text like '__/__/____' then to_date(effective_date_text, 'DD/MM/YYYY') else to_date(effective_date_text, 'YYYY-MM-DD') end) as nomor_bulan\nfrom raw.supplier_price_upload\nwhere row_no in (1, 2, 3, 8, 11, 12)\norder by row_no;",
-          note: "Lima baris jatuh di 2025-09-01 (bulan 9), dan baris 12 di 2025-10-01 (bulan 10). <code>date_trunc</code> menyimpan tahunnya, <code>extract</code> hanya angka bulannya." },
-        `<p><code>date_trunc</code> juga menerima <code>'year'</code>, <code>'quarter'</code>, <code>'week'</code>, dan <code>'day'</code>. Untuk kolom timestamp seperti <code>order_ts</code> hasilnya juga timestamp, jadi tambahkan <code>::date</code> kalau hanya butuh tanggalnya. <code>extract</code> bisa mengambil <code>year</code>, <code>month</code>, <code>day</code>, <code>hour</code>, atau <code>dow</code> (hari dalam minggu, 0 = Minggu sampai 6 = Sabtu):</p>`,
-        { sql: "select order_id, order_ts,\n       date_trunc('month', order_ts)::date as bulan,\n       extract(year from order_ts) as tahun,\n       extract(hour from order_ts) as jam,\n       extract(dow from order_ts) as hari_ke\nfrom app.orders\nwhere order_id in (104487, 104490, 104494)\norder by order_id;",
-          note: "Kolom <code>bulan</code> sama untuk ketiganya, jadi di laporan bulanan mereka masuk kelompok yang sama. <code>hari_ke</code> 6 berarti Sabtu." },
-        `<h3>Menggabungkan semua langkah</h3>
-<p>Pembersihan berkas tadi mengikuti lima langkah:</p>
-<ol><li>Lihat dulu semua variasi setiap kolom, jangan menebak.</li><li>Seragamkan teksnya dengan TRIM, UPPER atau LOWER, dan REPLACE.</li><li>Ubah ke tipe yang benar. Teks kosong jadikan NULL dengan NULLIF sebelum <code>::numeric</code>, dan tanggal dibaca dengan TO_DATE.</li><li>Periksa hasilnya berdampingan dengan teks asli.</li><li>Jangan pernah menimpa data mentah. Bersihkan di query atau tabel baru, supaya selalu bisa diulang.</li></ol>`,
-        { sql: "select row_no,\n       'TK-' || substring(replace(upper(trim(sku_text)), '-', '') from 3) as sku,\n       nullif(replace(replace(replace(replace(\n         case when price_text like '%,00' then left(price_text, length(price_text) - 3) else price_text end,\n         'Rp', ''), ' ', ''), '.', ''), ',', ''), '')::numeric as harga,\n       case when effective_date_text like '__/__/____' then to_date(effective_date_text, 'DD/MM/YYYY')\n            else to_date(effective_date_text, 'YYYY-MM-DD') end as berlaku_mulai,\n       lower(trim(supplier)) as pemasok\nfrom raw.supplier_price_upload\nwhere row_no in (1, 2, 3, 8, 11, 12)\norder by row_no;",
-          note: "Enam baris rapi: kode, harga berupa angka, tanggal, dan nama pemasok. Hapus WHERE untuk seluruh berkas." },
-        `<p>Sebelum diserahkan, periksa hasil penuhnya. Berkas berisi 61 baris tetapi hanya 54 kode berbeda: sebagian tertulis dua kali, misalnya baris 55 mengulang baris 24. Empat kode di baris 51 sampai 54, yaitu TK-99000, TK-99013, TK-99026, dan TK-99039, tidak ada di katalog. Laporkan keduanya ke bagian pembelian, jangan dihapus diam-diam.</p>`,
-      ],
-      cek: {
-        q: "Kamu diminta angka bulan setiap pesanan Januari 2024 dan Januari 2025 untuk laporan per bulan. Apa risiko memakai <code>extract(month from order_ts)</code> saja?",
-        opsi: [
-          { t: "Januari dari kedua tahun menjadi angka 1 yang sama", benar: true, kenapa: "Tahunnya hilang, jadi dua bulan berbeda tercampur. date_trunc mempertahankan tahun." },
-          { t: "Hasilnya teks, sehingga urutannya salah", kenapa: "EXTRACT menghasilkan angka, bukan teks." },
-          { t: "Jam pesanan ikut terbawa ke hasil", kenapa: "EXTRACT hanya mengambil bagian yang diminta, yaitu bulan." },
-        ],
-      },
-      latihan: ["sql-04-02", "sql-04-06"],
-    },
+  ],
+  perintah: [
+    { kelompok: "Huruf dan panjang", bentuk: "upper(x), lower(x)", arti: "Huruf besar semua atau kecil semua. Isi tabel tidak berubah." },
+    { bentuk: "initcap(x)", arti: "Huruf pertama tiap kata besar, sisanya kecil. Singkatan seperti PT menjadi Pt." },
+    { bentuk: "length(x)", arti: "Jumlah karakter, spasi ikut dihitung." },
+    { kelompok: "Membersihkan tepi dan mengganti", bentuk: "trim(x)\ntrim(both 'karakter' from x)\ntrim(leading 'karakter' from x)\ntrim(trailing 'karakter' from x)", arti: "Membuang spasi, atau karakter yang disebut, dari tepi teks. Daftarnya kumpulan karakter, bukan satu kata." },
+    { bentuk: "ltrim(x, 'karakter'), rtrim(x, 'karakter')", arti: "Hanya tepi kiri atau kanan. rtrim(x, ',0') juga memakan nol milik angkanya." },
+    { bentuk: "replace(x, 'lama', 'baru')", arti: "Mengganti semua kemunculan. Membedakan huruf besar dan kecil." },
+    { kelompok: "Memotong", bentuk: "left(x, n), right(x, n)", arti: "n karakter dari depan atau belakang. n minus berarti membuang sekian karakter." },
+    { bentuk: "substring(x from awal for panjang)\nsubstring(x, awal, panjang)\nsubstr(x, awal, panjang)\nsubstring(x from awal)\nsubstring(x for panjang)", arti: "Potongan dari posisi mana saja, dihitung dari 1." },
+    { bentuk: "substring(x from 'pola')", arti: "Potongan pertama yang cocok dengan pola, misalnya '[0-9]+' untuk deretan angka." },
+    { bentuk: "split_part(x, 'pemisah', n)", arti: "Bagian ke-n. n minus dihitung dari belakang." },
+    { bentuk: "position('cari' in x)\nstrpos(x, 'cari')", arti: "Posisi pertama teks yang dicari, 0 kalau tidak ada." },
+    { kelompok: "Menyambung dan memberi bantalan", bentuk: "a || b", arti: "Menyambung. Satu bagian NULL membuat seluruhnya NULL." },
+    { bentuk: "concat(a, b, …)", arti: "Menyambung, NULL dianggap teks kosong." },
+    { bentuk: "concat_ws('pemisah', a, b, …)", arti: "Menyambung dengan pemisah. NULL dilewati, teks kosong tidak." },
+    { bentuk: "lpad(x, panjang, 'isian'), rpad(x, panjang, 'isian')", arti: "Menambah isian di kiri atau kanan. Teks yang kepanjangan dipotong dari kanan tanpa error." },
   ],
   tsql: [
     { pg: "length(x)", tsql: "len(x)", note: "LEN di SQL Server tidak menghitung spasi di akhir teks." },
     { pg: "a || b", tsql: "a + b, atau concat(a, b); a || b mulai SQL Server 2025", note: "Dengan + dan ||, hasilnya NULL kalau salah satu bagiannya NULL. CONCAT menganggap NULL sebagai teks kosong, sama seperti di PostgreSQL." },
     { pg: "position('@' in email)", tsql: "charindex('@', email)", note: "Sama-sama menulis teks yang dicari lebih dulu; CHARINDEX memakai koma, bukan IN." },
     { pg: "split_part(email, '@', 2)", tsql: "substring(email, charindex('@', email) + 1, len(email))", note: "Dokumentasi fungsi teks SQL Server tidak memuat SPLIT_PART. STRING_SPLIT ada, tapi menghasilkan baris, bukan kolom." },
-    { pg: "now(), current_date", tsql: "getdate(), cast(getdate() as date)", note: "Dokumentasi T-SQL terbaru juga memuat current_date (hasilnya bertipe date); kalau SQL Server tempatmu bekerja belum mengenalnya, pakai cast(getdate() as date). getdate() bertipe datetime dan tidak menyertakan zona waktu, sedangkan now() di PostgreSQL bertipe timestamptz." },
-    { pg: "order_ts + interval '3 days'", tsql: "dateadd(day, 3, order_ts)", note: "" },
-    { pg: "tanggal_b - tanggal_a", tsql: "datediff(day, tanggal_a, tanggal_b)", note: "Di SQL Server, nilai bertipe date tidak bisa dikurangi dengan tanda minus. Pakai DATEDIFF untuk mendapat jumlah hari." },
-    { pg: "date_trunc('month', x)", tsql: "datetrunc(month, x), atau datefromparts(year(x), month(x), 1)", note: "DATETRUNC baru ada sejak SQL Server 2022." },
-    { pg: "extract(year from x)", tsql: "year(x), atau datepart(year, x)", note: "" },
-    { pg: "to_char(x, 'YYYY-MM')", tsql: "format(x, 'yyyy-MM')", note: "Pola huruf di FORMAT berbeda: yyyy untuk tahun, MM untuk bulan." },
-    { pg: "to_date(x, 'DD/MM/YYYY')", tsql: "try_convert(date, x, 103)", note: "Angka 103 adalah kode format DD/MM/YYYY. TRY_CONVERT menghasilkan NULL kalau gagal, bukan error." },
+    { pg: "concat_ws(', ', a, b)", tsql: "concat_ws(', ', a, b)", note: "Ada sejak SQL Server 2017, juga melewati NULL." },
+    { pg: "trim(leading '0' from x)", tsql: "trim(leading '0' from x)", note: "LEADING, TRAILING, dan BOTH baru ada sejak SQL Server 2022, dengan tingkat kompatibilitas database 160." },
   ],
   summary: [
     "Fungsi bisa dibungkus fungsi lain; yang paling dalam dikerjakan lebih dulu.",
     "<code>TRIM</code>, <code>UPPER</code>/<code>LOWER</code>, dan <code>REPLACE</code> adalah alat utama untuk menyeragamkan teks.",
     "<code>||</code> menghasilkan NULL kalau ada bagian yang NULL; <code>CONCAT</code> menganggap NULL sebagai teks kosong.",
-    "Tanggal dikurangi tanggal menghasilkan jumlah hari; tambahkan <code>interval</code> untuk menggeser tanggal.",
-    "<code>DATE_TRUNC('month', x)</code> dipakai untuk mengelompokkan per bulan; <code>EXTRACT</code> mengambil satu bagian tanggal sebagai angka.",
-    "Bandingkan tanggal sebagai tanggal, bukan teks. Pakai <code>TO_DATE</code> untuk membaca format lain, dan <code>TO_CHAR</code> hanya untuk tampilan.",
-    "Bersihkan data mentah selangkah demi selangkah, dan jangan pernah menimpa data aslinya.",
+    "<code>LEFT</code>, <code>RIGHT</code>, <code>SUBSTRING</code> memotong; <code>LPAD</code> memberi bantalan dan bisa memotong diam-diam.",
+    "<code>CONCAT_WS</code> melewati NULL, jadi tidak ada pemisah yang menggantung.",
+    "Lihat dulu semua variasi isi kolomnya, baru tulis pembersihnya. Data aslinya jangan pernah ditimpa.",
   ],
   drills,
 };

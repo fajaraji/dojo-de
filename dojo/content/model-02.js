@@ -10,19 +10,56 @@ select category_id, category_name, parent_id from app.categories;
 create table contoh.dim_product_snow as
 select product_id, sku, product_name, brand, category_id from app.products;`;
 
+// Ringkasan per pulau dari dua tabel fakta, masing-masing sudah diringkas sendiri (drill across).
+const DRILL = `${STAR}
+create table contoh.jual_per_pulau as
+select c.island, sum(f.net_amount) as nilai_bersih
+from contoh.fact_sales f join contoh.dim_customer c on c.customer_id = f.customer_id
+where f.order_id between 104487 and 104494
+group by c.island;
+create table contoh.uang_per_pulau as
+select c.island, sum(f.amount) as uang_diterima
+from contoh.fact_payment f join contoh.dim_customer c on c.customer_id = f.customer_id
+where f.order_id between 104487 and 104494 and f.status = 'success'
+group by c.island;`;
+
+// Junk dimension: gabungan channel, status, dan pemakaian voucher di satu dimensi kecil.
+const JUNK = `${STAR}
+create table contoh.dim_info_pesanan as
+select row_number() over (order by channel, status, pakai_voucher) as info_id, channel, status, pakai_voucher
+from (select distinct channel, status,
+             case when voucher_code is null then 'tidak' else 'ya' end as pakai_voucher
+      from app.orders) x;
+create table contoh.fact_order as
+select o.order_id, d.info_id, o.shipping_fee
+from app.orders o
+join contoh.dim_info_pesanan d on d.channel = o.channel and d.status = o.status
+ and d.pakai_voucher = case when o.voucher_code is null then 'tidak' else 'ya' end;`;
+
+// Role-playing: satu dimensi tanggal dipakai untuk tanggal pesan dan tanggal kirim.
+const PERAN = `create schema contoh;
+create table contoh.dim_date as
+select d::date as tanggal, to_char(d, 'YYYY-MM') as bulan,
+       case when extract(isodow from d) >= 6 then 'akhir pekan' else 'hari kerja' end as jenis_hari
+from generate_series(date '2024-01-01', date '2025-12-31', interval '1 day') d;
+create table contoh.fact_kirim as
+select o.order_id, o.order_ts::date as tgl_pesan, s.shipped_ts::date as tgl_kirim
+from app.orders o join app.shipments s on s.order_id = o.order_id;`;
+
 export default {
   id: "model-02",
   part: "model",
   title: "Desain dimensional (Kimball)",
-  topik: "Grain, tabel fakta dan dimensi, star schema, sifat measure, jenis tabel fakta, bus matrix",
+  topik: "Grain, tabel fakta dan dimensi, star schema, sifat measure, jenis tabel fakta, bus matrix, galaxy schema, drill across",
   lead: "Direktur ingin satu tabel penjualan yang bisa menjawab tiga pertanyaannya sekaligus. Di bab ini kamu merancangnya dari delapan pesanan, mulai dari arti satu baris sampai angka mana yang boleh dijumlah.",
-  minutes: 90,
+  minutes: 120,
   goals: [
     "Menjalankan empat langkah desain dimensional: pilih proses bisnis, tentukan grain, tentukan dimensi, tentukan fakta.",
     "Membedakan tabel fakta dan tabel dimensi, lalu membaca star schema dan snowflake schema.",
     "Mengenali measure additive, semi-additive, dan non-additive, dan menghitung measure non-additive dengan benar.",
     "Memilih jenis tabel fakta yang cocok: transaction, periodic snapshot, accumulating snapshot, atau factless.",
     "Membaca bus matrix dan menjelaskan kegunaan conformed dimension.",
+    "Mengenali degenerate, junk, dan role-playing dimension, dan menggabungkan dua fakta dengan drill across.",
   ],
   terms: [
     { term: "star schema", def: "Susunan tabel dengan satu tabel fakta di tengah dan beberapa tabel dimensi di sekelilingnya. Setiap tabel dimensi terhubung langsung ke tabel fakta lewat satu kunci." },
@@ -41,6 +78,11 @@ export default {
     { term: "periodic snapshot", def: "Tabel fakta dengan satu baris per anggota per periode tetap (hari, bulan), berisi keadaan pada akhir periode itu, misalnya stok per produk per akhir hari." },
     { term: "accumulating snapshot", def: "Tabel fakta dengan satu baris per perjalanan sebuah proses yang punya awal dan akhir jelas, misalnya satu pesanan dari dibuat sampai diterima. Punya beberapa kolom tanggal tahap, dan barisnya diperbarui setiap kali tahap berikutnya terjadi." },
     { term: "factless fact table", def: "Tabel fakta tanpa kolom angka. Setiap baris hanya mencatat bahwa sebuah kejadian terjadi; ringkasannya dihitung dengan COUNT." },
+    { term: "galaxy schema", def: "Beberapa tabel fakta yang berbagi tabel dimensi yang sama, seperti beberapa bintang yang tersambung. Disebut juga <i>fact constellation</i>." },
+    { term: "drill across", def: "Menggabungkan dua fakta: ringkas tiap tabel fakta sendiri-sendiri menurut label dimensi yang sama, baru jajarkan hasilnya." },
+    { term: "degenerate dimension", def: "Keterangan yang dipakai seperti dimensi tetapi disimpan di tabel fakta tanpa tabel dimensi sendiri, misalnya nomor pesanan." },
+    { term: "junk dimension", def: "Satu dimensi yang menampung kombinasi beberapa keterangan kecil, misalnya channel, status, dan memakai voucher." },
+    { term: "role-playing dimension", def: "Satu tabel dimensi yang dipakai beberapa kali dengan arti berbeda, misalnya kalender untuk tanggal pesan dan tanggal kirim." },
     { term: "conformed dimension", def: "Tabel dimensi yang sama (kunci, kolom, dan isinya sama) yang dipakai oleh beberapa tabel fakta, sehingga hasil dari tabel-tabel fakta itu bisa dibandingkan berdampingan." },
     { term: "bus matrix", def: "Tabel perencanaan gudang data: setiap baris adalah satu proses bisnis, setiap kolom adalah satu dimensi, dan tanda X menunjukkan dimensi yang dipakai proses itu." },
   ],
@@ -55,7 +97,7 @@ export default {
         { sql: "select pk.category_name as kategori_induk, ci.island,\n       sum(oi.qty * oi.unit_price - oi.discount) as nilai_bersih\nfrom app.order_items oi\njoin app.orders o on o.order_id = oi.order_id\njoin app.customers cu on cu.customer_id = o.customer_id\njoin app.cities ci on ci.city_id = cu.city_id\njoin app.products p on p.product_id = oi.product_id\njoin app.categories k on k.category_id = p.category_id\njoin app.categories pk on pk.category_id = k.parent_id\nwhere oi.order_id between 104487 and 104494\ngroup by pk.category_name, ci.island\norder by nilai_bersih desc;",
           note: "Enam JOIN untuk satu angka per kategori induk dan pulau. Setiap analis harus menulisnya sama persis." },
         `<p>Tabel aplikasi dinormalisasi supaya penyimpanan aman, dan akibatnya pertanyaan sederhana jadi panjang. <b>Desain dimensional</b> adalah cara menyusun tabel di gudang data atau data mart supaya mudah ditanya dan diringkas. Rujukan yang banyak dipakai adalah buku <i>The Data Warehouse Toolkit</i> karya Ralph Kimball, yang juga dirujuk dokumentasi Microsoft Fabric.</p>
-<p>Urutannya empat langkah:</p>
+<p>Urutannya <b>empat langkah</b>:</p>
 <ol class="alur"><li>Proses bisnis <small>apa yang dianalisis</small></li><li>Grain <small>arti satu baris</small></li><li>Dimensi <small>keterangannya</small></li><li>Fakta <small>angkanya</small></li></ol>
 <p>Langkah pertama: <b>proses bisnis</b>, kegiatan rutin yang menghasilkan kejadian yang bisa diukur. Mulai dari prosesnya, bukan dari bentuk laporan yang diminta. Satu proses biasanya menjadi satu tabel.</p>
 <div class="tw"><table class="t"><tr><th>Proses bisnis</th><th>Kejadian</th><th>Tabel sumber</th></tr>
@@ -64,7 +106,8 @@ export default {
 <tr><td>Pengiriman</td><td>barang diserahkan ke kurir, lalu diterima</td><td><code>app.shipments</code></td></tr>
 <tr><td>Pengembalian</td><td>pelanggan mengembalikan barang</td><td><code>app.returns</code></td></tr>
 <tr><td>Aktivitas di situs</td><td>melihat halaman, mencari, memasukkan ke keranjang, <i>checkout</i> (mulai menyelesaikan belanja), membeli</td><td><code>raw.web_events</code></td></tr></table></div>
-<p>Pertanyaan direktur soal penjualan, jadi prosesnya pemesanan.</p>`,
+<p>Pertanyaan direktur soal penjualan, jadi prosesnya pemesanan.</p>
+<p>Desain dimensional hanya memakai dua jenis tabel. <b>Tabel fakta</b> mencatat kejadian beserta angkanya, misalnya "pesanan 100001 berisi 1 buah produk nomor 74 senilai Rp 31.900". <b>Tabel dimensi</b> berisi keterangan kejadian itu, misalnya nama produk, kategori, dan kota pelanggan.</p>`,
       ],
       cek: {
         q: "Kepala gudang minta laporan \"berapa lama paket sampai ke pembeli\". Proses bisnis mana yang kamu pilih?",
@@ -106,7 +149,7 @@ export default {
 <p>Tabel yang mencatat kejadian beserta angkanya disebut <b>tabel fakta</b>. Contoh di bab ini memakai tabel tiruan <code>contoh.fact_sales</code>, dibuat dari data <code>app</code> sebelum query-mu dijalankan. Awalan <code>fact_</code> dan <code>dim_</code> hanya kebiasaan penamaan, bukan aturan PostgreSQL. Lihat pesanan 104490:</p>`,
         { setup: STAR, sql: "select *\nfrom contoh.fact_sales\nwhere order_id = 104490\norder by line_no;",
           note: "Tiga baris, satu per produk. Tidak ada nama produk atau nama pelanggan di sini, hanya kunci dan angka." },
-        `<p>Kolomnya terbagi dua:</p>
+        `<p>Sebelum melihat kolomnya, perhatikan bahwa tabel ini berbentuk "satu baris kejadian, dikelilingi kunci". Kolomnya terbagi dua:</p>
 <ul><li><b>Kunci ke keterangan:</b> <code>customer_id</code>, <code>product_id</code>, dan <code>order_date</code> (tanggal pesanan). <code>order_id</code> dan <code>line_no</code> ikut disimpan supaya baris bisa dilacak ke pesanan asalnya.</li>
 <li><b>Measure:</b> <code>qty</code> (jumlah barang), <code>gross_amount</code> (nilai kotor, qty × harga satuan), <code>discount</code> (potongan), dan <code>net_amount</code> (nilai bersih, sesudah potongan).</li></ul>
 <p>Isinya 28.495 baris, sama dengan <code>app.order_items</code>, termasuk pesanan yang dibatalkan. Yang dicatat adalah kejadian memesan, dan pesanan batal tetap pernah dipesan. Laporan yang tidak ingin menghitungnya harus menyaringnya.</p>`,
@@ -125,6 +168,10 @@ export default {
       title: "Sekarang berapa JOIN?",
       isi: [
         `<p>Nama kategori dan pulau yang diminta direktur disimpan di <b>tabel dimensi</b>: satu baris per anggota, penuh kolom teks untuk menyaring dan memberi label. <code>contoh.dim_product</code> menyimpan nama produk, kategori (<code>category_name</code>), dan kategori induk (<code>parent_category_name</code>). <code>contoh.dim_customer</code> menyimpan nama, segmen, kota, provinsi, pulau, dan tanggal daftar. Isinya keadaan terbaru pelanggan, bukan keadaan saat pesanan dibuat.</p>
+<p>Pola query-nya selalu sama: <code>FROM</code> tabel fakta, <code>JOIN</code> dimensi yang dibutuhkan, <code>GROUP BY</code> kolom dimensi, lalu <code>SUM</code> measure. Seperti ini untuk seluruh data:</p>`,
+        { setup: STAR, sql: "select p.parent_category_name, c.island,\n       sum(f.qty) as barang,\n       sum(f.net_amount) as nilai_bersih\nfrom contoh.fact_sales f\njoin contoh.dim_product p on p.product_id = f.product_id\njoin contoh.dim_customer c on c.customer_id = f.customer_id\ngroup by p.parent_category_name, c.island\norder by nilai_bersih desc\nlimit 5;",
+          note: "Dua dimensi, dua JOIN, dan setiap JOIN langsung ke tabel fakta." },
+        `
 <p>Berbeda dari tabel aplikasi, dimensi sengaja <i>tidak</i> dinormalisasi. Nama kategori terulang di banyak produk, dan itu murah: 150 produk lawan 28.495 baris fakta. Bandingkan dengan memecahnya:</p>`,
         { judul: "Dua bentuk dimensi produk, data yang sama", banding: [
           { nama: "Satu tabel dimensi", setup: STAR, sql: "select p.parent_category_name, c.island,\n       sum(f.net_amount) as nilai_bersih\nfrom contoh.fact_sales f\njoin contoh.dim_product p on p.product_id = f.product_id\njoin contoh.dim_customer c on c.customer_id = f.customer_id\nwhere f.order_id between 104487 and 104494\ngroup by p.parent_category_name, c.island\norder by nilai_bersih desc;",
@@ -179,6 +226,9 @@ export default {
         `<p>Puas dengan tabelnya, direktur menambah satu angka: pelanggan yang belanja sepanjang 2025. Jumlah pelanggan per bulan sudah pernah kamu hitung, jadi godaannya tinggal menjumlahkan sepuluh angka itu. Coba lihat dulu:</p>`,
         { sql: "select count(distinct customer_id::text || '-' || to_char(order_ts, 'YYYY-MM')) as jumlah_angka_bulanan,\n       count(distinct customer_id) as pelanggan_unik\nfrom app.orders\nwhere order_ts >= '2025-01-01';",
           note: "4.314 kalau angka bulanan Januari sampai Oktober dijumlah, padahal orangnya 1.352." },
+        `<p>Selisih kedua angka itu 2.962: pelanggan yang belanja di lebih dari satu bulan terhitung berkali-kali di kolom pertama. Angka bulanannya sendiri begini:</p>`,
+        { sql: "select date_trunc('month', order_ts)::date as bulan,\n       count(distinct customer_id) as pelanggan\nfrom app.orders\nwhere order_ts >= '2025-01-01'\ngroup by date_trunc('month', order_ts)\norder by bulan;",
+          note: "Sepuluh angka bulanan. Menjumlahnya menghasilkan 4.314, yang bukan jumlah orang." },
         `<p>Pelanggan yang belanja di Januari dan Maret terhitung sekali di setiap bulan, tetapi orangnya satu. Jumlah pelanggan unik itu non-additive. (Teks <code>customer_id || '-' || to_char(…)</code> membuat satu nilai untuk setiap pasangan pelanggan dan bulan.)</p>
 <p>Ada juga angka yang boleh dijumlah antar kelompok, tetapi tidak boleh dijumlah antar tanggal. <code>raw.customer_snapshot</code> menyimpan potret pelanggan setiap akhir bulan:</p>`,
         { sql: "select snapshot_date,\n       count(*) as pelanggan,\n       count(*) filter (where segment = 'Gold') as gold\nfrom raw.customer_snapshot\ngroup by snapshot_date\norder by snapshot_date;",
@@ -224,6 +274,47 @@ export default {
       latihan: ["model-02-02", "model-02-09", "model-02-10"],
     },
     {
+      title: "Nomor pesanan itu dimensi atau apa?",
+      isi: [
+        `<p>Seorang analis membuka <code>fact_sales</code> dan bertanya, "Kenapa <code>order_id</code> ada di sini, padahal tidak ada tabel <code>dim_order</code>?" Nomor pesanan dipakai untuk menyaring dan mengelompokkan, jadi ia berperan sebagai dimensi. Tetapi ia tidak punya kolom keterangan lain yang layak ditaruh di tabel sendiri. Dimensi yang tinggal di tabel fakta seperti ini disebut <b>degenerate dimension</b> (dimensi yang menyusut).</p>`,
+        { setup: STAR, sql: "select order_id, count(*) as baris, sum(net_amount) as nilai_bersih\nfrom contoh.fact_sales\nwhere order_id in (104490, 104491)\ngroup by order_id\norder by order_id;",
+          note: "Nomor pesanan langsung dipakai untuk mengelompokkan, tanpa JOIN ke dimensi apa pun." },
+        `<p>Masalah kedua: ada beberapa keterangan kecil di setiap pesanan, yaitu channel, status, dan memakai voucher atau tidak. Membuat tiga tabel dimensi mungil terasa berlebihan, menaruh teksnya di tabel fakta membuang ruang. Jalan tengahnya <b>junk dimension</b> (dimensi serba-serbi): satu dimensi yang berisi kombinasi nilai-nilai kecil itu, dengan satu kunci.</p>`,
+        { setup: JUNK, sql: "select d.channel, d.status, d.pakai_voucher, count(*) as pesanan\nfrom contoh.fact_order f\njoin contoh.dim_info_pesanan d on d.info_id = f.info_id\nwhere f.order_id between 104487 and 104494\ngroup by d.channel, d.status, d.pakai_voucher\norder by d.channel, d.status, d.pakai_voucher;",
+          note: "Tabel fakta cukup menyimpan satu nomor info_id untuk tiga keterangan." },
+        `<p>Dimensi itu hanya berisi kombinasi yang pernah terjadi: 28 dari 30 kemungkinan (3 channel, 5 status, 2 pilihan voucher).</p>
+<aside class="jebak"><p>Jangan memasukkan kolom dengan ribuan nilai, misalnya nomor pesanan atau nama pelanggan, ke junk dimension. Jumlah kombinasinya meledak dan dimensinya sebesar tabel fakta.</p></aside>`,
+      ],
+      cek: {
+        q: "Tabel fakta penjualan punya tiga tanda: hadiah atau bukan, bayar di tempat atau bukan, pesanan pertama atau bukan. Bagaimana menyimpannya?",
+        opsi: [
+          { t: "Satu junk dimension berisi kombinasi ketiganya", benar: true, kenapa: "Kombinasinya paling banyak delapan baris, dan tabel fakta cukup menyimpan satu kunci." },
+          { t: "Tiga teks panjang di setiap baris fakta", kenapa: "Teks yang sama terulang di jutaan baris dan sulit diganti." },
+          { t: "Satu dimensi berisi satu baris per pesanan", kenapa: "Dimensinya sebesar tabel fakta, padahal nilai yang berbeda hanya delapan." },
+        ],
+      },
+      latihan: ["model-02-17", "model-02-18"],
+    },
+    {
+      title: "Satu kalender, dua tanggal?",
+      isi: [
+        `<p>Gudang ingin membandingkan bulan pesan dengan bulan kirim. Tanggal punya keterangannya sendiri (bulan, hari kerja atau akhir pekan), jadi dibuat <code>contoh.dim_date</code>. Satu pesanan punya dua tanggal. Tidak perlu dua tabel kalender: tabel yang sama di-JOIN dua kali dengan alias berbeda.</p>`,
+        { setup: PERAN, sql: "select p.bulan as bulan_pesan, k.bulan as bulan_kirim, count(*) as pesanan\nfrom contoh.fact_kirim f\njoin contoh.dim_date p on p.tanggal = f.tgl_pesan\njoin contoh.dim_date k on k.tanggal = f.tgl_kirim\nwhere p.bulan <> k.bulan\n  and p.bulan >= '2025-08'\ngroup by p.bulan, k.bulan\norder by p.bulan, k.bulan;",
+          note: "Pesanan yang dipesan di satu bulan dan dikirim di bulan berikutnya. Alias p berperan sebagai tanggal pesan, k sebagai tanggal kirim." },
+        `<p>Satu dimensi yang dipakai beberapa kali dengan arti berbeda disebut <b>role-playing dimension</b> (dimensi yang memainkan peran). Beri setiap peran nama yang jelas di kolom hasil, misalnya <code>bulan_pesan</code> dan <code>bulan_kirim</code>, supaya pembaca laporan tidak menebak "bulan" yang mana.</p>
+<aside class="tips"><p>Di alat laporan, sering hanya satu hubungan antara dua tabel yang boleh aktif. Dokumentasi Power BI menyarankan tabel tanggal terpisah per peran kalau keduanya disaring bersamaan.</p></aside>`,
+      ],
+      cek: {
+        q: "Tabel fakta pengembalian punya tanggal pesan dan tanggal dikembalikan. Berapa tabel dimensi tanggal yang harus disimpan di gudang data?",
+        opsi: [
+          { t: "Satu, di-JOIN dua kali dengan alias berbeda", benar: true, kenapa: "Isi kalendernya sama untuk kedua peran. Aliaslah yang membedakan artinya." },
+          { t: "Satu untuk setiap kolom tanggal, diisi manual", kenapa: "Dua salinan yang diisi terpisah bisa berbeda, misalnya daftar hari liburnya." },
+          { t: "Tidak perlu, tanggal cukup disimpan sebagai teks", kenapa: "Teks tidak membawa keterangan hari libur atau bulan, dan sulit disaring." },
+        ],
+      },
+      latihan: ["model-02-19", "model-02-20"],
+    },
+    {
       title: "Uang masuk per pulau, bisa dibandingkan?",
       isi: [
         `<p>Terakhir, direktur ingin melihat uang yang benar-benar diterima per pulau di samping penjualan per pulau. Uang dicatat proses pembayaran, di tabel fakta lain: <code>contoh.fact_payment</code>. Keduanya memakai <code>contoh.dim_customer</code> yang sama.</p>`,
@@ -253,6 +344,36 @@ export default {
       },
       latihan: ["model-02-16"],
     },
+    {
+      title: "Kenapa penjualan dan uang tidak di-JOIN saja?",
+      isi: [
+        `<p>Dua tabel fakta tadi berbagi dimensi pelanggan, dan bisa juga berbagi dimensi tanggal. Gambarnya beberapa bintang yang tersambung lewat dimensi bersama. Susunan ini disebut <b>galaxy schema</b> (skema galaksi), atau <i>fact constellation</i> (rasi fakta).</p>
+<p>Direktur ingin satu tabel: penjualan dan uang diterima, berdampingan. Cobaan pertama biasanya menyambung dua fakta lewat <code>order_id</code>. Lihat pesanan 104491, yang berisi 2 barang dan dibayar 2 kali:</p>`,
+        { setup: STAR, sql: "select f.line_no, f.net_amount, p.payment_id, p.amount\nfrom contoh.fact_sales f\njoin contoh.fact_payment p on p.order_id = f.order_id\nwhere f.order_id = 104491\norder by f.line_no, p.payment_id;",
+          tebak: "Berapa baris yang keluar dari 2 barang dan 2 pembayaran?",
+          note: "Empat baris. Setiap barang berpasangan dengan setiap pembayaran, sehingga nilai bersih 140.700 terjumlah menjadi 281.400 dan uang 149.700 menjadi 299.400." },
+        `<p>Cara yang benar: ringkas setiap tabel fakta sendiri-sendiri menurut label yang sama, baru jajarkan. Ini disebut <b>drill across</b>. Di contoh ini dua ringkasan per pulau sudah disiapkan sebagai tabel, masing-masing satu baris per pulau:</p>`,
+        { setup: DRILL, sql: "select j.island, j.nilai_bersih, u.uang_diterima\nfrom contoh.jual_per_pulau j\nfull join contoh.uang_per_pulau u on u.island = j.island\norder by j.island;",
+          note: "Tidak ada angka yang berlipat. FULL JOIN menjaga pulau yang hanya ada di salah satu sisi. Di Jawa uang lebih kecil daripada penjualan karena pesanan 104492 dibatalkan dan uangnya dikembalikan." },
+        `<p>Drill across hanya bisa dilakukan kalau label di kedua sisi berasal dari dimensi yang sama (conformed). Kalau satu tim menulis "Jawa" dan tim lain "Java", barisnya tidak bertemu.</p>`,
+      ],
+      cek: {
+        q: "Kamu ingin jumlah pesanan dan jumlah pengembalian per bulan dari dua tabel fakta. Urutan mana yang benar?",
+        opsi: [
+          { t: "Ringkas masing-masing per bulan, lalu gabungkan lewat bulan", benar: true, kenapa: "Setelah diringkas, setiap sisi punya satu baris per bulan, jadi penggabungan tidak menggandakan apa pun." },
+          { t: "JOIN kedua tabel fakta lewat order_id, lalu COUNT(*)", kenapa: "Pesanan dengan beberapa barang dan pengembalian berlipat, dan pesanan tanpa pengembalian bisa hilang." },
+          { t: "Jumlahkan kedua hitungan menjadi satu angka per bulan", kenapa: "Pesanan dan pengembalian dua kejadian berbeda. Menjumlahnya tidak menjawab apa pun." },
+        ],
+      },
+      latihan: ["model-02-21", "model-02-22"],
+    },
+  ],
+  perintah: [
+    { kelompok: "Pola query star schema", bentuk: "SELECT d.kolom, SUM(f.angka)\nFROM tabel_fakta f\nJOIN tabel_dimensi d ON d.kunci = f.kunci\nGROUP BY d.kolom", arti: "Dari tabel fakta, JOIN dimensi yang dibutuhkan, kelompokkan menurut label dimensi. Kunci dimensi harus unik, kalau tidak angkanya berlipat." },
+    { bentuk: "JOIN dim_date p ON p.tanggal = f.tgl_pesan\nJOIN dim_date k ON k.tanggal = f.tgl_kirim", arti: "Role-playing: tabel dimensi yang sama di-JOIN dua kali dengan alias berbeda." },
+    { kelompok: "Angka non-additive", bentuk: "SUM(pembilang) / SUM(penyebut)", arti: "Jumlahkan komponennya dulu, baru bagi. Merata-ratakan persen per baris memberi angka yang salah." },
+    { bentuk: "COUNT(DISTINCT kolom)", arti: "Menghitung nilai berbeda. Hasil per periode tidak boleh dijumlah antar periode." },
+    { kelompok: "Menggabungkan dua fakta", bentuk: "SELECT a.label, a.angka1, b.angka2\nFROM ringkasan_fakta1 a\nFULL JOIN ringkasan_fakta2 b ON b.label = a.label", arti: "Drill across: ringkas masing-masing dulu. JOIN langsung antar tabel fakta menggandakan angka." },
   ],
   tsql: [
     { pg: "avg(qty)", tsql: "avg(cast(qty as decimal(12,2)))", note: "Di PostgreSQL, AVG kolom integer menghasilkan numeric (ada angka di belakang koma). Di SQL Server, AVG kolom int menghasilkan int, sehingga angka di belakang koma terbuang. Ubah dulu ke decimal." },
@@ -269,6 +390,8 @@ export default {
     "Measure additive boleh dijumlah; semi-additive hanya boleh dijumlah menurut sebagian dimensi (misalnya tidak antar waktu); non-additive (persen, rata-rata, pelanggan unik) dihitung ulang dari komponennya.",
     "Tiga jenis tabel fakta: transaction, periodic snapshot, dan accumulating snapshot. Tabel fakta tanpa measure disebut factless fact table.",
     "Conformed dimension membuat hasil beberapa tabel fakta bisa dibandingkan; bus matrix memetakan proses bisnis ke dimensinya.",
+    "Galaxy schema: beberapa tabel fakta berbagi dimensi. Drill across: ringkas tiap fakta dulu, baru jajarkan, jangan JOIN fakta ke fakta.",
+    "Degenerate dimension tinggal di tabel fakta, junk dimension menampung keterangan kecil, role-playing dimension dipakai dengan beberapa peran.",
   ],
   drills,
 };

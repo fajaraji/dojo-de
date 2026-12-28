@@ -1,4 +1,4 @@
-// Bagian 7, bab 1: Streaming dan Kafka (tiket K01, rencana docs/superpowers/plans/2026-11-26-dojo-bagian-3-8.md).
+// Streaming dan Kafka, di bagian Cloud dan big data (tiket K01, rencana docs/superpowers/plans/2026-11-26-dojo-bagian-3-8.md).
 // Fakta Kafka dicek dari kafka.apache.org (quickstart, intro, dokumentasi 4.4: design, configuration, operations, streams,
 // Javadoc KafkaConsumer) dan kode sumber resmi github.com/apache/kafka cabang 4.4 (format keluaran alat konsol, cara memilih partition).
 // Fakta Fabric dicek dari learn.microsoft.com (Real-Time Intelligence, Eventstreams, Eventhouse, KQL, panduan belajar DP-700).
@@ -20,7 +20,7 @@ const KOLOM_TERBAGI = ["Partition", "Offset", "Event", "Pelanggan", "Jenis"];
 
 export default {
   id: "adv-01",
-  part: "advanced",
+  part: "cloud",
   title: "Streaming dan Kafka",
   topik: "streaming, Kafka, topic, partition, offset, consumer group, window, CDC, Eventstream",
   lead: "Tim gudang TokoKita tidak mau menunggu laporan besok pagi untuk tahu ada barang yang tiba-tiba diserbu. Kamu akan mengikuti sembilan klik pelanggan dari saat terjadi sampai selesai dihitung, lewat Apache Kafka.",

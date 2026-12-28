@@ -36,20 +36,23 @@ const drillFeatures = (d) => {
   return [d.start, d.solution, d.answerSql].filter(Boolean).flatMap(c => [...sqlFeatures(c)]);
 };
 
-const CODE_FIELDS = new Set(["sql", "code", "tabel", "setup", "start", "solution", "verify", "check", "answerSql", "answerPy", "pg", "tsql", "keluaran"]);
+const CODE_FIELDS = new Set(["sql", "code", "tabel", "setup", "start", "solution", "verify", "check", "answerSql", "answerPy", "pg", "tsql", "keluaran", "bentuk", "command", "sampleOutput", "expect"]);
 /** Semua teks yang tampil di satu bab, tanpa kode. */
 function* visibleTexts(value, field) {
   if (typeof value === "string") { if (!CODE_FIELDS.has(field)) yield value; }
   else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) yield* visibleTexts(v, k);
 }
 
-/** "bab 9" harus berupa tautan, dan nomornya sama dengan nomor di menu. Tautan ke satu halaman bab (#id/4) harus menunjuk halaman yang ada. */
+/**
+ * "bab 9" harus berupa tautan ke bab yang ada. Nomornya sendiri tidak diperiksa: halaman menulis ulang nomor itu menurut urutan menu (nomorBab di app/bagian.js).
+ * Tautan ke satu halaman bab (#id/4) harus menunjuk halaman yang ada.
+ */
 export function checkChapterLinks(L, order, pageCount = {}) {
   const out = [];
-  for (const text of visibleTexts(L)) for (const [found, , id, page, no] of text.matchAll(/(<a href=["']#([\w-]+)(?:\/(\d+))?["']>)?\bbab (\d+)/gi)) {
+  for (const text of visibleTexts(L)) for (const [found, , id, page] of text.matchAll(/(<a href=["']#([\w-]+)(?:\/(\d+))?["']>)?\bbab (\d+)/gi)) {
     if (page && pageCount[id] && Number(page) > pageCount[id]) out.push(`tautan ke ${id} halaman ${page}, padahal bab itu punya ${pageCount[id]} halaman`);
-    if (!id) out.push(`"${found}" harus berupa tautan (misalnya <a href="#${order[0]}">bab 1</a>), supaya nomornya bisa diperiksa`);
-    else if (order.indexOf(id) + 1 !== Number(no)) out.push(`tautan ke ${id} menyebut bab ${no}, padahal nomornya di menu ${order.indexOf(id) + 1}`);
+    if (!id) out.push(`"${found}" harus berupa tautan (misalnya <a href="#${order[0]}">bab 1</a>), supaya nomornya ikut urutan menu`);
+    else if (!order.includes(id)) out.push(`tautan ke ${id}, padahal bab itu tidak ada`);
   }
   return out;
 }
@@ -64,7 +67,8 @@ export function checkV3(L, order = [], pageCount = {}) {
   L.sections.forEach((s, i) => {
     const at = `bagian ${i + 1} "${s.title}"`, blocks = blocksOf(s);
     const words = count(plain(htmlOf(s)));
-    if (words < 40 || words > 700) out.push(`${at}: ${words} kata (harus 40–700)`);
+    const batas = L.part === "fabric" ? 1100 : 700; // bagian Fabric memuat tabel batas angka dan nilai bawaan yang ditanyakan ujian
+    if (words < 40 || words > batas) out.push(`${at}: ${words} kata (harus 40–${batas})`);
     if (typeof blocks[0] !== "string") out.push(`${at}: harus dibuka dengan teks, bukan contoh`);
     else if (DEFINITION.test(blocks[0])) out.push(`${at}: dibuka dengan definisi; buka dengan kejadian atau pertanyaan`);
     if (!s.cek) { if (!L.exam) out.push(`${at}: belum punya cek pemahaman`); }
@@ -75,7 +79,7 @@ export function checkV3(L, order = [], pageCount = {}) {
       if (o.some(x => count(plain(x.kenapa)) < 5)) out.push(`${at}: setiap pilihan cek harus punya penjelasan (kenapa)`);
     }
     for (const b of blocks) if (b.langkah && (b.langkah.length < 2 || b.langkah.length > 8 || b.langkah.some(l => !l.t))) out.push(`${at}: peragaan harus punya 2–8 langkah, masing-masing dengan teks`);
-    for (const b of blocks) if (b.banding && (b.banding.length < 2 || b.banding.length > 5 || b.banding.some(l => !l.nama || !l.t))) out.push(`${at}: pembanding harus punya 2–5 pilihan, masing-masing dengan nama dan teks`);
+    for (const b of blocks) if (b.banding && (b.banding.length < 2 || b.banding.length > 6 || b.banding.some(l => !l.nama || !l.t))) out.push(`${at}: pembanding harus punya 2–6 pilihan, masing-masing dengan nama dan teks`);
     for (const ex of examplesOf(s)) { const p = preparedOf(ex, L); if (p && !p.label) out.push(`${at}: contoh memakai setup tanpa sebutan; isi siap dengan apa yang disiapkan`); }
     for (const f of shownIn(s)) seen.add(f);
     for (const id of s.latihan || []) {

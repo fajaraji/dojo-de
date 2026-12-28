@@ -6,15 +6,19 @@ export default {
   id: "tools-04",
   part: "tools",
   title: "PostgreSQL dan SQL Server di laptop",
-  topik: "PostgreSQL 18, SQL Server 2025, psql, sqlcmd, SSMS, memuat data",
+  topik: "PostgreSQL 18, SQL Server 2025, psql, sqlcmd, SSMS, memuat data, \\copy, bcp, pg_dump, connection string, lock, SQL Server Agent",
   lead: "Selama ini query-mu dijalankan di browser. Di bab ini kamu memindahkan data TokoKita ke dua database sungguhan di laptop, lalu membuktikan angka mana yang sama dan mana yang berbeda.",
-  minutes: 90,
+  minutes: 160,
   goals: [
     "Menjalankan PostgreSQL 18 di Docker dengan volume, lalu memakainya lewat <code>psql</code>.",
     "Memuat data TokoKita ke PostgreSQL dan SQL Server di laptopmu sendiri.",
     "Menjalankan SQL Server 2025 di Docker dan memakainya lewat <code>sqlcmd</code> dan SSMS.",
     "Menjalankan ulang latihan T-SQL dari bab-bab SQL (TOP, CHARINDEX, ISNULL, DATEADD, MERGE) di SQL Server sungguhan dan mengenali perbedaan dialeknya.",
     "Memakai password contoh dengan aman: hanya di laptop, port hanya untuk laptop sendiri, dan tidak pernah di produksi.",
+    "Mengekspor data dengan <code>\\copy</code> atau bcp, dan membuat serta memulihkan cadangan dengan pg_dump dan pg_restore.",
+    "Membaca connection string bagian demi bagian.",
+    "Membuat satu transaksi menunggu yang lain, menemukan penahannya, dan menyelesaikannya.",
+    "Menjadwalkan pekerjaan dengan SQL Server Agent, dan menyebut padanannya di PostgreSQL.",
   ],
   terms: [
     { term: "server database", def: "Program yang terus berjalan, menyimpan data di disk, dan melayani perintah SQL dari program lain lewat jaringan, misalnya PostgreSQL atau SQL Server." },
@@ -22,6 +26,12 @@ export default {
     { term: "psql", def: "Klien baris perintah resmi PostgreSQL. Selain SQL, psql mengenal perintah meta yang diawali garis miring terbalik, misalnya <code>\\dt</code>." },
     { term: "sqlcmd", def: "Klien baris perintah SQL Server. Ada dua varian: sqlcmd (ODBC) yang sudah ada di dalam image SQL Server, dan sqlcmd (Go) yang bisa dipasang sendiri di Windows." },
     { term: "SSMS", def: "<i>SQL Server Management Studio</i>: aplikasi Windows gratis dari Microsoft untuk mengelola SQL Server dan menulis query T-SQL dengan tampilan grafis." },
+    { term: "bcp", def: "<i>Bulk copy program</i>: program baris perintah SQL Server untuk memindahkan data massal antara tabel dan berkas." },
+    { term: "pg_dump", def: "Program bawaan PostgreSQL untuk membuat cadangan satu database; dipulihkan dengan psql atau pg_restore." },
+    { term: "connection string", def: "Satu baris teks berisi keterangan untuk menyambung ke database: komputer server, port, database, pengguna, dan pengaturannya." },
+    { term: "kunci baris", def: "Penanda bahwa sebuah transaksi sedang mengubah baris; transaksi lain yang mau mengubahnya harus menunggu (bahasa Inggris: <i>row lock</i>)." },
+    { term: "deadlock", def: "Dua transaksi saling menunggu kunci milik yang lain, sehingga database membatalkan salah satunya." },
+    { term: "sql server agent", def: "Penjadwal bawaan SQL Server yang menjalankan job (berisi step) menurut schedule." },
   ],
   introduces: [],
   sections: [
@@ -32,7 +42,9 @@ export default {
         { tabel: "select order_id, channel, status, shipping_fee from app.orders where order_id between 104487 and 104494 order by order_id", judul: "Delapan pesanan yang akan kamu pindahkan", kolom: ["Nomor", "Channel", "Status", "Ongkir"], catatan: "Jumlah ongkir delapan baris ini 84.000." },
         `<blockquote class="tiket" lang="en"><b>Finance team, email</b><p>Can you run the shipping fee report on SQL Server and confirm the numbers match what you got in Postgres?</p></blockquote>
 <p><i>Confirm</i> berarti kamu harus membuktikannya, bukan mengira-ira. <i>Match</i> berarti angkanya sama persis. Jadi kamu butuh kedua database, berisi data yang sama.</p>
-<p>Mesin di browser memang PostgreSQL sungguhan, tetapi disederhanakan: tidak ada password, tidak ada jaringan, dan setiap jawaban otomatis dibatalkan. Di tempat kerja, database berjalan sebagai <b>server database</b>: program yang terus menyala, menyimpan data di disk, dan menunggu perintah dari jaringan. Kamu menghubunginya dengan <b>klien database</b>, program yang mengirim SQL lalu menampilkan hasilnya. Untuk terhubung dibutuhkan alamat server, port, nama pengguna, dan password.</p>
+<p>Ukuran lain yang gampang dicocokkan adalah jumlah seluruh pesanan. Setelah data dimuat, query ini harus memberi angka yang sama di browser, PostgreSQL, dan SQL Server:</p>`,
+        { sql: "select count(*) as jumlah_pesanan\nfrom app.orders;", note: "Di mesin latihan hasilnya 12007." },
+        `<p>Mesin di browser memang PostgreSQL sungguhan, tetapi disederhanakan: tidak ada password, tidak ada jaringan, dan setiap jawaban otomatis dibatalkan. Di tempat kerja, database berjalan sebagai <b>server database</b>: program yang terus menyala, menyimpan data di disk, dan menunggu perintah dari jaringan. Kamu menghubunginya dengan <b>klien database</b>, program yang mengirim SQL lalu menampilkan hasilnya. Untuk terhubung dibutuhkan alamat server, port, nama pengguna, dan password.</p>
 <p>Di bab ini kamu menyalakan dua server di laptop memakai Docker: PostgreSQL 18 dan SQL Server 2025. Setelahnya, query T-SQL dari bagian "Di SQL Server" di setiap bab bisa kamu coba langsung.</p>
 <aside class="kerja"><p>Untuk DP-700: Warehouse di Microsoft Fabric mendukung T-SQL penuh, dan bisa dibuka dengan SSMS memakai <i>SQL connection string</i> (alamat koneksi) dari Fabric. Kebiasaan di laptop terbawa ke sana.</p></aside>
 <aside class="tips"><p>Belum memasang Docker? Semua penjelasan, cek pemahaman, dan soal pilihan bisa dikerjakan dengan membaca. Perintah dan soal "tempel keluaran" menunggu sampai Docker terpasang.</p></aside>`,
@@ -79,7 +91,8 @@ docker ps`, note: "<code>docker ps</code> harus menampilkan container <code>pg18
       isi: [
         `<p>Server barumu kosong. Untuk melihatnya, pakai <b>psql</b>, klien baris perintah PostgreSQL yang sudah ada di dalam image, jadi tidak perlu dipasang di Windows. <code>docker exec -it</code> menjalankannya di dalam container: <code>-i</code> menjaga input keyboard tetap tersambung, <code>-t</code> menyediakan layar terminal.</p>`,
         { lang: "shell", code: "docker exec -it pg18 psql -U postgres\n\n# di prompt postgres=# ketik:\n#   \\l\n#   select version();\n#   \\q", note: "Prompt <code>postgres=#</code> menunjukkan nama database yang sedang dipakai. Perintah SQL baru dikirim setelah titik koma. Baris berawalan <code>#</code> di sini hanya keterangan, jangan disalin ke prompt." },
-        `<p>Perintah yang diawali garis miring terbalik disebut <b>perintah meta</b>, milik psql sendiri:</p>
+        `<p>Dari dalam container, psql tidak meminta password: image ini memakai aturan <i>trust</i> (percaya tanpa sandi) untuk sambungan dari container itu sendiri. Sambungan dari luar, misalnya dari aplikasi di Windows, tetap wajib memakai password.</p>
+<p>Perintah yang diawali garis miring terbalik disebut <b>perintah meta</b>, milik psql sendiri:</p>
 <div class="tw"><table class="t"><tr><th>Perintah</th><th>Isi</th></tr>
 <tr><td><code>\\l</code></td><td>daftar database</td></tr>
 <tr><td><code>\\dn</code></td><td>daftar skema buatan pengguna</td></tr>
@@ -159,6 +172,9 @@ docker ps`, note: "Kolom <code>STATUS</code> untuk <code>sql1</code> harus beris
         { lang: "shell", code: `docker cp "$HOME\\Downloads\\tokokita-sqlserver.sql" sql1:/tmp/tokokita-sqlserver.sql
 
 docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /tmp/tokokita-sqlserver.sql`, note: "Caranya mirip PostgreSQL: salin berkas, lalu jalankan. <code>-b</code> menghentikan proses di error pertama. Di codespace, unduh dulu dengan <code>curl -LO https://dojo-de.pages.dev/data/tokokita-sqlserver.sql</code>." },
+        `<p>Periksa dulu servernya, lalu pastikan seluruh pesanan sudah masuk:</p>`,
+        { lang: "shell", code: `docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q "SELECT @@VERSION"
+docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d tokokita -Q "SELECT COUNT(*) AS jumlah_pesanan FROM app.orders"`, note: "<code>@@VERSION</code> diawali <code>Microsoft SQL Server 2025</code> dan menyebut edisi Developer di Linux. Hitungan kedua harus 12007, sama dengan PostgreSQL. Tanpa <code>-P</code>, password ditanyakan dan tidak tertulis di perintah." },
         { judul: "Pertanyaan yang sama, dua klien", banding: [
           { nama: "psql", lang: "shell", code: `docker exec pg18 psql -U postgres -d tokokita -c "select count(*), sum(shipping_fee) from app.orders where order_id between 104487 and 104494"`, t: "<p>Harus menjawab 8 pesanan dengan ongkir 84.000, sama dengan browser.</p>" },
           { nama: "sqlcmd", lang: "shell", code: `docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d tokokita -Q "SELECT COUNT(*), SUM(shipping_fee) FROM app.orders WHERE order_id BETWEEN 104487 AND 104494"`, t: "<p>Juga harus 8 dan 84.000. Inilah bukti yang diminta tim keuangan.</p>" },
@@ -187,6 +203,7 @@ docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /
 <p><b>ISNULL.</b> Hasilnya bertipe sama dengan nilai pertama. <code>SELECT ISNULL(CAST(NULL AS varchar(3)), 'tanpa voucher')</code> menghasilkan teks yang terpotong jadi tiga karakter. <code>COALESCE</code> tidak memotongnya.</p>
 <p><b>bit.</b> Kolom <code>is_active</code> di <code>app.products</code> tampil 1 atau 0, dan filternya ditulis <code>where is_active = 1</code>, bukan <code>where is_active</code>.</p>
 <p><b>DATEADD.</b> Tipe hasilnya mengikuti masukan. <code>DATEADD(month, 1, CAST('2025-08-31' AS date))</code> memberi <code>2025-09-30</code> bertipe date; dengan teks <code>'2025-08-31'</code> hasilnya datetime <code>2025-09-30 00:00:00.000</code>. PostgreSQL selalu memberi timestamp:</p>`,
+        { lang: "shell", code: `docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d tokokita -Q "SELECT DATEADD(month, 1, CAST('2025-08-31' AS date)) AS dateadd_date, DATEADD(month, 1, '2025-08-31') AS dateadd_teks;"`, note: "Kolom pertama bertipe date, kolom kedua datetime, seperti dijelaskan di atas." },
         { sql: "select date '2025-08-31' + interval '1 month' as hasil;", note: "Hasilnya <code>2025-09-30 00:00:00</code> bertipe timestamp. Ketiganya sama-sama jatuh di tanggal terakhir bulan tujuan." },
       ],
       cek: {
@@ -202,7 +219,7 @@ docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /
     {
       title: "MERGE ditolak gara-gara satu titik koma",
       isi: [
-        `<p>Di <a href="#sql-12">bab 14</a> kamu menyamakan pesanan dengan <code>raw.orders_batch2</code> memakai MERGE. Coba di SQL Server, langsung ke <code>app.orders</code>, di dalam transaksi supaya bisa dibatalkan. Buka prompt sqlcmd, lalu ketik baris demi baris:</p>
+        `<p>Di <a href="#sql-20">bab 14</a> kamu menyamakan pesanan dengan <code>raw.orders_batch2</code> memakai MERGE. Coba di SQL Server, langsung ke <code>app.orders</code>, di dalam transaksi supaya bisa dibatalkan. Buka prompt sqlcmd, lalu ketik baris demi baris:</p>
 <pre class="sql"><code>docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d tokokita
 
 1&gt; BEGIN TRANSACTION;
@@ -232,11 +249,250 @@ docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /
       latihan: ["tools-04-12"],
     },
     {
+      title: "Tim gudang minta CSV, bukan akses database",
+      isi: [
+        `<p>Tim gudang tidak mau memasang apa pun. Mereka cuma minta daftar ongkir delapan pesanan tadi sebagai berkas CSV (tabel berbentuk teks, kolomnya dipisah koma). Ini barisnya:</p>`,
+        { tabel: "select order_id, shipping_fee from app.orders where order_id between 104487 and 104494 order by order_id", judul: "Yang akan masuk ke berkas", kolom: ["Nomor", "Ongkir"] },
+        `<p>Perintah <code>COPY</code> yang kamu pakai di <a href="#sql-20">bab memuat data</a> bisa dua arah: <code>FROM</code> memasukkan berkas, <code>TO</code> menuliskannya. Jebakannya ada pada pertanyaan "berkas di komputer siapa?".</p>
+<div class="tw"><table class="t"><tr><th></th><th><code>COPY</code></th><th><code>\\copy</code></th></tr>
+<tr><td>Apa itu</td><td>perintah SQL</td><td>perintah meta psql</td></tr>
+<tr><td>Berkas dibaca dan ditulis oleh</td><td>server database, di komputer server</td><td>psql, di komputer tempat psql berjalan</td></tr>
+<tr><td>Hak yang dibutuhkan</td><td>superuser, atau anggota peran khusus seperti <code>pg_write_server_files</code></td><td>tidak perlu superuser; cukup hak atas tabelnya</td></tr>
+<tr><td>Dipakai kalau</td><td>kamu pengelola server dan berkasnya memang di server</td><td>berkasnya di komputermu, yang paling sering terjadi</td></tr></table></div>
+<p>Ada satu lapisan lagi di sini. psql-mu dijalankan lewat <code>docker exec</code>, jadi "komputer tempat psql berjalan" adalah container, bukan laptopmu. Tulis berkasnya di container, lalu ambil dengan <code>docker cp</code>:</p>`,
+        { lang: "shell", code: `docker exec pg18 psql -U postgres -d tokokita -c "\\copy (select order_id, shipping_fee from app.orders where order_id between 104487 and 104494 order by order_id) to '/tmp/ongkir.csv' with (format csv, header)"
+
+docker cp pg18:/tmp/ongkir.csv "$HOME\\Downloads\\ongkir.csv"`, note: "Contoh baca, belum dijalankan. Keberhasilan ditandai baris <code>COPY 8</code>, yaitu jumlah baris yang ditulis. <code>header</code> menambahkan baris judul kolom. <code>\\copy</code> harus ditulis dalam satu baris." },
+        `<p>Arah sebaliknya sama bentuknya: <code>\\copy nama_tabel from 'berkas.csv' with (format csv, header)</code>. Tabel tujuannya harus sudah ada.</p>
+<p>Bentuk <code>COPY</code> yang berjalan di server terlihat begini. Path-nya harus lengkap, dan berkasnya muncul di komputer server:</p>
+<pre class="sql"><code>COPY app.orders TO '/tmp/orders.csv' WITH (FORMAT csv, HEADER);</code></pre>
+<aside class="jebak"><p>Error "No such file or directory" pada <code>COPY</code> padahal berkasnya jelas ada di laptop hampir selalu berarti server mencarinya di komputernya sendiri. Ganti dengan <code>\\copy</code>.</p></aside>`,
+      ],
+      cek: {
+        q: "Database ada di server kantor. Berkas <code>harga.csv</code> ada di laptopmu dan akunmu bukan superuser. Cara mana yang tepat?",
+        opsi: [
+          { t: "<code>\\copy</code> dari psql di laptopmu", benar: true, kenapa: "Berkas dibaca psql di laptop, lalu isinya dikirim ke server. Superuser tidak diperlukan." },
+          { t: "<code>COPY … FROM 'C:\\data\\harga.csv'</code>", kenapa: "Server yang mencari path itu di komputernya sendiri, dan akunmu juga tidak punya hak membaca berkas server." },
+          { t: "Minta password <code>postgres</code> lalu pakai <code>COPY</code>", kenapa: "Server tetap tidak bisa melihat disk laptopmu, dan memakai akun superuser untuk tugas biasa berbahaya." },
+        ],
+      },
+      latihan: ["tools-04-15", "tools-04-16"],
+    },
+    {
+      title: "SQL Server juga diminta ekspor. Mana COPY-nya?",
+      isi: [
+        `<p>T-SQL tidak punya <code>\\copy</code>. Untuk memindahkan data massal antara berkas dan SQL Server, Microsoft menyediakan program terpisah bernama <b>bcp</b> (<i>bulk copy program</i>). Ia ikut terpasang di image container, di folder yang sama dengan sqlcmd.</p>
+<p>Bentuk umumnya <code>bcp database.skema.tabel arah berkas pilihan</code>. Arahnya salah satu dari:</p>
+<div class="tw"><table class="t"><tr><th>Arah</th><th>Artinya</th></tr>
+<tr><td><code>out</code></td><td>seluruh tabel ke berkas</td></tr>
+<tr><td><code>queryout</code></td><td>hasil sebuah query ke berkas</td></tr>
+<tr><td><code>in</code></td><td>berkas ke tabel</td></tr></table></div>`,
+        { lang: "shell", code: `docker exec -it sql1 /opt/mssql-tools18/bin/bcp "SELECT order_id, shipping_fee FROM app.orders WHERE order_id BETWEEN 104487 AND 104494 ORDER BY order_id" queryout /tmp/ongkir.csv -S localhost -U sa -u -d tokokita -c -t ","
+
+docker cp sql1:/tmp/ongkir.csv "$HOME\\Downloads\\ongkir-sqlserver.csv"`, note: "Contoh baca, belum dijalankan. Karena <code>-P</code> tidak ditulis, bcp menanyakan password." },
+        `<div class="tw"><table class="t"><tr><th>Opsi</th><th>Arti</th></tr>
+<tr><td><code>-c</code></td><td>berkas berupa teks biasa. Bawaannya kolom dipisah tab</td></tr>
+<tr><td><code>-t ","</code></td><td>ganti pemisah kolom menjadi koma</td></tr>
+<tr><td><code>-F 2</code></td><td>mulai dari baris ke-2, misalnya untuk melewati judul kolom saat <code>in</code></td></tr>
+<tr><td><code>-u</code></td><td>percayai sertifikat server (bcp versi 18 ke atas). Perhatikan: di sqlcmd huruf untuk ini <code>-C</code></td></tr></table></div>
+<p>Dua beda dengan <code>\\copy</code> yang sering mengejutkan: bcp tidak menulis baris judul kolom, dan <code>-t ","</code> hanya memisah dengan koma tanpa membungkus isi teks dengan kutip. Teks yang mengandung koma akan memecah kolom. Untuk kolom teks bebas, pakai pemisah yang tidak muncul di data, misalnya tab bawaannya.</p>`,
+      ],
+      cek: {
+        q: "Kamu mengekspor nama produk dengan <code>bcp … -c -t \",\"</code>. Satu produk bernama <code>Buku, edisi 2</code>. Apa yang terjadi saat berkas dibuka?",
+        opsi: [
+          { t: "Baris itu tampak punya satu kolom lebih banyak", benar: true, kenapa: "bcp tidak membungkus teks dengan kutip, jadi koma di dalam nama dibaca sebagai pemisah." },
+          { t: "bcp otomatis membungkus nama itu dengan kutip", kenapa: "Itu kebiasaan format CSV di <code>COPY</code> PostgreSQL, bukan bcp." },
+          { t: "bcp berhenti dengan error di baris itu", kenapa: "Ekspornya berhasil diam-diam. Masalahnya baru terlihat oleh pembaca berkas." },
+        ],
+      },
+      latihan: ["tools-04-17"],
+    },
+    {
+      title: "Sebelum mencoba MERGE sungguhan, buat cadangan",
+      isi: [
+        `<p>Data engineer senior bertanya, "Kalau latihanmu merusak database, kembalinya bagaimana?" CSV tidak cukup: ia cuma menyimpan isi satu tabel, tanpa tipe kolom, kunci, atau index. Yang kamu butuhkan adalah cadangan seluruh database.</p>
+<p>Di PostgreSQL alatnya <b>pg_dump</b> untuk membuat cadangan dan <b>pg_restore</b> untuk memulihkannya. pg_dump bisa dijalankan saat database sedang dipakai: pembaca dan penulis lain tidak diblokir.</p>`,
+        { lang: "shell", code: `docker exec pg18 pg_dump -U postgres -F c -f /tmp/tokokita.dump tokokita
+docker cp pg18:/tmp/tokokita.dump "$HOME\\Downloads\\tokokita.dump"
+
+docker exec pg18 createdb -U postgres tokokita_uji
+docker exec pg18 pg_restore -U postgres -d tokokita_uji /tmp/tokokita.dump
+docker exec pg18 psql -U postgres -d tokokita_uji -c "select count(*) from app.orders"`, note: "Contoh baca, belum dijalankan. Hitungan terakhir harus sama dengan di database asal, 12007. Cadangan yang belum pernah dipulihkan belum terbukti bisa dipakai." },
+        `<div class="tw"><table class="t"><tr><th>Opsi</th><th>Arti</th></tr>
+<tr><td><code>-F c</code></td><td>format <i>custom</i>: terkompresi, dan isinya bisa dipilih saat dipulihkan</td></tr>
+<tr><td><code>-F p</code> (bawaan)</td><td>skrip SQL biasa. Dipulihkan dengan <code>psql -f</code>, bukan pg_restore</td></tr>
+<tr><td><code>-n app</code>, <code>-t app.orders</code></td><td>hanya satu skema atau satu tabel</td></tr>
+<tr><td><code>--schema-only</code>, <code>--data-only</code></td><td>struktur saja, atau isi saja</td></tr>
+<tr><td><code>pg_restore -l</code></td><td>menampilkan daftar isi berkas cadangan</td></tr>
+<tr><td><code>pg_restore --clean --if-exists</code></td><td>membuang objek lama dulu sebelum membuatnya lagi. Ini menimpa, jadi periksa database tujuannya</td></tr></table></div>
+<p>pg_dump hanya mencadangkan satu database. Pengguna dan peran milik seluruh server, jadi tidak ikut; untuk itu ada <code>pg_dumpall</code>.</p>
+<p>Di SQL Server, padanannya perintah T-SQL <code>BACKUP DATABASE</code> dan <code>RESTORE DATABASE</code>:</p>
+<pre class="sql"><code>BACKUP DATABASE tokokita
+  TO DISK = '/var/opt/mssql/tokokita.bak'
+  WITH INIT, CHECKSUM;
+
+RESTORE VERIFYONLY FROM DISK = '/var/opt/mssql/tokokita.bak';</code></pre>
+<p><code>INIT</code> menimpa isi berkas lama, <code>CHECKSUM</code> menyimpan angka pemeriksa kerusakan, dan <code>RESTORE VERIFYONLY</code> memeriksa bahwa cadangannya lengkap dan terbaca tanpa memulihkannya. Berkas <code>.bak</code> itu ditulis di komputer server, jadi di sini ada di dalam container.</p>`,
+      ],
+      cek: {
+        q: "Kamu membuat cadangan dengan <code>pg_dump -f cadangan.sql tokokita</code> tanpa <code>-F</code>. Bagaimana memulihkannya?",
+        opsi: [
+          { t: "Jalankan berkas itu dengan <code>psql -f</code>", benar: true, kenapa: "Format bawaan adalah skrip SQL biasa, yang dibaca psql." },
+          { t: "Pakai <code>pg_restore -d</code>", kenapa: "pg_restore hanya membaca format custom, directory, dan tar." },
+          { t: "Salin berkasnya ke folder data server", kenapa: "Folder data tidak boleh diisi dengan tangan. Cadangan dipulihkan lewat alatnya." },
+        ],
+      },
+      latihan: ["tools-04-18", "tools-04-19"],
+    },
+    {
+      title: "Alamat yang diminta aplikasi: connection string",
+      isi: [
+        `<p>Rekanmu menulis skrip laporan dan bertanya, "Alamat databasemu apa?" Yang ia maksud <b>connection string</b>: satu baris teks berisi semua keterangan yang dibutuhkan program untuk tersambung. Bentuknya beda tiap alat, isinya sama: ke mana, database apa, sebagai siapa, dan dengan aturan apa.</p>
+<h3>PostgreSQL</h3>
+<pre class="sql"><code>postgresql://laporan_app@localhost:5432/tokokita?connect_timeout=10&amp;application_name=laporan-ongkir
+
+host=localhost port=5432 dbname=tokokita user=laporan_app connect_timeout=10</code></pre>
+<p>Baris pertama berbentuk alamat web (URI), baris kedua berbentuk pasangan kata kunci. Keduanya diterima psql, misalnya <code>psql "postgresql://…"</code>.</p>
+<div class="tw"><table class="t"><tr><th>Bagian</th><th>Arti</th></tr>
+<tr><td><code>postgresql://</code></td><td>jenis alamatnya</td></tr>
+<tr><td><code>laporan_app</code></td><td>pengguna (<code>user</code>). Kalau tidak ditulis, dipakai nama pengguna sistem operasimu</td></tr>
+<tr><td><code>localhost:5432</code></td><td>komputer server (<code>host</code>) dan port</td></tr>
+<tr><td><code>/tokokita</code></td><td>nama database (<code>dbname</code>). Bawaannya sama dengan nama pengguna</td></tr>
+<tr><td><code>connect_timeout=10</code></td><td>menyerah setelah 10 detik. Tanpa ini, menunggu tanpa batas</td></tr>
+<tr><td><code>application_name</code></td><td>nama programmu, supaya pengelola server tahu sambungan itu milik siapa</td></tr>
+<tr><td><code>sslmode</code></td><td>aturan enkripsi. Bawaannya <code>prefer</code>; <code>require</code> mewajibkan enkripsi, <code>verify-full</code> juga memeriksa bahwa servernya benar</td></tr></table></div>
+<h3>SQL Server</h3>
+<pre class="sql"><code>Server=localhost,1433;Database=tokokita;User ID=laporan_app;Password=&lt;sandi&gt;;Encrypt=True;TrustServerCertificate=True;Connection Timeout=15
+
+Driver={ODBC Driver 18 for SQL Server};Server=tcp:localhost,1433;Database=tokokita;UID=laporan_app;PWD=&lt;sandi&gt;;Encrypt=yes;TrustServerCertificate=yes;</code></pre>
+<p>Baris pertama gaya pustaka .NET (alat pemrograman buatan Microsoft). Baris kedua gaya <b>ODBC</b>, yang dipakai banyak alat lain, termasuk Python, dan diawali nama <b>driver</b> (program penerjemah antara aplikasimu dan database). <code>&lt;sandi&gt;</code> adalah tempat kosong yang kamu isi. <code>TrustServerCertificate</code> sama maknanya dengan <code>-C</code>: hanya untuk server latihan.</p>
+<h3>Sandinya ditaruh di mana?</h3>
+<p>Jangan di dalam kode. PostgreSQL membaca berkas sandi: <code>%APPDATA%\\postgresql\\pgpass.conf</code> di Windows, <code>~/.pgpass</code> di Linux, satu baris per server berbentuk <code>host:port:database:pengguna:sandi</code>. Ada juga variabel <code>PGPASSWORD</code>, tetapi dokumentasi PostgreSQL tidak menyarankannya karena di sebagian sistem pengguna lain bisa melihatnya. Untuk aplikasi, sandi biasanya datang dari variabel lingkungan atau penyimpan rahasia milik server.</p>`,
+      ],
+      cek: {
+        q: "Skrip laporanmu menggantung tanpa pesan apa pun saat server database mati jaringannya. Bagian connection string mana yang membantu?",
+        opsi: [
+          { t: "<code>connect_timeout</code>", benar: true, kenapa: "Ia membatasi lama menunggu sambungan, sehingga skripnya gagal dengan pesan yang jelas." },
+          { t: "<code>application_name</code>", kenapa: "Itu hanya label untuk dikenali di server." },
+          { t: "<code>dbname</code>", kenapa: "Nama database baru diperiksa setelah server bisa dihubungi." },
+        ],
+      },
+      latihan: ["tools-04-20"],
+    },
+    {
+      title: "Latihan dua jendela: kenapa UPDATE-ku diam saja?",
+      isi: [
+        `<p>Skrip koreksi ongkirmu menggantung. Tidak ada error, tidak selesai juga. Kejadian ini paling gampang dipahami kalau kamu membuatnya sendiri. Buka <b>dua</b> jendela PowerShell, dan di masing-masing masuk ke psql:</p>`,
+        { lang: "shell", code: `docker exec -it pg18 psql -U postgres -d tokokita`, note: "Jalankan sekali di Jendela A dan sekali di Jendela B. Contoh baca: latihan ini tidak bisa dijalankan di browser." },
+        `<p>Ketik bergantian sesuai nomor:</p>
+<div class="tw"><table class="t"><tr><th>No</th><th>Jendela A</th><th>Jendela B</th></tr>
+<tr><td>1</td><td><code>BEGIN;</code></td><td></td></tr>
+<tr><td>2</td><td><code>UPDATE app.orders SET shipping_fee = 13000 WHERE order_id = 104487;</code><br>Jawabannya <code>UPDATE 1</code>. Belum disimpan.</td><td></td></tr>
+<tr><td>3</td><td></td><td><code>SELECT shipping_fee FROM app.orders WHERE order_id = 104487;</code><br>Langsung dijawab 12000.00, nilai lama.</td></tr>
+<tr><td>4</td><td></td><td><code>UPDATE app.orders SET shipping_fee = 14000 WHERE order_id = 104487;</code><br>Tidak ada jawaban. Kursornya diam.</td></tr>
+<tr><td>5</td><td><code>ROLLBACK;</code></td><td>Begitu A selesai, B langsung menjawab <code>UPDATE 1</code>.</td></tr>
+<tr><td>6</td><td></td><td>Kembalikan: <code>UPDATE app.orders SET shipping_fee = 12000 WHERE order_id = 104487;</code></td></tr></table></div>
+<p>Di langkah 2, transaksi A memegang <b>kunci baris</b> (<i>row lock</i>) atas pesanan 104487. Selama A belum COMMIT atau ROLLBACK, transaksi lain yang mau mengubah baris yang sama harus antre. Langkah 3 membuktikan bahwa kunci ini tidak menghalangi pembaca: PostgreSQL memberikan versi terakhir yang sudah disimpan.</p>
+<h3>Di SQL Server</h3>
+<p>Buka dua tab query di SSMS dan ketik <code>BEGIN TRANSACTION;</code> di tab A sebagai langkah 1. Langkah 2 sampai 6 sama (<code>ROLLBACK TRANSACTION;</code> di langkah 5), dengan satu beda besar: di langkah 3, <code>SELECT</code> di tab B <b>ikut menunggu</b>. Pengaturan bawaan SQL Server yang dipasang sendiri (READ COMMITTED dengan <code>READ_COMMITTED_SNAPSHOT</code> mati) membuat pembacaan menunggu perubahan yang belum disimpan. Kalau opsi database itu dinyalakan, pembaca mendapat versi lama seperti di PostgreSQL.</p>`,
+      ],
+      cek: {
+        q: "Di PostgreSQL, A sudah <code>UPDATE</code> baris 104487 tanpa COMMIT. Apa yang dilihat <code>SELECT</code> dari B?",
+        opsi: [
+          { t: "Nilai lama, tanpa menunggu", benar: true, kenapa: "Kunci baris menahan penulis lain, bukan pembaca biasa." },
+          { t: "Nilai baru milik A", kenapa: "Perubahan yang belum di-COMMIT tidak terlihat oleh sesi lain." },
+          { t: "Tidak ada jawaban sampai A selesai", kenapa: "Itu perilaku bawaan SQL Server, bukan PostgreSQL. Di PostgreSQL yang menunggu adalah UPDATE kedua." },
+        ],
+      },
+      latihan: ["tools-04-21", "tools-04-22"],
+    },
+    {
+      title: "Siapa yang menahan, dan bagaimana melepaskannya?",
+      isi: [
+        `<p>Di latihan tadi kamu tahu pelakunya. Di kantor tidak: skripmu diam, dan pemegang kuncinya entah siapa. Ulangi langkah 1, 2, dan 4, lalu buka jendela ketiga untuk bertanya ke server:</p>
+<pre class="sql"><code>SELECT pid, pg_blocking_pids(pid) AS ditahan_oleh, state, wait_event_type, query
+FROM pg_stat_activity
+WHERE datname = 'tokokita';</code></pre>
+<p><code>pg_stat_activity</code> berisi satu baris per sambungan. <code>pid</code> adalah nomor sambungan itu di server. <code>pg_blocking_pids</code> menyebut nomor yang menahannya.</p>
+<div class="tw"><table class="t"><tr><th>Yang terlihat</th><th>Artinya</th></tr>
+<tr><td><code>wait_event_type</code> = <code>Lock</code> dan <code>ditahan_oleh</code> terisi</td><td>ini yang sedang menunggu (Jendela B)</td></tr>
+<tr><td><code>state</code> = <code>idle in transaction</code></td><td>transaksinya terbuka tetapi tidak mengerjakan apa pun (Jendela A). Ini pelaku yang paling sering</td></tr></table></div>
+<h3>Menyelesaikannya, dari yang paling sopan</h3>
+<ol><li>Minta pemiliknya <code>COMMIT</code> atau <code>ROLLBACK</code>. Hanya ia yang tahu apakah perubahannya benar.</li>
+<li><code>SELECT pg_cancel_backend(pid);</code> membatalkan query yang sedang berjalan di sambungan itu. Sambungannya tetap hidup. Untuk penahan yang <code>idle in transaction</code> tidak ada query yang bisa dibatalkan, jadi cara ini tidak melepaskan kunci.</li>
+<li><code>SELECT pg_terminate_backend(pid);</code> memutus sambungannya. Transaksinya batal, kuncinya lepas, dan pekerjaannya yang belum disimpan hilang.</li></ol>
+<p>Pasang pagar supaya tidak menunggu selamanya: <code>SET lock_timeout = '5s';</code> membuat perintahmu gagal dengan pesan setelah 5 detik menunggu kunci. Pengaturan <code>idle_in_transaction_session_timeout</code> memutus sesi yang membiarkan transaksinya menganggur. Keduanya bawaannya mati.</p>
+<h3>Padanan SQL Server</h3>
+<pre class="sql"><code>SELECT session_id, blocking_session_id, wait_type, command
+FROM sys.dm_exec_requests
+WHERE blocking_session_id &lt;&gt; 0;
+
+KILL 57;                  -- ganti 57 dengan nomor penahannya
+SET LOCK_TIMEOUT 5000;    -- satuannya milidetik; bawaan -1, menunggu terus</code></pre>
+<h3>Kalau saling menunggu</h3>
+<p>Kalau A memegang baris 1 lalu meminta baris 2, sementara B memegang baris 2 lalu meminta baris 1, keduanya tidak akan pernah selesai. Ini <b>deadlock</b>. PostgreSQL mendeteksinya sendiri dan membatalkan salah satu transaksi. Cara menghindarinya: semua skrip mengubah baris dalam urutan yang sama, dan yang dibatalkan dicoba ulang.</p>`,
+      ],
+      cek: {
+        q: "Penahannya berstatus <code>idle in transaction</code> dan pemiliknya sudah pulang. Kamu punya izin. Apa yang melepaskan kuncinya?",
+        opsi: [
+          { t: "<code>pg_terminate_backend</code> dengan pid-nya", benar: true, kenapa: "Memutus sambungan membatalkan transaksinya, sehingga kuncinya lepas." },
+          { t: "<code>pg_cancel_backend</code> dengan pid-nya", kenapa: "Ia membatalkan query yang sedang berjalan, padahal sambungan itu sedang menganggur." },
+          { t: "Menjalankan ulang <code>UPDATE</code>-mu di jendela baru", kenapa: "Perintah baru ikut antre di belakang kunci yang sama." },
+        ],
+      },
+      latihan: ["tools-04-23", "tools-04-24"],
+    },
+    {
+      title: "Laporannya harus jadi setiap pagi, tanpa kamu",
+      isi: [
+        `<p>Tim keuangan ingin ringkasan ongkir tersimpan setiap pagi pukul 06.00. Di SQL Server ada penjadwal bawaan bernama <b>SQL Server Agent</b>. Tiga istilahnya:</p>
+<ul><li><b>Job</b>: satu pekerjaan bernama, misalnya "ringkasan ongkir".</li>
+<li><b>Step</b>: satu langkah di dalam job, biasanya satu perintah T-SQL. Satu job bisa berisi beberapa step berurutan.</li>
+<li><b>Schedule</b>: kapan job dijalankan. Satu jadwal bisa dipakai beberapa job.</li></ul>
+<p>Agent bawaannya mati. Di container Linux, ia dinyalakan lewat variabel <code>MSSQL_AGENT_ENABLED=true</code> saat <code>docker run</code>. Jadi untuk mencobanya, hapus container <code>sql1</code> lalu buat lagi dengan tambahan <code>-e "MSSQL_AGENT_ENABLED=true"</code>; datanya aman di volume.</p>
+<pre class="sql"><code>USE tokokita;
+CREATE TABLE dbo.ringkasan_ongkir (dibuat datetime2, pesanan int, ongkir numeric(14,2));
+GO
+USE msdb;
+EXEC sp_add_job @job_name = N'ringkasan ongkir';
+EXEC sp_add_jobstep @job_name = N'ringkasan ongkir', @step_name = N'simpan',
+     @database_name = N'tokokita',
+     @command = N'INSERT INTO dbo.ringkasan_ongkir
+       SELECT SYSDATETIME(), COUNT(*), SUM(shipping_fee) FROM app.orders;';
+EXEC sp_add_schedule @schedule_name = N'tiap pagi',
+     @freq_type = 4, @freq_interval = 1, @active_start_time = 060000;
+EXEC sp_attach_schedule @job_name = N'ringkasan ongkir', @schedule_name = N'tiap pagi';
+EXEC sp_add_jobserver @job_name = N'ringkasan ongkir';
+EXEC sp_start_job N'ringkasan ongkir';</code></pre>
+<p><code>sp_…</code> adalah prosedur bawaan di database <code>msdb</code>, tempat Agent menyimpan pekerjaannya. <code>@freq_type = 4</code> berarti harian, <code>@freq_interval = 1</code> berarti setiap 1 hari, dan jam ditulis sebagai angka <code>HHmmss</code>. <code>sp_add_jobserver</code> menugaskan job ke server ini; tanpa langkah itu job tidak dijalankan. <code>sp_start_job</code> mencobanya sekarang tanpa menunggu pagi.</p>
+<p>Riwayatnya dilihat dengan <code>EXEC msdb.dbo.sp_help_jobhistory @job_name = N'ringkasan ongkir';</code> (kolom <code>run_status</code>: 1 berhasil, 0 gagal), atau di SSMS: buka <b>SQL Server Agent</b>, klik kanan <b>Jobs</b>, pilih <b>View History</b>.</p>
+<h3>Padanannya di PostgreSQL</h3>
+<p>PostgreSQL tidak punya penjadwal bawaan. Dua pilihan yang umum:</p>
+<div class="tw"><table class="t"><tr><th>Pilihan</th><th>Cara kerjanya</th><th>Cocok kalau</th></tr>
+<tr><td>Ekstensi <b>pg_cron</b></td><td>tambahan yang dipasang di server; jadwal ditulis di dalam database</td><td>pekerjaannya cuma SQL dan kamu boleh memasang ekstensi</td></tr>
+<tr><td>Penjadwal sistem operasi: <i>cron</i> di Linux, Task Scheduler di Windows</td><td>menjalankan <code>psql -f ringkasan.sql</code> pada jam tertentu</td><td>ada langkah di luar database, atau server tidak boleh diubah</td></tr></table></div>
+<pre class="sql"><code>SELECT cron.schedule('ringkasan-ongkir', '0 6 * * *', 'INSERT INTO ringkasan_ongkir …');
+SELECT * FROM cron.job_run_details;
+SELECT cron.unschedule('ringkasan-ongkir');</code></pre>
+<p><code>'0 6 * * *'</code> dibaca: menit 0, jam 6, setiap tanggal, setiap bulan, setiap hari. pg_cron harus didaftarkan di <code>shared_preload_libraries</code> (daftar tambahan yang dimuat saat server mulai) lalu dipasang dengan <code>CREATE EXTENSION pg_cron</code>.</p>
+<aside class="kerja"><p>Job yang gagal diam-diam lebih berbahaya daripada job yang tidak ada, karena orang mengira angkanya terbaru. Periksa riwayatnya, dan simpan waktu pembuatan di setiap baris ringkasan seperti contoh di atas.</p></aside>`,
+      ],
+      cek: {
+        q: "Job sudah dibuat beserta step dan jadwalnya, tetapi tidak pernah berjalan. Agent menyala. Apa yang paling mungkin terlewat?",
+        opsi: [
+          { t: "<code>sp_add_jobserver</code> untuk job itu", benar: true, kenapa: "Job harus ditugaskan ke server sebelum dijalankan." },
+          { t: "<code>GO</code> setelah setiap <code>EXEC</code>", kenapa: "<code>GO</code> hanya pemisah batch untuk sqlcmd dan SSMS, tidak memengaruhi jadwal." },
+          { t: "Step kedua, karena job butuh minimal dua", kenapa: "Satu step sudah cukup untuk sebuah job." },
+        ],
+      },
+      latihan: ["tools-04-25", "tools-04-26"],
+    },
+    {
       title: "Besok dibuka lagi, datanya masih ada?",
       isi: [
         `<p>Hari sudah sore. Mematikan server tidak membuang data: <code>docker stop</code> mematikannya, dan <code>docker start</code> menyalakannya lagi dengan isi yang sama, jadi TokoKita tidak perlu dimuat ulang.</p>`,
         { lang: "shell", code: "docker stop pg18 sql1\ndocker start pg18 sql1\n\n# menghapus container dan datanya (tidak bisa dibatalkan):\n# docker rm -f pg18\n# docker volume rm pgdata", note: "Baris penghapusan sengaja diberi tanda komentar <code>#</code>. Hapus tanda itu hanya kalau kamu benar-benar ingin mulai dari awal." },
-        `<p><code>docker rm pg18</code> menghapus container, tetapi volume bernama seperti <code>pgdata</code> dan <code>sqldata</code> tetap ada. Data baru hilang permanen kalau kamu menjalankan <code>docker volume rm pgdata</code>.</p>
+        `<p><code>docker rm pg18</code> menghapus container, tetapi volume bernama seperti <code>pgdata</code> dan <code>sqldata</code> tetap ada, bahkan dengan <code>docker rm -v</code> (opsi itu hanya ikut membuang volume tanpa nama). Data baru hilang permanen kalau kamu menjalankan <code>docker volume rm pgdata</code>.</p>
 <h3>Kalau lebih suka tampilan grafis</h3>
 <p><b>SSMS</b> (<i>SQL Server Management Studio</i>) adalah aplikasi Windows gratis dari Microsoft. Pasang dari halaman resminya di learn.microsoft.com, atau dengan <code>winget install --id Microsoft.SQLServerManagementStudio -e</code>. Di jendela <i>Connect to Server</i>:</p>
 <ul><li><b>Server name</b>: <code>localhost,1433</code></li>
@@ -257,7 +513,31 @@ docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /
       latihan: ["tools-04-03", "tools-04-13"],
     },
   ],
+  perintah: [
+    { kelompok: "Menyalakan server", bentuk: "docker run -d --name pg18 -e POSTGRES_PASSWORD=sandi -p 127.0.0.1:5432:5432 -v pgdata:/var/lib/postgresql postgres:18", arti: "PostgreSQL 18. Sandi hanya berlaku saat volume masih kosong.", lain: true },
+    { bentuk: "docker run -d --name sql1 -e \"ACCEPT_EULA=Y\" -e \"MSSQL_SA_PASSWORD=sandi\" -p 127.0.0.1:1433:1433 -v sqldata:/var/opt/mssql mcr.microsoft.com/mssql/server:2025-latest", arti: "SQL Server 2025. Tambahkan -e MSSQL_AGENT_ENABLED=true kalau butuh Agent.", lain: true },
+    { bentuk: "docker stop nama\ndocker start nama\ndocker cp asal container:/tujuan", arti: "Mematikan, menyalakan lagi, dan menyalin berkas.", lain: true },
+    { kelompok: "psql", bentuk: "psql -U pengguna -d database -c \"perintah\"\npsql -v ON_ERROR_STOP=1 -1 -f berkas.sql", arti: "-1 satu transaksi; ON_ERROR_STOP berhenti di error pertama.", lain: true },
+    { bentuk: "\\l  \\dn  \\dt skema.*  \\d skema.tabel  \\q", arti: "Perintah meta: daftar database, skema, tabel, struktur, keluar.", lain: true },
+    { kelompok: "sqlcmd", bentuk: "sqlcmd -S server,port -U login -C -d database -Q \"query\"\nsqlcmd -S server -U login -C -b -i berkas.sql", arti: "Tanpa -P sandi ditanyakan. Di prompt, GO mengirim batch.", lain: true },
+    { kelompok: "Ekspor dan impor", bentuk: "\\copy (query) to 'berkas.csv' with (format csv, header)\n\\copy tabel from 'berkas.csv' with (format csv, header)", arti: "Berkas di komputer tempat psql berjalan.", lain: true },
+    { bentuk: "COPY tabel TO '/path/berkas.csv' WITH (FORMAT csv, HEADER)", arti: "Berkas di komputer server; butuh hak khusus.", lain: true },
+    { bentuk: "bcp database.skema.tabel out|in berkas -S server -U login -u -c -t \",\"\nbcp \"query\" queryout berkas -S server -U login -u -c", arti: "Tidak menulis judul kolom dan tidak memberi kutip.", lain: true },
+    { kelompok: "Cadangan", bentuk: "pg_dump -U pengguna -F c -f berkas.dump database\npg_restore -U pengguna -d database_tujuan berkas.dump\npg_restore -l berkas.dump", arti: "Pulihkan ke database uji dan bandingkan.", lain: true },
+    { bentuk: "BACKUP DATABASE nama TO DISK = 'berkas.bak' WITH INIT, CHECKSUM\nRESTORE VERIFYONLY FROM DISK = 'berkas.bak'", arti: "Cadangan SQL Server; berkasnya di komputer server.", lain: true },
+    { kelompok: "Sambungan", bentuk: "postgresql://pengguna@server:port/database?connect_timeout=10\nServer=server,port;Database=nama;User ID=login;Password=sandi;Encrypt=True", arti: "Sandi jangan ditulis di kode.", lain: true },
+    { kelompok: "Kunci dan penahan", bentuk: "SELECT pid, pg_blocking_pids(pid), state, query FROM pg_stat_activity", arti: "Siapa menunggu siapa.", lain: true },
+    { bentuk: "SELECT pg_cancel_backend(pid)\nSELECT pg_terminate_backend(pid)\nSET lock_timeout = '5s'", arti: "Membatalkan query, memutus sambungan, atau membatasi lama menunggu.", lain: true },
+    { bentuk: "SELECT session_id, blocking_session_id FROM sys.dm_exec_requests\nKILL nomor\nSET LOCK_TIMEOUT 5000", arti: "Padanan SQL Server.", lain: true },
+    { kelompok: "Penjadwalan", bentuk: "EXEC sp_add_job / sp_add_jobstep / sp_add_schedule / sp_attach_schedule / sp_add_jobserver / sp_start_job", arti: "Membuat dan menjalankan job SQL Server Agent di msdb.", lain: true },
+    { bentuk: "EXEC msdb.dbo.sp_help_jobhistory @job_name = N'nama'", arti: "Riwayat job; run_status 1 berhasil, 0 gagal.", lain: true },
+    { bentuk: "SELECT cron.schedule('nama', '0 6 * * *', 'perintah')\nSELECT cron.unschedule('nama')", arti: "Ekstensi pg_cron di PostgreSQL.", lain: true },
+  ],
   tsql: [
+    { pg: "\\copy … to / from", tsql: "bcp … queryout / in", note: "bcp program terpisah, tidak menulis judul kolom." },
+    { pg: "pg_dump, pg_restore", tsql: "BACKUP DATABASE, RESTORE DATABASE", note: "Perintah SQL Server ditulis di T-SQL dan berkasnya berada di komputer server." },
+    { pg: "pg_stat_activity, pg_terminate_backend", tsql: "sys.dm_exec_requests, KILL", note: "Dengan READ_COMMITTED_SNAPSHOT mati, SELECT di SQL Server juga bisa tertahan." },
+    { pg: "pg_cron atau penjadwal sistem operasi", tsql: "SQL Server Agent", note: "Agent bawaan SQL Server; PostgreSQL tidak punya penjadwal bawaan." },
     { pg: "psql -c \"…\" / psql -f berkas.sql", tsql: "sqlcmd -Q \"…\" / sqlcmd -i berkas.sql", note: "Jangan menulis GO di dalam -Q. Opsi -b di sqlcmd berpadanan dengan ON_ERROR_STOP di psql: berhenti di error pertama." },
     { pg: "titik koma mengirim perintah (prompt psql)", tsql: "GO di baris sendiri mengirim batch (prompt sqlcmd)", note: "GO dikenali sqlcmd dan SSMS, bukan perintah T-SQL; alat itu tidak pernah mengirim GO ke server. Keluar dari psql dengan \\q, dari sqlcmd dengan EXIT atau QUIT." },
     { pg: "\\l, \\dn, \\dt app.*", tsql: "select name from sys.databases; select name from sys.schemas; select name from sys.tables", note: "sys.databases berisi satu baris per database, sys.tables satu baris per tabel pengguna di database yang sedang dipakai. Di SSMS, Object Explorer menampilkan hal yang sama." },
@@ -278,6 +558,11 @@ docker exec -it sql1 /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /
     "Perbedaan yang terasa di SQL Server sungguhan: perbandingan teks tidak membedakan huruf besar-kecil (collation CI), GO memisahkan batch, MERGE wajib titik koma, ISNULL dan DATEADD mengikuti tipe masukannya.",
     "Azure Data Studio sudah dihentikan sejak 28 Februari 2026; pakai SSMS atau VS Code dengan ekstensi MSSQL.",
     "Password contoh hanya untuk laptop. Buka port dengan 127.0.0.1, dan jangan simpan password di repo.",
+    "<code>COPY</code> menyentuh berkas di komputer server, <code>\\copy</code> di komputer psql; di SQL Server pakai bcp.",
+    "Cadangan dibuat dengan pg_dump dan baru terbukti setelah dipulihkan ke database uji.",
+    "Connection string berisi server, port, database, pengguna, dan pengaturan; sandi disimpan terpisah.",
+    "Transaksi yang belum selesai menahan penulis lain. Cari penahannya, minta diselesaikan, dan pasang lock_timeout.",
+    "SQL Server Agent: job, step, schedule. Di PostgreSQL pakai pg_cron atau penjadwal sistem operasi.",
   ],
   drills,
 };

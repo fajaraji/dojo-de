@@ -69,6 +69,9 @@ h2.judul-bagian{font-size:clamp(22px,2.4vw,27px);margin-top:30px}
 h3{font-size:17.5px;line-height:1.35;margin:28px 0 8px}
 .lede{font-size:18.5px;line-height:1.6;max-width:62ch;margin:0 0 18px}
 .topik{color:var(--muted);font-size:14.5px;margin:-4px 0 14px}
+.pembuka{font-size:17px;margin:0 0 18px}
+dfn{font-style:normal;font-weight:700}
+.sumber{color:var(--muted);font-size:14px;margin:.8em 0 0}
 code{font-family:var(--f-mono);font-size:.86em;background:var(--sunken);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 pre code{overflow-wrap:normal}
 /* tanpa ini, font kode menggabung >= menjadi satu lambang, dan pembaca baru tidak tahu apa yang harus diketik */
@@ -150,10 +153,10 @@ td.bar span{position:relative}
 .alur>*{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 14px;font-weight:600;font-size:14.5px;line-height:1.4;margin:0;max-width:24ch}
 .alur>*>small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
 .alur>*:not(:last-child)::after{content:"→";position:absolute;right:-24px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700}
-aside.tips,aside.jebak,aside.kerja{border-radius:var(--r);padding:12px 16px;margin:20px 0;max-width:70ch}
+aside.tips,aside.jebak,aside.kerja,aside.soal{border-radius:var(--r);padding:12px 16px;margin:20px 0;max-width:70ch}
 aside.tips{background:var(--accent-soft)}
 aside.jebak{background:var(--warn-soft)}
-aside.kerja{background:var(--sunken)}
+aside.kerja,aside.soal{background:var(--sunken)}
 aside p{margin:0 0 .6em} aside p:last-child{margin:0}
 details.lanjut{margin:20px 0;max-width:70ch;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
 details.lanjut summary,details.hitung summary{cursor:pointer;font-weight:600}
@@ -188,6 +191,21 @@ h2.coba{margin-bottom:4px}
 .opt{text-align:left;font-weight:500;padding:10px 14px;line-height:1.5}
 .opt.right{border-color:var(--accent);background:var(--accent-soft)}
 .opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt[aria-pressed="true"]:not(.right,.wrong),.yt[aria-pressed="true"]:not(.right,.wrong){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt.urut{display:flex;gap:12px;align-items:baseline}
+.urut .no:empty::before{content:"\00a0"}
+.urut .no{flex:none;width:24px;height:24px;line-height:22px;text-align:center;border:1px solid var(--line);border-radius:6px;font-weight:700;font-variant-numeric:tabular-nums}
+.yt.right,select.pasang.right{border-color:var(--accent);background:var(--accent-soft)}
+.yt.wrong,select.pasang.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt:disabled,.yt:disabled,select.pasang:disabled{opacity:1}
+.baris>*{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.baris>*:first-child{border-top:0}
+.baris .row{margin:0;flex-wrap:nowrap}
+select.pasang{font:inherit;font-size:15px;max-width:min(320px,100%);padding:7px 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--ink)}
+details.gist{margin:0 0 12px;font-size:14.5px;max-width:72ch}
+details.gist summary{cursor:pointer;color:var(--muted);font-weight:600}
+details.gist p{margin:6px 0 0}
+.kasus{margin:34px 0 10px}
 textarea.ed{width:100%;min-height:120px;resize:vertical;background:var(--code-bg);color:var(--code-fg);border:1px solid var(--line);border-radius:var(--r);font-family:var(--f-mono);font-size:13.5px;line-height:1.65;padding:14px 16px;tab-size:2}
 .ex textarea.ed{margin:6px 0 8px;min-height:0}
 textarea.ed.py{tab-size:4}
@@ -216,6 +234,14 @@ dl.terms dd{margin:0}
 .callout{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:12px 16px;margin:16px 0;max-width:70ch}
 .callout.warn,.callout.exam{background:var(--warn-soft);border-color:transparent}
 .callout b.lab{display:block;margin-bottom:4px}
+table.bentuk td:first-child{width:46%}
+table.bentuk code{white-space:pre-wrap}
+table.bentuk tr.kel th{background:var(--sunken);font-size:14px}
+table.istilah td:first-child{width:22%}
+table.istilah td:last-child{width:22%}
+.saring{display:block;font-weight:600;margin:18px 0 4px}
+.saring input{display:block;font:inherit;font-weight:400;font-size:16px;width:min(420px,100%);margin-top:6px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink)}
+details.tbl.cakup summary{font-family:inherit;font-size:16px}
 .clock{font-family:var(--f-mono);font-size:22px;font-weight:700;min-width:7ch;font-variant-numeric:tabular-nums}
 .clock.over{color:var(--bad)}
 ol.peta{list-style:none;padding:0;margin:0;max-width:820px}
@@ -254,6 +280,8 @@ details.tbl p{margin:6px 0}
   .segs a{height:28px}
   table.t th,table.t td{padding:6px 8px}
   .cek,.box,.peraga{padding:14px}
+  .baris>*{grid-template-columns:1fr}
+  select.pasang{font-size:16px;width:100%}
   .maju{width:100%}
   .alur,.prose>.alur{flex-direction:column;gap:26px;padding-right:0}
   .alur>*{max-width:none}

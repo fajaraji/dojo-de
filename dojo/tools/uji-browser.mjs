@@ -5,7 +5,7 @@
 // Pilihan: {lebar: true} hanya memeriksa lebar halaman dan kata yang terpotong di tabel; {soal: true} hanya mengerjakan semua soal latihan dengan mengklik tombolnya
 // (jawaban salah, petunjuk, solusi, jawaban benar). Progres di browser dikembalikan sesudahnya; muat ulang halaman setelah selesai.
 import { loadLesson } from "../content/index.js";
-import { itemByKey, pagesOf } from "../app/bagian.js";
+import { KLIK, itemByKey, pagesOf } from "../app/bagian.js";
 
 const tidur = (ms) => new Promise(r => setTimeout(r, ms));
 const sampai = async (f, ms = 90000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await tidur(60); } return false; };
@@ -80,10 +80,37 @@ async function halaman(id, n, snaps, lebar, L) {
   return masalah;
 }
 
+/** Mengisi satu soal klik di layar. `nilai` memakai bentuk yang sama dengan kunci jawaban di materi. */
+function isiKlik(d, nilai) {
+  const kotak = document.getElementById("klik-" + d.id), tekan = (pilih) => { const b = kotak.querySelector(pilih); if (b) b.click(); return !!b; };
+  if (d.kind === "choice") return tekan(`[data-i="${nilai}"]`);
+  if (d.kind === "yesno") return nilai.every((v, r) => tekan(`[data-r="${r}"][data-v="${v}"]`));
+  if (d.kind === "match") return nilai.every((v, r) => { const s = kotak.querySelector(`select[data-r="${r}"]`); if (!s) return false; s.value = String(v); s.dispatchEvent(new Event("change", { bubbles: true })); return s.value === String(v); });
+  for (const b of [...kotak.querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.i)) tekan(`[data-i="${b}"]`); // kosongkan dulu
+  return nilai.every(i => tekan(`[data-i="${i}"]`));
+}
+const jawabanSalah = (d) => d.kind === "choice" ? (d.answer + 1) % d.options.length : d.kind === "yesno" ? d.answer.map((x, i) => i ? x : !x) : d.kind === "match" ? d.answer.map((x, i) => i ? x : (x + 1) % d.choices.length)
+  : d.kind === "order" ? [...d.answer].reverse() : [...d.answer.slice(1), d.options.findIndex((_, i) => !d.answer.includes(i))];
+
+/** Simulasi ujian: semua dijawab salah lalu dinilai, diulang, lalu semua dijawab benar. */
+async function simulasi(id, soal, catat) {
+  const main = document.getElementById("main"), nilai = () => (/Nilaimu (\d+)%/.exec(main.textContent) || [])[1];
+  for (const [nama, isi, harus] of [["salah", jawabanSalah, (n) => n < 60], ["benar", (d) => d.answer, (n) => n === 100]]) {
+    for (const d of soal) { window.__uji.soal++; if (!isiKlik(d, isi(d))) catat(`${d.id}: jawaban ${nama} tidak bisa diklik`); }
+    main.querySelector('[data-act="ujian-selesai"]').click();
+    if (!await sampai(() => nilai() !== undefined, 5000)) { catat("nilai simulasi tidak tampil"); return; }
+    if (!harus(Number(nilai()))) catat(`semua dijawab ${nama}, tetapi nilainya ${nilai()}%`);
+    if (main.querySelectorAll(".drill .fb").length !== soal.length) catat("pembahasan tidak tampil di semua soal");
+    main.querySelector('[data-act="exam-reset"]').click();
+    if (!await sampai(() => main.querySelector('[data-act="ujian-selesai"]') && !main.querySelector('[aria-pressed="true"]'), 5000)) catat("Ulang dari awal tidak mengosongkan jawaban");
+  }
+}
+
 // Mengerjakan semua soal di satu halaman seperti pembaca: salah dulu, buka petunjuk dan solusi, lalu benar.
-async function soalHalaman(id, n, soal) {
+async function soalHalaman(id, n, soal, L) {
   const main = document.getElementById("main"), masalah = [];
   main.innerHTML = ""; await buka(id, n); await sampai(() => main.querySelector("h1")); await tidur(60);
+  if (L.exam && L.exam.nilai) { await simulasi(id, soal, (x) => masalah.push(`${id}/${n}: ${x}`)); return masalah; }
   for (const d of soal) {
     const el = (awal) => document.getElementById(awal + d.id), catat = (x) => masalah.push(`${id}/${n} ${d.id}: ${x}`);
     const kotak = el("d-"), tombol = (act) => kotak.querySelector(`[data-act="${act}"]`), pesan = () => (el("fb-") || {}).textContent || "";
@@ -97,6 +124,20 @@ async function soalHalaman(id, n, soal) {
       for (const b of opsi.filter(b => Number(b.dataset.i) !== d.answer)) { b.click(); if (!/^Belum tepat/.test(pesan())) catat("pilihan salah tidak ditandai salah"); }
       opsi.find(b => Number(b.dataset.i) === d.answer).click();
       if (!/^Benar/.test(pesan()) || kotak.querySelectorAll(".right").length !== 1 || kotak.querySelector(".wrong")) catat("pilihan benar tidak diterima");
+      continue;
+    }
+    if (KLIK.has(d.kind)) {
+      for (const [nama, isi] of [["kosong", null], ["salah", jawabanSalah(d)]]) {
+        if (isi && !isiKlik(d, isi)) catat("jawaban salah tidak bisa diklik");
+        await klik(tombol("check"));
+        if (!/^Belum tepat/.test(pesan())) catat(`jawaban ${nama} tidak ditolak`);
+      }
+      tombol("hint").click(); if (!/^Petunjuk: ./.test(pesan())) catat("petunjuk tidak tampil");
+      if (tombol("sol").disabled) catat("jawaban masih terkunci setelah dua kali cek");
+      tombol("sol").click(); if (!/^Jawaban yang benar/.test(pesan()) || !el("fb-").querySelector("li")) catat("jawaban tidak tampil");
+      if (!isiKlik(d, d.answer)) catat("jawaban benar tidak bisa diklik");
+      await klik(tombol("check"));
+      if (!/^Benar/.test(pesan()) || !kotak.classList.contains("done")) catat(`jawaban benar ditolak: ${pesan().slice(0, 120)}`);
       continue;
     }
     if (d.kind === "explain") {
@@ -142,10 +183,11 @@ export async function mulai(ids, { lebar = false, soal = false } = {}) {
   const simpanan = soal ? Object.entries(localStorage).filter(([k]) => k.startsWith("dojo2:")) : [];
   window.__uji = { selesai: false, halaman: 0, contoh: 0, soal: 0, masalah: [] };
   for (const L of daftar.filter(x => !ids || ids.includes(x.id))) {
-    const materi = await loadLesson(L.id), halamanBab = pagesOf(materi), snaps = await (await fetch(new URL(`../content/hasil/${L.id}.json`, import.meta.url))).json();
-    for (let n = 1; n <= L.bagian.length; n++) {
+    const materi = await loadLesson(L.id), halamanBab = pagesOf(materi), snaps = await fetch(new URL(`../content/hasil/${L.id}.json`, import.meta.url)).then(r => { if (!r.ok) throw new Error(`content/hasil/${L.id}.json belum ada`); return r.json(); });
+    if (halamanBab.length !== L.bagian.length) window.__uji.masalah.push(`${L.id}: daftar.json berisi ${L.bagian.length} halaman, babnya ${halamanBab.length}. Jalankan tools/build-daftar.mjs.`);
+    for (let n = 1; n <= halamanBab.length; n++) {
       if (soal && !(halamanBab[n - 1] && halamanBab[n - 1].drills.length)) continue;
-      try { window.__uji.masalah.push(...await (soal ? soalHalaman(L.id, n, halamanBab[n - 1].drills) : halaman(L.id, n, snaps, lebar, materi))); }
+      try { window.__uji.masalah.push(...await (soal ? soalHalaman(L.id, n, halamanBab[n - 1].drills, materi) : halaman(L.id, n, snaps, lebar, materi))); }
       catch (e) { window.__uji.masalah.push(`${L.id}/${n}: ${e.message}`); }
       window.__uji.halaman++;
     }

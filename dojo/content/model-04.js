@@ -34,21 +34,24 @@ export default {
   id: "model-04",
   part: "model",
   title: "Membangun tabel fakta",
-  topik: "lookup surrogate key, point-in-time join, accumulating snapshot, mart, dan rekonsiliasi",
+  topik: "lookup surrogate key, point-in-time join, jenis tabel fakta, sifat measure, data terlambat, mart, dan rekonsiliasi",
   lead: "Delapan pesanan hari Sabtu harus masuk ke gudang data, dan totalnya harus sama persis dengan aplikasi. Di bab ini kamu memuatnya ke tabel fakta, mencari kunci dimensi yang tepat, mencocokkan hasilnya dengan sumber, lalu menyusun ringkasan bulanan.",
-  minutes: 110,
+  minutes: 160,
   goals: [
     "Menetapkan grain tabel fakta sebagai kalimat sebelum menulis SQL, lalu mempelajari data sumbernya dengan query.",
     "Mengisi tabel fakta dengan mencari surrogate key dimensi lewat JOIN, termasuk versi SCD tipe 2 yang berlaku pada tanggal kejadian.",
     "Mengarahkan baris yang dimensinya tidak ditemukan ke unknown member (-1), supaya total tetap cocok dengan sumber.",
     "Membangun transaction fact table, accumulating snapshot yang diperbarui saat tonggak baru terjadi, dan mart ringkasan bulanan.",
     "Memeriksa hasil muatan dengan membandingkan jumlah baris dan total angka ke sumber, lalu memilih tabel atau materialized view untuk mart.",
+    "Memuat ulang tanpa dobel, menangani fakta yang datang terlambat, dan menyimpan angka dalam mata uang asing.",
+    "Membangun periodic snapshot dan factless fact table, serta membedakan measure additive, semi-additive, dan non-additive.",
   ],
   terms: [
     { term: "lookup surrogate key", def: "Langkah mencari surrogate key dimensi untuk setiap baris fakta, dengan JOIN dari natural key di sumber ke natural key di tabel dimensi." },
     { term: "point-in-time join", def: "JOIN ke dimensi SCD tipe 2 yang memilih versi yang berlaku pada tanggal kejadian, dengan syarat tanggal kejadian <code>between valid_from and valid_to</code>." },
     { term: "late arriving dimension", def: "Keadaan ketika baris fakta sudah datang, tetapi anggota dimensinya belum dimuat ke tabel dimensi. Salah satu cara menanganinya: baris fakta itu sementara diarahkan ke unknown member." },
     { term: "tonggak", def: "Tahap penting dalam perjalanan sebuah proses, misalnya pesanan dibuat, dikirim, dan diterima. Di accumulating snapshot, setiap tonggak punya kolom tanggal sendiri. Dalam bahasa Inggris disebut <i>milestone</i>." },
+    { term: "late arriving fact", def: "Fakta yang baru tiba sesudah waktunya, misalnya pesanan bulan lalu yang dimuat bulan ini. Kunci dimensinya dicari pada tanggal kejadian." },
     { term: "rekonsiliasi", def: "Pemeriksaan bahwa hasil muatan cocok dengan sumbernya: jumlah baris, total setiap angka, dan tidak ada kunci kosong atau baris dobel." },
   ],
   introduces: [],
@@ -147,6 +150,47 @@ export default {
       latihan: ["model-04-06", "model-04-12"],
     },
     {
+      title: "Muatannya terjalankan dua kali",
+      isi: [
+        `<p>Jadwal semalam rupanya berjalan dua kali. Untuk tabel faktamu, muatan kedua mencoba memasukkan pesanan yang sudah ada:</p>`,
+        { setup: WITH_ORDER_LINE, sql: "insert into dw.fact_order_line\nselect * from dw.fact_order_line\nwhere order_id = 104487;", galat: "23505" },
+        `<p>PRIMARY KEY menyelamatkanmu: barisnya ditolak, bukan digandakan. Tetapi muatan yang baik harus bisa diulang tanpa gagal dan tanpa dobel, atau <b>idempoten</b>. Cara pertama, lewati yang sudah ada:</p>`,
+        { setup: WITH_ORDER_LINE, sql: "insert into dw.fact_order_line\nselect * from dw.fact_order_line\nwhere order_id between 104487 and 104494\non conflict (order_id, line_no) do nothing;\n\nselect count(*) as baris, sum(net_amount) as nilai_bersih\nfrom dw.fact_order_line\nwhere order_id between 104487 and 104494;", note: "Tetap 14 baris dan 3.061.200. DO NOTHING tidak memperbarui baris yang nilainya sudah berubah di sumber; untuk itu pakai DO UPDATE." },
+        `<p>Cara kedua, ganti satu periode penuh: hapus barisnya, lalu muat lagi dari sumber. Ini cocok kalau sumber bisa menghapus atau mengubah baris:</p>`,
+        { setup: WITH_ORDER_LINE, sql: "delete from dw.fact_order_line\nwhere order_date_key = 20240921;\n\ninsert into dw.fact_order_line (order_id, line_no, order_date_key,\n       customer_sk, product_sk, qty, gross_amount, discount, net_amount)\nselect oi.order_id, oi.line_no, 20240921, -1, -1, oi.qty,\n       oi.qty * oi.unit_price, oi.discount,\n       oi.qty * oi.unit_price - oi.discount\nfrom app.order_items as oi\njoin app.orders as o on o.order_id = oi.order_id\nwhere o.order_ts >= '2024-09-21' and o.order_ts < '2024-09-22';\n\nselect count(*) as baris, count(distinct order_id) as pesanan\nfrom dw.fact_order_line\nwhere order_date_key = 20240921;", note: "19 pesanan hari itu, tanpa dobel berapa kali pun dijalankan. Kunci dimensi di contoh ini sengaja -1 supaya pendek; muatan sungguhan memakai lookup yang sama seperti sebelumnya." },
+        `<p>Hapus dan muat harus dijalankan sebagai satu kesatuan: keduanya berhasil, atau keduanya batal. Kalau terpisah dan muatan gagal sesudah penghapusan, hari itu kosong di laporan.</p>`,
+      ],
+      cek: {
+        q: "Muatan harian memakai <code>insert … select</code> ke tabel fakta tanpa primary key, lalu dijalankan ulang setelah gagal di tengah jalan. Apa risikonya?",
+        opsi: [
+          { t: "Sebagian baris masuk dua kali tanpa pesan apa pun", benar: true, kenapa: "Tanpa kunci, database tidak tahu barisnya sudah ada. Pakai kunci dengan ON CONFLICT, atau hapus periode lalu muat ulang." },
+          { t: "Database menolak muatan kedua", kenapa: "Yang menolak baris dobel adalah PRIMARY KEY atau UNIQUE, dan tabel ini tidak punya." },
+          { t: "Baris lama otomatis tertimpa", kenapa: "INSERT hanya menambah baris baru. Mengganti baris lama harus diminta lewat UPDATE, MERGE, atau ON CONFLICT DO UPDATE." },
+        ],
+      },
+      latihan: ["model-04-18", "model-04-19"],
+    },
+    {
+      title: "Pesanan bulan lalu baru datang hari ini",
+      isi: [
+        `<p>Awal November masuk kiriman susulan <code>raw.orders_batch2</code>. Sebagian isinya pesanan baru, dan sebagian bertanggal Oktober:</p>`,
+        { sql: "select to_char(b.order_ts, 'YYYY-MM') as bulan, count(*) as pesanan_baru\nfrom raw.orders_batch2 as b\nleft join app.orders as o on o.order_id = b.order_id\nwhere o.order_id is null\ngroup by to_char(b.order_ts, 'YYYY-MM')\norder by bulan;", note: "40 pesanan bulan Oktober datang sesudah bulan itu lewat." },
+        `<p>Fakta yang datang sesudah waktunya disebut <b>late arriving fact</b> (fakta yang datang terlambat). Dua hal harus dijaga. Pertama, kunci dimensinya dicari pada <b>tanggal kejadian</b>, bukan tanggal muat. Andaikan sebuah pesanan Eko bertanggal 1 Februari 2025 baru tiba hari ini:</p>`,
+        { setup: DIMS, sql: "select c.city_name as kota_pada_tanggal_pesan,\n       k.city_name as kota_versi_terbaru\nfrom dw.dim_customer as c\njoin dw.dim_customer as k\n  on k.customer_id = c.customer_id and k.is_current\nwhere c.customer_id = 1305\n  and date '2025-02-01' between c.valid_from and c.valid_to;", note: "Pesanan itu milik Tangerang, walaupun saat dimuat Eko sudah di Banjarmasin." },
+        `<p>Kedua, ringkasan yang sudah dibuat untuk Oktober menjadi basi. Mart bulan itu harus dihitung ulang, dan orang yang sudah menerima angka Oktober perlu tahu angkanya berubah. Muatan yang hanya mengambil "data hari ini" berdasarkan tanggal pesanan akan melewatkan baris-baris ini; saring berdasarkan waktu baris itu berubah atau tiba (di berkas ini <code>updated_at</code>).</p>
+<p>Bandingkan dengan late arriving <i>dimension</i> tadi: di sana faktanya tepat waktu dan dimensinya yang tertinggal.</p>`,
+      ],
+      cek: {
+        q: "Penjualan tanggal 30 September baru tiba 3 Oktober. Versi pelanggan mana yang dipakai?",
+        opsi: [
+          { t: "Versi yang berlaku pada 30 September", benar: true, kenapa: "Fakta mencatat keadaan saat kejadian, bukan saat barisnya dimuat." },
+          { t: "Versi yang berlaku pada 3 Oktober", kenapa: "Kalau pelanggan pindah di antaranya, penjualan tercatat di kota yang salah." },
+          { t: "Versi pertama pelanggan itu", kenapa: "Versi pertama bisa jauh lebih lama daripada tanggal kejadian." },
+        ],
+      },
+      latihan: ["model-04-20", "model-04-21"],
+    },
+    {
       title: "Uangnya masuk lewat berapa transaksi?",
       isi: [
         `<p>Keuangan lalu bertanya soal uang. Kolom pembayaran tidak bisa ditempel ke tabel tadi, karena satu pesanan bisa dibayar beberapa kali. Pesanan 104491 milik Hendra dibayar dua kali:</p>`,
@@ -164,6 +208,24 @@ export default {
         ],
       },
       latihan: ["model-04-13"],
+    },
+    {
+      title: "Satu pesanan dibayar dalam dolar",
+      isi: [
+        `<p>TokoKita berencana menerima pembayaran dari luar negeri. Data berikut tiruan, begitu juga kursnya (harga satu mata uang dalam mata uang lain):</p>`,
+        { sql: "with bayar (order_id, tanggal, mata_uang, jumlah) as (\n  values (1, date '2025-10-01', 'IDR', 150000),\n         (2, date '2025-10-01', 'USD', 10),\n         (3, date '2025-10-02', 'USD', 10)\n),\nkurs (tanggal, mata_uang, ke_idr) as (\n  values (date '2025-10-01', 'IDR', 1),\n         (date '2025-10-01', 'USD', 16000),\n         (date '2025-10-02', 'USD', 16200)\n)\nselect b.order_id, b.mata_uang, b.jumlah, k.ke_idr,\n       b.jumlah * k.ke_idr as jumlah_idr\nfrom bayar as b\njoin kurs as k\n  on k.mata_uang = b.mata_uang and k.tanggal = b.tanggal\norder by b.order_id;", note: "Dua pembayaran 10 dolar bernilai rupiah berbeda karena tanggalnya berbeda." },
+        `<p>Menjumlah kolom <code>jumlah</code> memberi 150.020, angka yang mencampur rupiah dan dolar. Kimball menyarankan menyimpan dua kolom untuk setiap angka uang: jumlah dalam mata uang aslinya, dan jumlah dalam satu mata uang baku (di sini rupiah), dihitung saat memuat dengan aturan kurs yang disepakati. Mata uang aslinya disimpan sebagai dimensi.</p>
+<p>Simpan hasil konversinya di tabel fakta. Kalau laporan mengonversi dengan kurs hari ini, angka bulan lalu berubah setiap hari. Jumlah dalam mata uang asli hanya boleh dijumlah di dalam satu mata uang.</p>`,
+      ],
+      cek: {
+        q: "Laporan penjualan tahun lalu mengalikan dolar dengan kurs hari ini. Apa yang terjadi saat laporan yang sama dibuka minggu depan?",
+        opsi: [
+          { t: "Angka tahun lalu berubah walaupun penjualannya tidak", benar: true, kenapa: "Kursnya dibaca saat laporan dijalankan. Simpan nilai rupiah berdasarkan kurs pada tanggal kejadian." },
+          { t: "Angkanya tetap, karena penjualan sudah selesai", kenapa: "Penjualannya tetap, tetapi pengalinya tidak." },
+          { t: "Database menolak mengalikan dua mata uang", kenapa: "Bagi database, keduanya hanya angka." },
+        ],
+      },
+      latihan: ["model-04-22"],
     },
     {
       title: "Sampai mana paketnya?",
@@ -206,6 +268,47 @@ export default {
       latihan: ["model-04-15", "model-04-08"],
     },
     {
+      title: "Berapa pelanggan Gold di akhir setiap bulan?",
+      isi: [
+        `<p>Tim pemasaran ingin memantau pelanggan Gold bulan demi bulan. Tidak ada "kejadian" untuk dicatat: yang diminta keadaan pada akhir tiap periode. Bentuk tabel faktanya <b>periodic snapshot</b>, satu baris per periode per anggota, diisi setiap akhir periode. Di sini satu baris per bulan per segmen:</p>`,
+        { sql: "create schema dw;\ncreate table dw.fact_segment_month as\nselect snapshot_date, segment, count(*) as pelanggan\nfrom raw.customer_snapshot\ngroup by snapshot_date, segment;\n\nselect snapshot_date, pelanggan\nfrom dw.fact_segment_month\nwhere segment = 'Gold'\norder by snapshot_date;", note: "Sepuluh baris, satu per akhir bulan. CREATE TABLE … AS membuat tabel langsung dari hasil query." },
+        `<p>Angka ini <b>semi-additive</b>: pada satu tanggal boleh dijumlah antar segmen, tetapi tidak antar tanggal. Bandingkan tiga cara meringkas sepuluh bulan:</p>`,
+        { sql: "select sum(pelanggan) as dijumlah_antar_bulan,\n       round(avg(pelanggan), 1) as rata_rata,\n       max(pelanggan) filter (where snapshot_date = '2025-10-31') as akhir_periode\nfrom (select snapshot_date, count(*) as pelanggan\n      from raw.customer_snapshot\n      where segment = 'Gold'\n      group by snapshot_date) as bulanan;", note: "1.291 tidak berarti apa-apa. 129,1 adalah rata-rata per akhir bulan, dan 144 adalah keadaan di akhir Oktober." },
+        `<div class="tw"><table class="t"><tr><th>Sifat</th><th>Boleh dijumlah</th><th>Contoh</th></tr>
+<tr><td>additive</td><td>menurut dimensi apa pun</td><td>nilai bersih, jumlah barang</td></tr>
+<tr><td>semi-additive</td><td>menurut sebagian, biasanya tidak antar waktu</td><td>saldo, stok, pelanggan per akhir bulan</td></tr>
+<tr><td>non-additive</td><td>tidak sama sekali</td><td>persen potongan, harga satuan, pelanggan berbeda</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Tabel saldo poin pelanggan berisi satu baris per pelanggan per hari. Direktur minta \"total poin bulan Oktober yang masih beredar\". Apa yang kamu ambil?",
+        opsi: [
+          { t: "Saldo semua pelanggan pada 31 Oktober, lalu dijumlah", benar: true, kenapa: "Antar pelanggan boleh dijumlah pada satu tanggal. Antar tanggal tidak." },
+          { t: "Semua baris Oktober dijumlah", kenapa: "Poin yang sama terhitung sampai 31 kali." },
+          { t: "Rata-rata seluruh baris Oktober", kenapa: "Hasilnya rata-rata saldo satu pelanggan, bukan total poin beredar." },
+        ],
+      },
+      latihan: ["model-04-23", "model-04-24"],
+    },
+    {
+      title: "Siapa melihat produk tetapi tidak pernah membeli?",
+      isi: [
+        `<p>Tim pemasaran punya catatan aktivitas situs, <code>raw.web_events</code>. Tiap baris hanya mencatat bahwa sesuatu terjadi: pelanggan, waktu, jenis, halaman. Tidak ada angka uang atau jumlah. Tabel fakta tanpa measure seperti ini disebut <b>factless fact table</b>, dan angkanya didapat dengan menghitung baris:</p>`,
+        { sql: "select event_type, count(*) as kejadian,\n       count(distinct customer_id) as pelanggan\nfrom raw.web_events\ngroup by event_type\norder by kejadian desc;", note: "Dari 450 pelanggan yang melihat, 338 pernah membeli." },
+        `<p>Yang menarik sering kali justru yang tidak terjadi. Pelanggan yang melihat tetapi tidak pernah membeli:</p>`,
+        { sql: "select customer_id,\n       count(*) filter (where event_type = 'view') as dilihat\nfrom raw.web_events\ngroup by customer_id\nhaving count(*) filter (where event_type = 'purchase') = 0\n   and count(*) filter (where event_type = 'view') > 0\norder by dilihat desc, customer_id\nlimit 5;", note: "Seluruhnya 112 pelanggan." },
+        `<p>Bentuk factless yang lain mencatat cakupan, misalnya satu baris per produk per hari selama ia sedang dipromosikan, walaupun tidak laku. Dengan membandingkannya dengan fakta penjualan, kamu bisa menemukan produk yang dipromosikan tetapi tidak terjual. Dari tabel penjualan saja, produk seperti itu tidak terlihat karena tidak punya baris.</p>`,
+      ],
+      cek: {
+        q: "Sekolah ingin tahu siswa yang terdaftar di sebuah kelas tetapi tidak pernah hadir. Tabel kehadiran hanya mencatat yang hadir. Apa yang dibutuhkan?",
+        opsi: [
+          { t: "Tabel pendaftaran sebagai factless, dibandingkan dengan kehadiran", benar: true, kenapa: "Yang tidak terjadi hanya bisa ditemukan kalau ada daftar tentang apa yang seharusnya mungkin terjadi." },
+          { t: "Menghitung baris kehadiran per siswa", kenapa: "Siswa yang tidak pernah hadir tidak punya baris sama sekali, jadi tidak muncul di hitungan." },
+          { t: "Kolom nilai di tabel kehadiran", kenapa: "Kolom tambahan tidak membuat baris untuk siswa yang tidak hadir." },
+        ],
+      },
+      latihan: ["model-04-25", "model-04-26"],
+    },
+    {
       title: "Direktur minta angka per bulan",
       isi: [
         `<p>Direktur tidak mau 14 baris. Ia mau satu baris per bulan: jumlah pesanan, pelanggan, barang, nilai kotor, potongan, dan nilai bersih. Ringkasan seperti ini ditaruh di data mart, <code>mart.sales_monthly</code>, dengan bulan dari <code>dw.dim_date</code>. Delapan pesanan kita ada di dalam baris September 2024:</p>`,
@@ -228,6 +331,16 @@ export default {
       latihan: ["model-04-16", "model-04-10", "model-04-03"],
     },
   ],
+  perintah: [
+    { kelompok: "Mencari kunci dimensi", bentuk: "LEFT JOIN dim AS d ON d.natural_key = f.natural_key\n… COALESCE(d.kunci_sk, -1)", arti: "Menukar nomor sumber dengan surrogate key. Yang tidak ketemu diarahkan ke -1, bukan dibuang." },
+    { bentuk: "LEFT JOIN dim AS d ON d.natural_key = f.natural_key\nAND f.tanggal BETWEEN d.valid_from AND d.valid_to", arti: "Point-in-time join: versi yang berlaku saat kejadian, juga untuk fakta yang datang terlambat." },
+    { kelompok: "Memuat ulang tanpa dobel", bentuk: "INSERT INTO fakta SELECT …\nON CONFLICT (kunci1, kunci2) DO NOTHING", arti: "Melewati baris yang sudah ada. Butuh PRIMARY KEY atau UNIQUE pada kolom itu." },
+    { bentuk: "DELETE FROM fakta WHERE periode = nilai;\nINSERT INTO fakta SELECT … WHERE periode = nilai;", arti: "Mengganti satu periode. Jalankan sebagai satu kesatuan." },
+    { bentuk: "MERGE INTO fakta AS t USING sumber AS s ON t.kunci = s.kunci\nWHEN MATCHED THEN UPDATE SET …\nWHEN NOT MATCHED THEN INSERT (…) VALUES (…)", arti: "Memperbarui accumulating snapshot: baris lama diisi tonggaknya, baris baru ditambah." },
+    { kelompok: "Memeriksa dan meringkas", bentuk: "SELECT COUNT(*), SUM(angka) FROM fakta\nUNION ALL\nSELECT COUNT(*), SUM(angka) FROM sumber", arti: "Rekonsiliasi: jumlah baris dan total harus sama." },
+    { bentuk: "CREATE TABLE nama AS SELECT …", arti: "Membuat tabel dari hasil query, misalnya periodic snapshot. Tidak membawa PRIMARY KEY." },
+    { bentuk: "CREATE MATERIALIZED VIEW nama AS SELECT …\nREFRESH MATERIALIZED VIEW nama", arti: "Ringkasan tersimpan yang baru berubah setelah REFRESH." },
+  ],
   tsql: [
     { pg: "o.order_ts::date between c.valid_from and c.valid_to", tsql: "cast(o.order_ts as date) between c.valid_from and c.valid_to", note: "Di SQL Server, tanda :: tidak dipakai untuk mengubah tipe data (tanda itu punya arti lain di T-SQL); pakai CAST. Mengubah datetime ke date membuang jamnya, sama seperti di PostgreSQL." },
     { pg: "s.delivered_ts::date - s.shipped_ts::date", tsql: "datediff(day, s.shipped_ts, s.delivered_ts)", note: "Menurut dokumentasi, DATEDIFF menghitung berapa batas hari yang dilewati antara dua nilai, dan hasilnya int. Karena yang dihitung batas tengah malam, hasilnya sama dengan selisih dua tanggal setelah jamnya dibuang. Di PostgreSQL, date dikurangi date menghasilkan jumlah hari (integer)." },
@@ -246,6 +359,9 @@ export default {
     "Accumulating snapshot punya satu kunci tanggal per tonggak (-1 kalau belum terjadi) dan durasi yang NULL sampai tonggaknya terjadi. Barisnya diperbarui, misalnya dengan MERGE dari sumber.",
     "Rekonsiliasi setiap muatan: jumlah baris, total measure, kunci kosong, dan grain unik dibandingkan dengan sumber.",
     "Mart bisa berupa tabel atau materialized view. Materialized view baru berubah setelah REFRESH; tabel memberi constraint dan muatan per periode.",
+    "Muatan harus idempoten: ON CONFLICT, atau hapus satu periode lalu muat lagi sebagai satu kesatuan.",
+    "Late arriving fact dicari kuncinya pada tanggal kejadian, dan ringkasan periode itu dihitung ulang.",
+    "Uang disimpan dalam mata uang asli dan mata uang baku. Periodic snapshot semi-additive; factless dihitung barisnya.",
   ],
   drills,
 };

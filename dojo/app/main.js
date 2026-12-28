@@ -5,9 +5,10 @@ import { createPyEngine } from "./py-engine.js";
 import { SCHEMA_DOC } from "../data/tokokita.js";
 import { loadLesson } from "../content/index.js";
 import { load, save } from "./store.js";
-import { checkDrill } from "./drills.js";
-import { exampleResultHtml, lessonHtml } from "./lesson.js";
-import { groupsOf, pagesOf, itemByKey } from "./bagian.js";
+import { checkDrill, checkKlik, kunciKlik } from "./drills.js";
+import { exampleResultHtml, klikHtml, lessonHtml } from "./lesson.js";
+import { KLIK, groupsOf, nomorBab, pagesOf, itemByKey } from "./bagian.js";
+import { halamanCakupan, halamanIstilah, halamanPerintah } from "./rujukan.js";
 import { esc, resultHtml, titikPutus, toSnapshot } from "./tabel.js";
 import { homeHtml } from "./beranda.js";
 import { pgErrorHtml as errorHtml, pyErrorHtml } from "./galat.js";
@@ -28,7 +29,8 @@ const pyEngine = createPyEngine({
   onStatus: (text, bad) => { statusEl.textContent = text; statusEl.classList.toggle("bad", !!bad); },
 });
 
-const state = { progress: load("progress", {}), tries: load("tries", {}), drafts: load("drafts", {}), exam: load("exam", {}), baca: load("baca", {}), posisi: load("posisi", null) };
+const state = { progress: load("progress", {}), tries: load("tries", {}), drafts: load("drafts", {}), exam: load("exam", {}), baca: load("baca", {}), posisi: load("posisi", null),
+  jawab: load("jawab", {}), ujian: load("ujian", {}) }; // jawab: pilihan sementara soal klik; ujian: simulasi yang sudah dinilai
 let lessons = []; // daftar isi ringkas (content/daftar.json)
 let lesson = null; // bab lengkap yang sedang dibuka
 let current = "mulai", page = 1; // bab atau halaman yang terbuka, dan nomor bagiannya ("semua" = baca utuh)
@@ -145,10 +147,11 @@ function bumpTry(id) {
   state.tries[id] = (state.tries[id] || 0) + 1; save("tries", state.tries);
   if (state.tries[id] >= 2) document.querySelectorAll(`[data-act="sol"][data-id="${id}"], [data-act="hint"][data-id="${id}"]`).forEach(b => { b.disabled = false; });
 }
-const fbSet = (id, cls, html) => { const el = $("fb-" + id); if (el) el.innerHTML = `<div class="fb ${cls}">${html}</div>`; };
+const urutan = () => lessons.map(L => L.id);
+const fbSet = (id, cls, html) => { const el = $("fb-" + id); if (el) el.innerHTML = `<div class="fb ${cls}">${nomorBab(html, urutan())}</div>`; };
 
 /* ---------- navigasi ---------- */
-const TOOLS = [["kamus", "Kamus data TokoKita"], ["coba", "Ruang coba SQL"], ["coba-py", "Ruang coba Python"], ["uji", "Uji mesin"]];
+const TOOLS = [["perintah", "Semua perintah"], ["istilah", "Semua istilah"], ["cakupan", "Daftar cakupan"], ["kamus", "Kamus data TokoKita"], ["coba", "Ruang coba SQL"], ["coba-py", "Ruang coba Python"], ["uji", "Uji mesin"]];
 const doneCount = (L) => L.soal.filter(id => state.progress[id]).length;
 function renderRail() {
   const open = current === "mulai" || TOOLS.some(t => t[0] === current) ? (state.posisi || (lessons[0] && lessons[0].id) || "").split("/")[0] : current;
@@ -209,6 +212,17 @@ async function runSelfTest() {
   el.dataset.done = res.every(r => r.ok) ? "lulus" : "gagal";
 }
 
+let rujukan = null; // content/rujukan.json: semua bentuk perintah dan istilah, dimuat saat halamannya dibuka
+async function pageReference(id) {
+  if (id === "cakupan") return nomorBab(halamanCakupan((await import("../content/cakupan.js")).CAKUPAN, lessons), urutan());
+  if (!rujukan) {
+    const r = await fetch(new URL("../content/rujukan.json", import.meta.url));
+    if (!r.ok) throw new Error(`daftar rujukan: HTTP ${r.status}`);
+    rujukan = await r.json();
+  }
+  return nomorBab(titikPutus((id === "perintah" ? halamanPerintah : halamanIstilah)(rujukan)), urutan());
+}
+
 async function snapsOf(id) {
   if (!snaps.has(id)) {
     try { const r = await fetch(new URL(`../content/hasil/${id}.json`, import.meta.url)); snaps.set(id, r.ok ? await r.json() : {}); }
@@ -233,7 +247,7 @@ async function show(hash) {
     if (mine !== turn) return; // pengguna sudah pindah halaman lagi
     lesson = L; current = L.id;
     page = at === "semua" ? "semua" : Math.min(n, Math.max(1, Number.isInteger(at) ? at : 1));
-    main.innerHTML = titikPutus(lessonHtml(L, { index: i, total: lessons.length, prev: lessons[i - 1], next: lessons[i + 1], at: page, state, snaps: data }));
+    main.innerHTML = nomorBab(titikPutus(lessonHtml(L, { index: i, total: lessons.length, prev: lessons[i - 1], next: lessons[i + 1], at: page, state, snaps: data })), urutan());
     title = page === "semua" ? L.title : pagesOf(L)[page - 1].title;
     if (page !== "semua") {
       state.baca[L.id] = { selesai: [], ...state.baca[L.id], p: page };
@@ -243,7 +257,13 @@ async function show(hash) {
     if (L.exam) startExamClock();
   } else {
     current = TOOLS.some(t => t[0] === id) ? id : "mulai";
-    if (current === "kamus") main.innerHTML = titikPutus(pageDictionary());
+    if (["perintah", "istilah", "cakupan"].includes(current)) {
+      let html;
+      try { html = await pageReference(current); } catch (e) { html = failHtml(e); }
+      if (mine !== turn) return;
+      main.innerHTML = html;
+    }
+    else if (current === "kamus") main.innerHTML = titikPutus(pageDictionary());
     else if (current === "coba") main.innerHTML = pagePlayground();
     else if (current === "coba-py") main.innerHTML = pagePlaygroundPy();
     else if (current === "uji") { main.innerHTML = pageSelfTest(); runSelfTest(); }
@@ -255,8 +275,37 @@ async function show(hash) {
   window.scrollTo(0, 0);
 }
 
+/** Menyaring tabel di halaman "Semua perintah" dan "Semua istilah" menurut kata yang diketik. */
+function saring(kata) {
+  const cari = kata.trim().toLowerCase(), main = $("main"), baris = [...main.querySelectorAll("[data-baris], table.bentuk tr:not(.kel)")].filter(tr => tr.querySelector("td"));
+  let n = 0;
+  for (const tr of baris) { tr.hidden = !!cari && !tr.textContent.toLowerCase().includes(cari); if (!tr.hidden) n++; }
+  for (const s of main.querySelectorAll("[data-kelompok]")) s.hidden = !s.querySelector("tr:not([hidden]) td");
+  for (const tr of main.querySelectorAll("tr.kel")) tr.hidden = !!cari;
+  main.querySelector("[data-jumlah]").textContent = cari ? (n ? `${n} cocok` : "Tidak ada yang cocok. Coba kata yang lebih pendek.") : "";
+}
+
 /* ---------- aksi ---------- */
+function gambarKlik(d) { const el = $("klik-" + d.id); if (el) el.innerHTML = klikHtml(d, state.jawab[d.id]); }
+/** Menyimpan satu klik pembaca ke state.jawab. Untuk multi dan order, klik kedua membatalkan pilihan. */
+function pilih(d, b) {
+  if (d.kind === "choice") state.jawab[d.id] = Number(b.dataset.i);
+  else if (d.kind === "yesno") { const j = [...(state.jawab[d.id] || [])]; j[Number(b.dataset.r)] = b.dataset.v === "true"; state.jawab[d.id] = j; }
+  else { const j = state.jawab[d.id] || [], i = Number(b.dataset.i); state.jawab[d.id] = j.includes(i) ? j.filter(x => x !== i) : [...j, i]; }
+  save("jawab", state.jawab);
+  const lama = document.activeElement === b ? [...$("klik-" + d.id).querySelectorAll("button")].indexOf(b) : -1;
+  gambarKlik(d);
+  if (lama >= 0) $("klik-" + d.id).querySelectorAll("button")[lama].focus({ preventScroll: true });
+}
+function cekKlik(d) {
+  const r = checkKlik(d, state.jawab[d.id]);
+  bumpTry(d.id);
+  if (r.ok) { fbSet(d.id, "good", `<b>Benar.</b> ${d.why}`); markDone(d.id); }
+  else fbSet(d.id, "bad", `<b>Belum tepat.</b> ${r.reason}${state.tries[d.id] >= 2 ? " Tombol lihat jawaban sekarang aktif." : ""}`);
+}
+
 async function onCheck(d) {
+  if (KLIK.has(d.kind)) { cekKlik(d); return; }
   busy($("fb-" + d.id), "Memeriksa…", isPy(d.id, d) ? pyEngine : engine);
   let answer;
   if (d.kind === "number") answer = $("num-" + d.id).value;
@@ -323,13 +372,29 @@ document.addEventListener("click", async (e) => {
     startExamClock();
   } else if (act === "exam-reset") {
     delete state.exam[id]; save("exam", state.exam);
+    if (lesson.exam.nilai) { // simulasi: jawaban dan nilainya ikut dikosongkan
+      for (const d of lesson.drills) delete state.jawab[d.id];
+      delete state.ujian[id]; save("jawab", state.jawab); save("ujian", state.ujian);
+      show(location.hash.slice(1));
+      return;
+    }
     startExamClock();
+  } else if (act === "ujian-selesai") {
+    state.ujian[id] = Date.now(); save("ujian", state.ujian);
+    delete state.exam[id]; save("exam", state.exam);
+    for (const d of lesson.drills) if (checkKlik(d, state.jawab[d.id]).ok) state.progress[d.id] = true;
+    save("progress", state.progress); updateMeter();
+    await show(location.hash.slice(1));
+    const el = $("nilai"); if (el) el.scrollIntoView();
+  } else if (act === "pilih") {
+    pilih(findDrill(id), b);
   } else if (act === "check") {
     onCheck(findDrill(id));
   } else if (act === "hint") {
     fbSet(id, "info", `<b>Petunjuk:</b> ${findDrill(id).hint}`);
   } else if (act === "sol") {
     const d = findDrill(id);
+    if (KLIK.has(d.kind)) { fbSet(id, "info", `<b>Jawaban yang benar:</b>${kunciKlik(d)}${d.why}`); return; }
     if (d.kind === "paste") { fbSet(id, "info", `<b>Contoh keluaran yang benar:</b><pre class="sh"><code>${esc(d.sampleOutput)}</code></pre>${d.why || ""}`); return; }
     const body = d.kind === "number" ? (d.answerPy || d.answerSql) : d.solution;
     fbSet(id, "info", `<b>Salah satu jawaban yang benar:</b><pre class="${d.kind === "py" || d.answerPy ? "py" : "sql"}"><code>${esc(body)}</code></pre>${d.why || ""}<br>Tutup, lalu ketik ulang jawabanmu sendiri tanpa melihat.`);
@@ -359,7 +424,15 @@ document.addEventListener("keydown", (e) => {
   }
   else tombolEditor(e);
 });
+document.addEventListener("change", (e) => { // soal "pasangkan": satu pilihan per baris
+  const id = e.target.dataset && e.target.dataset.pasang;
+  if (!id) return;
+  const j = [...(state.jawab[id] || [])];
+  j[Number(e.target.dataset.r)] = e.target.value === "" ? null : Number(e.target.value);
+  state.jawab[id] = j; save("jawab", state.jawab);
+});
 document.addEventListener("input", (e) => {
+  if (e.target.dataset && "saring" in e.target.dataset) { saring(e.target.value); return; }
   const key = e.target.dataset && e.target.dataset.draft;
   if (!key) return;
   state.drafts[key] = e.target.value;

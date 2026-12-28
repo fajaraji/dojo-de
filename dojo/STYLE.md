@@ -1,15 +1,24 @@
-# Panduan gaya tulis materi Dojo (v3)
+# Panduan gaya tulis materi Dojo (v4)
 
 Pembaca: orang yang baru masuk dunia data dan belum tahu istilah apa pun. Tujuan akhirnya siap kerja sebagai data engineer. Tulislah seperti teman yang jago menjelaskan di sebelah meja, bukan seperti buku manual.
 
 Contoh jadi yang harus kamu baca sebelum menulis: `content/sql-05.js`.
 
+## Lengkap dulu, lalu mudah
+
+Pembaca memakai kursus ini untuk bekerja dan untuk ujian DP-700. Topik yang hilang merugikan mereka lebih besar daripada halaman yang panjang.
+
+- Topik tidak pernah dibuang atau diringkas menjadi satu kalimat supaya bab lebih pendek. Kalau satu halaman terlalu panjang, tambah halaman. Kalau satu bab sudah sekitar 16 halaman, usulkan memecahnya menjadi dua bab.
+- Mudah dibaca berarti dijelaskan pelan-pelan dari contoh kecil, bukan dikurangi isinya.
+- Menyebut nama saja belum membahas. Untuk setiap topik, pembaca harus bisa menjawab: apa gunanya dengan kalimat biasa, bagaimana bentuk umumnya, seperti apa contohnya beserta hasilnya, kapan dipakai dan kapan memakai yang lain, dan apa yang salah kalau keliru memakainya. Untuk alat dan layanan, tambahkan: di menu atau berkas mana mengaturnya, nilai bawaannya, dan batasannya.
+- Topik wajib bab baru ada di `tools/topik-bab.mjs`. Itu batas bawah. Tambahkan hal lain yang menurut dokumentasi resmi biasa dipakai bersama topik itu.
+
 ## Satu bab, satu kasus
 
 Pilih satu kejadian di TokoKita dan ikuti dari bagian pertama sampai terakhir. Setiap bagian menjawab pertanyaan berikutnya yang wajar muncul dari kejadian itu. Pembaca harus merasa sedang menyelesaikan pekerjaan, dan perintah baru muncul karena dibutuhkan.
 
-- 4–8 bagian per bab. Bagian lama yang kecil digabung.
-- Satu bagian 150–500 kata, satu gagasan utama, bisa selesai dibaca dalam 3–5 menit.
+- Jumlah bagian mengikuti isinya: sebanyak yang dibutuhkan supaya setiap topik benar-benar dijelaskan.
+- Satu bagian berisi satu gagasan utama dan bisa selesai dibaca dalam 3–6 menit (biasanya 150–550 kata). Gagasan kedua mendapat bagiannya sendiri.
 - Judul bagian berupa pertanyaan atau kejadian: "Berapa pesanan yang memakai voucher?", bukan "COUNT(kolom) dan NULL". Nama teknisnya ditulis di `topik` bab.
 
 ## Isi satu bagian
@@ -23,8 +32,9 @@ Ini bahan yang tersedia, bukan urutan wajib. Pilih yang cocok, dan jangan membuk
 - **Tunjuk hasilnya.** Sebut baris atau angka mana yang penting dan kenapa.
 - **Satu kesalahan nyata** dengan gejalanya dan cara membetulkannya. Kalau kesalahannya memunculkan error, pakai contoh yang sengaja gagal (`galat`).
 - **Kaitan dengan pekerjaan**, kalau memang ada: kebiasaan tim data, pertanyaan wawancara, atau tiket kerja.
+- **Bandingkan pilihannya** kalau ada beberapa cara untuk hal yang sama: tabel kecil berisi kapan memakai yang mana, dengan alasan yang bisa diperiksa.
 
-Setiap bab punya satu permintaan berbahasa Inggris (`blockquote.tiket`), karena pembaca mengincar kerja jarak jauh untuk perusahaan UK. Jelaskan kata mana yang menentukan jawabannya.
+Setiap bab punya paling sedikit satu permintaan berbahasa Inggris (`blockquote.tiket`), karena pembaca mengincar kerja jarak jauh untuk perusahaan UK. Jelaskan kata mana yang menentukan jawabannya.
 
 ## Bahasa
 

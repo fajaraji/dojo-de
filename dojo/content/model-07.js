@@ -10,10 +10,12 @@ export default {
   id: "model-07",
   part: "model",
   title: "Model untuk BI dan pola modern",
-  topik: "Model semantik Power BI, relasi dan arah filter, measure, one big table, lakehouse, Data Vault, dbt",
+  topik: "Model semantik Power BI, relasi dan arah filter, measure, time intelligence, mode penyimpanan, one big table, lakehouse, Data Vault, dbt",
   lead: "Gudang datamu sudah jadi, lalu laporan Power BI pertama menampilkan angka yang sama untuk setiap pulau. Di bab ini kamu membetulkan modelnya satu per satu, memakai delapan pesanan Sabtu yang bisa dihitung dengan tangan.",
-  minutes: 90,
+  minutes: 120,
   goals: [
+    "Membandingkan periode dengan CALCULATE, SAMEPERIODLASTYEAR, dan TOTALYTD, serta memakai relasi tidak aktif.",
+    "Memilih Import, DirectQuery, atau Direct Lake dari kebutuhan kesegaran data.",
     "Menemukan penyebab angka yang aneh di laporan: relasi yang hilang, kolom relasi yang salah, atau arah filter.",
     "Menerjemahkan visual Power BI menjadi query star schema: filter di dimensi, JOIN ke fakta, lalu GROUP BY.",
     "Memilih antara measure DAX dan kolom terhitung, dan menghitung rasio dengan benar.",
@@ -41,6 +43,9 @@ export default {
     { term: "acid", def: "Singkatan atomicity, consistency, isolation, durability: empat sifat transaksi yang menjamin perubahan data terjadi utuh atau tidak sama sekali, tidak saling mengganggu, dan tidak hilang." },
     { term: "time travel", def: "Kemampuan Delta Lake membaca tabel seperti keadaannya pada versi atau waktu tertentu di masa lalu, tanpa mengubah tabel." },
     { term: "dbt", def: "Alat untuk membangun lapisan transformasi gudang data dari berkas SELECT (model), lengkap dengan urutan pembangunan lewat ref(), uji data, dan dokumentasi." },
+    { term: "CALCULATE", def: "Fungsi DAX yang menghitung sebuah rumus dengan filter yang diubah." },
+    { term: "relasi tidak aktif", def: "Relasi kedua antara dua tabel di Power BI yang baru dipakai kalau sebuah measure memintanya dengan <code>USERELATIONSHIP</code>." },
+    { term: "mode penyimpanan", def: "Pengaturan model semantik tentang di mana data berada: disalin (Import), tetap di sumber (DirectQuery), atau dibaca dari tabel Delta (Direct Lake)." },
   ],
   introduces: [],
   sections: [
@@ -51,14 +56,14 @@ export default {
 <blockquote class="tiket" lang="en"><b>Marketing team, chat</b><p>The island report shows the same number for every island. Please fix it before Monday's review.</p></blockquote>
 <p><i>Same number for every island</i> berarti setiap pulau menampilkan angka yang persis sama. <i>Fix it</i> berarti angkanya harus dibetulkan sampai tiap pulau mendapat bagiannya sendiri.</p>
 <p>Laporannya dibuat di Power BI, alat untuk laporan dan analisis. Tabel gudang data dimuat ke <b>model semantik</b>: kumpulan tabel, hubungan antartabel, dan rumus hitungan yang siap dipakai laporan. Setiap grafik, tabel, atau kartu angka di halaman laporan disebut <b>visual</b>. Visual mengirim query ke model itu, lalu menggambar hasilnya.</p>
-<p>Isi modelnya star schema yang sudah kamu kenal: <code>dw.fact_order_line</code> dikelilingi <code>dw.dim_date</code>, <code>dw.dim_customer</code>, dan <code>dw.dim_product</code>. Satu tambahan di bab ini: <code>dw.dim_customer</code> diberi kolom <code>province</code> dan <code>island</code>, mengikuti kota di setiap versi pelanggan. Power BI tidak dijalankan di halaman ini, jadi perilakunya ditiru dengan SQL. Angka "penjualan" adalah jumlah <code>net_amount</code> (nilai barang sesudah potongan). Untuk delapan pesanan Sabtu, totalnya 3.061.200.</p>`,
+<p>Isi modelnya star schema yang sudah kamu kenal: <code>dw.fact_order_line</code> dikelilingi <code>dw.dim_date</code>, <code>dw.dim_customer</code>, dan <code>dw.dim_product</code>. Satu tambahan di bab ini: <code>dw.dim_customer</code> diberi kolom <code>province</code> dan <code>island</code>, mengikuti kota di setiap versi pelanggan. Model yang dibuat di Power BI Desktop pada dasarnya model tabular Analysis Services, mesin analisis milik Microsoft. Power BI tidak dijalankan di halaman ini, jadi perilakunya ditiru dengan SQL. Angka "penjualan" adalah jumlah <code>net_amount</code> (nilai barang sesudah potongan). Untuk delapan pesanan Sabtu, totalnya 3.061.200.</p>`,
         { judul: "Visual yang sama, sebelum dan sesudah dibetulkan", banding: [
           { nama: "Tabel tidak terhubung", setup: STAR, sql: "select pulau.island, total.penjualan\nfrom (select distinct c.island\n      from dw.fact_order_line as f\n      join dw.dim_customer as c on c.customer_sk = f.customer_sk\n      where f.order_id between 104487 and 104494) as pulau\ncross join (select sum(net_amount) as penjualan\n            from dw.fact_order_line\n            where order_id between 104487 and 104494) as total\norder by pulau.island;",
             t: "<p>Label pulau tidak menyaring tabel fakta, jadi setiap baris menghitung seluruh penjualan: 3.061.200, tiga kali. Dokumentasi Power BI menyebut gejala yang sama: angka yang tidak terhubung dengan kolom pengelompoknya tampil sama, atau kosong, di setiap baris.</p>" },
           { nama: "Tabel terhubung", setup: STAR, sql: "select c.island, sum(f.net_amount) as penjualan\nfrom dw.fact_order_line as f\njoin dw.dim_customer as c on c.customer_sk = f.customer_sk\nwhere f.order_id between 104487 and 104494\ngroup by c.island\norder by c.island;",
             t: "<p>Sekarang tiap pulau mendapat bagiannya: Bali 1.234.500, Jawa 932.700, Sumatera 894.000. Jumlah ketiganya 3.061.200.</p>" },
         ] },
-        `<p>Yang hilang adalah satu garis di model. Garis yang menyambungkan satu kolom di satu tabel ke satu kolom di tabel lain disebut <b>relasi (di Power BI)</b>. Tugasnya meneruskan filter: baris "Jawa" menyaring <code>dim_customer</code>, filter itu mengalir ke tabel fakta, baru angkanya dijumlah. Di SQL, itu JOIN lalu GROUP BY seperti versi kedua. Sesudah disambung, modelnya berbentuk begini:</p>
+        `<p>Yang hilang adalah satu garis di model. Garis yang menyambungkan satu kolom di satu tabel ke satu kolom di tabel lain disebut <b>relasi (di Power BI)</b>. Contohnya relasi antara <code>dim_product.product_sk</code> dan <code>fact_order_line.product_sk</code>. Tugasnya meneruskan filter: baris "Jawa" menyaring <code>dim_customer</code>, filter itu mengalir ke tabel fakta, baru angkanya dijumlah. Di SQL, itu JOIN lalu GROUP BY seperti versi kedua. Sesudah disambung, modelnya berbentuk begini:</p>
 <pre>dim_date (1) ───────► (*) fact_order_line (*) ◄─────── (1) dim_product
                                 (*)
                                  ▲
@@ -105,7 +110,7 @@ export default {
       isi: [
         `<p>Tim pemasaran menambahkan <b>slicer</b>, yaitu visual berupa daftar pilihan untuk menyaring laporan. Mereka memilih pulau Jawa. Tabel penjualan per kategori induk langsung mengikuti:</p>`,
         { setup: STAR, sql: "select p.parent_category_name, sum(f.net_amount) as penjualan\nfrom dw.fact_order_line as f\njoin dw.dim_customer as c on c.customer_sk = f.customer_sk\njoin dw.dim_product as p on p.product_sk = f.product_sk\nwhere c.island = 'Jawa'\n  and f.order_id between 104487 and 104494\ngroup by p.parent_category_name\norder by penjualan desc;",
-          note: "Lima kategori induk, jumlahnya 932.700, sama dengan baris Jawa sebelumnya. Audio tidak muncul karena pembeli Jawa di delapan pesanan ini tidak membelinya." },
+          note: "Filter pulau dan filter delapan pesanan berlaku bersamaan: beberapa filter selalu digabung dengan AND. Lima kategori induk, jumlahnya 932.700, sama dengan baris Jawa sebelumnya. Audio tidak muncul karena pembeli Jawa di delapan pesanan ini tidak membelinya." },
         `<p>Tetapi slicer kedua, daftar nama produk, masih menawarkan semua 150 produk. Penyebabnya <b>arah filter</b>, yaitu ke mana filter boleh mengalir lewat relasi. Pada relasi satu-ke-banyak, filter selalu mengalir dari sisi satu (dimensi) ke sisi banyak (fakta). Pengaturan ini bernama <i>Single</i>. Pilihan <i>Both</i> membuat filter juga mengalir balik dari fakta ke dimensi.</p>`,
         { judul: "Perjalanan filter \"Jawa\"", langkah: [
           { t: "<p>Slicer menyaring <code>dim_customer</code>: hanya versi pelanggan yang tinggal di Jawa.</p>" },
@@ -149,6 +154,8 @@ Persen Diskon Baris = DIVIDE(fact_order_line[discount], fact_order_line[gross_am
         `<p>Persentase itu non-additive: tidak boleh dijumlah. Di seluruh data, selisihnya jauh lebih besar. Cara yang benar memberi 1,29%, rata-rata per baris 1,40%, dan penjumlahan per baris 39.850,96%.</p>
 <p>Rumus pertama di atas disebut <b>measure (DAX)</b>. Ia mengikuti filter yang sedang berlaku (baris visual, slicer, filter laporan), dan hasilnya tidak disimpan. Padanannya di SQL adalah agregasi sesudah WHERE dan GROUP BY. Yang kedua disebut <b>kolom terhitung</b>. Nilainya dihitung saat data di-refresh lalu disimpan, sehingga model makin besar. <code>DIVIDE</code> menghasilkan BLANK (kosong) kalau pembaginya nol; di PostgreSQL perannya dipegang <code>nullif(pembagi, 0)</code>.</p>
 <p>Aturan praktisnya: simpan angka yang boleh dijumlah (<code>discount</code>, <code>gross_amount</code>) di tabel fakta, hitung rasio sebagai measure. Kolom terhitung cocok untuk label per baris, misalnya gabungan nama kota dan provinsi untuk slicer.</p>`,
+        `<p>Per kategori induk, di seluruh data, ketiga cara itu bersebelahan:</p>`,
+        { setup: STAR, sql: "select p.parent_category_name,\n       round(100 * sum(f.discount) / nullif(sum(f.gross_amount), 0), 2) as benar,\n       round(avg(100 * f.discount / f.gross_amount), 2) as rata_rata_baris,\n       round(sum(100 * f.discount / f.gross_amount), 2) as jumlah_baris\nfrom dw.fact_order_line as f\njoin dw.dim_product as p on p.product_sk = f.product_sk\ngroup by p.parent_category_name\norder by p.parent_category_name;", note: "Kolom benar adalah measure. Dua kolom lain adalah kolom terhitung yang diringkas visual, dan keduanya meleset." },
       ],
       cek: {
         q: "Tim penjualan minta slicer berisi teks \"Depok, Jawa Barat\". Teks itu dibuat di mana?",
@@ -163,7 +170,7 @@ Persen Diskon Baris = DIVIDE(fact_order_line[discount], fact_order_line[gross_am
     {
       title: "Kenapa tabel tanggalmu gagal ditandai?",
       isi: [
-        `<p>Berikutnya keuangan ingin membandingkan bulan ini dengan bulan yang sama tahun lalu. Di Power BI, fungsi DAX untuk perbandingan periode disebut <i>time intelligence</i>. Versi klasiknya meminta dimensi tanggalmu ditandai lewat <b>Mark as date table</b>, dan tabel yang sudah ditandai itu disebut <b>tabel tanggal</b>. Penandaan yang sama wajib kalau relasi ke tabel tanggal memakai kolom bukan bertipe tanggal, misalnya <code>date_key</code> bilangan bulat seperti 20240921. Kalau kamu memakai time intelligence berbasis kalender (<i>calendar-based</i>), cara yang dianjurkan dokumentasi, tabel tidak perlu ditandai. Tanpa tabel tanggalmu sendiri, Power BI bisa membuat tabel tanggal tersembunyi untuk setiap kolom tanggal.</p>
+        `<p>Berikutnya keuangan ingin membandingkan bulan ini dengan bulan yang sama tahun lalu. Di Power BI, fungsi DAX untuk perbandingan periode disebut <i>time intelligence</i>. Versi klasiknya meminta dimensi tanggalmu ditandai lewat <b>Mark as date table</b>, dan tabel yang sudah ditandai itu disebut <b>tabel tanggal</b>. Penandaan yang sama wajib kalau relasi ke tabel tanggal memakai kolom bukan bertipe tanggal, misalnya <code>date_key</code> bilangan bulat seperti 20240921 atau 20241231. Kalau kamu memakai time intelligence berbasis kalender (<i>calendar-based</i>), cara yang dianjurkan dokumentasi, tabel tidak perlu ditandai. Tanpa tabel tanggalmu sendiri, Power BI bisa membuat tabel tanggal tersembunyi untuk setiap kolom tanggal.</p>
 <p>Saat ditandai, Power BI memeriksa kolom tanggalnya: nilainya unik, tidak ada yang kosong, dan bersambung tanpa tanggal yang hilang. Tiga syarat itu bisa diperiksa dengan SQL sebelum data dimuat:</p>`,
         { setup: STAR, sql: "select count(*) as baris,\n       count(distinct full_date) as tanggal_unik,\n       count(*) - count(full_date) as tanggal_kosong,\n       min(full_date) as awal, max(full_date) as akhir\nfrom dw.dim_date;",
           note: "732 baris, 732 tanggal berbeda, tidak ada yang kosong. Tetapi tanggal terakhirnya 9999-12-31." },
@@ -181,6 +188,77 @@ Persen Diskon Baris = DIVIDE(fact_order_line[discount], fact_order_line[gross_am
         ],
       },
       latihan: ["model-07-07"],
+    },
+    {
+      title: "Lebih baik atau lebih buruk dari tahun lalu?",
+      isi: [
+        `<p>Tabel tanggalmu sudah beres, dan keuangan langsung menagih: penjualan tiap bulan 2025 di samping bulan yang sama tahun 2024. Di DAX, filter yang sedang berlaku bisa diubah dengan <b>CALCULATE</b>: hitung rumus pertama, tetapi dengan filter yang kamu tentukan.</p>
+<pre>Penjualan = SUM(fact_order_line[net_amount])
+
+Penjualan Tahun Lalu =
+    CALCULATE([Penjualan], SAMEPERIODLASTYEAR(dim_date[full_date]))
+
+Penjualan Sejak Januari =
+    TOTALYTD([Penjualan], dim_date[full_date])</pre>
+<p><code>SAMEPERIODLASTYEAR</code> menggeser tanggal yang sedang tersaring mundur satu tahun. <code>TOTALYTD</code> menjumlah dari awal tahun sampai tanggal terakhir yang tersaring; <i>YTD</i> singkatan <i>year to date</i>. Power BI tidak jalan di sini, jadi lihat padanannya di SQL untuk tiga bulan pertama:</p>`,
+        { setup: STAR, sql: "with bulanan as (\n  select d.year, d.month, sum(f.net_amount) as penjualan\n  from dw.fact_order_line as f\n  join dw.dim_date as d on d.date_key = f.order_date_key\n  group by d.year, d.month\n)\nselect k.month, k.penjualan as tahun_2025, l.penjualan as tahun_2024,\n       sum(k.penjualan) over (order by k.month) as sejak_januari_2025\nfrom bulanan as k\njoin bulanan as l on l.month = k.month and l.year = k.year - 1\nwhere k.year = 2025 and k.month <= 3\norder by k.month;", note: "Kolom sejak_januari_2025 terus bertambah, sedangkan dua kolom lain berdiri sendiri per bulan." },
+        `<p>Filter yang kamu tulis di CALCULATE <b>menimpa</b> filter yang sudah ada di kolom yang sama. Contohnya <code>CALCULATE([Penjualan], dim_customer[island] = "Jawa")</code> tetap menunjukkan Jawa walaupun barisnya Bali, sehingga setiap baris berisi angka Jawa.</p>
+<aside class="jebak"><p>Fungsi ini bergeser di tabel tanggal, bukan di tabel fakta. Kalau yang diberikan kolom tanggal dari tabel fakta, atau tabel tanggalnya bolong, angka tahun lalu bisa salah atau kosong.</p></aside>`,
+      ],
+      cek: {
+        q: "Kartu <code>Penjualan Tahun Lalu</code> kosong untuk semua bulan 2024. Data pertama ada di 1 Januari 2024. Penjelasan yang paling masuk akal?",
+        opsi: [
+          { t: "Tidak ada data 2023 untuk digeser ke sana", benar: true, kenapa: "Kosong di sini benar, bukan kerusakan. Jangan diisi angka nol tanpa memberi tahu pembaca." },
+          { t: "CALCULATE hanya bekerja untuk tahun yang sedang berjalan", kenapa: "CALCULATE tidak mengenal tahun berjalan. Ia mengubah filter apa saja." },
+          { t: "Measure dasarnya harus diubah menjadi kolom terhitung", kenapa: "Kolom terhitung tidak mengikuti filter bulan, jadi masalahnya justru bertambah." },
+        ],
+      },
+      latihan: ["model-07-15"],
+    },
+    {
+      title: "Tanggal pesan atau tanggal bayar?",
+      isi: [
+        `<p>Keuangan menghitung menurut tanggal uang diterima, pemasaran menurut tanggal pesan. Keduanya memakai dimensi tanggal yang sama. Satu dimensi yang dipakai dengan dua peran disebut <b>role-playing dimension</b>. Bedanya terlihat di dua bulan terakhir:</p>`,
+        { sql: "with menurut_pesan as (\n  select date_trunc('month', o.order_ts)::date as bulan, sum(p.amount) as uang\n  from app.payments as p\n  join app.orders as o on o.order_id = p.order_id\n  where p.status = 'success'\n  group by 1\n),\nmenurut_bayar as (\n  select date_trunc('month', paid_ts)::date as bulan, sum(amount) as uang\n  from app.payments\n  where status = 'success'\n  group by 1\n)\nselect bulan, a.uang as menurut_tanggal_pesan, b.uang as menurut_tanggal_bayar\nfrom menurut_pesan as a\njoin menurut_bayar as b using (bulan)\nwhere bulan >= date '2025-09-01'\norder by bulan;", note: "Uang yang sama, bulan yang berbeda. September 2025: 250.545.200 lawan 248.560.400." },
+        `<p>Di Power BI, dua tabel boleh punya dua relasi, tetapi hanya satu yang <b>aktif</b> (dipakai otomatis). Yang lain <b>tidak aktif</b> dan baru dipakai kalau sebuah measure memintanya dengan <code>USERELATIONSHIP</code>:</p>
+<pre>Uang menurut Tanggal Bayar =
+    CALCULATE(
+        SUM(fact_payment[amount]),
+        USERELATIONSHIP(fact_payment[paid_date_key], dim_date[date_key]))</pre>
+<p>Tabel <code>fact_payment</code> di contoh DAX ini perumpamaan: star schema bab ini tidak memuatnya.</p>
+<div class="tw"><table class="t"><tr><th>Cara</th><th>Cocok kalau</th></tr>
+<tr><td>Satu dimensi tanggal, relasi tidak aktif + <code>USERELATIONSHIP</code></td><td>Hanya beberapa measure yang butuh peran kedua</td></tr>
+<tr><td>Dua salinan dimensi tanggal (Tanggal Pesan, Tanggal Bayar), keduanya aktif</td><td>Pengguna perlu menyaring menurut kedua peran sekaligus. Ini yang dianjurkan dokumentasi kalau bisa</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Laporan harus punya dua slicer sekaligus: bulan pesan dan bulan bayar. Rancangan mana yang tepat?",
+        opsi: [
+          { t: "Dua tabel dimensi tanggal, masing-masing relasinya aktif", benar: true, kenapa: "Dua slicer butuh dua tabel yang menyaring sendiri-sendiri." },
+          { t: "Satu dimensi tanggal dengan relasi kedua yang tidak aktif", kenapa: "Satu tabel hanya bisa menyimpan satu pilihan, jadi dua slicer itu menyaring hal yang sama." },
+          { t: "Kedua relasi ke satu dimensi tanggal dibuat aktif", kenapa: "Power BI tidak membolehkan dua jalur aktif antara dua tabel yang sama." },
+        ],
+      },
+      latihan: ["model-07-16"],
+    },
+    {
+      title: "Laporannya basi sejak pagi",
+      isi: [
+        `<p>Gudang data sudah berisi pesanan jam 9, tetapi laporan masih menampilkan angka semalam. Itu bergantung pada <b>mode penyimpanan</b> model semantik, yaitu di mana datanya berada saat visual bertanya.</p>
+<div class="tw"><table class="t"><tr><th>Mode</th><th>Data berada di</th><th>Kesegaran</th><th>Yang perlu diingat</th></tr>
+<tr><td><b>Import</b></td><td>Salinan di memori Power BI</td><td>Sebaru refresh terakhir</td><td>Cepat. Refresh terjadwal paling banyak 8 kali sehari di kapasitas bersama, 48 kali di kapasitas Premium</td></tr>
+<tr><td><b>DirectQuery</b></td><td>Tetap di sumber; setiap visual mengirim query ke sana</td><td>Hampir langsung</td><td>Kecepatan bergantung pada sumber, dan sumbernya ikut menanggung beban</td></tr>
+<tr><td><b>Direct Lake</b></td><td>Tabel Delta di OneLake, penyimpanan bersama Microsoft Fabric</td><td>Mengikuti tabel Delta</td><td>Hanya untuk Fabric. Tabel Delta dibahas di halaman berikutnya</td></tr></table></div>
+<p>Model campuran (<i>composite</i>) memakai Import untuk sebagian tabel dan DirectQuery untuk sebagian lain. Pilihan yang wajar: mulai dari Import, pindah kalau ada alasan yang jelas, misalnya datanya terlalu besar atau harus baru dalam hitungan menit.</p>`,
+      ],
+      cek: {
+        q: "Model Import dijadwalkan refresh pukul 05.00. Pukul 10.00 ada koreksi di gudang data. Apa yang dilihat pengguna pukul 11.00?",
+        opsi: [
+          { t: "Angka lama, sampai refresh berikutnya berjalan", benar: true, kenapa: "Import menyimpan salinan. Perubahan di sumber tidak terlihat sebelum disalin lagi." },
+          { t: "Angka baru, karena visual mengirim query ke gudang data", kenapa: "Itu perilaku DirectQuery. Di Import, query dijawab dari salinan." },
+          { t: "Baris kosong di dimensi sampai koreksinya disetujui", kenapa: "Baris kosong muncul karena fakta tanpa pasangan dimensi, bukan karena data basi." },
+        ],
+      },
+      latihan: ["model-07-17"],
     },
     {
       title: "Kenapa tidak satu tabel lebar saja?",
@@ -274,6 +352,21 @@ models:
       latihan: ["model-07-04"],
     },
   ],
+  perintah: [
+    { kelompok: "DAX: rumus di model semantik", bentuk: "Nama = SUM(tabel[kolom])", arti: "Measure: dihitung saat visual memintanya, mengikuti filter.", lain: true },
+    { bentuk: "DIVIDE(pembilang, pembagi)", arti: "Membagi; hasilnya kosong kalau pembaginya nol.", lain: true },
+    { bentuk: "CALCULATE(rumus, filter1, filter2)", arti: "Menghitung dengan filter yang diubah. Menimpa filter lama di kolom yang sama.", lain: true },
+    { bentuk: "CALCULATE(rumus, SAMEPERIODLASTYEAR(dim_date[tanggal]))", arti: "Periode yang sama setahun sebelumnya.", lain: true },
+    { bentuk: "TOTALYTD(rumus, dim_date[tanggal])", arti: "Jumlah sejak awal tahun.", lain: true },
+    { bentuk: "CALCULATE(rumus, USERELATIONSHIP(fakta[kunci], dimensi[kunci]))", arti: "Memakai relasi tidak aktif untuk satu rumus.", lain: true },
+    { kelompok: "Padanan SQL dan pemeriksaan model", bentuk: "SELECT dimensi.kolom, sum(f.nilai)\nFROM fakta AS f JOIN dimensi AS d ON d.kunci = f.kunci\nWHERE filter GROUP BY dimensi.kolom", arti: "Isi sebuah visual: filter, JOIN, lalu ringkas." },
+    { bentuk: "lead(tanggal) OVER (ORDER BY tanggal) - tanggal > 1", arti: "Mencari tanggal yang bolong di dimensi tanggal." },
+    { bentuk: "pg_total_relation_size('skema.tabel')", arti: "Ukuran tabel beserta index dalam byte." },
+    { kelompok: "Delta Lake dan dbt", bentuk: "SELECT * FROM tabel VERSION AS OF 5", arti: "Time travel di Spark SQL: membaca versi lama, tidak mengubahnya.", lain: true },
+    { bentuk: "{{ ref('nama_model') }}", arti: "Merujuk model dbt lain; menentukan urutan pembangunan.", lain: true },
+    { bentuk: "dbt run", arti: "Membangun semua model.", lain: true },
+    { bentuk: "dbt docs generate\ndbt docs serve", arti: "Menyusun dan menampilkan dokumentasi.", lain: true },
+  ],
   tsql: [
     { pg: "select … from dw.fact_order_line f join dw.dim_customer c … where c.island = 'Jawa' group by …", tsql: "sama", note: "JOIN, WHERE, dan GROUP BY untuk query star schema ditulis sama di SQL Server. Bagian <code>count(*) filter (where …)</code> diganti <code>sum(case when … then 1 else 0 end)</code>, karena sintaks COUNT di dokumentasi SQL Server tidak memuat FILTER." },
     { pg: "create table mart.obt_order_line as select …", tsql: "select … into mart.obt_order_line from …", note: "SELECT … INTO membuat tabel baru lalu mengisinya. Index dan constraint tabel sumber tidak ikut terbawa. Fabric Warehouse juga mendukung CREATE TABLE AS SELECT (CTAS)." },
@@ -283,6 +376,9 @@ models:
     { pg: "(daftar jenis index bawaan di dokumentasi PostgreSQL 18 tidak memuat columnstore)", tsql: "create clustered columnstore index cci_fact_order_line on dw.fact_order_line;", note: "Columnstore index menyimpan data per kolom, gagasan yang sama dengan Parquet: dokumentasi menyebutnya bentuk standar untuk tabel fakta besar, karena query biasanya hanya membaca sedikit kolom dan nilai sekolom mudah dikompresi (sampai 10 kali). Bedanya, columnstore index adalah index pada tabel SQL Server, sedangkan Parquet adalah format berkas." },
   ],
   summary: [
+    "Perbandingan periode memakai CALCULATE bersama fungsi tanggal, dan butuh tabel tanggal yang utuh.",
+    "Dua peran tanggal: relasi tidak aktif dengan USERELATIONSHIP, atau dua tabel dimensi.",
+    "Import menyalin data sehingga sebaru refresh terakhir; DirectQuery bertanya langsung ke sumber.",
     "Model semantik Power BI paling baik berbentuk star schema: dimensi untuk menyaring dan mengelompokkan, fakta untuk diringkas.",
     "Relasi satu-ke-banyak dari dimensi ke fakta butuh kolom unik di sisi satu. Untuk dimensi SCD tipe 2, kolom itu surrogate key, bukan business key.",
     "Filter satu arah dari dimensi ke fakta sama dengan WHERE di dimensi, JOIN ke fakta, lalu GROUP BY. Filter dua arah dipakai sesedikit mungkin.",

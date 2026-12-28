@@ -48,7 +48,7 @@ export default {
   title: "Capstone A: Gudang data TokoKita",
   topik: "Proyek utuh: staging, dimensi, fakta, mart, uji kualitas, rekonsiliasi, komentar kolom, dan README",
   lead: "Ini tugas pertamamu sebagai data engineer: membangun gudang data TokoKita yang angkanya dipercaya keuangan. Kamu mengerjakannya dari data mentah sampai serah terima, dan setiap tahap punya cara memeriksa sendiri.",
-  minutes: 300,
+  minutes: 330,
   goals: [
     "Membangun gudang data TokoKita dari awal dengan lapisan raw → staging → dw → mart, langkah demi langkah.",
     "Menulis view staging yang menjadi satu-satunya pintu dari tabel sumber ke gudang data.",
@@ -65,6 +65,14 @@ export default {
     { term: "dokumen keputusan desain", def: "Catatan setiap pilihan penting dalam proyek: apa yang dipilih, alternatifnya, alasannya, dan bukti dari data." },
   ],
   introduces: [],
+  perintah: [
+    { kelompok: "Dokumentasi di database", bentuk: "COMMENT ON TABLE skema.tabel IS 'keterangan'", arti: "Menyimpan keterangan tabel. Komentar baru mengganti yang lama." },
+    { bentuk: "COMMENT ON COLUMN skema.tabel.kolom IS 'keterangan'", arti: "Keterangan satu kolom: arti bisnis, rumus, sumber. NULL menghapusnya." },
+    { bentuk: "col_description('skema.tabel'::regclass, nomor_kolom)\nobj_description('skema.tabel'::regclass, 'pg_class')", arti: "Membaca komentar kolom dan tabel.", lain: true },
+    { bentuk: "SELECT column_name, ordinal_position FROM information_schema.columns\nWHERE table_schema = 'skema' AND table_name = 'tabel'", arti: "Daftar kolom untuk dibuatkan kamus data." },
+    { kelompok: "Pemeriksaan sesudah muatan", bentuk: "SELECT count(*) - count(DISTINCT kunci) FROM tabel", arti: "Jumlah baris ganda; harus 0." },
+    { bentuk: "SELECT count(*) FILTER (WHERE a.nilai IS DISTINCT FROM b.nilai)\nFROM sumber AS a FULL JOIN gudang AS b ON a.kunci = b.kunci", arti: "Jumlah kelompok yang totalnya beda, termasuk yang hanya ada di satu sisi." },
+  ],
   sections: [
     {
       title: "Permintaan pertama dari atasanmu",
@@ -78,6 +86,7 @@ export default {
 <tr><td>Total cocok dengan sumber</td><td>Total <code>net_amount</code> dan <code>amount</code> sama dengan yang dihitung langsung dari <code>app.*</code>, dan selisih dengan keuangan tanpa sisa yang belum terjelaskan.</td></tr>
 <tr><td>Setiap kolom terdokumentasi</td><td>Tidak ada kolom di <code>dw</code> dan <code>mart</code> yang tanpa keterangan.</td></tr>
 <tr><td>Keputusan dijelaskan</td><td>Setiap pilihan penting tercatat: apa, alternatifnya, alasannya, dan bukti dari data.</td></tr></table></div>
+<p>Hanya ada satu perintah baru di proyek ini, <code>COMMENT ON</code>. Definisi tabelnya sama dengan dimensi dan tabel fakta yang sudah pernah kamu bangun, termasuk baris -1 di dimensi tanggal dan pelanggan. Bedanya, sekarang semua tabel gudang data membaca dari satu lapisan perantara, bukan langsung dari <code>app</code> dan <code>raw</code>.</p>
 <p>Untuk menguji di setiap tahap, pegang potongan kecil yang bisa dihitung dengan tangan: delapan pesanan Sabtu, 21 September 2024. Isinya 14 baris dengan nilai bersih 3.061.200. Kalau sebuah tahap mengubah dua angka itu tanpa alasan, ada yang salah.</p>
 <p>Setiap langkah adalah soal yang diperiksa otomatis. Mesin latihan membatalkan jawabanmu sesudah diperiksa, lalu untuk soal berikutnya ia membuat sendiri hasil rujukan semua langkah sebelumnya. Kesalahan di satu langkah tidak menular ke langkah sesudahnya. Simpan setiap jawabanmu di berkas sendiri, karena berkas itulah isi proyekmu.</p>`,
       ],
@@ -95,9 +104,15 @@ export default {
       isi: [
         `<p>Tabel aplikasi ada di skema <code>app</code>, data mentah di <code>raw</code>. Keduanya tidak boleh kamu ubah. Kalau dimensi, fakta, dan laporan membaca langsung dari sana, aturan seperti "nama dirapikan dulu" akan ditulis ulang di banyak tempat, dan suatu hari berbeda. Jadi gudang datanya berlapis, dan setiap lapisan hanya membaca lapisan tepat di atasnya:</p>
 <pre class="sql"><code>${esc(DIAGRAM)}</code></pre>
+<div class="tw"><table class="t"><tr><th>Lapisan</th><th>Skema</th><th>Isi</th><th>Langkah</th></tr>
+<tr><td>Sumber</td><td><code>app</code>, <code>raw</code></td><td>tabel aplikasi dan data mentah, apa adanya</td><td>sudah ada</td></tr>
+<tr><td>Staging</td><td><code>stg</code></td><td>view yang memilih kolom, merapikan teks, dan menghitung kolom turunan</td><td>1</td></tr>
+<tr><td>Inti</td><td><code>dw</code></td><td>star schema: <code>dim_date</code>, <code>dim_product</code>, <code>dim_customer</code>, <code>fact_order_line</code>, <code>fact_payment</code></td><td>2 dan 3</td></tr>
+<tr><td>Mart</td><td><code>mart</code></td><td><code>sales_monthly</code>, ringkasan per bulan</td><td>4</td></tr>
+<tr><td>Kualitas data</td><td><code>dq</code></td><td>hasil uji dan rekonsiliasi, bukan data bisnis</td><td>5 dan 6</td></tr></table></div>
 <p>Skema <code>dq</code> (<i>data quality</i>, kualitas data) dipisah dari <code>mart</code> supaya pengguna laporan tidak bercampur dengan tabel pemeriksaan.</p>
 <p>Lapisan pertama, <b>staging</b>, berupa satu view per tabel sumber yang dipakai, dengan nama yang sama: <code>stg.orders</code> dari <code>app.orders</code>, <code>stg.customer_snapshot</code> dari <code>raw.customer_snapshot</code>, dan seterusnya. Ada delapan: orders, order_items, payments, cities, categories, products, customers, dan customer_snapshot. Aturannya:</p>
-<ul><li><b>Ambil kolom yang dipakai saja.</b> Email dan telepon pelanggan tidak dibawa, karena analisis ini tidak memerlukannya. Nama dibawa karena dipakai dimensi pelanggan. Ini keputusan proyek ini, bukan aturan umum.</li>
+<ul><li><b>Ambil kolom yang dipakai saja.</b> Email dan telepon pelanggan tidak dibawa, karena analisis ini tidak memerlukannya. Makin sedikit data pribadi yang dibawa, makin sedikit yang harus dijaga di lapisan berikutnya. Nama dibawa karena dipakai dimensi pelanggan. Ini keputusan proyek ini, bukan aturan umum.</li>
 <li><b>Rapikan teks.</b> Nama memakai <code>trim</code>; <code>channel</code>, <code>status</code>, dan <code>method</code> memakai <code>lower(trim(…))</code>; <code>sku</code> memakai <code>upper(trim(…))</code>. Saat ini perapian itu tidak mengubah satu baris pun, tetapi berguna kalau sumber mulai mengirim 'Web ' atau 'SUCCESS'.</li>
 <li><b>Hitung kolom turunan sekali.</b> <code>order_date</code>, <code>paid_date</code>, <code>gross_amount</code> (qty × unit_price), dan <code>net_amount</code> (gross dikurangi discount) dihitung di staging.</li></ul>`,
         { setup: STG, sql: "select order_id, line_no, qty, unit_price, discount, gross_amount, net_amount\nfrom stg.order_items\nwhere order_id = 104493\norder by line_no;", note: "gross_amount dan net_amount tidak ada di app.order_items. View menghitungnya sekali, untuk semua lapisan sesudahnya. Potongan 27.400 di baris pertama langsung terlihat." },
@@ -118,10 +133,10 @@ export default {
       title: "Siapa, apa, dan kapan: tiga dimensi",
       isi: [
         `<p>Dimensi dibangun lebih dulu, karena tabel fakta butuh kuncinya. Tulis dulu grain setiap tabel sebagai satu kalimat:</p>
-<div class="tw"><table class="t"><tr><th>Tabel</th><th>Satu baris</th><th>Aturan</th><th>Baris</th></tr>
-<tr><td><code>dw.dim_date</code></td><td>1 tanggal</td><td><code>date_key</code> YYYYMMDD, dari <code>generate_series</code>, 2024 sampai 2025, plus baris -1 'Belum terjadi'</td><td>732</td></tr>
-<tr><td><code>dw.dim_product</code></td><td>1 produk</td><td>SCD tipe 1 dengan upsert; unknown member -1</td><td>151</td></tr>
-<tr><td><code>dw.dim_customer</code></td><td>1 versi pelanggan</td><td>SCD tipe 2 atas kota dan segmen; unknown member -1</td><td>1.947</td></tr></table></div>
+<div class="tw"><table class="t"><tr><th>Tabel</th><th>Satu baris</th><th>Kunci</th><th>Dibaca dari</th><th>Aturan</th><th>Baris</th></tr>
+<tr><td><code>dw.dim_date</code></td><td>1 tanggal</td><td><code>date_key</code></td><td><code>generate_series</code></td><td><code>date_key</code> YYYYMMDD, dari <code>generate_series</code>, 2024 sampai 2025, plus baris -1 'Belum terjadi'</td><td>732</td></tr>
+<tr><td><code>dw.dim_product</code></td><td>1 produk</td><td><code>product_sk</code> (identity), <code>product_id</code> unik</td><td><code>stg.products</code>, <code>stg.categories</code> dua kali</td><td>SCD tipe 1 dengan upsert; unknown member -1</td><td>151</td></tr>
+<tr><td><code>dw.dim_customer</code></td><td>1 versi pelanggan</td><td><code>customer_sk</code> (identity always)</td><td><code>stg.customer_snapshot</code>, <code>stg.cities</code>, <code>stg.customers</code></td><td>SCD tipe 2 atas kota dan segmen; unknown member -1</td><td>1.947</td></tr></table></div>
 <p>Aturan tanggal SCD tipe 2 tetap sama: versi pertama berlaku mulai <code>signup_date</code>, versi berikutnya mulai tanggal potret pertama yang menunjukkan nilai baru, <code>valid_to</code> sehari sebelum versi berikutnya, dan 9999-12-31 untuk versi terbaru. Hasilnya 1.946 versi untuk 1.500 pelanggan, ditambah unknown member. Periksa dengan pelanggan yang kamu kenal, Eko Harahap pemilik pesanan 104487:</p>`,
         { setup: UP_TO_DIMS, sql: "select customer_sk, city_name, segment, valid_from, valid_to, is_current\nfrom dw.dim_customer\nwhere customer_id = 1305\norder by valid_from;",
           note: "Tiga versi, tepat satu yang is_current. Versi yang berlaku pada 21 September 2024 masih yang di Tangerang, walau sekarang Eko tinggal di Banjarmasin." },
@@ -141,10 +156,10 @@ export default {
       title: "Empat belas baris, masih empat belas?",
       isi: [
         `<p>Sekarang angkanya. Fakta menghubungkan setiap kejadian dengan dimensi, lalu mart meringkasnya:</p>
-<div class="tw"><table class="t"><tr><th>Tabel</th><th>Satu baris</th><th>Aturan</th><th>Baris</th></tr>
-<tr><td><code>dw.fact_order_line</code></td><td>1 produk di 1 pesanan</td><td>point-in-time join pada tanggal pesan; kunci tidak ditemukan diisi -1</td><td>28.495</td></tr>
-<tr><td><code>dw.fact_payment</code></td><td>1 transaksi pembayaran</td><td>versi pelanggan pada tanggal bayar</td><td>11.715</td></tr>
-<tr><td><code>mart.sales_monthly</code></td><td>1 bulan pesanan</td><td><code>customer_count</code> menghitung <code>customer_id</code>, bukan versi</td><td>22</td></tr></table></div>
+<div class="tw"><table class="t"><tr><th>Tabel</th><th>Satu baris</th><th>Kunci</th><th>Dibaca dari</th><th>Aturan</th><th>Baris</th></tr>
+<tr><td><code>dw.fact_order_line</code></td><td>1 produk di 1 pesanan</td><td><code>(order_id, line_no)</code></td><td><code>stg.order_items</code>, <code>stg.orders</code></td><td>point-in-time join pada tanggal pesan; kunci tidak ditemukan diisi -1</td><td>28.495</td></tr>
+<tr><td><code>dw.fact_payment</code></td><td>1 transaksi pembayaran</td><td><code>payment_id</code></td><td><code>stg.payments</code>, <code>stg.orders</code></td><td>versi pelanggan pada tanggal bayar</td><td>11.715</td></tr>
+<tr><td><code>mart.sales_monthly</code></td><td>1 bulan pesanan</td><td><code>(year, month)</code></td><td>fakta isi pesanan, <code>dim_date</code>, <code>dim_customer</code></td><td><code>customer_count</code> menghitung <code>customer_id</code>, bukan versi</td><td>22</td></tr></table></div>
 <p><i>Point-in-time join</i> berarti memilih versi pelanggan yang berlaku pada tanggal kejadian: <code>tanggal between valid_from and valid_to</code>. Sesudah fakta dimuat, periksa potongan kecilmu:</p>`,
         { setup: UP_TO_FACTS, sql: "select count(*) as baris,\n       sum(net_amount) as nilai_bersih,\n       count(*) filter (where customer_sk = -1) as tanpa_pelanggan\nfrom dw.fact_order_line\nwhere order_id between 104487 and 104494;",
           note: "14 baris, 3.061.200, dan tidak ada yang jatuh ke unknown member. Di seluruh data juga 0, tetapi kunci -1 tetap disiapkan untuk muatan berikutnya." },
@@ -164,6 +179,34 @@ export default {
         ],
       },
       latihan: ["capstone-a-07", "capstone-a-08", "capstone-a-09"],
+    },
+    {
+      title: "Sesudah setiap muatan: barisnya, uangnya, kembarannya",
+      isi: [
+        `<p>Data engineer senior memberi satu kebiasaan: "Jangan buka laporan sebelum tiga pertanyaan ini terjawab. Barisnya lengkap? Uangnya sama? Ada yang dobel?" Pembandingnya selalu sumber di <code>app</code>, bukan lapisan buatanmu.</p>
+<h3>1. Jumlah baris</h3>`,
+        { setup: WAREHOUSE, sql: "select 'isi pesanan' as apa,\n       (select count(*) from app.order_items) as di_sumber,\n       (select count(*) from dw.fact_order_line) as di_gudang\nunion all\nselect 'pembayaran',\n       (select count(*) from app.payments),\n       (select count(*) from dw.fact_payment);", note: "28.495 dan 11.715, sama di kedua sisi." },
+        `<h3>2. Jumlah uang, per bulan</h3>
+<p>Total keseluruhan bisa sama walaupun uangnya pindah bulan. Jadi bandingkan per bulan, lalu hitung bulan yang berbeda:</p>`,
+        { setup: WAREHOUSE, sql: "with sumber as (\n  select extract(year from o.order_ts) as year, extract(month from o.order_ts) as month,\n         sum(i.qty * i.unit_price - i.discount) as nilai\n  from app.orders as o\n  join app.order_items as i on i.order_id = o.order_id\n  group by 1, 2\n)\nselect count(*) as bulan_diperiksa,\n       count(*) filter (where m.net_amount is distinct from s.nilai) as bulan_beda\nfrom sumber as s\nfull join mart.sales_monthly as m on m.year = s.year and m.month = s.month;", note: "22 bulan diperiksa, 0 yang beda. FULL JOIN membuat bulan yang hanya ada di satu sisi ikut terhitung beda." },
+        `<h3>3. Baris ganda</h3>`,
+        { setup: WAREHOUSE, sql: "select count(*) as baris,\n       count(*) - count(distinct payment_id) as ganda\nfrom dw.fact_payment;", note: "ganda harus 0." },
+        `<p>Kalau salah satu tidak cocok, gejalanya sudah memberi petunjuk:</p>
+<div class="tw"><table class="t"><tr><th>Yang terlihat</th><th>Cari di</th></tr>
+<tr><td>baris di gudang lebih banyak</td><td>JOIN ke dimensi yang lupa syarat tanggal, atau berkas muat dijalankan dua kali</td></tr>
+<tr><td>baris di gudang lebih sedikit</td><td>JOIN biasa yang membuang baris tanpa pasangan, atau WHERE yang terlalu ketat</td></tr>
+<tr><td>baris sama, uang beda</td><td>rumus di staging</td></tr></table></div>
+<p>Jalankan juga seluruh berkas muat sekali lagi di database latihan dari nol. Kalau hasil ketiga pemeriksaan berbeda dari putaran pertama, ada langkah yang bergantung pada keadaan lama.</p>`,
+      ],
+      cek: {
+        q: "Total uang di mart sama persis dengan sumber, tetapi pemeriksaan per bulan menunjukkan 2 bulan beda. Apa dugaan yang masuk akal?",
+        opsi: [
+          { t: "Sebagian pesanan ditempatkan di bulan yang salah", benar: true, kenapa: "Uang yang pindah dari satu bulan ke bulan lain tidak mengubah total keseluruhan." },
+          { t: "Ada baris pesanan yang hilang dari gudang", kenapa: "Baris hilang membuat total keseluruhan lebih kecil." },
+          { t: "Ada baris pesanan yang termuat dua kali", kenapa: "Baris dobel membuat total keseluruhan lebih besar." },
+        ],
+      },
+      latihan: ["capstone-a-20", "capstone-a-21"],
     },
     {
       title: "Semua uji lulus. Benarkah angkanya benar?",

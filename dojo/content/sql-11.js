@@ -8,8 +8,9 @@ export default {
   title: "Analisis waktu",
   topik: "Kalender bulan, pertumbuhan MoM dan YoY, periode setara, kohort dan retensi",
   lead: "Direktur bertanya apakah penjualan naik atau turun, dan tim keuangan punya angka lain. Di bab ini kamu menyepakati arti angkanya, membandingkan bulan dan tahun dengan adil, dan melacak apakah pelanggan kembali belanja.",
-  minutes: 90,
+  minutes: 140,
   goals: [
+    "Menghitung pelanggan aktif, churn, corong konversi, dan nilai pelanggan dengan definisi yang tertulis.",
     "Menulis definisi angka dengan jelas sebelum menghitung, termasuk apakah pesanan yang dibatalkan ikut dihitung.",
     "Membuat kalender bulan dengan <code>generate_series</code>, dan memasangkannya dengan daftar kunci (CROSS JOIN) supaya bulan tanpa transaksi tetap muncul dengan 0.",
     "Menghitung pertumbuhan persen dibanding bulan lalu (MoM) dengan <code>LAG</code>, tanpa gagal saat bulan lalu bernilai 0.",
@@ -27,6 +28,11 @@ export default {
     { term: "bulan berjalan", def: "Bulan yang belum selesai pada saat laporan dibuat, sehingga datanya belum lengkap. Angkanya tidak boleh dibandingkan langsung dengan bulan penuh." },
     { term: "kohort", def: "Sekelompok pelanggan yang mengalami kejadian awal yang sama di periode yang sama. Di bab ini: pelanggan yang pesanan pertamanya (yang tercatat dan tidak dibatalkan) jatuh di bulan yang sama. Dalam bahasa Inggris: <i>cohort</i>." },
     { term: "retensi", def: "Bagian anggota kohort yang kembali beraktivitas di periode sesudahnya. Retensi bulan ke-2 adalah persen pelanggan kohort yang memesan lagi tepat di bulan kedua setelah bulan kohort. Dalam bahasa Inggris: <i>retention</i>." },
+    { term: "pelanggan aktif", def: "Pelanggan yang melakukan kegiatan tertentu, misalnya memesan, dalam rentang waktu yang disebut." },
+    { term: "churn", def: "Pelanggan yang berhenti: aktif di periode awal tetapi tidak di periode sesudahnya." },
+    { term: "corong", def: "<i>Funnel</i>: urutan langkah yang jumlah orangnya menyusut, misalnya lihat, keranjang, checkout, beli." },
+    { term: "konversi", def: "Persen orang yang lanjut dari satu langkah ke langkah berikutnya." },
+    { term: "nilai pelanggan", def: "Total penjualan bersih dari satu pelanggan selama data ada. Dalam bahasa Inggris <i>lifetime value</i>." },
   ],
   introduces: [],
   sections: [
@@ -51,6 +57,8 @@ export default {
 <li>dikelompokkan menurut bulan pesanan dibuat (<code>order_ts</code>),</li>
 <li>tanpa ongkos kirim. Barang yang dikembalikan (status <code>returned</code>) tidak dikurangi.</li></ul>
 <p>Tidak ada definisi yang selalu benar. Yang merepotkan adalah definisi yang tidak ditulis: dua laporan memberi angka berbeda dan tidak ada yang tahu sebabnya. Setiap soal di bab ini menyebut definisinya.</p>`,
+        `<p>Di seluruh toko pilihan itu juga terasa. Contoh ini meringkas dulu menjadi satu baris per pesanan di CTE <code>per_pesanan</code>, karena satu baris <code>app.order_items</code> adalah satu barang, sedangkan status ada di tingkat pesanan:</p>`,
+        { sql: "with per_pesanan as (\n  select o.order_id, o.status,\n         date_trunc('month', o.order_ts)::date as bulan,\n         sum(i.qty * i.unit_price - i.discount) as nilai\n  from app.orders as o\n  join app.order_items as i on i.order_id = o.order_id\n  where o.order_ts >= '2025-01-01' and o.order_ts < '2025-11-01'\n  group by o.order_id, o.status, date_trunc('month', o.order_ts)::date\n)\nselect bulan,\n       sum(nilai) as nilai_semua_status,\n       sum(nilai) filter (where status <> 'cancelled') as penjualan_bersih\nfrom per_pesanan\ngroup by bulan\norder by bulan;", note: "Sepuluh bulan. Januari 2025 bernilai 261.148.800 kalau semua status ikut, dan 243.047.900 tanpa yang batal." },
       ],
       cek: {
         q: "Tim keuangan melaporkan Oktober Jayapura 2.278.900, kamu 3.181.000. Apa langkah pertama yang paling berguna?",
@@ -81,6 +89,8 @@ export default {
             t: "<p>Hasil bagi 1,5647 dipotong jadi 1,56 dulu, lalu dikali 100. Keluar 156,00 dan setengah persen hilang. Saat kamu menekan Cek, angka dicocokkan sampai 2 desimal, jadi jawaban seperti ini dinilai salah.</p>" },
         ] },
         `<aside class="jebak"><p><code>count(*)</code> menghasilkan bilangan bulat. Kalau yang dibandingkan jumlah pesanan, pembagian dua bilangan bulat membuang angka di belakang koma (<a href="#sql-03">bab 3</a>). Kalikan dengan <code>100.0</code>, bukan <code>100</code>, sebelum membagi.</p></aside>`,
+        `<p>Untuk seluruh toko, angkanya lebih tenang daripada satu kota:</p>`,
+        { sql: "with penjualan as (\n  select date_trunc('month', o.order_ts)::date as bulan,\n         sum(i.qty * i.unit_price - i.discount) as penjualan_bersih\n  from app.orders as o\n  join app.order_items as i on i.order_id = o.order_id\n  where o.status <> 'cancelled'\n    and o.order_ts >= '2025-01-01' and o.order_ts < '2025-11-01'\n  group by 1\n)\nselect bulan, penjualan_bersih,\n       lag(penjualan_bersih) over (order by bulan) as bulan_lalu,\n       penjualan_bersih - lag(penjualan_bersih) over (order by bulan) as selisih,\n       round(100.0 * (penjualan_bersih - lag(penjualan_bersih) over (order by bulan))\n             / lag(penjualan_bersih) over (order by bulan), 1) as pertumbuhan_persen\nfrom penjualan\norder by bulan;", note: "Maret 2025 naik 48,5% dari Februari, lalu April turun 26,3%. Oktober naik 4,6% (11.265.400) dari September." },
       ],
       cek: {
         q: "Rekanmu memakai <code>lag</code> langsung pada query yang satu barisnya satu pesanan, diurutkan menurut tanggal. Apa isi kolomnya?",
@@ -140,6 +150,26 @@ export default {
       latihan: ["sql-11-07"],
     },
     {
+      title: "Laporan voucher: 21 baris atau 30?",
+      isi: [
+        `<p>Sekarang pemasaran menanyakan voucher: berapa pesanan per kode per bulan di 2025? Ada tiga kode: GRATISONGKIR, HEMAT10, dan RAMADAN25. Ringkasan biasa hanya menghasilkan 21 baris: 10 untuk GRATISONGKIR, 10 untuk HEMAT10, dan 1 untuk RAMADAN25. Sembilan bulan RAMADAN25 yang kosong hilang. Polanya sama dengan per channel: daftar kunci, CROSS JOIN kalender, lalu LEFT JOIN.</p>`,
+        { sql: "with bulan as (\n  select b::date as bulan\n  from generate_series(date '2025-01-01', date '2025-10-01', interval '1 month') as b\n),\nvoucher as (\n  select distinct voucher_code\n  from app.orders\n  where voucher_code is not null\n),\npakai as (\n  select voucher_code, date_trunc('month', order_ts)::date as bulan, count(*) as jumlah\n  from app.orders\n  where voucher_code is not null\n    and status <> 'cancelled'\n    and order_ts >= '2025-01-01' and order_ts < '2025-11-01'\n  group by 1, 2\n)\nselect v.voucher_code, b.bulan, coalesce(p.jumlah, 0) as jumlah_pesanan\nfrom voucher as v\ncross join bulan as b\nleft join pakai as p on p.voucher_code = v.voucher_code and p.bulan = b.bulan\norder by v.voucher_code, b.bulan;", note: "30 baris: 3 voucher × 10 bulan. Daftar voucher diambil dari seluruh app.orders, supaya kode yang tidak dipakai di 2025 tetap muncul dengan 0." },
+        `<p>Kalau yang dilihat hanya RAMADAN25, pertumbuhan bulanannya penuh pembagi nol:</p>`,
+        { sql: "with bulan as (\n  select b::date as bulan\n  from generate_series(date '2025-01-01', date '2025-10-01', interval '1 month') as b\n),\npakai as (\n  select date_trunc('month', order_ts)::date as bulan, count(*) as jumlah\n  from app.orders\n  where voucher_code = 'RAMADAN25' and status <> 'cancelled'\n    and order_ts >= '2025-01-01' and order_ts < '2025-11-01'\n  group by 1\n),\nlengkap as (\n  select b.bulan, coalesce(p.jumlah, 0) as jumlah\n  from bulan as b\n  left join pakai as p on p.bulan = b.bulan\n),\nbanding as (\n  select bulan, jumlah, lag(jumlah) over (order by bulan) as bulan_lalu\n  from lengkap\n)\nselect bulan, jumlah, bulan_lalu,\n       round(100.0 * (jumlah - bulan_lalu) / nullif(bulan_lalu, 0), 1) as pertumbuhan_persen,\n       case\n         when bulan_lalu is null then 'tidak ada bulan lalu di data'\n         when bulan_lalu = 0 then 'bulan lalu 0, persen tidak bisa dihitung'\n         else ''\n       end as keterangan\nfrom banding\norder by bulan;", note: "Maret 2025 bernilai 119, Februari 0, jadi persen Maret tidak bisa dihitung. April dari 119 ke 0 adalah −100,0 persen, satu-satunya persen yang keluar." },
+        `<p>Tanpa kalender, baris sebelum Maret 2025 bukan Februari:</p>`,
+        { sql: "with pakai as (\n  select date_trunc('month', order_ts)::date as bulan, count(*) as jumlah\n  from app.orders\n  where voucher_code = 'RAMADAN25' and status <> 'cancelled'\n  group by 1\n)\nselect bulan, jumlah,\n       lag(bulan) over (order by bulan) as baris_sebelumnya,\n       lag(jumlah) over (order by bulan) as jumlah_baris_sebelumnya\nfrom pakai\norder by bulan;", note: "Tiga baris. Untuk Maret 2025, baris sebelumnya adalah April 2024. Kalau kolom itu dinamai bulan lalu, laporannya keliru." },
+      ],
+      cek: {
+        q: "Daftar kunci voucher diambil hanya dari pesanan 2025 bulan Oktober. Apa risikonya?",
+        opsi: [
+          { t: "Kode yang tidak dipakai di Oktober hilang dari seluruh laporan", benar: true, kenapa: "Daftar kunci harus diambil dari sumber yang lengkap." },
+          { t: "Setiap kode muncul dua kali di bulan Oktober saja", kenapa: "DISTINCT membuat tiap kode muncul sekali di daftar." },
+          { t: "Kalender ikut menyusut menjadi satu bulan saja", kenapa: "Kalender dibuat dengan generate_series, tidak bergantung pada daftar kunci." },
+        ],
+      },
+      latihan: ["sql-11-15"],
+    },
+    {
       title: "Oktober tahun lalu bagaimana?",
       isi: [
         `<p>Naik 156,5% dari September terdengar hebat. Direktur curiga: September memang cuma satu pesanan. Ia minta Oktober ini dibanding Oktober tahun lalu.</p>
@@ -152,6 +182,9 @@ export default {
         ] },
         `<p>Angka kedua di <code>lag(nilai, 12)</code> menurut dokumentasi PostgreSQL adalah jumlah <i>baris</i> ke belakang. Dua belas baris sama dengan dua belas bulan hanya kalau tidak ada bulan yang hilang. Kalau tetap mau memakai <code>lag</code>, pasang kalender dulu. Satu catatan kecil: <code>date</code> dikurangi <code>interval</code> menghasilkan <code>timestamp</code> (tanggal beserta jam), dan PostgreSQL tetap bisa membandingkannya dengan kolom <code>date</code>.</p>
 <p>Jadi Jayapura naik dari bulan lalu tetapi turun dari tahun lalu. Dua-duanya benar. Sebutkan pembandingnya setiap kali menulis "naik" atau "turun".</p>`,
+        `<p>Di seluruh toko, JOIN yang sama memberi gambaran setahun:</p>`,
+        { sql: "with penjualan as (\n  select date_trunc('month', o.order_ts)::date as bulan,\n         sum(i.qty * i.unit_price - i.discount) as penjualan_bersih\n  from app.orders as o\n  join app.order_items as i on i.order_id = o.order_id\n  where o.status <> 'cancelled'\n  group by 1\n)\nselect ini.bulan, ini.penjualan_bersih,\n       lalu.bulan as bulan_tahun_lalu,\n       lalu.penjualan_bersih as tahun_lalu,\n       round(100.0 * (ini.penjualan_bersih - lalu.penjualan_bersih)\n             / nullif(lalu.penjualan_bersih, 0), 1) as pertumbuhan_persen\nfrom penjualan as ini\nleft join penjualan as lalu on lalu.bulan = ini.bulan - interval '1 year'\nwhere ini.bulan >= '2025-01-01'\norder by ini.bulan;", note: "Sembilan dari sepuluh bulan 2025 lebih tinggi dari bulan yang sama di 2024. Hanya Juli yang turun, 5,8%." },
+        `<p>MoM dan YoY bisa bercerita berbeda. Maret 2025 naik 48,5% dari Februari (MoM), tetapi dibanding Maret 2024 (YoY) naiknya 31,2%. Maret 2024 juga lebih ramai dari bulan di sekitarnya, dan YoY mengurangi pengaruh musim seperti itu.</p>`,
       ],
       cek: {
         q: "Laporan menulis \"penjualan Oktober 2025 turun 24,4%\". Direktur bertanya turun dari apa. Kalau angkanya YoY, dari apa?",
@@ -179,6 +212,8 @@ export default {
         { sql: "with nilai as (\n  select o.order_ts, i.qty * i.unit_price - i.discount as nilai\n  from app.orders as o\n  join app.order_items as i on i.order_id = o.order_id\n  where o.status <> 'cancelled'\n    and o.order_ts >= '2025-09-01' and o.order_ts < '2025-11-01'\n),\nringkas as (\n  select sum(nilai) filter (where order_ts >= '2025-10-01' and order_ts < '2025-10-16') as okt_1_15,\n         sum(nilai) filter (where order_ts >= '2025-09-01' and order_ts < '2025-10-01') as sep_penuh,\n         sum(nilai) filter (where order_ts >= '2025-09-01' and order_ts < '2025-09-16') as sep_1_15\n  from nilai\n)\nselect okt_1_15, sep_penuh, sep_1_15,\n       round(100.0 * (okt_1_15 - sep_penuh) / sep_penuh, 1) as persen_tidak_setara,\n       round(100.0 * (okt_1_15 - sep_1_15) / sep_1_15, 1) as persen_setara\nfrom ringkas;",
           note: "Dibanding September penuh, turun 44,9%. Dibanding 1–15 September, turun hanya 1,3%. Batas atas <code>'2025-10-16'</code> membuat seluruh tanggal 15 ikut, sampai pukul 23:59:59." },
         `<aside class="jebak"><p><b>Bulan terakhir bisa belum lengkap.</b> Setiap tanggal Oktober punya pesanan di <code>app.orders</code>, yang terakhir 31 Oktober pukul 22:57. Tetapi <code>raw.orders_batch2</code>, kiriman data tambahan yang diterima awal November, berisi 40 pesanan bertanggal 25–29 Oktober yang belum ada di <code>app.orders</code>. Angka Oktober masih bisa bertambah, jadi tulis tanggal pengambilan data di laporan.</p></aside>`,
+        `<p>Pembulatan terlalu awal juga merusak angka bulanan seluruh toko:</p>`,
+        { sql: "with penjualan as (\n  select date_trunc('month', o.order_ts)::date as bulan,\n         sum(i.qty * i.unit_price - i.discount) as nilai\n  from app.orders as o\n  join app.order_items as i on i.order_id = o.order_id\n  where o.status <> 'cancelled'\n    and o.order_ts >= '2025-01-01' and o.order_ts < '2025-04-01'\n  group by 1\n),\nbanding as (\n  select bulan, nilai, lag(nilai) over (order by bulan) as bulan_lalu\n  from penjualan\n)\nselect bulan,\n       round((nilai - bulan_lalu) / bulan_lalu, 2) * 100 as dibulatkan_terlalu_awal,\n       round(100.0 * (nilai - bulan_lalu) / bulan_lalu, 1) as dibulatkan_di_akhir\nfrom banding\norder by bulan;", note: "Februari menjadi −8,00 padahal −7,8, dan Maret menjadi 49,00 padahal 48,5." },
       ],
       cek: {
         q: "Hari ini 10 November 2025. Kamu diminta membandingkan penjualan November dengan Oktober. Mana yang setara?",
@@ -236,6 +271,89 @@ export default {
         ],
       },
     },
+    {
+      title: "Berapa pelanggan yang masih aktif?",
+      isi: [
+        `<p>Direktur bertanya: "Kita punya berapa pelanggan?" Tabel pelanggan berisi 1.500 baris, tetapi sebagian sudah lama tidak belanja. <b>Pelanggan aktif</b> adalah pelanggan yang memesan dalam rentang waktu tertentu. Rentangnya harus kamu sebut. Di bab ini: minimal satu pesanan yang tidak dibatalkan.</p>`,
+        { sql: "select date_trunc('month', order_ts)::date as bulan,\n       count(*) as pesanan,\n       count(distinct customer_id) as pelanggan_aktif\nfrom app.orders\nwhere status <> 'cancelled' and order_ts >= '2025-07-01'\ngroup by 1\norder by 1;", note: "Oktober: 557 pesanan dari 435 pelanggan aktif. count(distinct) menghitung tiap orang sekali." },
+        `<p>Ukuran lain memakai jendela bergulir: aktif kalau memesan dalam 90 hari terakhir.</p>`,
+        { sql: "select count(distinct customer_id) as aktif_90_hari,\n       (select count(*) from app.customers) as terdaftar\nfrom app.orders\nwhere status <> 'cancelled'\n  and order_ts >= date '2025-10-31' - interval '89 days'\n  and order_ts < '2025-11-01';", note: "870 dari 1.500 pelanggan terdaftar. Hari ke-1 adalah 31 Oktober, jadi mundur 89 hari." },
+        `<aside class="jebak"><p>Angka pelanggan aktif bulanan tidak boleh dijumlah menjadi angka tahunan. Orang yang belanja tiap bulan akan terhitung dua belas kali.</p></aside>`,
+      ],
+      cek: {
+        q: "Pelanggan aktif Juli 413 dan Agustus 411. Berapa pelanggan aktif dalam dua bulan itu?",
+        opsi: [
+          { t: "Harus dihitung ulang dengan count(distinct) untuk dua bulan", benar: true, kenapa: "Sebagian orang memesan di kedua bulan dan tidak boleh dihitung dua kali." },
+          { t: "824, yaitu jumlah kedua angka bulanan itu", kenapa: "Orang yang aktif di dua bulan terhitung dua kali." },
+          { t: "413, yaitu angka bulanan yang paling besar", kenapa: "Sebagian pelanggan Agustus tidak memesan di Juli." },
+        ],
+      },
+      latihan: ["sql-11-16"],
+    },
+    {
+      title: "Berapa yang pergi?",
+      isi: [
+        `<p>Direktur lanjut bertanya: "Yang tidak belanja lagi berapa orang?" Lawan dari retensi ini disebut <b>churn</b>: pelanggan yang berhenti belanja. Toko online tidak punya tombol berhenti berlangganan, jadi kamu harus menulis definisinya sendiri. Di sini: aktif pada April sampai Juni 2025, tetapi tidak memesan sama sekali pada Juli sampai September. <b>Persen churn</b> adalah jumlah yang pergi dibagi yang aktif di periode awal.</p>`,
+        { sql: "with q2 as (\n  select distinct customer_id from app.orders\n  where status <> 'cancelled' and order_ts >= '2025-04-01' and order_ts < '2025-07-01'\n),\nq3 as (\n  select distinct customer_id from app.orders\n  where status <> 'cancelled' and order_ts >= '2025-07-01' and order_ts < '2025-10-01'\n)\nselect count(*) as aktif_apr_jun,\n       count(*) filter (where q3.customer_id is null) as churn,\n       round(100.0 * count(*) filter (where q3.customer_id is null) / count(*), 1) as persen_churn\nfrom q2\nleft join q3 using (customer_id);", note: "318 dari 830 pelanggan tidak kembali: 38,3%. LEFT JOIN menjaga yang tidak punya pasangan di Juli sampai September." },
+        `<p>Ganti panjang periodenya dan angkanya berubah. Periode terlalu pendek membuat orang yang hanya belanja sesekali terhitung pergi. Samakan definisi ini di semua laporan, dan tulis di bawah angkanya.</p>`,
+      ],
+      cek: {
+        q: "Temanmu menghitung churn Juli sampai September dengan periode pembanding Oktober 2025 saja. Apa masalahnya?",
+        opsi: [
+          { t: "Periode pembandingnya lebih pendek, jadi churn tampak lebih tinggi", benar: true, kenapa: "Dalam satu bulan lebih sedikit orang sempat kembali daripada dalam tiga bulan." },
+          { t: "Churn tidak boleh dihitung untuk periode yang baru berlalu", kenapa: "Boleh, asal periodenya sudah lengkap dan definisinya tetap." },
+          { t: "Pelanggan baru bulan Oktober akan ikut terhitung sebagai churn", kenapa: "Churn hanya menghitung orang dari periode awal." },
+        ],
+      },
+      latihan: ["sql-11-17"],
+    },
+    {
+      title: "Dari melihat sampai membeli, berapa yang bertahan?",
+      isi: [
+        `<p>Tim produk ingin tahu di langkah mana pengunjung berhenti. <code>raw.web_events</code> mencatat aktivitas: melihat halaman, <code>add_to_cart</code> (masuk keranjang), <code>checkout</code> (mulai membayar), dan <code>purchase</code> (beli). Urutan langkah yang jumlahnya menyusut ini disebut <b>corong</b> (<i>funnel</i>). Persen yang lanjut ke langkah berikutnya disebut <b>konversi</b>.</p>
+<p>Ringkas dulu per pelanggan: 1 kalau pernah melakukan langkah itu di Oktober, 0 kalau tidak. Lalu kalikan berantai, supaya seseorang dihitung di satu langkah hanya kalau ia melewati semua langkah sebelumnya.</p>`,
+        { sql: "with per_orang as (\n  select customer_id,\n         max(case when event_type = 'view' then 1 else 0 end) as lihat,\n         max(case when event_type = 'add_to_cart' then 1 else 0 end) as keranjang,\n         max(case when event_type = 'checkout' then 1 else 0 end) as checkout,\n         max(case when event_type = 'purchase' then 1 else 0 end) as beli\n  from raw.web_events\n  where event_ts >= '2025-10-01' and event_ts < '2025-11-01'\n  group by customer_id\n)\nselect sum(lihat) as lihat,\n       sum(lihat * keranjang) as keranjang,\n       sum(lihat * keranjang * checkout) as checkout,\n       sum(lihat * keranjang * checkout * beli) as beli,\n       round(100.0 * sum(lihat * keranjang * checkout * beli) / nullif(sum(lihat), 0), 1) as konversi_persen\nfrom per_orang;", note: "414 orang melihat, 373 memasukkan ke keranjang, 276 checkout, 179 membeli. Konversi dari lihat ke beli 43,2%." },
+        `<p>Yang hilang paling banyak ada di dua langkah: dari keranjang ke checkout dan dari checkout ke beli, masing-masing 97 orang. Di seluruh bulan itu ada 229 orang yang punya <code>purchase</code>, lebih dari 179. Sisanya tidak punya salah satu langkah sebelumnya di Oktober; sebabnya tidak diketahui dari data. Corong ini juga tidak memeriksa urutan jam, hanya apakah langkahnya pernah terjadi.</p>`,
+      ],
+      cek: {
+        q: "Kamu menghitung tiap langkah sendiri-sendiri, tanpa syarat langkah sebelumnya. Apa yang bisa terjadi?",
+        opsi: [
+          { t: "Ada langkah yang jumlahnya lebih besar daripada yang seharusnya lolos ke sana", benar: true, kenapa: "Orang yang melompati langkah ikut terhitung, sehingga persen konversi menyesatkan." },
+          { t: "Query gagal karena setiap langkah harus saling berurutan", kenapa: "SQL tidak tahu arti urutan. Query tetap jalan." },
+          { t: "Setiap orang dihitung sebanyak jumlah aktivitas yang ia lakukan", kenapa: "Ringkasan per orang sudah membuat satu baris per pelanggan." },
+        ],
+      },
+      latihan: ["sql-11-18"],
+    },
+    {
+      title: "Seorang pelanggan bernilai berapa?",
+      isi: [
+        `<p>Pemasaran ingin memutuskan berapa uang promosi yang masuk akal per pelanggan. Ukurannya <b>nilai pelanggan</b>: total penjualan bersih dari satu orang selama data ada (sering disebut <i>lifetime value</i>). Ringkas per pelanggan dulu, baru rata-ratakan.</p>`,
+        { sql: "with per_pelanggan as (\n  select o.customer_id,\n         count(distinct o.order_id) as pesanan,\n         sum(i.qty * i.unit_price - i.discount) as nilai\n  from app.orders as o\n  join app.order_items as i on i.order_id = o.order_id\n  where o.status <> 'cancelled'\n  group by o.customer_id\n)\nselect count(*) as pembeli,\n       round(avg(nilai)) as rata_rata_nilai,\n       round(avg(pesanan), 1) as rata_rata_pesanan,\n       max(nilai) as terbesar\nfrom per_pelanggan;", note: "1.406 pembeli, rata-rata 3.861.331 dalam 8,0 pesanan. Yang terbesar 17.642.500." },
+        `<p>Rata-rata ditarik ke atas oleh pembeli besar, jadi tampilkan juga sebarannya, misalnya per pulau atau per kohort. Ini nilai yang <b>sudah terjadi</b>, bukan ramalan. Pelanggan yang baru bergabung tentu lebih kecil karena waktunya lebih pendek, jadi bandingkan kohort pada umur yang sama.</p>`,
+      ],
+      cek: {
+        q: "Kohort September 2025 punya nilai pelanggan jauh lebih kecil daripada kohort Januari 2024. Apa kesimpulan yang aman?",
+        opsi: [
+          { t: "Belum bisa disimpulkan, karena umur kedua kohort sangat berbeda", benar: true, kenapa: "Bandingkan misalnya nilai dalam dua bulan pertama untuk keduanya." },
+          { t: "Pelanggan baru lebih buruk, jadi promosi untuk mereka dihentikan", kenapa: "Mereka baru punya dua bulan untuk belanja." },
+          { t: "Harga barang turun sehingga nilai pelanggan baru ikut turun", kenapa: "Tidak ada yang diperiksa soal harga. Itu dugaan." },
+        ],
+      },
+      latihan: ["sql-11-19"],
+    },
+  ],
+  perintah: [
+    { kelompok: "Deret waktu tanpa lubang", bentuk: "SELECT b::date AS bulan\nFROM generate_series(date 'awal', date 'akhir', interval '1 month') AS b", arti: "Kalender bulan." },
+    { bentuk: "FROM kalender AS k\nCROSS JOIN daftar_kunci AS d\nLEFT JOIN ringkasan AS r ON r.bulan = k.bulan AND r.kunci = d.kunci", arti: "Setiap pasangan bulan dan kelompok tampil. Dua syarat, bukan satu." },
+    { bentuk: "coalesce(r.nilai, 0)", arti: "Periode tanpa data ditulis 0." },
+    { kelompok: "Membandingkan periode", bentuk: "lag(nilai) OVER (ORDER BY bulan)", arti: "Nilai baris sebelumnya. Itu bulan lalu hanya kalau tidak ada bulan yang hilang." },
+    { bentuk: "round(100.0 * (nilai - lalu) / nullif(lalu, 0), 1)", arti: "Pertumbuhan persen. Bulatkan di akhir." },
+    { bentuk: "LEFT JOIN ringkasan AS lalu ON lalu.bulan = ini.bulan - interval '1 year'", arti: "Pembanding setahun sebelumnya (YoY)." },
+    { bentuk: "sum(nilai) FILTER (WHERE order_ts >= 'awal' AND order_ts < 'akhir')", arti: "Satu angka per periode setara." },
+    { kelompok: "Perilaku pelanggan", bentuk: "(extract(year FROM b) - extract(year FROM a)) * 12\n+ extract(month FROM b) - extract(month FROM a)", arti: "Jarak bulan untuk kohort." },
+    { bentuk: "count(DISTINCT customer_id)", arti: "Pelanggan aktif. Tidak boleh dijumlah antarperiode." },
+    { bentuk: "max(CASE WHEN jenis = 'x' THEN 1 ELSE 0 END) … GROUP BY customer_id", arti: "Penanda per orang, dasar corong konversi." },
   ],
   tsql: [
     { pg: "date_trunc('month', order_ts)::date", tsql: "cast(datetrunc(month, order_ts) as date)", note: "DATETRUNC baru ada sejak SQL Server 2022 (16.x). Hasilnya bertipe sama dengan masukannya, jadi ubah ke date kalau masukannya datetime2. Di versi lama: dateadd(day, 1, eomonth(order_ts, -1)), yaitu sehari setelah akhir bulan sebelumnya." },
@@ -245,9 +363,10 @@ export default {
     { pg: "(extract(year from b) - extract(year from a)) * 12 + extract(month from b) - extract(month from a)", tsql: "datediff(month, a, b)", note: "DATEDIFF menghitung berapa batas bulan yang dilewati, bukan jumlah bulan penuh: dari 31 Desember ke 1 Januari hasilnya 1. Untuk tanggal 1 di setiap bulan, seperti di query kohort, hasilnya sama dengan rumus PostgreSQL." },
     { pg: "lag(nilai) over (order by bulan)", tsql: "lag(nilai) over (order by bulan)", note: "Sama, termasuk angka jarak baris dan nilai pengganti: lag(nilai, 12, 0). Di SQL Server, ORDER BY di dalam OVER wajib untuk LAG." },
     { pg: "count(*) filter (where bulan_ke = 1)", tsql: "count(case when bulan_ke = 1 then 1 end)", note: "FILTER tidak ada di dokumentasi COUNT milik SQL Server. Gantinya CASE di dalam COUNT, seperti di <a href=\"#sql-05\">bab 5</a>." },
-    { pg: "x / nullif(y, 0)", tsql: "x / nullif(y, 0)", note: "Sama. Di SQL Server, dengan pengaturan bawaannya, pembagian dengan nol juga menghentikan query. Pembagian dua bilangan bulat juga membuang angka di belakang koma, jadi tetap kalikan dengan 100.0." },
+    { pg: "x / nullif(y, 0)", tsql: "x / nullif(y, 0)", note: "Sama. Di SQL Server, dengan pengaturan bawaannya, pembagian dengan nol juga menghentikan query (pengaturan ANSI_WARNINGS bernilai ON). Pembagian dua bilangan bulat juga membuang angka di belakang koma, jadi tetap kalikan dengan 100.0." },
   ],
   summary: [
+    "Pelanggan aktif, churn, konversi, dan nilai pelanggan hanya berarti kalau definisi dan rentang waktunya ditulis.",
     "Tulis definisi angka sebelum menghitung: kolom apa yang dijumlah, status apa yang ikut, dan tanggal mana yang dipakai untuk menentukan bulan.",
     "Pasang kalender dari <code>generate_series</code> di kiri LEFT JOIN. Untuk laporan per kelompok, CROSS JOIN daftar kunci dengan kalender dulu, lalu LEFT JOIN dengan dua syarat.",
     "MoM (dibanding bulan lalu) dihitung dengan LAG setelah data diringkas per bulan. Pertumbuhan persen = (sekarang − pembanding) ÷ pembanding × 100.",

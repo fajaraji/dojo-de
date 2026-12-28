@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { repeatedOpenings, openingLabel, blocksOf, examplesOf, itemByKey, itemsOf, pagesOf, preparedOf, shuffled } from "../../app/bagian.js";
+import { nomorBab, repeatedOpenings, openingLabel, blocksOf, examplesOf, itemByKey, itemsOf, pagesOf, preparedOf, shuffled } from "../../app/bagian.js";
 import { readable, resultHtml, smallTableHtml, toSnapshot } from "../../app/tabel.js";
 import { highlight } from "../../app/sorot.js";
 import { pgErrorHtml, pyErrorHtml, tracebackTail } from "../../app/galat.js";
@@ -69,18 +69,18 @@ test("contoh menyebut tabel yang disiapkan halaman, sekali per halaman, tanpa me
   assert.match(halaman(L), /<p class="siap">Sudah disiapkan: /);
 });
 
-test("rujukan \"bab N\" harus berupa tautan dengan nomor yang sama seperti di menu", () => {
+test("rujukan \"bab N\" harus berupa tautan ke bab yang ada, dan nomornya ditulis ulang menurut menu", () => {
   const order = ["sql-01", "model-01", "sql-02"], L = (html) => ({ sections: [{ isi: [html, { sql: "-- bab 9" }] }] });
   assert.deepEqual(checkChapterLinks(L('<p>Lihat <a href="#sql-02">bab 3</a>.</p>'), order), []);
   assert.match(checkChapterLinks(L("<p>Seperti di bab 2.</p>"), order)[0], /harus berupa tautan/);
-  assert.match(checkChapterLinks(L('<p><a href="#sql-02">bab 2</a></p>'), order)[0], /nomornya di menu 3/);
+  assert.match(checkChapterLinks(L('<p><a href="#sql-99">bab 2</a></p>'), order)[0], /bab itu tidak ada/);
+  assert.equal(nomorBab('<a href="#sql-02">bab 2</a>, <a href="#model-01/4">Bab 9</a>, <a href="#kamus">bab 7</a>', order), '<a href="#sql-02">bab 3</a>, <a href="#model-01/4">Bab 2</a>, <a href="#kamus">bab 7</a>');
 });
 
 test("tautan ke satu halaman bab (#id/nomor) harus menunjuk halaman yang ada", () => {
   const order = ["sql-01", "tools-03"], halamanBab = { "tools-03": 9 }, L = (html) => ({ sections: [{ isi: [html] }] });
   assert.deepEqual(checkChapterLinks(L('<p><a href="#tools-03/4">bab 2</a></p>'), order, halamanBab), []);
   assert.match(checkChapterLinks(L('<p><a href="#tools-03/12">bab 2</a></p>'), order, halamanBab)[0], /halaman 12, padahal bab itu punya 9 halaman/);
-  assert.match(checkChapterLinks(L('<p><a href="#tools-03/4">bab 1</a></p>'), order, halamanBab)[0], /nomornya di menu 2/);
 });
 
 test("contoh terminal diberi label sesuai tempat menjalankannya", () => {

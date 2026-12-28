@@ -1,0 +1,103 @@
+# Dojo v4: kelengkapan materi
+
+Tanggal mulai: 28 Desember 2026. Rencana ini menggantikan keputusan V11 di `2026-12-25-dojo-v3-penyampaian.md` yang tidak menambah topik, dan menghapus berkas contoh sebagai patokan.
+
+## Kenapa
+
+Versi 3 membuat materi lebih mudah dibaca, tetapi ada dua akibat buruk:
+
+1. Aturan gaya membatasi jumlah bagian dan panjang halaman, sehingga bagian lama digabung dan bentuk umum perintah hilang (misalnya `ALTER TABLE … DROP COLUMN`, `git restore`, `> ALL`).
+2. Topik yang belum ada tidak ditambah, dengan alasan sudah dibahas di materi DP-700 yang terpisah. Materi terpisah itu tidak pernah selesai.
+
+Prinsip sejak rencana ini: **lengkap dulu, lalu mudah.** Kalau halaman terlalu panjang, tambah halaman atau bab. Topik tidak pernah dikurangi.
+
+## Ukuran lengkap
+
+Bukan pendapat penulis, tetapi tiga daftar luar yang dicocokkan butir demi butir:
+
+| Daftar | Butir | Sumber |
+|---|---|---|
+| Ujian DP-700 | 54 | Study guide Microsoft, "skills measured" per 19 Oktober 2026, dibaca 28 Desember 2026 |
+| Standar pekerjaan data engineer di Inggris (ST1386 v2.0) | 30 pengetahuan (K1–K30) dan 29 keterampilan (S1–S29) | https://skillsengland.education.gov.uk/apprenticeships/st1386-v2-0 |
+| Yang diminta lowongan di UK | 30 terbanyak | https://www.itjobswatch.co.uk/jobs/uk/data%20engineer.do, 2.331 lowongan tetap, 6 bulan sampai 27 Desember 2026. SQL 36,3%, Python 31,0%, Azure 27,3%, ETL 22,4%, data modelling 22,0%, data quality 19,5%, AI 19,3%, CI/CD 17,9%, AWS 16,3%, Databricks 16,0%, PySpark 12,4%, Azure Data Factory 10,4%, Power BI 9,9% |
+
+Pemetaannya ditulis di `dojo/content/cakupan.js` dan tampil di situs sebagai halaman "Daftar cakupan". Uji otomatis gagal kalau satu butir tidak punya halaman, atau kalau sebuah topik wajib (`dojo/tools/topik-bab.mjs`, `dojo/tools/topik-lama.json`) hilang dari babnya.
+
+## Keputusan
+
+- Id bab dan id soal tidak pernah berubah, karena progres pembaca disimpan dengan id itu.
+- Nomor bab dihitung saat halaman ditampilkan, jadi menyisipkan bab tidak merusak rujukan "bab N".
+- Bab yang belum selesai ditulis berupa kerangka `draft: true` dan tidak tampil di situs.
+- Fakta tentang alat diperiksa ke dokumentasi resmi lewat Context7; kalau halamannya tidak ada di sana, langsung ke situs resminya. Catatan sumber: `docs/riset/2026-12-28-sumber-<id>.md`.
+- Alat yang tidak bisa dijalankan di browser (Fabric, Databricks, Snowflake, Airflow, dbt, Spark) diajarkan dengan kode yang bisa dibaca, hasil yang dihitung di PostgreSQL atau Python dari data yang sama, dan langkah mencobanya di layanan gratis resminya. Halaman menyebut terus terang bahwa kodenya belum dijalankan di alat aslinya.
+- Soal bergaya ujian selalu buatan sendiri. Bocoran soal ujian tidak dipakai.
+
+## Tiket
+
+Syarat lulus umum untuk setiap bab baru atau yang dilengkapi:
+
+1. `node tools/check-content.mjs --lesson <id>` lulus.
+2. `node tools/cek-topik.mjs <id>` lulus: semua topik wajib ada di penjelasan atau kode.
+3. Setiap klaim tentang alat punya URL resmi di catatan sumber.
+4. Setiap halaman punya cek pemahaman; bab baru punya minimal 14 soal, termasuk 2 soal tingkat wawancara.
+5. Diperiksa pemeriksa lain (bukan penulisnya); temuan yang benar sudah diperbaiki.
+6. Semua contoh dan soalnya berjalan di browser (`tools/uji-browser.mjs`) dan halamannya tidak melebar di 375 px.
+
+### A. Aturan dan aplikasi
+
+| Tiket | Isi | Syarat lulus tambahan |
+|---|---|---|
+| A1 | Batas "4–8 bagian" dan "paling banyak 3 soal" dihapus dari STYLE dan AUTHORING; batas kata per bab dinaikkan | pemeriksa menerima bab panjang dan tetap menolak halaman di atas 700 kata |
+| A2 | Tabel "Bentuk umum perintah" di halaman Rangkuman (`perintah`), dan halaman "Semua perintah" serta "Semua istilah" yang bisa dicari | uji unit; isi tabel ikut diperiksa supaya tidak memakai perintah yang belum diajarkan |
+| A3 | Jenis soal ujian: pilih beberapa, ya/tidak, urutkan, pasangkan; mode ujian dengan nilai per domain | uji unit untuk setiap jenis; uji browser mengeklik jawaban salah dan benar |
+| A4 | Halaman "Daftar cakupan" dan uji kelengkapannya | uji gagal kalau satu butir tanpa halaman |
+| A5 | Nomor bab dihitung saat tampil; kelompok bab baru di menu dan halaman depan; kerangka bab baru | tautan "bab N" cocok dengan menu |
+| A6 | Penjaga topik: daftar topik setiap bab lama direkam, uji gagal kalau ada yang hilang | uji unit |
+
+### B. Mengembalikan yang terpangkas
+
+51 bab dibandingkan dengan versi 2 (commit `ff6a940`), konsep demi konsep. Setiap bab mendapat tabel bentuk umum perintah, dan setiap hal yang hilang dikembalikan sebagai halaman, paragraf, atau baris tabel. Hal dasar yang wajar ada di bab itu tetapi tidak ada di versi mana pun ikut ditambahkan.
+
+### C. Microsoft Fabric lengkap (DP-700)
+
+`fabric-00` sampai `fabric-19` dan `bi-01`, sesudah bab adv dan sebelum bab kerja di tim. Setiap butir ujian punya minimal satu halaman dan dua soal.
+
+Materinya tidak ditulis dua kali. Sejak 28 Desember 2026 bab persiapan DP-700 ditulis ulang di folder `dp700/` (pribadi, tidak di-commit) oleh sesi lain, dari 381 butir yang dibaca langsung di dokumentasi resmi. Bab yang sudah selesai diperiksa faktanya diubah ke bentuk Dojo dengan skrip, lalu diperiksa pemeriksa Dojo seperti bab lain. Yang ditulis langsung untuk Dojo: `bi-01` (Power BI dan DAX), tabel bentuk perintah setiap bab, dan `fabric-19` (simulasi ujian).
+
+| Bab Dojo | Asal |
+|---|---|
+| `fabric-00` | bab 1, fondasi dengan istilah ujian |
+| `fabric-01`–`fabric-18` | bab 2–19 |
+| `fabric-19` | bab 20 (strategi, lembar ringkas, studi kasus), halaman aturan ujian dari bab 0, dan soal pilihan dari semua bab |
+
+### D. Yang dibutuhkan pekerjaan
+
+`sql-15`–`sql-19`, `model-08`–`model-10`, `tools-05`, `py-08`–`py-12`, `pipe-06`–`pipe-09`, `cloud-07`–`cloud-11`, `adv-05`–`adv-07`, `bi-01`, `kerja-01`–`kerja-04`.
+
+Judul dan topik wajib semua bab C dan D ada di `dojo/tools/topik-bab.mjs`.
+
+### E. Penutup
+
+| Tiket | Isi |
+|---|---|
+| E1 | Bab ujian SQL, capstone, dan wawancara disambungkan ke bab baru |
+| E2 | Uji penuh: semua bab, semua uji unit, semua contoh dan soal di browser, lebar 375 px |
+| E3 | Pembaca uji: orang atau model yang belum tahu topiknya menjawab semua cek dari teks saja |
+| E4 | Tinjauan akhir penasihat, rilis, cek situs yang tayang |
+
+Urutan: A, B, lalu C dan D per gelombang. Setiap gelombang langsung dirilis.
+
+Bab yang menjadi terlalu panjang setelah dilengkapi dipecah, bukan dipotong. `sql-12` (21 halaman) menjadi `sql-12` "Membuat tabel" dan `sql-20` "Mengubah dan memuat data"; id soalnya tetap.
+
+## Tinjauan rencana oleh penasihat (28 Des 2026)
+
+Diterima: satu sumber untuk materi DP-700; pencocokan topik dibuat ketat (dulu "GIN" lolos karena ada di dalam kata "ingin"); `adv-01` (Kafka) dan `adv-07` pindah ke kelompok cloud, sebelum bab yang memakainya; topik tambahan (SAS OneLake, tingkat penyimpanan, daftar risiko, dan lain-lain); latihan dua jendela untuk lock di `tools-04`; bab yang dua kali gagal ditinjau dikerjakan ulang oleh model yang lebih kuat.
+
+Ditolak: memasang Polars dan DuckDB di browser, karena butuh mengunduh paket baru. Keduanya diajarkan dengan kode yang dibaca, dan hasilnya dihitung dengan pandas atau SQL yang setara.
+
+## Status
+
+| Tanggal | Yang selesai |
+|---|---|
+| 28 Des 2026 | Pengukuran kekurangan; rencana |
+| 28 Des 2026 | Aturan dan aplikasi (A): jenis soal ujian, simulasi bernilai, halaman Semua perintah, Semua istilah, dan Daftar cakupan, penjaga topik |

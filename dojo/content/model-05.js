@@ -3,15 +3,15 @@
 
 // Dimensi pelanggan SCD tipe 2, sama persis dengan hasil rujukan bab membangun dimensi,
 // ditambah unknown member -1 yang disalin persis dari bab membangun tabel fakta (model-04).
-import { drills, DIM_CUSTOMER, FACT_TABLE, FACT_FIRST_LOAD, WATERMARK_TABLE, BASE, LOAD_WM, AFTER_BATCH2, MART_TABLE, MART_STALE, REFRESH_OCT, BATCH3, BATCH3_SETUP, MERGE_SOURCE, MERGE_B3, BACKFILL_OCT } from "./soal/model-05.js";
+import { drills, DIM_CUSTOMER, FACT_TABLE, FACT_FIRST_LOAD, WATERMARK_TABLE, BASE, LOAD_WM, AFTER_BATCH2, MART_TABLE, MART_STALE, REFRESH_OCT, BATCH3, BATCH3_SETUP, MERGE_SOURCE, MERGE_B3, BACKFILL_OCT, CDC_SETUP, CDC_MERGE, KONTROL_SETUP, KONTROL_LOAD } from "./soal/model-05.js";
 
 export default {
   id: "model-05",
   part: "model",
   title: "Load bertahap & aman diulang",
-  topik: "watermark, upsert dengan pemeriksaan versi, delete-insert, backfill",
+  topik: "watermark, upsert dengan pemeriksaan versi, soft delete, CDC, tabel kontrol, delete-insert, backfill",
   lead: "Proses malam TokoKita dijalankan ulang dan jumlah pesanan jadi dobel. Di bab ini kamu memuat kiriman susulan itu dengan cara yang benar: hanya yang baru atau berubah, aman diulang, dan laporan Oktober ikut dibetulkan.",
-  minutes: 100,
+  minutes: 150,
   goals: [
     "Membedakan load penuh dan load bertahap, serta memilih kapan memakai masing-masing.",
     "Mempelajari isi ekstrak susulan dengan query sebelum memuatnya: pesanan baru, koreksi, dan data terlambat.",
@@ -19,6 +19,9 @@ export default {
     "Menerapkan koreksi dengan upsert (<code>ON CONFLICT</code> atau <code>MERGE</code>) yang hanya menimpa dengan versi yang lebih baru.",
     "Mengisi ulang satu periode dengan delete-insert, dan memuat ulang rentang lama (backfill) tanpa menggandakan baris.",
     "Membuktikan sebuah proses muat idempoten dengan menjalankannya dua kali.",
+    "Memberi jarak mundur pada watermark untuk baris yang tersimpan belakangan.",
+    "Menangani baris yang dihapus di sumber: pencocokan kunci, soft delete, dan CDC.",
+    "Membuat tabel kontrol dan catatan jalan untuk proses muat.",
   ],
   terms: [
     { term: "pipeline", def: "Rangkaian langkah otomatis yang memindahkan data dari sumber ke tujuan, misalnya dari <code>raw</code> ke tabel fakta lalu ke mart, biasanya dijalankan terjadwal." },
@@ -31,6 +34,11 @@ export default {
     { term: "upsert", def: "Gabungan <i>update</i> dan <i>insert</i>: tambahkan baris kalau kuncinya belum ada, ubah kalau sudah ada. Di PostgreSQL ditulis dengan <code>INSERT … ON CONFLICT … DO UPDATE</code> atau <code>MERGE</code>." },
     { term: "delete-insert", def: "Pola muat ulang satu periode: hapus semua baris periode itu di tabel tujuan, lalu isi lagi dari sumber, di dalam satu transaksi." },
     { term: "backfill", def: "Memuat ulang data untuk rentang waktu lama, misalnya setelah ada data terlambat atau setelah aturan pemuatan diperbaiki." },
+    { term: "jarak mundur", def: "<i>Lookback window</i>: selang waktu yang dikurangkan dari watermark saat membaca, supaya baris yang tersimpan belakangan dengan jam lebih awal tetap terambil." },
+    { term: "hard delete", def: "Baris benar-benar dibuang dari tabel." },
+    { term: "soft delete", def: "Baris tidak dibuang, hanya ditandai terhapus lewat kolom seperti <code>deleted_at</code> atau <code>is_deleted</code>." },
+    { term: "CDC", def: "<i>Change data capture</i>: menangkap setiap tambah, ubah, dan hapus dari sumber, biasanya dengan membaca catatan transaksi database." },
+    { term: "tabel kontrol", def: "Tabel berisi satu baris per tabel tujuan: cara muat, watermark, dan hasil terakhir proses muatnya." },
   ],
   introduces: [],
   sections: [
@@ -50,7 +58,8 @@ export default {
 <p>Artinya nomor itu sudah ada, sehingga seluruh INSERT ditolak. Primary key mencegah dobel, tetapi tidak menerapkan koreksi.</p>
 <p>Sifat yang diminta tiket itu sudah kamu kenal dari bab mengubah data: <b>idempoten</b>. Di pipeline artinya lebih luas. Proses boleh diulang kapan saja, termasuk setelah gagal di tengah jalan atau saat jadwal tidak sengaja jalan dua kali, dan isi tabel tujuan tetap benar.</p>
 <h3>Kosongkan lalu isi ulang semuanya?</h3>
-<p>Cara itu disebut <b>load penuh</b> (<i>full load</i>): hasilnya benar selama sumbernya lengkap, tetapi setiap malam seluruh riwayat dibaca lagi. Lawannya <b>load bertahap</b> (<i>incremental load</i>): hanya baris yang baru atau berubah sejak pemuatan terakhir yang diambil. Di sini load penuh mustahil kalau hanya memakai ekstrak ini, karena isinya 365 baris sedangkan <code>app.orders</code> berisi 12.007 pesanan.</p>`,
+<p>Cara itu disebut <b>load penuh</b> (<i>full load</i>): hasilnya benar selama sumbernya lengkap, tetapi setiap malam seluruh riwayat dibaca lagi. Lawannya <b>load bertahap</b> (<i>incremental load</i>): hanya baris yang baru atau berubah sejak pemuatan terakhir yang diambil. Di sini load penuh mustahil kalau hanya memakai ekstrak ini, karena isinya 365 baris sedangkan <code>app.orders</code> berisi 12.007 pesanan.</p>
+<p>Load bertahap lebih hemat, tetapi jebakannya lebih banyak. Itulah isi bab ini, dan setiap polanya diuji dengan cara yang sama: dijalankan dua kali.</p>`,
       ],
       cek: {
         q: "Rekanmu mengusulkan: \"Pasang primary key di tabel tujuan, pakai INSERT biasa. Selesai, tidak mungkin dobel.\" Apa yang kurang?",
@@ -143,6 +152,26 @@ export default {
       latihan: ["model-05-07", "model-05-02", "model-05-09"],
     },
     {
+      title: "Baris yang tersimpan belakangan dengan jam lebih awal",
+      isi: [
+        `<p>Watermark-mu sekarang 31 Oktober 2025 pukul 23:20:33. Di sistem sumber, satu transaksi mulai pukul 23:15 dan baru di-COMMIT sesudah proses muatmu selesai membaca. Kalau sumbernya mengisi <code>updated_at</code> dengan <code>now()</code>, jam yang tercatat adalah jam <b>mulai</b> transaksi, bukan jam COMMIT. Barisnya muncul belakangan, tetapi bertanda 23:15.</p>
+<p>Tanda <code>&gt;=</code> tidak menolong, karena 23:15 lebih kecil daripada watermark. Contoh ini menambahkan satu baris seperti itu ke ekstrak, lalu membandingkan dua syarat:</p>`,
+        { setup: BASE, sql: "insert into raw.orders_batch2 (order_id, customer_id, order_ts, channel, status, shipping_fee, voucher_code, updated_at)\nvalues (112298, 645, '2025-10-31 23:05:00', 'web', 'processing', 12000.00, null, '2025-10-31 23:15:00');\n\nselect count(*) filter (where updated_at >= w.last_loaded_at) as tanpa_jarak_mundur,\n       count(*) filter (where updated_at >= w.last_loaded_at - interval '10 minutes') as mundur_10_menit\nfrom raw.orders_batch2\ncross join etl.load_watermark as w\nwhere w.table_name = 'dw.fact_order';", note: "365 lawan 366. Selisihnya baris pukul 23:15 yang tidak akan pernah diambil tanpa jarak mundur." },
+        `<p>Mengurangi watermark dengan selang tertentu sebelum dipakai disebut <b>jarak mundur</b> (<i>lookback window</i> atau <i>overlap</i>). <code>interval '10 minutes'</code> berarti selang waktu 10 menit. Watermark yang disimpan tidak diubah, hanya syarat bacanya yang mundur.</p>
+<p>Berapa panjangnya? Sepanjang transaksi terlama yang masuk akal di sumber, ditambah sedikit cadangan. Terlalu pendek berarti masih ada yang lolos. Terlalu panjang berarti setiap malam banyak baris dibaca ulang. Keduanya hanya aman karena pemuatannya upsert.</p>
+<aside class="jebak"><p>Jarak mundur tidak menjamin apa pun kalau ada transaksi yang lebih lama daripada selangnya. Karena itu tim data tetap membandingkan jumlah baris sumber dan tujuan secara berkala.</p></aside>`,
+      ],
+      cek: {
+        q: "Watermark-mu memakai <code>&gt;=</code> dan upsert, tanpa jarak mundur. Sumber kadang punya transaksi yang berjalan 5 menit. Apa risikonya?",
+        opsi: [
+          { t: "Baris bertanda jam lebih awal yang di-COMMIT belakangan terlewat selamanya", benar: true, kenapa: "Saat ia akhirnya terlihat, watermark sudah melewati jamnya." },
+          { t: "Baris itu terambil di malam berikutnya karena tandanya memakai sama dengan", kenapa: "Sama dengan hanya menolong baris yang jamnya tepat sama dengan watermark." },
+          { t: "Baris itu masuk dua kali, karena transaksi sumbernya berjalan terlalu lama", kenapa: "Ia tidak masuk sama sekali. Kalaupun terbaca dua kali, upsert tidak menggandakannya." },
+        ],
+      },
+      latihan: ["model-05-16"],
+    },
+    {
       title: "Versi lama datang lagi",
       isi: [
         `<p>Upsert biasa selalu menimpa. Kalau sumber mengirim ulang versi lama, misalnya ekstrak yang dibuat ulang dari cadangan, status returned bisa tertimpa completed lagi. Untuk berlatih, bab ini membuat <code>raw.orders_batch3</code>, kiriman ketiga karangan (bukan bagian data TokoKita). Ini tiga nomor di dalamnya, dengan fakta yang sudah berisi ekstrak susulan:</p>`,
@@ -164,9 +193,87 @@ export default {
       latihan: ["model-05-10"],
     },
     {
+      title: "Pesanan yang hilang dari sumber",
+      isi: [
+        `<p>Layanan pelanggan menghapus pesanan 104492 dari aplikasi, karena ternyata pesanan uji coba. Malam itu proses muatmu berjalan seperti biasa dan tidak mengeluh. Di gudang data, pesanan itu masih ada.</p>
+<p>Sebabnya sederhana. Watermark hanya membaca baris yang <b>ada</b> di sumber. Baris yang dihapus di sumber tidak punya <code>updated_at</code> lagi, jadi tidak pernah terambil. Untuk menirunya, salin delapan pesanan ke tabel sumber tiruan, lalu hapus satu:</p>`,
+        { setup: BASE, sql: "create schema latihan;\ncreate table latihan.sumber as\nselect order_id, status, updated_at from app.orders\nwhere order_id between 104487 and 104494;\n\ndelete from latihan.sumber where order_id = 104492;\n\nselect f.order_id, f.status\nfrom dw.fact_order as f\nwhere f.order_id between 104487 and 104494\n  and not exists (select 1 from latihan.sumber as s where s.order_id = f.order_id);", note: "NOT EXISTS memilih nomor yang ada di fakta tetapi tidak ada lagi di sumber: 104492." },
+        `<p>Cara menemukannya: ambil <b>daftar lengkap</b> nomor kunci dari sumber, lalu cari nomor di gudang data yang tidak ada di daftar itu. Kolom kunci saja cukup, jadi kirimannya kecil walaupun tabelnya besar.</p>
+<p>Daftarnya wajib lengkap. Lihat apa yang terjadi kalau yang dipakai ekstrak susulan, yang hanya berisi perubahan:</p>`,
+        { setup: BASE, sql: "select count(*) as dianggap_terhapus\nfrom dw.fact_order as f\nwhere not exists (select 1 from raw.orders_batch2 as b where b.order_id = f.order_id);", note: "11.932 pesanan yang sehat dianggap hilang, hanya karena tidak berubah minggu itu." },
+        `<p>Jebakan yang sama ada di cabang <code>when not matched by source then delete</code> pada MERGE: cabang itu mengenai setiap baris tujuan yang tidak ada di sumber MERGE. Aman hanya kalau sumbernya daftar lengkap.</p>
+<div class="tw"><table class="t"><tr><th>Yang dilakukan pada baris yang hilang</th><th>Kapan dipakai</th></tr>
+<tr><td>Hapus dari gudang data (<i>hard delete</i>: barisnya benar-benar dibuang)</td><td>Data memang tidak boleh ada lagi, misalnya data uji coba atau permintaan penghapusan data pribadi</td></tr>
+<tr><td>Tandai saja</td><td>Laporan lama harus tetap bisa dijelaskan. Dibahas di halaman berikutnya</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Tabel pelanggan di sumber sesekali menghapus baris. Proses muatmu hanya memakai watermark <code>updated_at</code>. Apa yang perlu ditambahkan?",
+        opsi: [
+          { t: "Pencocokan berkala dengan daftar lengkap nomor kunci dari sumber", benar: true, kenapa: "Hanya daftar lengkap yang bisa menunjukkan nomor mana yang sudah tidak ada." },
+          { t: "Tanda <code>&gt;=</code> ditambah jarak mundur yang lebih panjang pada watermark", kenapa: "Baris yang sudah dibuang tidak bisa dibaca, sejauh apa pun watermark dimundurkan." },
+          { t: "Primary key di tabel tujuan supaya baris yang dihapus ikut tertolak", kenapa: "Primary key menolak nomor kembar. Ia tidak tahu apa yang terjadi di sumber." },
+        ],
+      },
+      latihan: ["model-05-17"],
+    },
+    {
+      title: "Dibuang, atau cukup ditandai?",
+      isi: [
+        `<p>Tim aplikasi setuju berhenti membuang baris. Mereka menambah kolom <code>deleted_at</code>: kosong untuk pesanan biasa, berisi jam penghapusan untuk yang dianggap terhapus. Barisnya tetap ada. Cara ini disebut <b>soft delete</b>, lawan dari <i>hard delete</i>.</p>
+<p>Untuk pipeline ini kabar baik. Mengisi <code>deleted_at</code> adalah perubahan, jadi <code>updated_at</code> ikut baru dan watermark mengambilnya seperti koreksi biasa. Di gudang data kamu menambah kolom penanda, di sini <code>is_deleted</code>:</p>`,
+        { setup: BASE, sql: "create schema latihan;\ncreate table latihan.sumber as\nselect order_id, status, updated_at, cast(null as timestamp) as deleted_at\nfrom app.orders\nwhere order_id between 104487 and 104494;\n\nupdate latihan.sumber\nset deleted_at = timestamp '2025-11-01 09:00', updated_at = timestamp '2025-11-01 09:00'\nwhere order_id = 104492;\n\nalter table dw.fact_order add column is_deleted boolean not null default false;\n\nupdate dw.fact_order as f\nset is_deleted = (s.deleted_at is not null), source_updated_at = s.updated_at\nfrom latihan.sumber as s\nwhere s.order_id = f.order_id\n  and s.updated_at >= (select last_loaded_at from etl.load_watermark where table_name = 'dw.fact_order');\n\nselect count(*) as semua,\n       count(*) filter (where not is_deleted) as yang_dilaporkan\nfrom dw.fact_order\nwhere order_id between 104487 and 104494;", note: "8 baris tetap tersimpan, 7 yang masuk laporan." },
+        `<p>Bayarannya: setiap laporan wajib menulis <code>where not is_deleted</code>. Satu query yang lupa akan menghitung pesanan terhapus, tanpa pesan apa pun. Karena itu tim data biasanya menyediakan view yang sudah menyaring, dan orang diminta memakai view itu.</p>
+<div class="tw"><table class="t"><tr><th></th><th>Hard delete</th><th>Soft delete</th></tr>
+<tr><td>Riwayat bisa ditelusuri</td><td>Tidak</td><td>Ya</td></tr>
+<tr><td>Watermark melihatnya</td><td>Tidak</td><td>Ya, kalau <code>updated_at</code> ikut diisi</td></tr>
+<tr><td>Risiko</td><td>Gudang data diam-diam menyimpan data mati</td><td>Laporan lupa menyaring</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Sumber memakai soft delete, tetapi mengisi <code>deleted_at</code> tanpa mengubah <code>updated_at</code>. Apa yang terjadi di gudang data?",
+        opsi: [
+          { t: "Penghapusan tidak terbawa, karena baris itu tidak lolos watermark", benar: true, kenapa: "Watermark hanya melihat updated_at. Periksa hal ini sebelum mempercayai kolom itu." },
+          { t: "Penghapusan tetap terbawa, karena <code>deleted_at</code> juga kolom waktu", kenapa: "Syarat bacanya menyebut updated_at saja. Database tidak menebak kolom lain." },
+          { t: "Baris itu ikut terhapus di gudang data begitu primary key diperiksa", kenapa: "Primary key tidak pernah menghapus apa pun." },
+        ],
+      },
+      latihan: ["model-05-18"],
+    },
+    {
+      title: "Bisakah database sumber melaporkan setiap perubahannya?",
+      isi: [
+        `<p>Watermark punya tiga kelemahan: tidak melihat hard delete, hanya melihat keadaan terakhir, dan bergantung pada kolom waktu yang diisi dengan benar. Ada cara lain. Database sudah mencatat setiap INSERT, UPDATE, dan DELETE di catatan transaksinya (<i>transaction log</i>). Membaca perubahan dari catatan itu disebut <b>CDC</b> (<i>change data capture</i>, menangkap perubahan data).</p>
+<p>Alat CDC menghasilkan daftar perubahan: operasi apa, pada baris mana, dan urutannya. Halaman ini tidak bisa menyalakan CDC, jadi daftarnya kita tulis sendiri. <code>I</code> = tambah, <code>U</code> = ubah, <code>D</code> = hapus:</p>`,
+        { setup: CDC_SETUP, sql: "select urutan, operasi, order_id, status\nfrom latihan.perubahan\norder by urutan;", note: "200001 ditambah lalu diubah. 200002 ditambah lalu dihapus sebelum sempat dimuat." },
+        `<p>Menerapkannya: ambil perubahan <b>terakhir</b> per nomor berdasarkan urutan, lalu MERGE. Terakhir <code>D</code> berarti hapus, selain itu ubah atau tambahkan.</p>`,
+        { setup: CDC_SETUP, sql: CDC_MERGE + "\n\nselect order_id, status\nfrom latihan.pesanan\nwhere order_id in (104489, 104492, 200001, 200002)\norder by order_id;", note: "104489 menjadi returned, 200001 masuk sebagai shipped, sedangkan 104492 dan 200002 tidak ada." },
+        `<p>Urutannya diambil dari nomor di daftar perubahan, bukan dari jam, karena dua perubahan bisa berjam sama. Contoh cara menyalakannya, hanya untuk dibaca:</p>
+<pre class="sql"><code>-- SQL Server: perlu SQL Server Agent (penjadwal tugas bawaannya) berjalan
+EXEC sys.sp_cdc_enable_db;
+EXEC sys.sp_cdc_enable_table
+     @source_schema = N'app', @source_name = N'orders', @role_name = NULL;
+
+-- PostgreSQL: setel wal_level = logical, lalu buat daftar tabel yang diterbitkan
+CREATE PUBLICATION perubahan_toko FOR TABLE app.orders;</code></pre>
+<p>Di SQL Server, perubahan ditaruh di tabel khusus berakhiran <code>_CT</code>, dengan kolom <code>__$operation</code>: 1 hapus, 2 tambah, 3 isi sebelum diubah, 4 isi sesudah diubah. Isinya bawaannya disimpan 3 hari, jadi proses muat yang mati lebih lama dari itu kehilangan perubahan. Di PostgreSQL, tabel yang perubahan UPDATE dan DELETE-nya diterbitkan harus punya penanda baris (<i>replica identity</i>), bawaannya primary key.</p>
+<div class="tw"><table class="t"><tr><th></th><th>Watermark</th><th>CDC</th></tr>
+<tr><td>Melihat hard delete</td><td>Tidak</td><td>Ya</td></tr>
+<tr><td>Perubahan di antara dua proses muat</td><td>Hanya yang terakhir</td><td>Semuanya</td></tr>
+<tr><td>Yang dibutuhkan</td><td>Kolom <code>updated_at</code> yang jujur</td><td>Izin dan pengaturan di database sumber</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Tim sumber tidak punya kolom <code>updated_at</code> dan sering menghapus baris. Gudang data harus mengikuti semuanya. Cara mana yang paling cocok?",
+        opsi: [
+          { t: "CDC, karena perubahan dibaca dari catatan transaksi database", benar: true, kenapa: "Penghapusan tercatat di sana, dan tidak perlu kolom waktu." },
+          { t: "Watermark pada nomor urut baris, karena nomornya selalu naik", kenapa: "Hanya baris baru yang terambil. Perubahan dan penghapusan terlewat." },
+          { t: "Upsert dari ekstrak perubahan yang dibuat tim sumber tiap malam", kenapa: "Upsert tidak menghapus, dan tanpa kolom waktu tidak jelas apa isi ekstrak itu." },
+        ],
+      },
+      latihan: ["model-05-19"],
+    },
+    {
       title: "Semua pesanan baru milik \"pelanggan tidak diketahui\"",
       isi: [
-        `<p>Suatu malam jadwalnya tertukar: fakta dimuat sebelum dimensi pelanggan diperbarui. Kamu ingat proses muat fakta mencari <code>customer_sk</code> di dimensi. Kalau pelanggannya belum ada, LEFT JOIN tidak menemukan pasangan dan <code>coalesce(d.customer_sk, -1)</code> memberi -1.</p>
+        `<p>Suatu malam jadwalnya tertukar: fakta dimuat sebelum dimensi pelanggan diperbarui. Kamu ingat proses muat fakta mencari <code>customer_sk</code> di dimensi. Kalau pelanggannya belum ada, LEFT JOIN tidak menemukan pasangan dan <code>coalesce(d.customer_sk, -1)</code> memberi -1. JOIN biasa lebih parah lagi: pesanannya dibuang dan tidak masuk sama sekali.</p>
 <p>Contoh ini meniru keadaan terburuk, dimensi yang masih kosong:</p>`,
         { setup: BASE, sql: `delete from dw.dim_customer;  -- meniru dimensi yang belum dimuat\n\n${LOAD_WM}\n\nselect count(*) filter (where customer_sk = -1) as pesanan_tanpa_pelanggan\nfrom dw.fact_order;`, note: "365 pesanan mendapat -1. Sebelum dimensi dikosongkan, semua 12.007 pesanan lama punya kunci pelanggan." },
         `<p>365 itu seluruh isi ekstrak. Dari jumlah itu, 75 adalah koreksi: kunci pelanggannya tadinya benar, lalu ditimpa -1 oleh upsert. Angka -1 itu tidak berubah sendiri ketika dimensi akhirnya dimuat. Load malam berikutnya juga hanya membaca baris sejak watermark, jadi rentang yang rusak harus dimuat ulang.</p>
@@ -227,6 +334,46 @@ commit;</code></pre>
       },
       latihan: ["model-05-08", "model-05-14", "model-05-12"],
     },
+    {
+      title: "Dua puluh tabel, siapa yang mencatat?",
+      isi: [
+        `<p>Proses malam TokoKita akan memuat bukan hanya pesanan, tetapi juga pelanggan, produk, dan tabel lain. Menulis watermark, cara muat, dan hasil terakhir di dalam kode masing-masing cepat jadi berantakan. Tim data mengumpulkannya di satu <b>tabel kontrol</b> (<i>control table</i>): satu baris per tabel tujuan.</p>`,
+        { setup: KONTROL_SETUP, sql: "select job_name, load_type, watermark_column, last_loaded_at, last_status\nfrom etl.job_control\norder by job_name;", note: "Pesanan dimuat bertahap dengan watermark. Daftar produk kecil, jadi dimuat penuh dan tidak butuh watermark." },
+        `<p>Proses muat membaca barisnya sendiri untuk tahu harus berbuat apa, lalu menuliskan hasilnya kembali. Menambah tabel baru cukup menambah baris, tanpa menyalin kode. Di Data Factory milik Microsoft, contoh resminya memakai tabel bernama <code>watermarktable</code> dengan kolom nama tabel dan nilai watermark.</p>
+<p>Di samping tabel kontrol biasanya ada <b>catatan jalan</b> (<i>load log</i>): satu baris setiap kali proses dijalankan, berisi jumlah baris. Dari sinilah kamu tahu bahwa semalam hanya masuk 1 baris, padahal biasanya ratusan:</p>`,
+        { setup: KONTROL_SETUP, sql: KONTROL_LOAD + "\n\nselect run_no, job_name, rows_loaded from etl.load_log order by run_no;", note: "Putaran pertama 365 baris. Putaran kedua hanya membaca ulang 1 baris pada waktu watermark." },
+        `<p>Catatan yang ditulis di dalam transaksi yang sama ikut hilang kalau transaksinya batal. Karena itu status gagal ditulis sesudah ROLLBACK, di transaksi tersendiri, oleh alat penjadwal atau kode pemanggil.</p>
+<pre class="sql"><code>begin;
+-- muat data, geser watermark di etl.job_control
+commit;
+-- kalau gagal: rollback, lalu
+update etl.job_control set last_status = 'failed' where job_name = 'fact_order';</code></pre>`,
+      ],
+      cek: {
+        q: "Proses muat gagal di tengah. Perintah yang menulis status <code>failed</code> ada di dalam transaksi yang sama, lalu transaksinya dibatalkan. Apa isi tabel kontrol?",
+        opsi: [
+          { t: "Status lama, seolah proses malam itu tidak pernah dijalankan", benar: true, kenapa: "ROLLBACK membatalkan juga penulisan statusnya. Tulis status gagal di transaksi tersendiri." },
+          { t: "Status <code>failed</code>, karena catatan tidak ikut dibatalkan", kenapa: "Database tidak membedakan tabel catatan dari tabel data." },
+          { t: "Baris job itu hilang dari tabel kontrol sampai proses diulang", kenapa: "ROLLBACK mengembalikan baris ke isi sebelumnya, bukan membuangnya." },
+        ],
+      },
+      latihan: ["model-05-20"],
+    },
+  ],
+  perintah: [
+    { kelompok: "Memuat hanya yang baru atau berubah", bentuk: "SELECT … FROM sumber\nWHERE updated_at >= (SELECT last_loaded_at FROM etl.load_watermark WHERE table_name = 'tujuan')", arti: "Membaca sejak watermark. Jangan memakai tanggal kejadian." },
+    { bentuk: "WHERE updated_at >= watermark - interval '10 minutes'", arti: "Jarak mundur untuk baris yang tersimpan belakangan. Pemuatannya harus upsert." },
+    { bentuk: "INSERT … SELECT … ON CONFLICT (kunci) DO UPDATE\nSET kolom = excluded.kolom\nWHERE tujuan.source_updated_at < excluded.source_updated_at", arti: "Upsert yang hanya menimpa dengan versi lebih baru." },
+    { bentuk: "UPDATE etl.load_watermark\nSET last_loaded_at = (SELECT max(source_updated_at) FROM tujuan)\nWHERE table_name = 'tujuan'", arti: "Menggeser watermark sesudah data masuk, di transaksi yang sama." },
+    { bentuk: "MERGE INTO tujuan AS t USING sumber AS s ON t.kunci = s.kunci\nWHEN MATCHED AND s.updated_at > t.source_updated_at THEN UPDATE SET …\nWHEN NOT MATCHED THEN INSERT (…) VALUES (…)", arti: "Upsert dengan MERGE. Sumber harus satu baris per kunci." },
+    { bentuk: "row_number() OVER (PARTITION BY kunci ORDER BY updated_at DESC)", arti: "Lalu ambil yang bernomor 1: satu versi terbaru per kunci." },
+    { kelompok: "Baris yang dihapus di sumber", bentuk: "SELECT kunci FROM tujuan AS t\nWHERE NOT EXISTS (SELECT 1 FROM daftar_kunci_lengkap AS s WHERE s.kunci = t.kunci)", arti: "Menemukan baris yang sudah hilang. Daftarnya wajib lengkap." },
+    { bentuk: "UPDATE tujuan SET is_deleted = true WHERE …", arti: "Soft delete di gudang data. Laporan harus menyaring WHERE NOT is_deleted." },
+    { bentuk: "WHEN MATCHED AND s.operasi = 'D' THEN DELETE", arti: "Menerapkan penghapusan dari daftar perubahan CDC." },
+    { bentuk: "EXEC sys.sp_cdc_enable_table @source_schema = N'skema', @source_name = N'tabel', @role_name = NULL", arti: "Menyalakan CDC satu tabel di SQL Server, sesudah sys.sp_cdc_enable_db.", lain: true },
+    { bentuk: "CREATE PUBLICATION nama FOR TABLE tabel", arti: "Menerbitkan perubahan tabel di PostgreSQL. Butuh wal_level = logical.", lain: true },
+    { kelompok: "Mengisi ulang satu periode", bentuk: "BEGIN;\nDELETE FROM mart WHERE periode;\nINSERT INTO mart SELECT … WHERE periode;\nCOMMIT;", arti: "Delete-insert. Rentang hapus dan rentang isi harus sama persis.", lain: true },
+    { kelompok: "Mencatat proses muat", bentuk: "WITH muat AS (INSERT … ON CONFLICT … RETURNING kunci)\nINSERT INTO etl.load_log (job_name, rows_loaded)\nSELECT 'nama', count(*) FROM muat", arti: "Mencatat jumlah baris yang masuk atau berubah." },
   ],
   tsql: [
     { pg: "last_loaded_at timestamp", tsql: "last_loaded_at datetime2(7)", note: "datetime2 menyimpan waktu sampai 100 nanodetik, dengan 7 digit pecahan detik sebagai bawaan; timestamp di PostgreSQL sampai 1 mikrodetik. Hindari tipe datetime: nilainya dibulatkan ke kelipatan .000, .003, atau .007 detik, dan dokumentasi menyarankan tidak memakainya untuk pekerjaan baru. Kalau datetime dibandingkan dengan datetime2, dokumentasi menyarankan CAST ke datetime2 secara tertulis. Simpan watermark dengan tipe yang sama dengan kolom sumbernya." },
@@ -247,6 +394,9 @@ commit;</code></pre>
     "Muat dimensi sebelum fakta; kalau tidak, fakta menunjuk ke kunci -1.",
     "Delete-insert per periode (dalam satu transaksi) memperbarui laporan yang kena data terlambat. Backfill memuat ulang rentang lama berdasarkan tanggal, tanpa menyentuh watermark.",
     "Uji setiap proses muat dengan menjalankannya dua kali. Hasilnya harus sama.",
+    "Beri jarak mundur pada watermark kalau sumber bisa menyimpan baris dengan jam lebih awal.",
+    "Watermark tidak melihat hard delete. Pakai daftar kunci lengkap, soft delete, atau CDC.",
+    "Simpan cara muat, watermark, dan hasil terakhir di tabel kontrol; tulis status gagal di transaksi tersendiri.",
   ],
   drills,
 };

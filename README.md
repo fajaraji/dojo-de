@@ -2,7 +2,7 @@
 
 Kursus berbahasa Indonesia untuk menjadi data engineer, mulai dari nol. Query dijalankan oleh PostgreSQL sungguhan di browser ([PGlite](https://github.com/electric-sql/pglite), lisensi Apache-2.0), dan kode Python oleh [Pyodide](https://github.com/pyodide/pyodide) (lisensi MPL-2.0). Bab SQL juga membahas padanannya di SQL Server.
 
-Rencana dan status pengerjaan: [`docs/superpowers/plans/2026-12-25-dojo-v3-penyampaian.md`](docs/superpowers/plans/2026-12-25-dojo-v3-penyampaian.md). Cara menulis bab: [`dojo/AUTHORING.md`](dojo/AUTHORING.md).
+Rencana dan status pengerjaan: [`docs/superpowers/plans/2026-12-28-dojo-v4-kelengkapan.md`](docs/superpowers/plans/2026-12-28-dojo-v4-kelengkapan.md). Cara menulis bab: [`dojo/AUTHORING.md`](dojo/AUTHORING.md).
 
 ## Menjalankan di laptop
 

@@ -6,30 +6,31 @@ export default {
   part: "sql",
   title: "Ujian SQL gaya wawancara",
   topik: "Latihan tes teknis: membaca soal, menulis bertahap, dan mengecek hasil",
-  lead: "Kamu mendapat undangan tes SQL dari perusahaan yang kamu lamar. Di bab ini kamu berlatih cara menghadapinya lewat satu soal contoh, lalu mengerjakan 20 soal dengan waktu 90 menit.",
-  minutes: 120,
-  exam: { minutes: 90 },
+  lead: "Kamu mendapat undangan tes SQL dari perusahaan yang kamu lamar. Di bab ini kamu berlatih cara menghadapinya lewat satu soal contoh, lalu mengerjakan 34 soal dengan waktu 150 menit.",
+  minutes: 180,
+  exam: { minutes: 150 },
   goals: [
-    "Mengerjakan 20 soal SQL campuran dalam batas waktu, seperti tes teknis di wawancara kerja.",
+    "Mengerjakan 34 soal SQL campuran dalam batas waktu, seperti tes teknis di wawancara kerja.",
     "Menjawab soal dengan urutan yang rapi: memastikan definisi dan grain, menulis bertahap dengan CTE, lalu mengecek hasil.",
     "Mengenali pola soal wawancara dan memilih alat yang tepat untuk setiap pola.",
     "Menghindari kesalahan umum yang membuat angka salah tanpa pesan error.",
   ],
   terms: [],
   introduces: [],
+  perintah: [],
   sections: [
     {
       title: "Undangan tes SQL sudah masuk. Lima menit pertama diisi apa?",
       isi: [
-        `<p>Perekrut mengirim tautan: tes SQL 90 menit untuk posisi data engineer atau data analyst (insinyur data atau analis data). Soalnya pertanyaan bisnis yang harus kamu ubah sendiri menjadi query. Bab ini latihannya. Ada 20 soal dari bahan bab-bab SQL sebelumnya, tanpa perintah baru.</p>
+        `<p>Perekrut mengirim tautan: tes SQL untuk posisi data engineer atau data analyst (insinyur data atau analis data). Soalnya pertanyaan bisnis yang harus kamu ubah sendiri menjadi query. Bab ini latihannya. Ada 34 soal dari bahan bab-bab SQL sebelumnya, tanpa perintah baru. Tes sungguhan sering lebih pendek; kerjakan dua kali duduk kalau perlu, tetapi biarkan jamnya jalan.</p>
 <h3>Aturan mainnya</h3>
-<ul><li><b>Waktu 90 menit.</b> Buka halaman <i>Mulai ujian</i> lalu tekan tombol Mulai. Penghitung waktu tetap berjalan walaupun halaman ditutup, karena waktu mulainya disimpan di browser ini. Tombol "Ulang dari awal" mengembalikan jam ke 90 menit.</li>
+<ul><li><b>Waktu 150 menit.</b> Buka halaman <i>Mulai ujian</i> lalu tekan tombol Mulai. Penghitung waktu tetap berjalan walaupun halaman ditutup, karena waktu mulainya disimpan di browser ini. Tombol "Ulang dari awal" mengembalikan jam ke 150 menit.</li>
 <li><b>Petunjuk dan solusi terkunci.</b> Keduanya baru bisa dibuka setelah kamu menekan tombol Cek dua kali di soal itu. Soal uraian, yang dijawab dengan kalimat, tidak punya tombol cek, jadi petunjuknya terbuka.</li>
 <li><b>Tanpa membuka bab lain.</b> Kamus data boleh dibuka, karena tanpa daftar tabel dan kolom kamu tidak bisa menulis query apa pun.</li>
 <li><b>Ikuti definisi di soal.</b> Perhatikan apakah pesanan <code>cancelled</code> (dibatalkan) ikut dihitung, tanggal mana yang dipakai, dan bagaimana nilai seri diputuskan. Kalau soal tidak menyebut urutan baris, urutanmu tidak dinilai. Nama kolom juga tidak dinilai, kecuali disebut.</li>
 <li><b>"Hari ini" = 31 Oktober 2025</b>, tanggal terakhir data TokoKita.</li></ul>
 <h3>Lima menit pertama</h3>
-<p>Rata-rata kamu punya 4,5 menit per soal, tetapi soalnya tidak sama berat. Saran urutannya:</p>
+<p>Rata-rata kamu punya sekitar 4 menit per soal, tetapi soalnya tidak sama berat. Saran urutannya:</p>
 <ol class="alur"><li>Baca sekilas <small>semua judul pertanyaan</small></li><li>Tandai <small>yang polanya kamu kenal</small></li><li>Kerjakan <small>yang sudah ditandai</small></li><li>Kembali <small>ke yang sulit</small></li></ol>
 <p>Kalau satu soal sudah makan 10 menit dan belum ada jalan, tinggalkan dan pindah. Kalau waktu habis sebelum semua selesai, catat soal yang belum. Itu daftar pola yang perlu kamu ulang.</p>`,
       ],
@@ -93,9 +94,16 @@ export default {
 <tr><td>Total berjalan dan jeda (<a href="#sql-09">bab 11</a>, <a href="#sql-10">bab 12</a>)</td><td>"kumulatif", "sejak pesanan sebelumnya"</td><td><code>SUM … OVER</code>, <code>LAG</code></td></tr>
 <tr><td>Gaps &amp; islands, sesi (<a href="#sql-10">bab 12</a>)</td><td>"berturut-turut", "kunjungan"</td><td>tanggal − <code>ROW_NUMBER</code>; tanda sesi baru + total berjalan</td></tr>
 <tr><td>Analisis waktu (<a href="#sql-11">bab 13</a>)</td><td>"dibanding bulan lalu", "berapa yang kembali"</td><td>kalender, <code>LAG</code>, kohort</td></tr>
-<tr><td>Deduplikasi (<a href="#sql-09">bab 11</a>, <a href="#sql-12">bab 14</a>)</td><td>"ambil satu versi per kunci"</td><td><code>ROW_NUMBER</code> = 1</td></tr>
+<tr><td>Deduplikasi (<a href="#sql-09">bab 11</a>, <a href="#sql-20">bab 14</a>)</td><td>"ambil satu versi per kunci"</td><td><code>ROW_NUMBER</code> = 1</td></tr>
+<tr><td>Hitungan per dua pengelompok, persentase (<a href="#sql-05">bab 5</a>)</td><td>"per channel dan status", "berapa persen yang …"</td><td><code>GROUP BY</code> dua kolom, <code>FILTER</code>, kali <code>100.0</code></td></tr>
+<tr><td>Bentuk teks (<a href="#sql-04">bab 4</a>)</td><td>"label", "isi nol di depan"</td><td><code>LPAD</code>, <code>||</code>, <code>::text</code></td></tr>
+<tr><td>Hierarki dan deret tanggal (<a href="#sql-08">bab 10</a>)</td><td>"semua turunan", "termasuk hari yang kosong"</td><td><code>WITH RECURSIVE</code>, <code>generate_series</code> + <code>LEFT JOIN</code></td></tr>
+<tr><td>Bagian dari total, rata-rata bergerak (<a href="#sql-09">bab 11</a>, <a href="#sql-10">bab 12</a>)</td><td>"berapa persen dari seluruhnya", "rata-rata 7 hari"</td><td><code>SUM … OVER ()</code>, <code>ROWS BETWEEN</code></td></tr>
+<tr><td>Aturan di tabel (<a href="#sql-12">bab membuat tabel</a>)</td><td>"tidak boleh kosong", "harus ada di tabel lain"</td><td><code>NOT NULL</code>, <code>CHECK</code>, <code>REFERENCES</code></td></tr>
+<tr><td>Laporan lambat atau basi (<a href="#sql-13">bab view dan index</a>)</td><td>"kenapa lambat", "angkanya masih kemarin"</td><td>syarat yang bisa memakai index, <code>EXPLAIN</code>, <code>REFRESH</code></td></tr>
+<tr><td>Transaksi (<a href="#sql-20">bab 14</a>)</td><td>"keduanya atau tidak sama sekali"</td><td><code>BEGIN</code>, <code>SAVEPOINT</code>, <code>COMMIT</code>, <code>ROLLBACK</code></td></tr>
 <tr><td>Operasi himpunan (<a href="#sql-07">bab 9</a>)</td><td>"yang ada di A tapi tidak di B"</td><td><code>EXCEPT</code>, <code>UNION ALL</code></td></tr>
-<tr><td>Muat ulang yang aman (<a href="#sql-12">bab 14</a>)</td><td>"jalankan ulang tanpa baris dobel"</td><td><code>ON CONFLICT</code>, <code>MERGE</code></td></tr></table></div>
+<tr><td>Muat ulang yang aman (<a href="#sql-20">bab 14</a>)</td><td>"jalankan ulang tanpa baris dobel"</td><td><code>ON CONFLICT</code>, <code>MERGE</code></td></tr></table></div>
 <p><b>Deduplikasi</b> berarti membuang baris dobel sehingga setiap kunci hanya punya satu baris.</p>`,
       ],
     },
@@ -117,6 +125,9 @@ export default {
 <li><b>Salah fungsi peringkat.</b> <code>RANK</code> melompati angka 2 kalau dua baris seri di posisi 1, jadi "tertinggi kedua" memakai <code>DENSE_RANK</code>. <code>ROW_NUMBER</code> tanpa penentu seri memilih tanpa aturan.</li>
 <li><b>Pembagian bilangan bulat</b> membuang angka di belakang koma. Kalikan dengan <code>100.0</code> lebih dulu.</li>
 <li><b>Rentang tanggal tertutup.</b> <code>order_ts &lt;= '2025-10-31'</code> membuang pesanan 31 Oktober sesudah jam 00:00. Pakai <code>&lt; '2025-11-01'</code>.</li>
+<li><b><code>LAST_VALUE</code> dengan frame bawaan</b> mengembalikan nilai baris sekarang, bukan yang terakhir.</li>
+<li><b><code>NATURAL JOIN</code></b> mencocokkan semua kolom bernama sama, termasuk yang tidak kamu maksud.</li>
+<li><b><code>count(*)</code> pada kalender yang di-LEFT JOIN</b> memberi 1 untuk hari kosong. Hitung kolom tabel kanan.</li>
 <li><b>Alias SELECT di HAVING atau WHERE</b> ditolak, karena alias baru dibuat sesudah keduanya dikerjakan. Yang ini memunculkan error.</li></ol>`,
       ],
     },
@@ -137,7 +148,7 @@ export default {
     { pg: "ilike '%kabel%'", tsql: "like '%kabel%'", note: "Dokumentasi LIKE di SQL Server menyebut perbandingan LIKE dipengaruhi collation, yaitu aturan perbandingan teks milik kolom atau database. Collation itulah yang menentukan huruf besar dan kecil dianggap sama atau tidak." },
     { pg: "a except b, a intersect b", tsql: "a except b, a intersect b", note: "Sama: hasilnya baris berbeda (tanpa dobel), dan dua NULL dianggap sama saat membandingkan baris." },
     { pg: "generate_series(1, 10)", tsql: "select value from generate_series(1, 10)", note: "Ada sejak SQL Server 2022, butuh tingkat kompatibilitas (compatibility level) database minimal 160, hanya menerima angka, dan kolom hasilnya bernama value." },
-    { pg: "insert … on conflict (k) do update set …", tsql: "merge … when matched then update … when not matched then insert …;", note: "Untuk upsert, SQL Server memakai MERGE (<a href=\"#sql-12\">bab 14</a>). MERGE wajib diakhiri titik koma; tanpa itu muncul error 10713." },
+    { pg: "insert … on conflict (k) do update set …", tsql: "merge … when matched then update … when not matched then insert …;", note: "Untuk upsert, SQL Server memakai MERGE (<a href=\"#sql-20\">bab 14</a>). MERGE wajib diakhiri titik koma; tanpa itu muncul error 10713." },
   ],
   summary: [
     "Sebelum menulis query, pastikan definisi angka dan grain hasil yang diminta. Bertanya balik di wawancara itu nilai tambah.",

@@ -194,6 +194,62 @@ left join dw.dim_customer as d
  and v.order_ts::date between d.valid_from and d.valid_to
 where v.urutan = 1;`;
 
+// Daftar perubahan tiruan CDC: I = tambah, U = ubah, D = hapus.
+export const CDC_SETUP = `create schema latihan;
+create table latihan.pesanan as
+select order_id, status from app.orders where order_id between 104487 and 104494;
+alter table latihan.pesanan add primary key (order_id);
+create table latihan.perubahan (urutan integer primary key, operasi text not null, order_id integer not null, status text);
+insert into latihan.perubahan values
+  (1, 'U', 104489, 'returned'),
+  (2, 'I', 200001, 'processing'),
+  (3, 'U', 200001, 'shipped'),
+  (4, 'D', 104492, null),
+  (5, 'I', 200002, 'processing'),
+  (6, 'D', 200002, null);`;
+export const CDC_MERGE = `merge into latihan.pesanan as t
+using (
+  select order_id, operasi, status
+  from (
+    select p.*, row_number() over (partition by order_id order by urutan desc) as nomor
+    from latihan.perubahan as p
+  ) as x
+  where nomor = 1
+) as s
+on t.order_id = s.order_id
+when matched and s.operasi = 'D' then delete
+when matched then update set status = s.status
+when not matched and s.operasi <> 'D' then insert (order_id, status) values (s.order_id, s.status);`;
+
+// Tabel kontrol dan catatan jalan.
+export const KONTROL_SETUP = `${BASE}
+create table etl.job_control (
+  job_name         text primary key,
+  load_type        text not null check (load_type in ('full', 'incremental')),
+  watermark_column text,
+  last_loaded_at   timestamp,
+  last_status      text not null
+);
+insert into etl.job_control values
+  ('fact_order', 'incremental', 'updated_at', '2025-10-31 23:20:33', 'success'),
+  ('dim_product', 'full', null, null, 'success');
+create table etl.load_log (
+  run_no      integer generated always as identity primary key,
+  job_name    text not null,
+  rows_loaded integer not null
+);`;
+
+const UPSERT_WM = LOAD_WM.split("\n\nupdate etl.load_watermark")[0].replace(/;$/, "");
+const GESER_WM = "update etl.load_watermark" + LOAD_WM.split("\n\nupdate etl.load_watermark")[1];
+const PUTARAN = `with muat as (
+  ${UPSERT_WM.replace(/\n/g, "\n  ")}
+  returning order_id
+)
+insert into etl.load_log (job_name, rows_loaded)
+select 'fact_order', count(*) from muat;
+${GESER_WM}`;
+export const KONTROL_LOAD = `-- putaran 1\n${PUTARAN}\n\n-- putaran 2\n${PUTARAN}`;
+
 // Verify: hanya dibaca mesin, tidak ditampilkan ke pengguna.
 const VERIFY_FACT = `select status, count(*) as pesanan, sum(shipping_fee) as ongkir,
        sum(customer_sk) as total_sk, sum(order_date_key) as total_tanggal,
@@ -272,4 +328,22 @@ Tulis semuanya <b>dua kali</b> berturut-turut. Hasil akhirnya harus sama dengan 
     { id: "model-05-15", kind: "explain", level: "wawancara", prompt: "Pertanyaan wawancara: bagaimana kamu memastikan pipeline load bertahap aman diulang? Bahas watermark, koreksi, data terlambat, dan apa yang terjadi kalau proses gagal di tengah jalan.",
       model: "Saya menguji setiap langkah dengan menjalankannya dua kali dan membandingkan hasilnya. Watermark saya simpan di tabel sendiri, berisi waktu perubahan terbesar yang sudah dimuat, bukan tanggal kejadian, karena tanggal kejadian melewatkan koreksi dan data terlambat. Syaratnya >= supaya baris dengan waktu yang sama tidak terlewat, dan karena itu pemuatannya upsert (MERGE atau ON CONFLICT DO UPDATE) dengan kunci yang dijaga primary key, supaya baris yang terbaca ulang tidak dobel. Koreksi hanya menimpa kalau versinya lebih baru, dan sebelum MERGE saya ambil satu versi terbaru per kunci. Muat data dan geser watermark terjadi dalam satu transaksi, jadi kalau gagal di tengah, semuanya batal dan watermark tidak maju. Mart per periode saya isi ulang dengan delete-insert dalam satu transaksi, sehingga data terlambat yang jatuh ke bulan lalu ikut memperbarui laporannya. Untuk memperbaiki rentang lama, saya backfill berdasarkan rentang tanggal tanpa menyentuh watermark. Terakhir, dimensi dimuat sebelum fakta supaya fakta tidak menunjuk ke kunci -1.",
       hint: "Sebut kolom watermark, > atau >=, upsert dengan pemeriksaan versi, transaksi, delete-insert, backfill, dan urutan dimensi-fakta." },
+    { id: "model-05-16", kind: "number", prompt: "Watermark berisi 2025-11-03 00:00:00 dan jarak mundurnya 1 hari. Berapa baris <code>raw.orders_batch2</code> yang terbaca?",
+      answerSql: "select count(*) from raw.orders_batch2 where updated_at >= timestamp '2025-11-03 00:00:00' - interval '1 day'",
+      why: "Syaratnya updated_at >= timestamp '2025-11-03 00:00:00' - interval '1 day', yaitu sejak 2 November pukul 00:00. Watermark yang tersimpan tidak berubah, hanya batas bacanya yang mundur.", hint: "Kurangi watermark dengan interval '1 day' di dalam WHERE." },
+    { id: "model-05-17", kind: "sql", setup: `${BASE}\ncreate schema latihan;\ncreate table latihan.kunci_sumber as select order_id from app.orders where order_id not in (104490, 104492, 111111);`,
+      prompt: "<code>latihan.kunci_sumber</code> berisi daftar lengkap nomor pesanan yang masih ada di aplikasi. Tampilkan <code>order_id</code> di <code>dw.fact_order</code> yang sudah tidak ada di daftar itu.",
+      solution: "select f.order_id from dw.fact_order as f where not exists (select 1 from latihan.kunci_sumber as k where k.order_id = f.order_id)",
+      why: "NOT EXISTS menyisakan nomor fakta tanpa pasangan di daftar kunci: tiga pesanan. Cara ini benar hanya karena daftarnya lengkap.", hint: "Cari yang tidak punya pasangan." },
+    { id: "model-05-18", kind: "choice", prompt: "Tabel tujuan memakai soft delete lewat kolom <code>is_deleted</code>. Laporan jumlah pesanan tiba-tiba lebih besar daripada di aplikasi. Apa dugaan pertama yang paling masuk akal?",
+      options: ["Query laporannya tidak menyaring <code>where not is_deleted</code>", "Watermark-nya memakai <code>&gt;=</code> sehingga baris terhitung dua kali", "Primary key di tabel fakta tidak berlaku untuk baris bertanda", "Jarak mundur watermark membuat pesanan lama dibuat ulang"], answer: 0,
+      why: "Baris bertanda terhapus tetap ada di tabel, jadi harus disaring. Pembacaan ulang karena >= atau jarak mundur ditimpa oleh upsert, dan primary key berlaku untuk semua baris.", hint: "Apa yang berbeda antara isi tabel dan isi aplikasi?" },
+    { id: "model-05-19", kind: "build", level: "menengah", setup: CDC_SETUP,
+      prompt: "<code>latihan.pesanan</code> (<code>order_id</code> kunci utama, <code>status</code>) berisi delapan pesanan. <code>latihan.perubahan</code> berisi <code>urutan</code>, <code>operasi</code> (I, U, D), <code>order_id</code>, <code>status</code>. Terapkan perubahan <b>terakhir</b> per <code>order_id</code> ke <code>latihan.pesanan</code> dengan satu MERGE. Tulis MERGE-nya <b>dua kali</b>.",
+      solution: `${CDC_MERGE}\n\n${CDC_MERGE}`, verify: "select order_id, status from latihan.pesanan",
+      why: "ROW_NUMBER yang diurutkan dari urutan terbesar menyisakan satu perubahan per nomor. D menghapus, selain itu ubah atau tambah, dan D untuk nomor yang belum pernah dimuat tidak menambah apa pun.", hint: "row_number() over (partition by order_id order by urutan desc), lalu tiga cabang WHEN." },
+    { id: "model-05-20", kind: "sql", setup: `${KONTROL_SETUP}\n${KONTROL_LOAD}`,
+      prompt: "Tabel <code>etl.load_log</code> (<code>run_no</code>, <code>job_name</code>, <code>rows_loaded</code>) berisi catatan jalan. Tampilkan <code>job_name</code>, jumlah jalannya, dan total baris yang dimuat.",
+      solution: "select job_name, count(*) as jalan, sum(rows_loaded) as baris from etl.load_log group by job_name",
+      why: "Satu baris catatan per jalan, jadi COUNT menghitung jalan dan SUM menjumlahkan barisnya. Angka seperti ini dipantau untuk menemukan malam yang janggal.", hint: "group by job_name" },
   ];

@@ -9,7 +9,7 @@ export default {
   title: "Docker dan Docker Compose",
   topik: "image, container, tag, docker run, volume, docker compose, Dockerfile",
   lead: "Database latihanmu jalan di laptopmu, tetapi tidak di laptop rekanmu. Di bab ini kamu menuliskan susunannya sekali, sehingga siapa pun bisa menyalakan PostgreSQL yang sama tanpa kehilangan data dan tanpa membocorkan kata sandi.",
-  minutes: 75,
+  minutes: 120,
   goals: [
     "Menjelaskan masalah \"jalan di laptopku saja\" dan bagaimana container menyelesaikannya.",
     "Membedakan image, container, registry, dan tag.",
@@ -18,6 +18,9 @@ export default {
     "Menyimpan data PostgreSQL di volume dan menyambung dengan <code>psql</code> di dalam container.",
     "Membuat image sendiri dengan Dockerfile, lalu menjalankan PostgreSQL + pgAdmin dengan Docker Compose.",
     "Menjaga rahasia tetap di luar image dan membersihkan container, image, serta volume yang tidak dipakai.",
+    "Membuat Compose menunggu database siap dengan healthcheck dan <code>condition: service_healthy</code>.",
+    "Mengecilkan image dengan multi-stage build, mengatur ENTRYPOINT dan CMD, dan menjalankan container bukan sebagai root.",
+    "Memasang folder laptop ke container, dan memilih perintah prune tanpa menghapus data.",
   ],
   terms: [
     { term: "docker", def: "Alat untuk membungkus program beserta semua kebutuhannya menjadi image, lalu menjalankannya sebagai container dengan cara yang sama di komputer mana pun." },
@@ -31,6 +34,12 @@ export default {
     { term: "docker compose", def: "Alat yang membaca berkas <code>compose.yaml</code> berisi beberapa layanan, lalu menjalankan semuanya dengan satu perintah." },
     { term: "codespace", def: "Komputer Linux milik GitHub yang dipakai lewat browser dan dibuat dari sebuah repo. Docker dan Python sudah ada di dalamnya. Layanannya bernama GitHub Codespaces." },
     { term: "wsl 2", def: "<i>Windows Subsystem for Linux</i> versi 2: fitur Windows untuk menjalankan Linux. Docker Desktop memakainya untuk menjalankan container Linux di Windows." },
+    { term: "healthcheck", def: "Perintah yang dijalankan Docker berulang kali di dalam container untuk memeriksa apakah program di dalamnya sudah siap dipakai." },
+    { term: "multi-stage build", def: "Dockerfile dengan beberapa tahap (beberapa <code>FROM</code>); image jadinya hanya berisi tahap terakhir beserta berkas yang disalin dari tahap lain." },
+    { term: "entrypoint", def: "Instruksi Dockerfile yang menetapkan program utama container; CMD dan argumen <code>docker run</code> menjadi argumennya." },
+    { term: "root", def: "Pengguna Linux dengan semua hak. Container berjalan sebagai root kalau tidak diatur lain." },
+    { term: "bind mount", def: "Folder di komputermu yang dipasang langsung ke dalam container, sehingga keduanya melihat berkas yang sama." },
+    { term: "prune", def: "Keluarga perintah Docker untuk membuang sekaligus semua benda yang tidak terpakai." },
   ],
   introduces: [],
   sections: [
@@ -46,7 +55,7 @@ export default {
 <blockquote class="tiket" lang="en"><b>Senior data engineer, chat</b><p>Can you make the practice database reproducible? Pin the Postgres version, keep the data when the container is recreated, and don't commit any passwords.</p></blockquote>
 <p><i>Reproducible</i> berarti orang lain bisa membuat ulang hal yang sama persis. <i>Pin</i> berarti menulis versi yang pasti. <i>Recreated</i> berarti dihapus lalu dibuat lagi, dan datanya harus tetap ada. <i>Commit</i> di sini sama dengan commit Git: kata sandi tidak boleh masuk repo. Sisa bab ini memenuhi permintaan itu satu per satu.</p>
 <p>Data engineer memakai Docker untuk menjalankan database latihan tanpa memasangnya di Windows, menyamakan lingkungan kerja tim, dan mengemas <i>pipeline</i> (rangkaian langkah pengolahan data) supaya bisa dijalankan di server.</p>
-<aside class="tips"><p>Belum memasang Docker? Bab ini bisa dibaca dan cek pemahamannya dijawab tanpa memasang apa pun. Hanya soal "tempel keluaran" yang membutuhkannya.</p></aside>`,
+<aside class="tips"><p>Belum memasang Docker? Bab ini bisa dibaca dan cek pemahamannya dijawab tanpa memasang apa pun. Hanya soal "tempel keluaran" yang membutuhkannya. Perintah dan berkas di bab ini ditampilkan sebagai contoh baca: tidak dijalankan saat bab ditulis, dan keluaran yang tampil hanyalah contoh bentuknya, jadi angka di laptopmu akan berbeda.</p></aside>`,
       ],
       cek: {
         q: "Skrip laporanmu jalan di laptopmu, tetapi gagal di laptop rekanmu yang memakai versi PostgreSQL lain. Apa yang paling tepat kamu kirim supaya masalah ini tidak terulang?",
@@ -92,12 +101,13 @@ export default {
 <div class="tw"><table class="t"><tr><th>Cari ini di hasilnya</th><th>Syaratnya</th></tr>
 <tr><td><code>OS Version</code></td><td>Angka sesudah <code>Build</code> minimal 22631 (Windows 11 versi 23H2). Untuk Windows 10, minimal 19045.</td></tr>
 <tr><td><code>Total Physical Memory</code></td><td>RAM laptop 8 GB atau lebih. Angka yang tampil sedikit lebih kecil dari ukuran RAM-nya: laptop 16 GB, misalnya, menampilkan 15.862 MB.</td></tr>
+<tr><td>prosesornya</td><td>64-bit dengan SLAT (<i>Second Level Address Translation</i>, fitur prosesor untuk virtualisasi).</td></tr>
 <tr><td><code>Hyper-V Requirements</code></td><td>Tertulis <code>A hypervisor has been detected</code>, atau semua barisnya <code>Yes</code>. Artinya laptop ini bisa menjalankan sistem operasi lain di dalam Windows, yang disebut <i>virtualisasi</i>.</td></tr>
 <tr><td><code>WSL version</code></td><td>2.1.5 atau lebih baru</td></tr>
 <tr><td><code>Status</code> dan <code>StartType</code></td><td><code>Running</code> dan <code>Automatic</code>. Ini layanan Windows bernama Server, yang dibutuhkan Docker Desktop.</td></tr></table></div>
 <p>Kalau ada yang belum cocok:</p>
 <ul><li><code>wsl</code> menjawab <code>not installed</code>: klik Start, ketik PowerShell, klik kanan, lalu pilih <b>Run as administrator</b>. Di jendela itu jalankan <code>wsl --install</code>, lalu mulai ulang Windows.</li>
-<li>Versi WSL-nya lebih lama, atau nomornya tidak muncul: jalankan <code>wsl --update</code>, juga sebagai administrator.</li>
+<li>Versi WSL-mu lebih lama, atau nomornya tidak muncul (kemungkinan WSL lama bawaan Windows): jalankan <code>wsl --update</code>, juga sebagai administrator.</li>
 <li>Ada <code>No</code> di <code>Hyper-V Requirements</code>: periksa apakah virtualisasi sudah dinyalakan di BIOS/UEFI, pengaturan dasar komputer sebelum Windows menyala. Letak menunya berbeda di setiap merek laptop.</li></ul>
 <p>Daftar resminya menyebut Windows edisi Enterprise, Pro, atau Education. Edisi Home hanya bisa menjalankan container Linux. Itu cukup, karena semua container di kursus ini memakai Linux.</p>
 <h3>Pasang, lalu uji</h3>
@@ -190,7 +200,9 @@ export default {
         { lang: "shell", code: "docker exec latihan-pg psql -U postgres -c \"create table ongkir (order_id int, ongkir int); insert into ongkir values (104487, 12000), (104488, 9000), (104489, 15000);\"\ndocker exec latihan-pg psql -U postgres -c \"select sum(ongkir) from ongkir\"\ndocker exec -it latihan-pg psql -U postgres", note: "Baris pertama membuat tabel dan mengisinya, baris kedua harus menjawab 36000. Baris ketiga memakai <code>-it</code> untuk membuka sesi interaktif; ketik <code>\\q</code> untuk keluar." },
         `<p>Kata sandi tidak diminta karena image postgres mengizinkan sambungan dari dalam container yang sama tanpa kata sandi. Sambungan dari luar, misalnya dari laptopmu atau container lain, tetap wajib memakai kata sandi.</p>
 <p>Bentuk <code>psql -c "…"</code> menjalankan satu perintah lalu selesai. Untuk mematikan container, <code>docker stop latihan-pg</code> (bentuk umumnya <code>docker stop nama</code>) mengirim sinyal berhenti ke program di dalam container, dan memaksanya kalau belum berhenti setelah batas waktu. <code>docker rm latihan-pg</code> menghapus container yang sudah berhenti; <code>docker rm -f latihan-pg</code> (bentuk umumnya <code>docker rm -f nama</code>) menghentikan lalu menghapusnya sekaligus.</p>
-<aside class="jebak"><p>Menjalankan <code>docker run --name latihan-pg …</code> dua kali ditolak pada kali kedua, karena nama itu masih dipakai container pertama walaupun sudah berhenti. Hapus yang lama dengan <code>docker rm</code>, atau pakai nama lain.</p></aside>`,
+<p>Urutan yang aman untuk membuang container: lihat daftarnya, baca log kalau perlu, hentikan, lalu hapus.</p>`,
+        { lang: "shell", code: "docker ps -a\ndocker logs --tail 20 latihan-pg\ndocker stop latihan-pg\ndocker rm latihan-pg", note: "Baris terakhir menghapus containernya, jadi jalankan hanya kalau sudah selesai. Volume datanya tidak ikut terhapus, dan halaman berikutnya menjelaskan kenapa." },
+        `<aside class="jebak"><p>Menjalankan <code>docker run --name latihan-pg …</code> dua kali ditolak pada kali kedua, karena nama itu masih dipakai container pertama walaupun sudah berhenti. Hapus yang lama dengan <code>docker rm</code>, atau pakai nama lain.</p></aside>`,
       ],
       cek: {
         q: "<code>docker ps</code> tidak menampilkan <code>latihan-pg</code>, padahal kamu baru saja menjalankannya. Langkah berikutnya?",
@@ -254,6 +266,42 @@ export default {
       latihan: ["tools-03-10", "tools-03-11", "tools-03-12"],
     },
     {
+      title: "pgAdmin menyala duluan, databasenya belum siap",
+      isi: [
+        `<p>Skrip pemeriksa ongkir nanti akan dijalankan sebagai layanan di Compose. Data engineer senior sudah melihat masalahnya: "Skripmu bisa menyala sebelum databasenya siap, lalu langsung gagal." <code>depends_on</code> yang polos hanya mengatur urutan menyalakan. Compose menganggap tugasnya selesai begitu container <code>db</code> <i>berjalan</i>, padahal PostgreSQL di dalamnya mungkin masih menyiapkan database.</p>
+<p>Bayangkan warung yang pintunya sudah dibuka tetapi kompornya belum menyala. <b>Healthcheck</b> adalah perintah kecil yang dijalankan Docker di dalam container berulang kali untuk bertanya, "sudah bisa dipakai belum?" Kalau perintah itu selesai dengan kode 0, artinya berhasil. Kode 1 artinya gagal.</p>
+<p>Status kesehatannya mula-mula <code>starting</code>, menjadi <code>healthy</code> begitu satu pemeriksaan berhasil, dan menjadi <code>unhealthy</code> setelah gagal beberapa kali berturut-turut. Status ini ikut tampil di <code>docker ps</code>.</p>`,
+        { lang: "file", filename: "compose.yaml", code: "services:\n  db:\n    image: postgres:18.7\n    environment:\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}\n    volumes:\n      - pgdata:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U postgres -d postgres\"]\n      interval: 10s\n      timeout: 10s\n      retries: 5\n      start_period: 30s\n    restart: unless-stopped\n\n  pgadmin:\n    image: dpage/pgadmin4:9.19\n    environment:\n      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL}\n      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}\n    ports:\n      - \"5050:80\"\n    depends_on:\n      db:\n        condition: service_healthy\n\nvolumes:\n  pgdata:", note: "Isi berkas <code>compose.yaml</code>, dibaca di sini dan belum dijalankan. Susunannya mengikuti contoh di dokumentasi Docker Compose. <code>pg_isready</code> adalah program kecil bawaan PostgreSQL yang memeriksa apakah server sudah menerima sambungan." },
+        `<div class="tw"><table class="t"><tr><th>Baris</th><th>Artinya</th></tr>
+<tr><td><code>test</code></td><td>Perintah pemeriksanya. <code>CMD-SHELL</code> berarti dijalankan lewat shell (program pembaca perintah) di dalam container.</td></tr>
+<tr><td><code>interval</code></td><td>Jeda antarpemeriksaan. Bawaannya 30 detik.</td></tr>
+<tr><td><code>timeout</code></td><td>Pemeriksaan yang lebih lama dari ini dihitung gagal. Bawaannya 30 detik.</td></tr>
+<tr><td><code>retries</code></td><td>Gagal sebanyak ini berturut-turut membuat statusnya <code>unhealthy</code>. Bawaannya 3.</td></tr>
+<tr><td><code>start_period</code></td><td>Masa tenggang saat baru menyala: kegagalan di masa ini belum dihitung. Bawaannya 0.</td></tr></table></div>
+<p><code>condition</code> di <code>depends_on</code> punya tiga nilai:</p>
+<div class="tw"><table class="t"><tr><th>Nilai</th><th>Layanan ini baru dinyalakan setelah</th><th>Dipakai untuk</th></tr>
+<tr><td><code>service_started</code></td><td>container yang ditunggu sudah berjalan</td><td>layanan yang tidak perlu ditunggu sampai siap</td></tr>
+<tr><td><code>service_healthy</code></td><td>healthcheck-nya berhasil</td><td>database yang akan langsung dihubungi</td></tr>
+<tr><td><code>service_completed_successfully</code></td><td>container yang ditunggu selesai dengan sukses</td><td>pekerjaan sekali jalan, misalnya mengisi tabel awal</td></tr></table></div>
+<p>Baris <code>restart: unless-stopped</code> mengatur apa yang terjadi kalau container berhenti. Ini pilihannya:</p>
+<div class="tw"><table class="t"><tr><th>Nilai</th><th>Perilaku</th></tr>
+<tr><td><code>no</code> (bawaan)</td><td>Tidak dinyalakan lagi.</td></tr>
+<tr><td><code>on-failure</code></td><td>Dinyalakan lagi hanya kalau programnya keluar dengan kode error.</td></tr>
+<tr><td><code>always</code></td><td>Selalu dinyalakan lagi. Yang kamu hentikan sendiri baru menyala lagi saat Docker dimulai ulang.</td></tr>
+<tr><td><code>unless-stopped</code></td><td>Seperti <code>always</code>, tetapi yang sudah kamu hentikan tetap berhenti walaupun Docker dimulai ulang.</td></tr></table></div>
+<aside class="jebak"><p>Tanda dolar di <code>compose.yaml</code> dibaca Compose sebagai variabel dari <code>.env</code>. Kalau perintah healthcheck butuh variabel milik container, tulis dolarnya dua kali: <code>$\${POSTGRES_USER}</code>.</p></aside>`,
+      ],
+      cek: {
+        q: "Skrip pemeriksamu memakai <code>depends_on: [db]</code> saja. Kadang ia berhasil, kadang gagal tersambung tepat setelah <code>docker compose up</code>. Apa perbaikan yang tepat?",
+        opsi: [
+          { t: "Beri <code>db</code> healthcheck dan pakai <code>condition: service_healthy</code>", benar: true, kenapa: "Skrip baru dinyalakan setelah database benar-benar menerima sambungan." },
+          { t: "Tulis <code>db</code> di urutan paling atas berkas", kenapa: "Urutan penulisan tidak membuat Compose menunggu. <code>depends_on</code> polos pun hanya menunggu container berjalan." },
+          { t: "Ganti menjadi <code>condition: service_started</code>", kenapa: "Itu sama dengan keadaan sekarang: cukup containernya berjalan, siap atau belum." },
+        ],
+      },
+      latihan: ["tools-03-16", "tools-03-17"],
+    },
+    {
       title: "Skripmu sendiri juga mau dikirim",
       isi: [
         `<p>Data engineer senior menambahkan, "Skrip pemeriksa ongkirmu juga, dong." Untuk itu tidak ada image jadi di Docker Hub, jadi kamu membuat sendiri dengan <b>Dockerfile</b>, berkas teks berisi instruksi untuk membangun image.</p>
@@ -281,6 +329,181 @@ export default {
       },
       latihan: ["tools-03-09", "tools-03-14"],
     },
+    {
+      title: "Satu huruf diubah, semua pustaka dipasang ulang",
+      isi: [
+        `<p>Versi lengkap skrip pemeriksa ongkirmu menyambung ke database, jadi ia butuh pustaka (kode buatan orang lain yang dipakai skripmu). Daftarnya ditulis di berkas <code>requirements.txt</code>. Setiap kali kamu membetulkan satu huruf di skrip lalu membangun ulang image, semua pustaka diunduh dan dipasang lagi. Kenapa?</p>
+<p>Setiap instruksi Dockerfile menghasilkan satu lapisan, dan Docker menyimpan lapisan lama untuk dipakai lagi. Simpanan itu disebut <b>cache</b>. Aturannya: begitu satu lapisan berubah, lapisan itu <i>dan semua lapisan sesudahnya</i> dibuat ulang, walaupun hasilnya akan sama.</p>`,
+        { judul: "Dua urutan untuk isi yang sama", banding: [
+          { nama: "Boros", lang: "file", filename: "Dockerfile", code: "FROM python:3.14-slim\nWORKDIR /app\nCOPY . .\nRUN pip install -r requirements.txt\nCMD [\"python\", \"cek.py\"]", t: "<p><code>COPY . .</code> menyalin semua berkas sekaligus. Skrip berubah berarti lapisan itu berubah, sehingga <code>pip install</code> sesudahnya ikut diulang.</p>" },
+          { nama: "Hemat", lang: "file", filename: "Dockerfile", code: "FROM python:3.14-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install -r requirements.txt\nCOPY . .\nCMD [\"python\", \"cek.py\"]", t: "<p>Daftar pustaka disalin lebih dulu. Selama <code>requirements.txt</code> tidak berubah, lapisan pemasangan diambil dari cache, dan hanya <code>COPY . .</code> ke bawah yang diulang.</p>" },
+        ] },
+        `<p><code>pip install -r requirements.txt</code> adalah perintah pemasang pustaka Python: <code>-r</code> berarti baca daftarnya dari berkas itu. Di bab ini kamu cukup membacanya.</p>
+<p>Aturan singkatnya: tulis yang jarang berubah di atas, yang sering berubah di bawah. Kalau kamu curiga cache menyimpan sesuatu yang basi, <code>docker build --no-cache</code> membangun semua lapisan dari awal, dan <code>--pull</code> memeriksa versi terbaru image dasar.</p>
+<aside class="jebak"><p><code>RUN apt-get update</code> di baris sendiri bisa tertahan di cache berbulan-bulan, sehingga pemasangan paket sistem di baris berikutnya memakai daftar paket lama. <code>apt-get</code> adalah pemasang paket di Linux Debian. Dokumentasi Docker menyuruh menggabungkannya: <code>RUN apt-get update &amp;&amp; apt-get install -y nama-paket</code>.</p></aside>`,
+      ],
+      cek: {
+        q: "Di Dockerfile <b>Hemat</b>, kamu menambah satu pustaka ke <code>requirements.txt</code> lalu membangun ulang. Lapisan mana yang dibuat ulang?",
+        opsi: [
+          { t: "<code>COPY requirements.txt</code> dan semua instruksi sesudahnya", benar: true, kenapa: "Berkas itu berubah, dan semua lapisan di bawah lapisan yang berubah ikut diulang." },
+          { t: "Hanya <code>RUN pip install</code>", kenapa: "<code>COPY . .</code> ada di bawahnya, jadi ikut dibuat ulang." },
+          { t: "Tidak ada, karena <code>FROM</code> masih sama", kenapa: "Cache diperiksa per instruksi. Isi berkas yang disalin juga ikut diperiksa." },
+        ],
+      },
+      latihan: ["tools-03-18"],
+    },
+    {
+      title: "Image-nya gemuk: alat tukang ikut terkirim",
+      isi: [
+        `<p>Sebagian pustaka harus dirakit dulu saat dipasang, sehingga butuh alat perakit di dalam image. Alat itu hanya dipakai sekali, tetapi ikut terkirim selamanya. Ibarat mengantar lemari ke pelanggan beserta gergaji dan sisa kayunya.</p>
+<p><b>Multi-stage build</b> (image bertahap) memakai beberapa <code>FROM</code> di satu Dockerfile. Setiap <code>FROM</code> memulai tahap baru. Tahap pertama bekerja dan boleh berantakan. Tahap terakhir hanya mengambil hasilnya dengan <code>COPY --from=nama-tahap</code>. Image yang jadi berisi tahap terakhir saja.</p>
+<p>Di contoh ini pustaka dipasang ke <code>/venv</code>, folder tersendiri berisi Python dan pustaka milik satu proyek (disebut <b>virtual environment</b>). Satu folder itulah yang nanti dipindahkan.</p>`,
+        { judul: "Sebelum dan sesudah", banding: [
+          { nama: "Sebelum: satu tahap", lang: "file", filename: "Dockerfile", code: "FROM python:3.14\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install -r requirements.txt\nCOPY cek.py .\nCMD [\"python\", \"cek.py\"]", t: "<p>Image dasar <code>python:3.14</code> yang lengkap membawa alat perakit. Semuanya ikut ke image jadi, bersama sisa pemasangan.</p>" },
+          { nama: "Sesudah: dua tahap", lang: "file", filename: "Dockerfile", code: "FROM python:3.14 AS rakit\nWORKDIR /app\nRUN python -m venv /venv\nCOPY requirements.txt .\nRUN /venv/bin/pip install -r requirements.txt\n\nFROM python:3.14-slim\nWORKDIR /app\nCOPY --from=rakit /venv /venv\nCOPY cek.py .\nCMD [\"/venv/bin/python\", \"cek.py\"]", t: "<p><code>AS rakit</code> memberi nama tahap pertama. Tahap kedua mulai dari image <code>slim</code> yang bersih, lalu hanya menyalin folder <code>/venv</code> dan skripnya.</p>" },
+        ] },
+        `<p>Kedua Dockerfile ini contoh baca: tidak dijalankan saat bab ditulis, jadi tidak ada angka ukuran yang ditampilkan. Di laptopmu, bandingkan sendiri dengan <code>docker image ls</code> setelah membangun masing-masing dengan tag berbeda.</p>
+<h3>Berhenti di tahap tertentu</h3>
+<p><code>docker build --target rakit -t cek-rakit .</code> membangun sampai tahap <code>rakit</code> saja. Ini berguna untuk memeriksa isi tahap itu saat pemasangan pustaka bermasalah.</p>
+<aside class="jebak"><p>Yang tidak disalin dengan <code>COPY --from</code> tidak ada di image jadi. Kalau pustakamu butuh berkas sistem yang hanya dipasang di tahap <code>rakit</code>, skripnya gagal saat dijalankan walaupun build-nya sukses. Selalu jalankan image jadinya sekali sebelum dikirim.</p></aside>`,
+      ],
+      cek: {
+        q: "Pada Dockerfile dua tahap, kamu lupa baris <code>COPY --from=rakit /venv /venv</code>. Apa akibatnya?",
+        opsi: [
+          { t: "Image jadi tidak punya pustaka, dan skripnya gagal saat dijalankan", benar: true, kenapa: "Tahap terakhir mulai dari image bersih. Isi tahap lain tidak ikut kecuali disalin." },
+          { t: "Tidak apa-apa, karena pustaka sudah dipasang di tahap <code>rakit</code>", kenapa: "Tahap <code>rakit</code> tidak ikut menjadi bagian image jadi." },
+          { t: "Image jadi membawa kedua tahap sehingga makin besar", kenapa: "Yang dikirim hanya tahap terakhir, apa pun yang kamu salin atau tidak." },
+        ],
+      },
+      latihan: ["tools-03-19", "tools-03-20"],
+    },
+    {
+      title: "Bagaimana cara memeriksa tanggal lain?",
+      isi: [
+        `<p>Skripmu memeriksa satu tanggal. Rekanmu ingin mengetik <code>docker run cek-ongkir 2024-09-21</code>, dengan tanggalnya di belakang. Kalau kamu hanya menulis <code>CMD ["python", "cek.py"]</code>, tanggal itu <i>menggantikan</i> seluruh CMD, dan Docker mencoba menjalankan program bernama <code>2024-09-21</code>.</p>
+<p>Ada dua instruksi untuk "apa yang dijalankan saat container mulai":</p>
+<ul><li><b>ENTRYPOINT</b>: programnya. Tetap dipakai walaupun kamu menambahkan sesuatu di belakang <code>docker run</code>.</li>
+<li><b>CMD</b>: isian bawaan. Kalau ada ENTRYPOINT, CMD menjadi argumen bawaannya, dan diganti oleh apa pun yang kamu ketik sesudah nama image.</li></ul>`,
+        { lang: "file", filename: "Dockerfile", code: "FROM python:3.14-slim\nWORKDIR /app\nCOPY cek.py .\nENTRYPOINT [\"python\", \"cek.py\"]\nCMD [\"2025-10-31\"]", note: "Contoh baca, belum dijalankan. Untuk image ini, lihat tabel di bawah." },
+        `<div class="tw"><table class="t"><tr><th>Yang kamu ketik</th><th>Yang dijalankan di container</th></tr>
+<tr><td><code>docker run cek-ongkir</code></td><td><code>python cek.py 2025-10-31</code></td></tr>
+<tr><td><code>docker run cek-ongkir 2024-09-21</code></td><td><code>python cek.py 2024-09-21</code></td></tr>
+<tr><td><code>docker run --entrypoint python cek-ongkir --version</code></td><td><code>python --version</code></td></tr></table></div>
+<p><code>--entrypoint</code> mengganti ENTRYPOINT. Ia ditulis sebelum nama image, sedangkan argumennya sesudah nama image.</p>
+<h3>Daftar atau kalimat?</h3>
+<p>Keduanya bisa ditulis dalam dua bentuk. <b>Exec form</b> berupa daftar, <code>["python", "cek.py"]</code>, menjalankan program langsung. <b>Shell form</b> berupa kalimat, <code>python cek.py</code>, menjalankannya lewat <code>/bin/sh -c</code>.</p>
+<p>Shell form punya dua akibat. Program tidak menerima sinyal berhenti dengan benar, sehingga <code>docker stop</code> harus memaksanya. Dan ENTRYPOINT berbentuk shell mengabaikan CMD serta argumen dari <code>docker run</code>, jadi tanggalmu tidak pernah sampai. Sebaliknya, exec form tidak memakai shell, jadi <code>$HOME</code> di dalamnya tidak diganti dengan nilainya.</p>
+<p>Kapan memakai yang mana: CMD saja untuk image yang perintahnya sering diganti orang. ENTRYPOINT ditambah CMD untuk image yang gunanya satu, dengan argumen yang berubah-ubah, seperti pemeriksa ongkir ini.</p>`,
+      ],
+      cek: {
+        q: "Image berisi <code>ENTRYPOINT [\"python\", \"cek.py\"]</code> dan <code>CMD [\"2025-10-31\"]</code>. Apa yang dijalankan <code>docker run cek-ongkir 2024-09-21</code>?",
+        opsi: [
+          { t: "<code>python cek.py 2024-09-21</code>", benar: true, kenapa: "Argumen dari <code>docker run</code> menggantikan CMD, lalu ditempel di belakang ENTRYPOINT." },
+          { t: "<code>python cek.py 2025-10-31 2024-09-21</code>", kenapa: "CMD tidak ditambah, melainkan diganti." },
+          { t: "Hanya <code>2024-09-21</code> sebagai program", kenapa: "Itu yang terjadi kalau image hanya punya CMD tanpa ENTRYPOINT." },
+        ],
+      },
+      latihan: ["tools-03-21", "tools-03-22"],
+    },
+    {
+      title: "Skripmu berjalan sebagai raja di dalam container",
+      isi: [
+        `<p>Tim keamanan meninjau image-mu dan menulis satu baris:</p>
+<blockquote class="tiket" lang="en"><b>Security review</b><p>The container runs as root. Please switch to a non-root user.</p></blockquote>
+<p><b>Root</b> adalah pengguna Linux yang boleh melakukan apa saja. Kalau Dockerfile dan <code>docker run</code> tidak menyebut pengguna, program di dalam container berjalan sebagai root (bawaan Docker). <i>Non-root</i> berarti bukan root. Alasannya sederhana: kalau skripmu punya celah dan diambil alih orang, ia sebaiknya hanya bisa menyentuh yang memang perlu.</p>
+<p>Perbaikannya dua baris: buat pengguna biasa, lalu pindah ke pengguna itu dengan <code>USER</code>.</p>`,
+        { lang: "file", filename: "Dockerfile", code: "FROM python:3.14-slim\nRUN groupadd -r petugas && useradd --no-log-init -r -g petugas petugas\nWORKDIR /app\nCOPY cek.py .\nUSER petugas\nENTRYPOINT [\"python\", \"cek.py\"]", note: "Contoh baca, belum dijalankan. <code>groupadd</code> membuat kelompok pengguna dan <code>useradd</code> membuat penggunanya; <code>-r</code> berarti akun sistem, yang tidak dipakai orang untuk masuk. Pola dua perintah ini diambil dari dokumentasi Docker." },
+        `<p><code>USER</code> berlaku untuk instruksi sesudahnya dan untuk program saat container jalan. Karena itu letaknya sesudah semua pekerjaan yang butuh hak penuh, misalnya memasang paket.</p>
+<p>Cara memeriksanya, di laptopmu nanti: <code>docker run --rm --entrypoint whoami cek-ongkir</code> mencetak nama pengguna yang dipakai. <code>whoami</code> adalah perintah Linux yang menyebut siapa kamu.</p>
+<p>Untuk image buatan orang lain, <code>docker run --user 1000:1000 …</code> memilih pengguna dan kelompok lewat nomor, tanpa mengubah Dockerfile. Tidak semua image bisa berjalan begitu, jadi coba dulu.</p>
+<aside class="jebak"><p>Setelah <code>USER</code>, skrip yang menulis berkas ke folder milik root gagal dengan pesan <code>Permission denied</code>. Beri pengguna itu folder sendiri saat menyalin, misalnya <code>COPY --chown=petugas:petugas cek.py .</code>, alih-alih kembali memakai root.</p></aside>`,
+      ],
+      cek: {
+        q: "Di mana baris <code>USER petugas</code> sebaiknya ditaruh kalau Dockerfile-mu juga memasang paket sistem dengan <code>apt-get install</code>?",
+        opsi: [
+          { t: "Sesudah pemasangan paket, sebelum ENTRYPOINT", benar: true, kenapa: "Pemasangan butuh hak penuh, sedangkan program yang berjalan tidak." },
+          { t: "Tepat sesudah <code>FROM</code>, sebelum semuanya", kenapa: "<code>apt-get install</code> akan gagal karena pengguna biasa tidak boleh memasang paket sistem." },
+          { t: "Tidak perlu, karena container sudah terisolasi", kenapa: "Isolasi mengurangi risiko, tetapi proses di dalamnya tetap root dan bisa mengubah apa pun di container itu." },
+        ],
+      },
+      latihan: ["tools-03-23"],
+    },
+    {
+      title: "Berkas CSV-nya ada di laptop, skripnya di container",
+      isi: [
+        `<p>Tim keuangan mengirim berkas CSV (tabel dalam bentuk teks, kolomnya dipisah koma) ke folder <code>data</code> di laptopmu setiap pagi. Menyalinnya ke image berarti membangun ulang setiap hari. Yang kamu mau: container melihat langsung folder di laptop.</p>
+<p>Itu namanya <b>bind mount</b>: satu folder di komputermu dipasang ke satu folder di dalam container. Bedanya dengan volume ada pada siapa yang memegang tempatnya.</p>
+<div class="tw"><table class="t"><tr><th></th><th>Volume</th><th>Bind mount</th></tr>
+<tr><td>Letaknya</td><td>diurus Docker</td><td>folder yang kamu tunjuk</td></tr>
+<tr><td>Bentuk</td><td><code>-v nama:/folder</code></td><td><code>-v C:\\proyek\\data:/data</code></td></tr>
+<tr><td>Cocok untuk</td><td>isi database</td><td>berkas masukan dan kode yang sedang diedit</td></tr></table></div>`,
+        { lang: "shell", code: "docker run --rm -v ${PWD}\\data:/data:ro cek-ongkir\ndocker run --rm --mount \"type=bind,src=$PWD\\data,dst=/data,readonly\" cek-ongkir", note: "Contoh baca, belum dijalankan. <code>${PWD}</code> di PowerShell berarti folder tempat kamu berada. Akhiran <code>:ro</code> atau <code>readonly</code> (hanya baca) melarang container mengubah berkasmu." },
+        `<p>Dua baris itu sama artinya. Dokumentasi Docker lebih menyarankan <code>--mount</code> karena tertulis jelas. Ada satu beda penting: kalau folder di laptop tidak ada, <code>-v</code> diam-diam membuat folder kosong, sedangkan <code>--mount</code> menolak dengan error <code>bind source path does not exist</code>. Salah ketik nama folder lebih cepat ketahuan dengan <code>--mount</code>.</p>
+<p>Bind mount bisa menulis ke komputermu. Tanpa <code>:ro</code>, skrip yang salah bisa menghapus berkas asli. Ia juga menutupi isi folder tujuan di container: kalau kamu memasangnya di <code>/app</code>, berkas <code>/app</code> dari image tidak terlihat selama container itu hidup.</p>`,
+      ],
+      cek: {
+        q: "Kamu memasang folder data dengan <code>-v</code> tetapi salah mengetik nama foldernya di laptop. Apa yang kemungkinan terlihat?",
+        opsi: [
+          { t: "Container jalan, tetapi <code>/data</code> kosong", benar: true, kenapa: "<code>-v</code> membuat folder yang belum ada, lalu memasang folder kosong itu." },
+          { t: "Docker menolak dengan pesan folder tidak ada", kenapa: "Itu perilaku <code>--mount</code>, bukan <code>-v</code>." },
+          { t: "Docker mencari nama folder yang paling mirip", kenapa: "Docker memakai path persis seperti yang kamu ketik." },
+        ],
+      },
+      latihan: ["tools-03-24"],
+    },
+    {
+      title: "Disk penuh. Apa yang aman dibuang?",
+      isi: [
+        `<p>Sebulan membangun image, Windows mulai mengeluh ruang disk. Kamu sudah mengenal <code>docker system df</code> dari <a href="#tools-03/7">halaman tentang volume</a>. Sekarang perintah bersih-bersihnya. <b>Prune</b> artinya memangkas: membuang semua yang tidak terpakai dari satu jenis, sekaligus.</p>
+<div class="tw"><table class="t"><tr><th>Perintah</th><th>Yang ikut terhapus</th></tr>
+<tr><td><code>docker container prune</code></td><td>Semua container yang sudah berhenti.</td></tr>
+<tr><td><code>docker image prune</code></td><td>Image tanpa nama yang tidak dipakai container (disebut <i>dangling</i>, biasanya sisa build lama).</td></tr>
+<tr><td><code>docker image prune -a</code></td><td>Semua image yang tidak dipakai container mana pun, termasuk yang bernama.</td></tr>
+<tr><td><code>docker buildx prune</code></td><td>Cache proses build.</td></tr>
+<tr><td><code>docker volume prune</code></td><td>Volume tanpa nama yang tidak dipakai.</td></tr>
+<tr><td><code>docker volume prune -a</code></td><td>Juga volume <b>bernama</b> yang tidak dipakai, termasuk isi database.</td></tr>
+<tr><td><code>docker system prune</code></td><td>Container berhenti, jaringan tak dipakai, image tanpa nama, dan cache build. Volume tidak.</td></tr>
+<tr><td><code>docker system prune -a</code></td><td>Seperti di atas, ditambah semua image yang tidak dipakai container.</td></tr>
+<tr><td><code>docker system prune --volumes</code></td><td>Seperti <code>system prune</code>, ditambah volume tanpa nama yang tidak dipakai.</td></tr></table></div>
+<p>Semuanya bertanya dulu lewat baris <code>WARNING! This will remove …</code> (artinya: ini akan dihapus). Jawab <code>y</code> hanya setelah membaca daftarnya. Opsi <code>-f</code> melewati pertanyaan itu, jadi jangan dipakai saat mengetik sendiri.</p>`,
+        { lang: "shell", code: "docker system df\ndocker container prune\ndocker image prune -a --filter \"until=24h\"", note: "Contoh baca, belum dijalankan. <code>--filter \"until=24h\"</code> membatasi penghapusan pada yang dibuat lebih dari 24 jam lalu." },
+        `<aside class="jebak"><p>Container database yang sedang kamu matikan juga "container berhenti". <code>container prune</code> menghapusnya, lalu volumenya menjadi volume tak terpakai, dan <code>volume prune -a</code> menghapus datanya. Setiap langkah terasa aman, gabungannya tidak.</p></aside>`,
+      ],
+      cek: {
+        q: "Database latihanmu sedang dimatikan dan datanya di volume <code>latihan-pgdata</code>. Perintah mana yang membebaskan ruang tanpa menyentuh data itu?",
+        opsi: [
+          { t: "<code>docker system prune</code>", benar: true, kenapa: "Volume tidak ikut terhapus. Container yang berhenti terhapus, tetapi bisa dibuat lagi dengan volume yang sama." },
+          { t: "<code>docker volume prune -a</code>", kenapa: "Volume bernama yang sedang tidak dipakai ikut dihapus, termasuk isi database." },
+          { t: "<code>docker compose down -v</code>", kenapa: "Itu menghapus volume bernama proyek Compose beserta datanya." },
+        ],
+      },
+      latihan: ["tools-03-25", "tools-03-26"],
+    },
+  ],
+  perintah: [
+    { kelompok: "Memeriksa laptop", bentuk: "wsl --version", arti: "Versi WSL. Docker Desktop butuh 2.1.5 atau lebih baru.", lain: true },
+    { bentuk: "wsl --install\nwsl --update", arti: "Memasang atau memperbarui WSL, di PowerShell sebagai administrator.", lain: true },
+    { bentuk: "docker --version\ndocker compose version", arti: "Memastikan Docker dan Compose terpasang.", lain: true },
+    { kelompok: "Menjalankan container", bentuk: "docker run [pilihan] image:tag [perintah]", arti: "Membuat container baru lalu menjalankannya. Pilihan ditulis sebelum nama image.", lain: true },
+    { bentuk: "docker run -d --name nama -e NAMA=nilai -p laptop:container -v volume:/folder image:tag", arti: "-d di latar belakang, -e variabel, -p port (kiri milik laptop), -v volume.", lain: true },
+    { bentuk: "docker run --rm -it image:tag", arti: "--rm menghapus container begitu berhenti, -it membuka sesi interaktif.", lain: true },
+    { bentuk: "docker run --user nomor:nomor image:tag\ndocker run --entrypoint program image:tag argumen", arti: "Mengganti pengguna atau program utama untuk satu kali jalan.", lain: true },
+    { bentuk: "docker run --restart unless-stopped image:tag", arti: "Menyalakan lagi container yang berhenti sendiri.", lain: true },
+    { kelompok: "Mengelola container", bentuk: "docker ps\ndocker ps -a", arti: "Yang berjalan; -a termasuk yang berhenti.", lain: true },
+    { bentuk: "docker logs --tail 20 -f nama", arti: "Keluaran program di container. Baca ini dulu kalau gagal menyala.", lain: true },
+    { bentuk: "docker exec -it nama perintah", arti: "Menjalankan perintah di container yang sedang berjalan, misalnya psql.", lain: true },
+    { bentuk: "docker stop nama\ndocker rm nama\ndocker rm -f nama", arti: "Menghentikan, menghapus, atau keduanya sekaligus.", lain: true },
+    { kelompok: "Volume dan folder", bentuk: "docker volume ls\ndocker volume rm nama", arti: "Menghapus volume berarti menghapus datanya.", lain: true },
+    { bentuk: "docker run -v C:\\folder:/data:ro image:tag\ndocker run --mount type=bind,src=C:\\folder,dst=/data,readonly image:tag", arti: "Bind mount. -v membuat folder yang belum ada; --mount menolaknya.", lain: true },
+    { kelompok: "Membuat image", bentuk: "FROM image:tag AS nama-tahap\nWORKDIR /app\nCOPY sumber tujuan\nCOPY --from=nama-tahap sumber tujuan\nRUN perintah\nUSER nama\nENTRYPOINT [\"program\"]\nCMD [\"argumen\"]", arti: "Instruksi Dockerfile. Tulis yang jarang berubah di atas supaya cache terpakai.", lain: true },
+    { bentuk: "docker build -t nama:tag .", arti: "Membangun image; titik berarti folder ini yang dikirim.", lain: true },
+    { bentuk: "docker build --target tahap -t nama .\ndocker build --no-cache --pull -t nama .", arti: "Berhenti di satu tahap, atau membangun ulang tanpa cache.", lain: true },
+    { kelompok: "Docker Compose", bentuk: "docker compose up -d\ndocker compose ps\ndocker compose logs layanan\ndocker compose exec layanan perintah", arti: "Menyalakan dan memeriksa semua layanan proyek.", lain: true },
+    { bentuk: "docker compose down\ndocker compose down -v", arti: "Membuang container; -v juga menghapus volume beserta datanya.", lain: true },
+    { bentuk: "healthcheck: { test, interval, timeout, retries, start_period }\ndepends_on:\n  db:\n    condition: service_healthy", arti: "Menunggu database siap, bukan sekadar berjalan.", lain: true },
+    { kelompok: "Membersihkan", bentuk: "docker system df", arti: "Ruang yang terpakai, tanpa menghapus apa pun.", lain: true },
+    { bentuk: "docker container prune\ndocker image prune -a\ndocker volume prune -a\ndocker buildx prune", arti: "Membuang per jenis. volume prune -a ikut menghapus volume bernama.", lain: true },
+    { bentuk: "docker system prune -a --volumes", arti: "Membuang sekaligus. --volumes hanya volume tanpa nama.", lain: true },
   ],
   tsql: [],
   summary: [
@@ -293,6 +516,11 @@ export default {
     "Dockerfile (FROM, WORKDIR, COPY, RUN, CMD) membangun image sendiri dengan <code>docker build -t nama:tag .</code>.",
     "<code>compose.yaml</code> menjalankan beberapa layanan dengan <code>docker compose up -d</code>; layanan saling memanggil dengan nama layanan; <code>down</code> menyimpan volume, <code>down -v</code> menghapusnya.",
     "Rahasia tidak boleh ada di image (termasuk ENV dan ARG). Simpan di <code>.env</code> yang masuk <code>.gitignore</code> dan <code>.dockerignore</code>.",
+    "<code>depends_on</code> polos hanya menunggu container berjalan. Untuk menunggu database siap: healthcheck ditambah <code>condition: service_healthy</code>.",
+    "Salin daftar pustaka sebelum kode supaya cache terpakai; pakai multi-stage supaya alat perakit tidak ikut terkirim.",
+    "ENTRYPOINT adalah programnya, CMD argumen bawaannya; tulis keduanya sebagai daftar.",
+    "Jalankan program sebagai pengguna biasa dengan <code>USER</code>, bukan root.",
+    "<code>docker system prune</code> tidak menghapus volume; <code>volume prune -a</code> dan <code>compose down -v</code> menghapusnya.",
   ],
   drills,
 };

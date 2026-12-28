@@ -65,6 +65,37 @@ function checkPaste(drill, answer) {
 }
 
 /**
+ * Soal yang dijawab dengan klik. Bentuk jawaban: nomor pilihan (choice), daftar nomor pilihan (multi, order),
+ * true/false per pernyataan (yesno), nomor pasangan per baris (match).
+ * Hasil: { ok, benar, dari, reason }. `benar` dari `dari` dipakai untuk nilai sebagian di simulasi ujian.
+ */
+export function checkKlik(d, jawab) {
+  if (d.kind === "choice") return { ok: jawab === d.answer, benar: jawab === d.answer ? 1 : 0, dari: 1, reason: jawab === undefined || jawab === null ? "Pilih satu jawaban dulu." : "Pilihanmu belum tepat." };
+  const j = jawab || [], dari = d.kind === "order" ? 1 : d.answer.length;
+  if (d.kind === "yesno" || d.kind === "match") {
+    const benar = d.answer.filter((x, i) => j[i] === x).length, isi = d.answer.filter((_, i) => j[i] !== undefined && j[i] !== null).length;
+    if (isi < dari) return { ok: false, benar, dari, reason: `Masih ada ${dari - isi} baris yang belum kamu jawab.` };
+    return { ok: benar === dari, benar, dari, reason: `${benar} dari ${dari} baris sudah tepat.` };
+  }
+  if (j.length !== d.answer.length) return { ok: false, benar: d.kind === "multi" ? Math.max(0, j.filter(i => d.answer.includes(i)).length - Math.max(0, j.length - dari)) : 0, dari, reason: `Soal ini meminta ${d.answer.length} ${d.kind === "multi" ? "pilihan" : "langkah"}, kamu memilih ${j.length}.` };
+  if (d.kind === "multi") {
+    const benar = j.filter(i => d.answer.includes(i)).length;
+    return { ok: benar === dari, benar, dari, reason: `${benar} dari ${dari} pilihanmu tepat.` };
+  }
+  const salah = d.answer.findIndex((x, i) => j[i] !== x);
+  return { ok: salah < 0, benar: salah < 0 ? 1 : 0, dari, reason: `Langkah ke-${salah + 1} belum tepat.` };
+}
+
+/** Jawaban yang benar sebagai HTML, untuk tombol solusi dan pembahasan ujian. */
+export function kunciKlik(d) {
+  if (d.kind === "choice") return `<ul><li>${d.options[d.answer]}</li></ul>`;
+  if (d.kind === "multi") return `<ul>${d.answer.map(i => `<li>${d.options[i]}</li>`).join("")}</ul>`;
+  if (d.kind === "order") return `<ol>${d.answer.map(i => `<li>${d.options[i]}</li>`).join("")}</ol>`;
+  if (d.kind === "yesno") return `<ul>${d.statements.map((s, i) => `<li><b>${d.answer[i] ? "Ya" : "Tidak"}</b>: ${s}</li>`).join("")}</ul>`;
+  return `<ul>${d.rows.map((r, i) => `<li>${r}: <b>${d.choices[d.answer[i]]}</b></li>`).join("")}</ul>`;
+}
+
+/**
  * Memeriksa satu jawaban.
  * Hasil: { ok: true } | { ok: false, reason?: string, error?: {message, code}, stopped?: true, expected?: any }
  */

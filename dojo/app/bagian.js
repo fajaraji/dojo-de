@@ -86,7 +86,11 @@ export function pagesOf(lesson) {
  * Daftar isi ringkas untuk halaman depan, navigasi, dan hitungan progres, supaya halaman tidak perlu memuat semua bab.
  * Disimpan di content/daftar.json oleh tools/build-daftar.mjs.
  */
-export const daftarOf = (lessons) => lessons.map(L => ({ id: L.id, part: L.part, title: L.title, minutes: L.minutes, soal: L.drills.map(d => d.id), bagian: pagesOf(L).map(p => p.title) }));
+export const daftarOf = (lessons) => lessons.map(L => {
+  const cakup = {}; // nomor butir daftar resmi (content/cakupan.js) → nomor halaman yang membahasnya
+  (L.sections || []).forEach((s, i) => { for (const no of s.cakup || []) (cakup[no] ||= []).push(i + 1); });
+  return { id: L.id, part: L.part, title: L.title, minutes: L.minutes, soal: L.drills.map(d => d.id), bagian: pagesOf(L).map(p => p.title), ...(Object.keys(cakup).length ? { cakup } : {}) };
+});
 
 /** Urutan tampil yang diacak tetap: hasilnya selalu sama untuk teks kunci yang sama. */
 export function shuffled(n, seedText) {
@@ -101,8 +105,16 @@ export function shuffled(n, seedText) {
   return order;
 }
 
-export const PART = { sql: "Bagian 1–2 · SQL & modeling", model: "Bagian 1–2 · SQL & modeling", capstone: "Bagian 1–2 · SQL & modeling", tools: "Bagian 3 · Alat kerja",
-  python: "Bagian 4 · Python", pipeline: "Bagian 5 · Pipeline", cloud: "Bagian 6 · Cloud & big data", advanced: "Bagian 7 · Topik lanjutan", career: "Bagian 8 · Karier" };
+const SATU = "Bagian 1 · SQL dan modeling";
+export const PART = { sql: SATU, model: SATU, capstone: SATU, lanjut: "Bagian 2 · SQL dan modeling lanjutan", tools: "Bagian 3 · Alat kerja",
+  python: "Bagian 4 · Python", pipeline: "Bagian 5 · Pipeline", cloud: "Bagian 6 · Cloud dan big data", advanced: "Bagian 7 · Topik lanjutan",
+  fabric: "Bagian 8 · Microsoft Fabric lengkap (DP-700)", kerja: "Bagian 9 · Cara kerja di tim", career: "Bagian 10 · Karier" };
+
+/** Nomor di tautan "bab N" diambil dari urutan menu, jadi bab baru boleh disisipkan tanpa mengubah teks bab lain. */
+export const nomorBab = (html, ids) => String(html).replace(/(<a href=["']#([\w-]+)(?:\/\d+)?["']>bab )\d+/gi, (m, awal, id) => ids.includes(id) ? awal + (ids.indexOf(id) + 1) : m);
+
+/** Soal bergaya ujian yang dijawab dengan klik, selain pilihan ganda biasa. */
+export const KLIK = new Set(["multi", "yesno", "order", "match"]);
 
 /** Bab dikelompokkan per bagian kursus, dengan urutan tetap. */
 export function groupsOf(lessons) {

@@ -16,6 +16,10 @@ import { blocksOf, examplesOf, htmlOf, itemsOf, pagesOf } from "../app/bagian.js
 import { toSnapshot } from "../app/tabel.js";
 import { tracebackTail } from "../app/galat.js";
 import { checkV3 } from "./lib/periksa-v3.mjs";
+import { periksaTopik } from "./lib/topik.mjs";
+import { muatBab } from "./lib/muat.mjs";
+import { BAB_BARU } from "./topik-bab.mjs";
+import { CAKUPAN } from "../content/cakupan.js";
 import { TRACKED_TERMS } from "../content/terms.js";
 import { PG_PARSERS } from "../app/pg-options.js";
 import { PGlite } from "../vendor-npm/node_modules/@electric-sql/pglite/dist/index.js";
@@ -32,11 +36,13 @@ const lessons = [];
 for (const id of LESSON_ORDER) {
   const file = path.join(dir, id + ".js");
   if (!fs.existsSync(file)) { lessons.push({ id, missing: true }); continue; }
-  lessons.push((await import(pathToFileURL(file).href)).default);
+  lessons.push(await muatBab(file, id, { wajib: !wanted || wanted.includes(id) }));
 }
 
 const PAGE_COUNT = Object.fromEntries(lessons.filter(L => !L.missing).map(L => [L.id, pagesOf(L).length]));
 
+/** nomor butir daftar resmi → isinya */
+const BUTIR = new Map(CAKUPAN.flatMap(D => D.kelompok.flatMap(k => k.butir)).map(([no, isi]) => [no, isi]));
 const problems = [], drafts = [];
 const report = (id, msg) => problems.push(`${id}: ${msg}`);
 const stripHtml = (h) => String(h || "").replace(/<pre[\s\S]*?<\/pre>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ");
@@ -134,7 +140,8 @@ for (let i = 0; i < lessons.length; i++) {
   const text = [L.title, ...(L.goals || []), ...(L.summary || []), L.lead, L.topik, ...(L.sections || []).flatMap(s => [s.title, stripHtml(htmlOf(s)), ...examplesOf(s).flatMap(e => [e.note, e.tebak]),
     ...blocksOf(s).filter(b => b.tabel).flatMap(b => [b.judul, b.catatan, b.tambah && b.tambah.judul, ...(b.tambah ? b.tambah.isi : [])]),
     ...(s.cek ? [s.cek.q, ...s.cek.opsi.flatMap(o => [o.t, o.kenapa])] : [])]),
-    ...(L.drills || []).flatMap(d => [stripHtml(d.prompt), d.hint, d.why, d.model, ...(d.options || [])]),
+    ...(L.drills || []).flatMap(d => [stripHtml(d.prompt), d.gist, d.hint, d.why, d.model, ...(d.options || []), ...(d.statements || []), ...(d.rows || []), ...(d.choices || [])]),
+    ...(L.perintah || []).flatMap(p => [p.kelompok, stripHtml(p.arti)]),
     ...(L.tsql || []).map(t => stripHtml(t.note)), ...(L.terms || []).map(t => stripHtml(t.def))].filter(Boolean).join("\n");
   for (const t of TRACKED_TERMS) {
     if (!t.pattern.test(text)) continue;
@@ -145,8 +152,30 @@ for (let i = 0; i < lessons.length; i++) {
 
   // panjang penjelasan dan kata terlarang
   const words = (L.sections || []).map(s => stripHtml(htmlOf(s))).join(" ").split(/\s+/).filter(Boolean).length;
-  const [min, max] = isV3(L) ? [700, 3600] : [700, 2000];
-  if (words < min || words > max) report(L.id, `teks penjelasan ${words} kata (harus ${min}–${max})`);
+  if (words < 700) report(L.id, `teks penjelasan ${words} kata (paling sedikit 700)`);
+  if (words > (L.part === "fabric" ? 18000 : 9000)) report(L.id, `teks penjelasan ${words} kata: pecah menjadi dua bab, jangan ada topik yang dibuang`);
+  for (const msg of periksaTopik(L)) report(L.id, msg);
+  // butir daftar resmi: ditandai di bagian yang membahasnya (cakup) dan di soal yang mengujinya (butir)
+  const dibahas = new Set(L.sections.flatMap(s => s.cakup || [])), diuji = new Set(L.drills.flatMap(d => d.butir || []));
+  for (const no of new Set([...dibahas, ...diuji])) if (!BUTIR.has(no)) report(L.id, `nomor butir "${no}" tidak ada di content/cakupan.js`);
+  for (const no of (BAB_BARU[L.id] || {}).cakup || []) {
+    if (!dibahas.has(no)) report(L.id, `butir ${no} (${BUTIR.get(no)}) belum ditandai di bagian mana pun; tulis cakup: ["${no}"] di bagian yang membahasnya`);
+    if (!diuji.has(no)) report(L.id, `butir ${no} (${BUTIR.get(no)}) belum punya soal; tulis butir: ["${no}"] di soal yang mengujinya`);
+  }
+  if (L.perintah === undefined) report(L.id, "belum punya perintah (tabel bentuk umum); isi [] kalau bab ini memang tidak mengajarkan perintah apa pun");
+  const bahasa = { sql: sqlFeatures, model: sqlFeatures, lanjut: sqlFeatures, capstone: sqlFeatures, python: pyFeatures }[L.part];
+  const diTabel = new Set();
+  for (const p of L.perintah || []) {
+    if (!p.bentuk || !p.arti) { report(L.id, `baris tabel perintah harus punya bentuk dan arti: ${JSON.stringify(p).slice(0, 80)}`); continue; }
+    if (p.lain || !bahasa) continue; // lain: bentuk dalam bahasa lain, misalnya T-SQL atau perintah terminal
+    for (const f of bahasa(p.bentuk)) {
+      diTabel.add(f);
+      if (allowed.has(f) || flagged.has(f) || (f.startsWith("py:import ") && ownMods.has(f.slice(10)))) continue;
+      flagged.add(f);
+      report(L.id, `tabel perintah memakai ${f} sebelum diajarkan`);
+    }
+  }
+  if (bahasa && L.perintah && L.perintah.length) for (const f of L.introduces || []) if (!diTabel.has(f) && !["SUBQUERY", "POSISI KOLOM"].includes(f)) report(L.id, `${f} diajarkan di bab ini tetapi tidak ada di tabel perintah`);
   for (const re of BANNED) if (re.test(text)) report(L.id, `memakai kata terlarang ${re.source.replace(/\\b/g, "").replace("\\u2014", "tanda pisah panjang")}`);
   if (isV3(L)) for (const msg of checkV3(L, LESSON_ORDER, PAGE_COUNT)) report(L.id, msg);
 
@@ -184,7 +213,9 @@ for (let i = 0; i < lessons.length; i++) {
       // dijalankan dua kali: hasil yang berubah-ubah (misalnya waktu eksekusi) ditandai supaya tidak dicocokkan
       const again = await once();
       // laporan pytest memuat lama waktu jalan ("3 passed in 0.04s"), yang kadang kebetulan sama dua kali
-      const berubah = again.ok !== r.ok || !same(again.snap, r.snap) || /\b(passed|failed) in \d+\.\d+s\b/.test(r.snap.out || "");
+      // hasil yang memuat tanggal hari ini (now(), current_date) sama hari ini tetapi berbeda besok
+      const hariIni = [new Date().toISOString().slice(0, 10), new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)];
+      const berubah = again.ok !== r.ok || !same(again.snap, r.snap) || /\b(passed|failed) in \d+\.\d+s\b/.test(r.snap.out || "") || hariIni.some(h => JSON.stringify(r.snap).includes(h));
       now[key] = berubah ? { ...r.snap, ubah: 1 } : r.snap;
     } else if (!old[key]) report(L.id, `rekaman hasil di ${at} belum ada (jalankan dengan --rekam)`);
     else if (!old[key].ubah && !same(old[key], r.snap)) report(L.id, `rekaman hasil di ${at} sudah basi (jalankan dengan --rekam)`);
@@ -240,6 +271,16 @@ for (let i = 0; i < lessons.length; i++) {
       else if (!r.last || r.last.rows.length !== 1 || r.last.columns.length !== 1 || !Number.isFinite(Number(r.last.rows[0][0]))) report(tag, "answerSql harus menghasilkan tepat satu angka");
     } else if (d.kind === "choice") {
       if (!Array.isArray(d.options) || d.options.length < 2 || !(d.answer >= 0 && d.answer < d.options.length)) report(tag, "pilihan atau kunci jawaban tidak valid");
+    } else if (d.kind === "multi" || d.kind === "order") {
+      const a = d.answer || [], n = (d.options || []).length;
+      if (n < 3 || a.length < 2 || new Set(a).size !== a.length || a.some(i => !(i >= 0 && i < n))) report(tag, "options atau answer (daftar nomor pilihan) tidak valid");
+      else if (d.kind === "multi" && a.length === n) report(tag, "semua pilihan benar, jadi tidak menguji apa pun");
+    } else if (d.kind === "yesno") {
+      const n = (d.statements || []).length;
+      if (n < 2 || !Array.isArray(d.answer) || d.answer.length !== n || d.answer.some(x => typeof x !== "boolean")) report(tag, "statements dan answer (true/false per pernyataan) tidak cocok");
+    } else if (d.kind === "match") {
+      const n = (d.rows || []).length, m = (d.choices || []).length;
+      if (n < 2 || m < 2 || !Array.isArray(d.answer) || d.answer.length !== n || d.answer.some(i => !(i >= 0 && i < m))) report(tag, "rows, choices, dan answer tidak cocok");
     } else if (d.kind === "explain") {
       if (!d.model) report(tag, "soal explain tidak punya jawaban contoh (model)");
     } else report(tag, `jenis soal "${d.kind}" tidak dikenal`);
@@ -249,6 +290,6 @@ await db.close();
 
 const checked = checkedIds.length;
 for (const p of problems) console.log(p);
-if (drafts.length) console.log(`Masih kerangka (tidak tampil, tidak diperiksa): ${drafts.join(", ")}`);
+if (drafts.length) console.log(`${drafts.length} bab masih kerangka (tidak tampil, tidak diperiksa).`);
 console.log(problems.length ? `\n${problems.length} masalah di ${checked} bab.` : `Semua ${checked} bab lulus pemeriksaan.`);
 process.exit(problems.length ? 1 : 0);

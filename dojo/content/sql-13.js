@@ -65,13 +65,31 @@ from pg_class
 where relname in ('pesanan_besar', 'pesanan_besar_pkey')
 order by relname;`;
 
+// Salinan daftar produk untuk halaman view yang bisa diubah dan index unik.
+const PRODUK = `create schema latihan;
+create table latihan.produk as
+select product_id, sku, product_name, brand, list_price, is_active from app.products;
+`;
+
+const VIEW_PRIMA = `create view latihan.produk_prima as
+select product_id, sku, brand, list_price
+from latihan.produk
+where brand = 'Prima'`;
+
+const AKUN = `create schema latihan;
+create table latihan.akun (akun_id integer primary key, email text, status text);
+insert into latihan.akun values
+  (1, 'dewi@mail.example', 'aktif'),
+  (2, 'budi@mail.example', 'ditutup');
+`;
+
 export default {
   id: "sql-13",
   part: "sql",
   title: "View, index, dan performa",
   topik: "CREATE VIEW, materialized view, EXPLAIN, CREATE INDEX, ANALYZE",
   lead: "Laporan tim keuangan lambat, rumusnya disalin di mana-mana, dan rekanmu mengusulkan memasang index di semua kolom. Di bab ini kamu merapikan rumusnya, membaca apa yang sebenarnya dikerjakan database, lalu mempercepat hanya yang memang bisa dipercepat.",
-  minutes: 90,
+  minutes: 140,
   goals: [
     "Membuat, mengganti, dan menghapus view dengan <code>CREATE VIEW</code>, <code>CREATE OR REPLACE VIEW</code>, dan <code>DROP VIEW</code>.",
     "Membedakan view dan materialized view, lalu memperbarui materialized view dengan <code>REFRESH MATERIALIZED VIEW</code>.",
@@ -79,6 +97,8 @@ export default {
     "Membuat index dengan <code>CREATE INDEX</code>, termasuk index komposit dan index pada ekspresi seperti <code>lower(email)</code>.",
     "Menjelaskan kapan index dipakai dan kapan tidak: selektivitas, statistik tabel (<code>ANALYZE</code>), dan syarat WHERE yang SARGable.",
     "Menimbang biaya index untuk INSERT dan UPDATE.",
+    "Mengubah data lewat view dengan aman, memakai <code>WITH CHECK OPTION</code>.",
+    "Menjaga keunikan dengan index unik, dan memasang index di server yang sedang dipakai.",
   ],
   terms: [
     { term: "view", def: "Query SELECT yang disimpan dengan sebuah nama dan bisa dipakai seperti tabel. View tidak menyimpan data; query-nya dijalankan ulang setiap kali view dipakai." },
@@ -93,9 +113,12 @@ export default {
     { term: "statistik tabel", def: "Ringkasan isi tabel yang dikumpulkan <code>ANALYZE</code>: jumlah baris, jumlah halaman, dan per kolom proporsi NULL, jumlah nilai berbeda, serta nilai yang paling sering muncul." },
     { term: "selektivitas", def: "Proporsi baris yang lolos sebuah syarat WHERE. Syarat yang meloloskan sedikit baris disebut selektif." },
     { term: "sargable", def: "Sifat syarat WHERE yang bisa memakai index, yaitu kolomnya berdiri sendiri di satu sisi perbandingan, tidak dibungkus fungsi atau diubah tipenya." },
+    { term: "view yang bisa diubah", def: "View sederhana atas satu tabel yang menerima INSERT, UPDATE, dan DELETE, lalu meneruskannya ke tabel asal." },
+    { term: "index unik", def: "Index yang sekaligus menolak nilai kembar." },
+    { term: "index parsial", def: "Index yang hanya memuat baris yang memenuhi syarat <code>WHERE</code>-nya." },
     { term: "index komposit", def: "Index atas beberapa kolom sekaligus, diurutkan menurut kolom pertama, lalu kolom kedua, dan seterusnya." },
   ],
-  introduces: ["CREATE VIEW", "DROP VIEW", "CREATE MATERIALIZED VIEW", "REFRESH MATERIALIZED VIEW", "CREATE INDEX", "EXPLAIN", "EXPLAIN ANALYZE", "ANALYZE", "MATERIALIZED"],
+  introduces: ["CREATE VIEW", "DROP VIEW", "CREATE MATERIALIZED VIEW", "REFRESH MATERIALIZED VIEW", "CREATE INDEX", "EXPLAIN", "EXPLAIN ANALYZE", "ANALYZE", "MATERIALIZED", "CREATE UNIQUE INDEX"],
   sections: [
     {
       title: "Satu rumus, disalin di setiap laporan",
@@ -128,6 +151,25 @@ export default {
         ],
       },
       latihan: ["sql-13-08", "sql-13-09", "sql-13-05"],
+    },
+    {
+      title: "Bisakah view dipakai untuk mengubah data?",
+      isi: [
+        `<p>Tim merek Prima hanya boleh mengurus produk Prima. Kamu memberi mereka view yang menyaring <code>brand = 'Prima'</code>. View yang sederhana bisa menerima <code>UPDATE</code>, <code>INSERT</code>, dan <code>DELETE</code>: perubahannya diteruskan ke tabel asal. Ini disebut <b>view yang bisa diubah</b> (<i>updatable view</i>).</p>`,
+        { sql: `${PRODUK}\n${VIEW_PRIMA};\n\nupdate latihan.produk_prima set list_price = list_price + 1000;\n\nselect count(*) as baris_prima, min(list_price) as harga_termurah\nfrom latihan.produk\nwhere brand = 'Prima';`, note: "UPDATE ditulis ke view, tetapi yang dibaca di sini tabel asalnya. Delapan produk Prima berubah." },
+        `<p>Syaratnya, view membaca tepat satu tabel atau view yang bisa diubah, tanpa <code>DISTINCT</code>, <code>GROUP BY</code>, <code>HAVING</code>, <code>LIMIT</code>, fungsi agregat, window function, <code>WITH</code>, atau <code>UNION</code>. <code>laporan.order_totals</code> tidak memenuhinya, karena satu barisnya mewakili banyak baris barang:</p>`,
+        { setup: "create schema laporan;\ncreate view laporan.per_merek as\nselect brand, count(*) as jumlah from app.products group by brand;", sql: "update laporan.per_merek set jumlah = 0 where brand = 'Prima';", galat: "55000" },
+        `<h3>Baris yang hilang dari view</h3>
+<p>Lewat view tadi, orang tim Prima masih bisa mengganti <code>brand</code> menjadi merek lain. Barisnya lalu lenyap dari view mereka. <code>WITH CHECK OPTION</code> di akhir definisi menolak setiap baris baru atau baris hasil ubahan yang tidak memenuhi WHERE view:</p>`,
+        { setup: PRODUK + VIEW_PRIMA + "\nwith check option;", sql: "update latihan.produk_prima set brand = 'Kirana';", galat: "44000" },
+        `<p>Ada dua pilihan kalau view dibangun di atas view lain. <code>WITH CASCADED CHECK OPTION</code> (bawaan) memeriksa syarat semua view di bawahnya juga, sedangkan <code>WITH LOCAL CHECK OPTION</code> memeriksa syarat view itu sendiri, ditambah view di bawahnya yang punya check option.</p>`,
+      ],
+      cek: { q: "Sebuah view dibuat dengan <code>where status = 'aktif'</code> tanpa check option. Pengguna mengubah status sebuah baris menjadi 'tutup' lewat view. Apa yang terjadi?", opsi: [
+        { t: "Berhasil, lalu barisnya tidak terlihat lagi di view", benar: true, kenapa: "Tanpa check option, hasil ubahan tidak diperiksa terhadap WHERE view." },
+        { t: "Ditolak karena barisnya akan keluar dari view", kenapa: "Penolakan itu hanya terjadi kalau view dibuat WITH CHECK OPTION." },
+        { t: "View berubah, tetapi tabel asalnya tidak berubah", kenapa: "View tidak menyimpan data. Yang berubah selalu tabel asalnya." },
+      ] },
+      latihan: ["sql-13-17", "sql-13-18"],
     },
     {
       title: "Rumusnya sudah satu, kenapa masih lambat?",
@@ -240,6 +282,24 @@ rollback;</code></pre>`,
       latihan: ["sql-13-12", "sql-13-03", "sql-13-04"],
     },
     {
+      title: "Satu email, satu akun",
+      isi: [
+        `<p>Pendaftaran akun tidak boleh memakai email yang sudah ada. <code>CREATE UNIQUE INDEX</code> membuat index yang sekaligus menolak nilai kembar. Kalau kembarannya sudah ada di tabel, index-nya gagal dibuat:</p>`,
+        { setup: AKUN + "insert into latihan.akun values (3, 'dewi@mail.example', 'aktif');", sql: "create unique index akun_email_unik on latihan.akun (email);", galat: "23505" },
+        `<p>Sesudah datanya bersih, index melindungi setiap baris baru:</p>`,
+        { setup: AKUN + "create unique index akun_email_unik on latihan.akun (email);", sql: "insert into latihan.akun values (3, 'dewi@mail.example', 'aktif');", galat: "23505" },
+        `<p>Constraint <code>UNIQUE</code> di <a href="#sql-12">bab 12</a> juga memakai index unik di belakang layar. Bedanya, index unik bisa dibuat pada ekspresi dan pada sebagian baris, yang tidak bisa dilakukan constraint UNIQUE. <code>lower(email)</code> membuat huruf besar dan kecil dianggap sama. Index dengan <code>WHERE</code> disebut <b>index parsial</b>: hanya baris yang lolos syarat yang masuk index.</p>`,
+        { sql: AKUN + "\ncreate unique index akun_email_aktif\n  on latihan.akun (lower(email))\n  where status = 'aktif';\n\ninsert into latihan.akun values (3, 'Budi@mail.example', 'aktif');\n\nselect * from latihan.akun order by akun_id;", note: "Akun 2 sudah ditutup, jadi email yang sama boleh dipakai lagi oleh akun aktif. Index parsial juga lebih kecil, karena baris lain tidak disimpan." },
+        `<aside class="jebak"><p>NULL dianggap berbeda dari NULL lain, jadi banyak baris tanpa email tetap diterima. Sejak PostgreSQL 15 kamu bisa menulis <code>NULLS NOT DISTINCT</code> sesudah daftar kolom supaya NULL kedua ditolak.</p></aside>`,
+      ],
+      cek: { q: "Email harus unik tanpa membedakan huruf besar dan kecil. Apa yang kamu buat?", opsi: [
+        { t: "Index unik pada <code>lower(email)</code>", benar: true, kenapa: "Yang dibandingkan adalah hasil lower, jadi Dewi@ dan dewi@ bentrok." },
+        { t: "Constraint <code>unique (email)</code>", kenapa: "Perbandingannya membedakan huruf besar dan kecil." },
+        { t: "Index biasa pada <code>lower(email)</code>", kenapa: "Index biasa hanya mempercepat pencarian, tidak menolak nilai kembar." },
+      ] },
+      latihan: ["sql-13-19"],
+    },
+    {
       title: "Index dipasang, tetapi tidak dipakai",
       isi: [
         `<p>Senang dengan hasilnya, kamu memasang index pada <code>status</code> juga. Untuk satu status ia dipakai, untuk status lain database mengabaikannya:</p>`,
@@ -323,7 +383,7 @@ rollback;</code></pre>`,
     {
       title: "Kenapa tidak di-index saja semuanya?",
       isi: [
-        `<p>Rekanmu melihat hasilmu dan bertanya persis itu. Jawabannya: setiap index harus ikut diperbarui setiap kali ada baris masuk atau berubah. Masukkan 20.000 pesanan baru, sekali dengan satu index dan sekali dengan empat:</p>`,
+        `<p>Rekanmu melihat hasilmu dan bertanya persis itu. Jawabannya ada di <b>biaya index</b>: setiap index harus ikut diperbarui setiap kali ada baris masuk, dan juga saat baris diubah. Index memperlambat INSERT, UPDATE, dan DELETE demi mempercepat pencarian. Masukkan 20.000 pesanan baru, sekali dengan satu index dan sekali dengan empat:</p>`,
         { judul: "Memasukkan 20.000 pesanan", banding: [
           { nama: "Primary key saja", setup: BESAR, sql: MASUK_20000, t: "<p>Hanya satu index yang diperbarui. Catat <code>Execution Time</code> dan <code>Buffers</code>. Di sana ada dua angka baru: <code>dirtied</code>, halaman yang isinya diubah, dan <code>written</code>, halaman yang ditulis ke disk.</p>" },
           { nama: "Tambah tiga index", setup: BESAR, sql: `create index on latihan.pesanan_besar (customer_id);\ncreate index on latihan.pesanan_besar (order_ts);\ncreate index on latihan.pesanan_besar (lower(email));\n\n${MASUK_20000}`, t: "<p>Baris yang masuk sama banyaknya, tetapi halaman yang disentuh dan waktunya jauh lebih besar.</p>" },
@@ -344,6 +404,75 @@ rollback;</code></pre>`,
         ],
       },
     },
+    {
+      title: "Memasang index saat toko sedang buka",
+      isi: [
+        `<p>Index untuk <code>app.orders</code> mau dipasang di server yang sedang menerima pesanan. <code>CREATE INDEX</code> biasa tetap membiarkan orang membaca, tetapi menahan INSERT, UPDATE, dan DELETE sampai index selesai. Pada tabel besar itu berarti pembelian pelanggan tertahan.</p>
+<p><code>CREATE INDEX CONCURRENTLY</code> membangun index tanpa menahan penulisan:</p>
+<pre class="sql"><code>create index concurrently pesanan_pelanggan_idx
+  on app.orders (customer_id);</code></pre>
+<p>Harganya: prosesnya lebih lama dan lebih berat, dan tidak bisa dijalankan di dalam transaksi. Halaman ini membungkus setiap query dalam transaksi, jadi perintah itu hanya untuk dibaca.</p>
+<p>Kalau prosesnya gagal di tengah jalan, misalnya karena nilai kembar pada index unik, tertinggal index berstatus <b>INVALID</b>. Index itu tidak dipakai untuk mencari, tetapi tetap ikut diperbarui. Cari, buang, lalu ulangi:</p>
+<pre class="sql"><code>select indexrelid::regclass as nama_index
+from pg_index
+where not indisvalid;
+
+drop index concurrently if exists pesanan_pelanggan_idx;</code></pre>
+<p>Di SQL Server padanannya pilihan <code>ONLINE = ON</code>, yang tidak tersedia di semua edisi:</p>
+<pre class="sql"><code>create index pesanan_pelanggan_idx
+on app.orders (customer_id) with (online = on);</code></pre>`,
+      ],
+      cek: { q: "<code>create index concurrently</code> gagal di tengah jalan. Apa yang kamu lakukan?", opsi: [
+        { t: "Buang index INVALID-nya, bereskan sebabnya, lalu ulangi", benar: true, kenapa: "Index setengah jadi tidak membantu pencarian, tetapi tetap membebani penulisan." },
+        { t: "Biarkan, karena PostgreSQL akan menyelesaikannya sendiri", kenapa: "Index INVALID tidak dilanjutkan otomatis." },
+        { t: "Jalankan ulang di dalam <code>begin … commit</code>", kenapa: "CONCURRENTLY tidak boleh dijalankan di dalam transaksi." },
+      ] },
+      latihan: ["sql-13-20"],
+    },
+    {
+      title: "Membuang view dan index yang tidak dipakai lagi",
+      isi: [
+        `<p>Laporan lama sudah pensiun. Setiap jenis objek punya perintah buangnya sendiri: <code>DROP VIEW</code>, <code>DROP MATERIALIZED VIEW</code>, dan <code>DROP INDEX</code>. Ketiganya menerima <code>IF EXISTS</code>, sehingga skrip bisa dijalankan berulang. Membuang view atau index tidak menghapus data tabel.</p>`,
+        { sql: "create schema laporan;\ncreate view laporan.produk_aktif as\nselect sku, list_price from app.products where is_active;\ncreate view laporan.produk_mahal as\nselect sku from laporan.produk_aktif where list_price > 200000;\n\ndrop view laporan.produk_aktif;", galat: "2BP01" },
+        `<p>View yang masih dipakai view lain tidak bisa dibuang sendirian. <code>CASCADE</code> ikut membuang semua yang bergantung padanya. Bawaannya <code>RESTRICT</code>, yang menolak.</p>`,
+        { sql: "create schema laporan;\ncreate view laporan.produk_aktif as\nselect sku, list_price from app.products where is_active;\ncreate view laporan.produk_mahal as\nselect sku from laporan.produk_aktif where list_price > 200000;\n\ndrop view laporan.produk_aktif cascade;\ndrop view if exists laporan.produk_mahal;\n\nselect count(*) as sisa_view from pg_views where schemaname = 'laporan';", note: "CASCADE sudah membuang produk_mahal. DROP VIEW IF EXISTS sesudahnya tidak error." },
+        `<p><code>REFRESH</code> materialized view juga punya bentuk lengkap. <code>WITH NO DATA</code> mengosongkan isinya sampai di-refresh lagi, dan tidak bisa digabung dengan <code>CONCURRENTLY</code>:</p>`,
+        { setup: "create schema laporan;\ncreate materialized view laporan.ringkas as\nselect brand, count(*) as jumlah from app.products group by brand;\nrefresh materialized view laporan.ringkas with no data;", sql: "select * from laporan.ringkas;", galat: "55000" },
+        `<p>Sebelum membuang index, pastikan memang tidak dipakai. Di server yang sudah lama berjalan, <code>pg_stat_user_indexes.idx_scan</code> menunjukkan berapa kali setiap index dipakai. Index milik PRIMARY KEY atau UNIQUE tidak bisa dibuang dengan DROP INDEX. Yang dibuang constraint-nya, dengan ALTER TABLE.</p>`,
+      ],
+      cek: { q: "<code>drop view</code> ditolak karena ada view lain yang bergantung. Apa yang sebaiknya kamu lakukan dulu?", opsi: [
+        { t: "Cek view mana yang bergantung dan siapa pemakainya", benar: true, kenapa: "CASCADE membuang semuanya tanpa bertanya, termasuk laporan yang masih dipakai." },
+        { t: "Langsung ulangi dengan <code>cascade</code>", kenapa: "Kamu bisa membuang laporan orang lain tanpa sadar." },
+        { t: "Buang tabel asalnya lebih dulu", kenapa: "Itu menghapus data, dan tabelnya pun dilindungi oleh view." },
+      ] },
+      latihan: ["sql-13-21"],
+    },
+  ],
+  perintah: [
+    { kelompok: "View", bentuk: "CREATE VIEW skema.nama AS SELECT …", arti: "Menyimpan query dengan nama. Datanya tidak disimpan, dihitung setiap dibaca." },
+    { bentuk: "CREATE OR REPLACE VIEW nama AS SELECT …", arti: "Mengganti query view. Kolom lama harus tetap, kolom baru hanya di akhir." },
+    { bentuk: "CREATE VIEW nama AS SELECT … WHERE syarat\nWITH [LOCAL | CASCADED] CHECK OPTION", arti: "Menolak baris yang lewat view tidak memenuhi syarat view." },
+    { bentuk: "DROP VIEW [IF EXISTS] nama [, …] [CASCADE | RESTRICT]", arti: "Membuang view. CASCADE ikut membuang yang bergantung. RESTRICT (bawaan) menolak." },
+    { kelompok: "Materialized view", bentuk: "CREATE MATERIALIZED VIEW nama AS SELECT …\n[WITH NO DATA]", arti: "Menyimpan hasil query. Isinya tidak ikut berubah sendiri." },
+    { bentuk: "REFRESH MATERIALIZED VIEW nama [WITH [NO] DATA]", arti: "Mengisi ulang seluruh isinya. WITH NO DATA mengosongkannya." },
+    { bentuk: "REFRESH MATERIALIZED VIEW CONCURRENTLY nama", arti: "Mengisi ulang tanpa menahan pembaca. Butuh isi dan index unik pada kolomnya." },
+    { bentuk: "DROP MATERIALIZED VIEW [IF EXISTS] nama [CASCADE]", arti: "Membuang materialized view. DROP VIEW tidak bisa dipakai untuk ini." },
+    { kelompok: "Index", bentuk: "CREATE INDEX nama ON tabel (kolom)", arti: "Index B-tree. Selama dibuat, penulisan ke tabel ditahan." },
+    { bentuk: "CREATE INDEX nama ON tabel (kolom1, kolom2)", arti: "Index komposit. Urutan kolom menentukan syarat mana yang tertolong." },
+    { bentuk: "CREATE INDEX nama ON tabel (lower(kolom))", arti: "Index pada ekspresi. WHERE harus memakai ekspresi yang sama." },
+    { bentuk: "CREATE INDEX nama ON tabel (kolom text_pattern_ops)", arti: "Untuk LIKE berawalan tetap kalau urutan teks database bukan C." },
+    { bentuk: "CREATE UNIQUE INDEX nama ON tabel (kolom) [NULLS NOT DISTINCT]", arti: "Mempercepat pencarian sekaligus menolak nilai kembar." },
+    { bentuk: "CREATE UNIQUE INDEX nama ON tabel (kolom) WHERE syarat", arti: "Index parsial: hanya baris yang lolos syarat yang dijaga dan disimpan." },
+    { bentuk: "CREATE INDEX CONCURRENTLY nama ON tabel (kolom)", arti: "Tidak menahan penulisan. Tidak bisa di dalam transaksi.", lain: true },
+    { bentuk: "DROP INDEX [CONCURRENTLY] [IF EXISTS] nama", arti: "Membuang index. Index milik constraint dibuang lewat ALTER TABLE.", lain: true },
+    { kelompok: "Membaca rencana dan statistik", bentuk: "EXPLAIN SELECT …", arti: "Menampilkan rencana tanpa menjalankan query. Angkanya perkiraan." },
+    { bentuk: "EXPLAIN ANALYZE SELECT …", arti: "Menjalankan query dan menampilkan angka nyata. Pada UPDATE atau DELETE, data sungguh berubah." },
+    { bentuk: "ANALYZE tabel", arti: "Memperbarui statistik tabel yang dipakai planner." },
+    { bentuk: "SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'tabel'", arti: "Daftar index milik satu tabel." },
+    { bentuk: "SELECT viewname, definition FROM pg_views WHERE schemaname = 'skema'", arti: "Daftar view beserta query-nya." },
+    { bentuk: "SELECT attname, n_distinct, most_common_vals, most_common_freqs\nFROM pg_stats WHERE tablename = 'tabel'", arti: "Melihat statistik per kolom." },
+    { kelompok: "SQL Server", bentuk: "CREATE OR ALTER VIEW nama AS SELECT …", arti: "Membuat atau mengganti view.", lain: true },
+    { bentuk: "CREATE INDEX nama ON tabel (kolom) WITH (ONLINE = ON)", arti: "Membangun index tanpa menahan penulisan. Tidak ada di semua edisi.", lain: true },
   ],
   tsql: [
     { pg: "create view laporan.v as select …", tsql: "create view laporan.v as select …", note: "Di SQL Server, CREATE VIEW harus menjadi perintah pertama dalam satu <i>batch</i> (kelompok perintah yang dikirim sekaligus; pisahkan dengan GO). ORDER BY tidak boleh ada di dalam view kecuali bersama TOP." },
@@ -361,6 +490,9 @@ rollback;</code></pre>`,
     { pg: "select * from pg_indexes where tablename = 't'", tsql: "exec sp_helpindex 't'", note: "Keduanya menampilkan daftar index milik satu tabel." },
   ],
   summary: [
+    "View atas satu tabel tanpa pengelompokan bisa diubah. <code>WITH CHECK OPTION</code> mencegah baris keluar dari view.",
+    "Index unik menolak nilai kembar. Bisa pada ekspresi, dan bisa parsial dengan <code>WHERE</code>.",
+    "<code>CREATE INDEX CONCURRENTLY</code> tidak menahan penulisan, tetapi tidak bisa di dalam transaksi dan bisa meninggalkan index INVALID.",
     "View adalah query bernama yang dijalankan ulang setiap kali dipakai; view tidak menyimpan data, jadi selalu terbaru.",
     "<code>CREATE OR REPLACE VIEW</code> hanya boleh menambah kolom di akhir; untuk perubahan lain, <code>DROP VIEW</code> lalu buat lagi.",
     "Materialized view menyimpan hasil query. Cepat dibaca, tetapi isinya tertinggal sampai dijalankan <code>REFRESH MATERIALIZED VIEW</code>.",

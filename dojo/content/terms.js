@@ -24,4 +24,7 @@ export const TRACKED_TERMS = [
   { id: "scd", pattern: /\bSCD\b/ },
   { id: "etl", pattern: /\bETL\b/ },
   { id: "elt", pattern: /\bELT\b/ },
+  { id: "streaming", pattern: /\bstreaming\b/i },
+  { id: "kafka", pattern: /\bkafka\b/i },
+  { id: "event time", pattern: /\bevent time\b/i },
 ];

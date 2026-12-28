@@ -5,11 +5,14 @@ import { esc } from "./tabel.js";
 // Yang bisa dikerjakan setelah setiap bagian. Kuncinya `part` bab pertama di kelompok itu.
 const HASIL = {
   sql: "Menjawab pertanyaan toko dengan SQL, menemukan angka yang salah, lalu menyusun gudang data yang bisa dipercaya bagian keuangan.",
+  lanjut: "Menulis query untuk laporan yang rumit, menjaga data tetap benar saat banyak orang menulis bersamaan, mempercepat tabel besar, dan memilih bentuk gudang data.",
   tools: "Bekerja di terminal, menyimpan perubahan dengan Git, dan menyalakan database sendiri di laptop.",
   python: "Membaca berkas, membersihkan data kotor dengan pandas, dan menulis kode yang punya uji otomatis.",
   pipeline: "Membuat proses harian yang mengambil, mengolah, dan memuat data, aman diulang, dan memberi tahu saat gagal.",
-  cloud: "Memahami penyimpanan dan komputasi di cloud, terutama Microsoft Fabric dan Spark, sebagai bekal DP-700.",
-  advanced: "Mengenal data yang mengalir terus, database selain tabel, infrastruktur yang ditulis sebagai kode, dan keamanan data.",
+  cloud: "Memahami penyimpanan dan komputasi di cloud, menulis PySpark, menangani data yang mengalir terus dengan Kafka, dan mengenal Azure, AWS, Databricks, Snowflake, serta BigQuery.",
+  advanced: "Memilih database selain tabel, infrastruktur yang ditulis sebagai kode, keamanan data, rilis tanpa mengganggu yang sudah jalan, dan data untuk AI.",
+  fabric: "Menyiapkan, mengisi, mengamankan, memantau, dan mempercepat Microsoft Fabric, butir demi butir sesuai daftar ujian DP-700, ditutup simulasi ujian.",
+  kerja: "Menjaga layanan data tetap hidup, menerjemahkan permintaan menjadi produk data, dan mematuhi aturan data pribadi di Inggris dan Indonesia.",
   career: "Menyelesaikan satu proyek utuh untuk portofolio, lalu menyiapkan CV dan wawancara.",
 };
 

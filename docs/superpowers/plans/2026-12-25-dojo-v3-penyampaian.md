@@ -1,5 +1,7 @@
 # Dojo v3: penyampaian yang mudah dan tidak kaku
 
+> Diganti rencana v4 (`2026-12-28-dojo-v4-kelengkapan.md`) pada 28 Desember 2026. Dua keputusan di sini terbukti keliru: berkas contoh dijadikan patokan tanpa diperiksa kelengkapannya, dan V11 tidak menambah topik yang belum ada dengan alasan sudah dibahas di materi lain yang belum selesai.
+
 Tanggal: 25 Desember 2026. Dasar: permintaan pemilik kursus ("benerin lagi dojo-de … contoh penyampaian mudah banget dipahami dan gak kaku … iterasi terus sampai gak nemu bug, posisikan sebagai user … sesuai best practice serta job ready gak").
 
 Patokan gaya: berkas contoh DP-700 milik pemilik kursus (tidak disimpan di repo). Isi teknis v2 sudah diperiksa ke dokumentasi resmi dan tetap dipakai; yang dirombak adalah cara menyampaikannya.

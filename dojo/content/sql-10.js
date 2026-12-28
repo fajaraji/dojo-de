@@ -18,6 +18,24 @@ const BATAL = `with harian as (
   group by order_ts::date
 )
 `;
+// Ongkir delapan pesanan Sabtu.
+const PAPAN_ONGKIR = `with papan as (
+  select order_id, shipping_fee
+  from app.orders
+  where order_id between 104487 and 104494
+)
+`;
+// Harga produk 121 per bulan; bulan tanpa perubahan harga bernilai NULL.
+const HARGA = `with kalender as (
+  select generate_series(date '2024-03-01', date '2025-04-01', interval '1 month')::date as bulan
+),
+bulanan as (
+  select k.bulan, h.price
+  from kalender as k
+  left join app.product_price_history as h
+    on h.product_id = 121 and date_trunc('month', h.valid_from)::date = k.bulan
+)
+`;
 // Tanggal aktif pelanggan 282, sekali per tanggal.
 const AKTIF = "from (select distinct event_ts::date as t from raw.web_events where customer_id = 282) as d order by t";
 
@@ -27,11 +45,14 @@ export default {
   title: "Window function 2",
   topik: "Frame (ROWS dan RANGE), rata-rata bergerak, FIRST_VALUE, LAST_VALUE, NTILE, gaps & islands, dan sesi kunjungan",
   lead: "Direktur mengeluh grafik pesanan harian naik turun terlalu liar dan minta garis yang lebih tenang. Pertanyaan lanjutannya menyusul: siapa pelanggan terbesar, siapa yang datang berhari-hari tanpa putus, berapa kali mereka berkunjung. Di bab ini kamu menjawabnya, mulai dari mengatur baris mana saja yang dihitung untuk tiap baris.",
-  minutes: 90,
+  minutes: 135,
   goals: [
     "Menentukan baris mana yang ikut dihitung sebuah window function dengan <code>ROWS BETWEEN … PRECEDING / FOLLOWING / CURRENT ROW</code>.",
     "Menjelaskan frame bawaan, dan membuktikan beda <code>ROWS</code> dan <code>RANGE</code> saat ada nilai urutan yang sama.",
     "Mengambil nilai baris pertama dan terakhir dengan <code>FIRST_VALUE</code> dan <code>LAST_VALUE</code>, tanpa terjebak frame bawaan.",
+    "Membandingkan dengan baris berjarak <code>n</code> memakai <code>lag</code> dan <code>lead</code>, dan mengambil baris ke-n dengan <code>nth_value</code>.",
+    "Memilih antara <code>rows</code>, <code>groups</code>, dan <code>range</code>, serta membuang baris dengan <code>exclude</code>.",
+    "Mengisi nilai kosong dengan nilai terakhir yang tidak kosong.",
     "Menghitung rata-rata bergerak 7 hari yang tetap benar walaupun ada hari tanpa data.",
     "Membagi pelanggan ke beberapa kelompok sama besar dengan <code>NTILE</code>.",
     "Menyelesaikan dua soal wawancara klasik: rentang hari berturut-turut (gaps &amp; islands) dan sesi kunjungan.",
@@ -41,10 +62,11 @@ export default {
     { term: "frame bawaan", def: "Frame yang dipakai kalau OVER berisi ORDER BY tetapi tidak menulis ROWS atau RANGE: <code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>, yaitu dari baris pertama partisi sampai baris terakhir yang setara dengan baris sekarang." },
     { term: "baris setara", def: "Baris-baris yang nilai ORDER BY-nya seri (sama persis), sehingga urutannya satu sama lain tidak ditentukan. Dalam bahasa Inggris disebut <i>peer</i>." },
     { term: "rata-rata bergerak", def: "Rata-rata dari sejumlah periode terakhir (misalnya 7 hari) yang dihitung ulang di setiap baris, sehingga jendelanya ikut bergeser. Dalam bahasa Inggris disebut <i>moving average</i>." },
+    { term: "mengisi ke depan", def: "Mengisi nilai kosong dengan nilai terakhir yang tidak kosong di baris sebelumnya. Dalam bahasa Inggris disebut <i>forward fill</i>." },
     { term: "gaps & islands", def: "Pola mencari rentang nilai yang berurutan tanpa putus (pulau, <i>islands</i>) dan celah di antaranya (<i>gaps</i>), misalnya hari-hari berturut-turut seorang pelanggan aktif." },
     { term: "sesi kunjungan", def: "Kumpulan aktivitas seorang pengguna yang jedanya berdekatan, dianggap satu kali kunjungan. Proses membaginya disebut <i>sessionization</i>." },
   ],
-  introduces: ["ROWS BETWEEN", "ROWS", "PRECEDING", "FOLLOWING", "UNBOUNDED PRECEDING", "UNBOUNDED FOLLOWING", "CURRENT ROW", "RANGE", "RANGE BETWEEN", "FIRST_VALUE()", "LAST_VALUE()", "NTILE()"],
+  introduces: ["ROWS BETWEEN", "ROWS", "PRECEDING", "FOLLOWING", "UNBOUNDED PRECEDING", "UNBOUNDED FOLLOWING", "CURRENT ROW", "RANGE", "RANGE BETWEEN", "FIRST_VALUE()", "LAST_VALUE()", "NTILE()", "NTH_VALUE()", "GROUPS"],
   sections: [
     {
       title: "Grafiknya seperti gergaji",
@@ -63,6 +85,8 @@ export default {
         `<p>Bingkai ditulis di dalam OVER, setelah ORDER BY. <code>rows between 2 preceding and current row</code> dibaca: mulai 2 baris sebelum, sampai baris sekarang.</p>`,
         { sql: HARIAN + "select tanggal, pesanan,\n       round(avg(pesanan) over (order by tanggal\n             rows between 2 preceding and current row), 2) as rata_3,\n       sum(pesanan) over (order by tanggal\n             rows between 1 preceding and 1 following) as kemarin_sampai_besok\nfrom harian\norder by tanggal;",
           note: "Kolom <code>rata_3</code> sama dengan hitunganmu. Kolom terakhir melihat satu baris ke belakang dan satu ke depan. Di 10 Oktober hanya 2 baris yang dijumlah, karena tidak ada baris sesudahnya." },
+        `<p>Kalau kamu ragu berapa baris yang masuk, hitung saja dengan <code>count(*)</code> pada bingkai yang sama. <code>sum(pesanan) over (order by tanggal rows between 2 preceding and current row)</code> adalah bentuk jumlah 3 harinya.</p>`,
+        { sql: HARIAN + "select tanggal, pesanan,\n       sum(pesanan) over (order by tanggal\n             rows between 2 preceding and current row) as total_3_hari,\n       count(*) over (order by tanggal\n             rows between 2 preceding and current row) as baris_di_frame\nfrom harian\norder by tanggal;", note: "Di tanggal 1 dan 2, baris_di_frame berisi 1 dan 2, karena belum ada dua baris sebelumnya. Mulai tanggal 3, selalu 3." },
         `<div class="tw"><table class="t"><tr><th>Tulisan</th><th>Artinya</th></tr>
 <tr><td><code>2 preceding</code></td><td>2 baris sebelum baris sekarang (<i>preceding</i>: yang mendahului)</td></tr>
 <tr><td><code>1 following</code></td><td>1 baris sesudahnya (<i>following</i>: yang mengikuti)</td></tr>
@@ -82,6 +106,24 @@ export default {
         ],
       },
       latihan: ["sql-10-04"],
+    },
+    {
+      title: "Dibanding hari yang sama minggu lalu",
+      isi: [
+        `<p>Direktur menambah: "10 Oktober ramai sekali. Ramai dibanding hari yang sama minggu lalu juga?" Hari yang sama minggu lalu berada 7 baris di atas, asalkan setiap tanggal punya satu baris.</p>
+<p><code>lag(kolom, n)</code> mengambil nilai <code>n</code> baris sebelumnya, dan <code>lead(kolom, n)</code> <code>n</code> baris sesudahnya. Isian ketiga adalah nilai pengganti kalau baris itu tidak ada.</p>`,
+        { sql: "with harian as (\n  select order_ts::date as tanggal, count(*) as pesanan\n  from app.orders\n  where order_ts >= '2025-10-01' and order_ts < '2025-10-15'\n  group by order_ts::date\n)\nselect tanggal, pesanan,\n       lag(pesanan, 7) over (order by tanggal) as minggu_lalu,\n       pesanan - lag(pesanan, 7) over (order by tanggal) as beda,\n       lead(pesanan, 1, 0) over (order by tanggal) as besok\nfrom harian\norder by tanggal;", note: "Tujuh baris pertama NULL di minggu_lalu karena datanya dimulai 1 Oktober. Tanggal 10: 39 dibanding 14 di 3 Oktober, naik 25. besok di baris terakhir 0 karena diisi pengganti." },
+        `<aside class="jebak"><p>Pengganti 0 di <code>besok</code> terlihat seperti "besok tidak ada pesanan", padahal artinya "datanya tidak ada". Pakai pengganti hanya kalau nol memang benar artinya. Dan <code>lag(…, 7)</code> menghitung 7 <i>baris</i>: kalau ada tanggal yang bolong, yang diambil bukan minggu lalu.</p></aside>`,
+      ],
+      cek: {
+        q: "Data harian bolong pada beberapa tanggal. Apa yang terjadi pada <code>lag(pesanan, 7) over (order by tanggal)</code>?",
+        opsi: [
+          { t: "Mengambil baris ke-7 sebelumnya, yang bisa lebih dari seminggu lalu", benar: true, kenapa: "lag menghitung baris, bukan hari. Buat kalender dulu supaya satu tanggal satu baris." },
+          { t: "Mengambil tanggal tepat seminggu lalu", kenapa: "lag tidak melihat tanggal, hanya posisi baris." },
+          { t: "Selalu NULL", kenapa: "Hanya baris yang tidak punya 7 pendahulu yang NULL." },
+        ],
+      },
+      latihan: ["sql-10-13"],
     },
     {
       title: "Garis pembatalan yang terlalu tinggi",
@@ -150,6 +192,8 @@ order by tanggal;`,
 <p>Jadi "baris terakhir bingkai" untuk 3 Oktober adalah 3 Oktober itu sendiri. FIRST_VALUE tidak kena, karena bingkai bawaan memang selalu mulai dari baris pertama. Untuk LAST_VALUE, lebarkan bingkai sampai akhir:</p>`,
         { sql: HARIAN + "select tanggal, pesanan,\n       last_value(pesanan) over (order by tanggal\n             rows between unbounded preceding\n                      and unbounded following) as hari_terakhir\nfrom harian\norder by tanggal;",
           note: "Sekarang 39 di semua baris." },
+        `<p>Jebakan yang sama pada pesanan satu pelanggan, lengkap dengan satu kejutan:</p>`,
+        { sql: "select order_id, order_ts,\n       first_value(order_id) over (order by order_ts) as pertama,\n       last_value(order_id) over (order by order_ts) as terakhir_salah,\n       last_value(order_id) over (order by order_ts\n             rows between unbounded preceding and unbounded following) as terakhir_benar,\n       last_value(order_id) over (order by order_ts::date) as terakhir_per_tanggal\nfrom app.orders\nwhere customer_id = 1118\norder by order_ts;", note: "terakhir_salah sama dengan order_id baris itu, terakhir_benar selalu 110919. Di kolom terakhir, baris pesanan 110913 berisi 110919: keduanya bertanggal sama, jadi ikut masuk bingkai bawaan." },
         `<p>Bingkai hanya berpengaruh pada fungsi agregasi (SUM, AVG, COUNT, MIN, MAX) serta FIRST_VALUE dan LAST_VALUE. ROW_NUMBER, RANK, DENSE_RANK, LAG, dan LEAD selalu melihat seluruh partisi, walau bingkai ditulis.</p>`,
       ],
       cek: {
@@ -161,6 +205,23 @@ order by tanggal;`,
         ],
       },
       latihan: ["sql-10-03", "sql-10-05", "sql-10-10"],
+    },
+    {
+      title: "Siapa pesanan terbesar kedua?",
+      isi: [
+        `<p>Tim pemasaran ingin di setiap baris tertulis nomor pesanan <b>terbesar kedua</b> di antara delapan pesanan Sabtu. <code>NTH_VALUE(kolom, n)</code> mengambil nilai dari baris ke-<code>n</code> bingkai (<i>nth</i>: ke-n). FIRST_VALUE adalah kasus n = 1. Percobaan pertama:</p>`,
+        { sql: "with papan as (\n  select o.order_id, sum(i.qty * i.unit_price - i.discount) as nilai\n  from app.orders as o\n  join app.order_items as i on i.order_id = o.order_id\n  where o.order_id between 104487 and 104494\n  group by o.order_id\n)\nselect order_id, nilai,\n       nth_value(order_id, 2) over (order by nilai desc) as kedua_salah,\n       nth_value(order_id, 2) over (order by nilai desc\n             rows between unbounded preceding and unbounded following) as kedua_benar\nfrom papan\norder by nilai desc;", tebak: "Apa isi kedua_salah di baris pertama?", note: "Baris pertama NULL: bingkai bawaan baru berisi satu baris, jadi belum ada baris kedua. Dengan bingkai sampai akhir, semua baris berisi 104493." },
+        `<p>Sama seperti LAST_VALUE, tulis bingkainya. Kalau partisinya punya kurang dari n baris, hasilnya NULL, tanpa error. Dokumentasi PostgreSQL menyebut ia hanya menghitung dari depan (<code>FROM LAST</code> tidak tersedia); untuk "kedua dari belakang", balik arah ORDER BY. SQL Server tidak mencantumkan NTH_VALUE di daftar fungsi jendelanya; di sana pakai ROW_NUMBER di CTE lalu saring nomor 2.</p>`,
+      ],
+      cek: {
+        q: "<code>nth_value(order_id, 3) over (partition by customer_id order by order_ts rows between unbounded preceding and unbounded following)</code> pada pelanggan yang punya 2 pesanan. Hasilnya?",
+        opsi: [
+          { t: "NULL di kedua baris", benar: true, kenapa: "Tidak ada baris ketiga di bingkai, dan PostgreSQL tidak menganggapnya error." },
+          { t: "order_id pesanan terakhir", kenapa: "NTH_VALUE tidak memotong ke baris terakhir kalau n terlalu besar." },
+          { t: "Error, karena n lebih besar dari jumlah baris", kenapa: "Itu sah dan hanya menghasilkan NULL." },
+        ],
+      },
+      latihan: ["sql-10-14"],
     },
     {
       title: "Dua pesanan di hari yang sama",
@@ -217,6 +278,51 @@ order by tanggal;`,
       latihan: ["sql-10-01", "sql-10-12"],
     },
     {
+      title: "Tiga cara menghitung satu baris ke belakang",
+      isi: [
+        `<p>Ongkir delapan pesanan punya banyak nilai seri: 0, tiga kali 9.000, dua kali 12.000, 15.000, dan 18.000. Gudang ingin menghitung, di tiap baris, berapa pesanan yang berongkir "di tingkat ini dan tingkat sebelumnya". Ada tiga mode bingkai, dan masing-masing mengartikan "satu ke belakang" berbeda.</p>
+<div class="tw"><table class="t"><tr><th>Mode</th><th>Jarak dihitung dalam</th></tr>
+<tr><td><code>rows</code></td><td>baris</td></tr>
+<tr><td><code>groups</code></td><td>kelompok baris setara (nilai urutan sama)</td></tr>
+<tr><td><code>range</code></td><td>selisih nilai, misalnya 3.000 rupiah</td></tr></table></div>`,
+        { sql: PAPAN_ONGKIR + "select order_id, shipping_fee,\n       count(*) over (order by shipping_fee\n             rows between 1 preceding and current row) as pakai_rows,\n       count(*) over (order by shipping_fee\n             groups between 1 preceding and current row) as pakai_groups,\n       count(*) over (order by shipping_fee\n             range between 3000 preceding and current row) as pakai_range\nfrom papan\norder by shipping_fee, order_id;", note: "Di baris 12.000: rows melihat 2 baris; groups melihat seluruh 12.000 (2 baris) dan 9.000 (3 baris), jadi 5; range melihat semua yang ongkirnya 9.000 sampai 12.000, juga 5. Di baris 9.000: rows 2, groups 4, range 3." },
+        `<p>GROUPS hanya boleh dipakai kalau OVER berisi ORDER BY. SQL Server tidak punya GROUPS.</p>`,
+      ],
+      cek: {
+        q: "Nilai urutan berturut-turut 10, 10, 20, 30. Apa isi <code>count(*) over (order by x groups between 1 preceding and current row)</code> di baris bernilai 20?",
+        opsi: [
+          { t: "3", benar: true, kenapa: "Kelompok sebelumnya (dua baris 10) ditambah kelompok 20 (satu baris)." },
+          { t: "2", kenapa: "Itu hasil <code>rows</code>: hanya satu baris ke belakang." },
+          { t: "4", kenapa: "Kelompok 30 ada di depan, tidak ikut karena bingkainya berhenti di baris sekarang." },
+        ],
+      },
+      latihan: ["sql-10-15"],
+    },
+    {
+      title: "Ramai dibanding hari-hari di sekitarnya",
+      isi: [
+        `<p>Kembali ke 10 Oktober yang ramai. Kalau rata-rata sekitarnya ikut menghitung 39 itu sendiri, pembandingnya sudah terkotori. Tambahan <code>EXCLUDE</code> di ujung bingkai membuang sebagian baris:</p>`,
+        { sql: "select order_ts::date as tanggal, count(*) as pesanan,\n       round(avg(count(*)) over (order by order_ts::date\n             rows between 3 preceding and 3 following\n             exclude current row), 2) as rata_tetangga\nfrom app.orders\nwhere order_ts >= '2025-10-01' and order_ts < '2025-10-11'\ngroup by order_ts::date\norder by 1;", note: "Di 10 Oktober, rata-rata tetangganya (7, 8, 9 Oktober) 17,67, sedangkan hari itu 39." },
+        `<div class="tw"><table class="t"><tr><th>Tulisan</th><th>Yang dibuang dari bingkai</th></tr>
+<tr><td><code>exclude current row</code></td><td>baris sekarang saja</td></tr>
+<tr><td><code>exclude group</code></td><td>baris sekarang dan semua yang setara dengannya</td></tr>
+<tr><td><code>exclude ties</code></td><td>yang setara, tetapi baris sekarang tetap ada</td></tr>
+<tr><td><code>exclude no others</code></td><td>tidak ada (bawaannya)</td></tr></table></div>
+<p>Lihat bedanya pada ongkir, dengan bingkai seluruh partisi:</p>`,
+        { sql: PAPAN_ONGKIR + "select order_id, shipping_fee,\n       count(*) over (order by shipping_fee rows between unbounded preceding\n             and unbounded following exclude current row) as tanpa_diri,\n       count(*) over (order by shipping_fee rows between unbounded preceding\n             and unbounded following exclude group) as tanpa_setara,\n       count(*) over (order by shipping_fee rows between unbounded preceding\n             and unbounded following exclude ties) as tanpa_kembaran\nfrom papan\norder by shipping_fee, order_id;", note: "Untuk baris 9.000: 7, 5, dan 6. Delapan pesanan dikurangi dirinya (7), dikurangi ketiga pesanan 9.000 (5), atau dikurangi dua kembarannya saja (6)." },
+        `<p>SQL Server tidak mencantumkan EXCLUDE di sintaks OVER. Di sana, rata-rata tetangga dihitung dari total dikurangi nilai baris itu, dibagi jumlah dikurangi satu.</p>`,
+      ],
+      cek: {
+        q: "Kamu ingin rata-rata harga produk <b>lain</b> sekategori di tiap baris produk. Mana yang tepat?",
+        opsi: [
+          { t: "<code>avg(list_price) over (partition by category_id rows between unbounded preceding and unbounded following exclude current row)</code>", benar: true, kenapa: "Bingkai seluruh partisi, lalu baris itu sendiri dibuang." },
+          { t: "<code>avg(list_price) over (partition by category_id)</code>", kenapa: "Itu termasuk produk itu sendiri." },
+          { t: "<code>avg(list_price) over (partition by category_id order by list_price)</code>", kenapa: "Dengan ORDER BY, bingkainya berhenti di baris sekarang." },
+        ],
+      },
+      latihan: ["sql-10-16"],
+    },
+    {
       title: "Siapa seperempat pelanggan terbesar?",
       isi: [
         `<p>Direktur ganti pertanyaan: pelanggan mana yang masuk seperempat teratas menurut belanja? Untuk membagi baris ke beberapa kelompok sama besar ada <code>NTILE(n)</code>: ia mengurutkan baris menurut ORDER BY, lalu memberi nomor kelompok 1 sampai n. Coba dulu pada 4 pesanan pelanggan 1118, dibagi 2 kelompok menurut ongkir:</p>`,
@@ -246,6 +352,8 @@ from berkelompok
 group by kelompok
 order by kelompok;`,
           note: "Kelompok 1 sampai 4 berisi 352, 352, 351, dan 351 pelanggan: sisa pembagian ditaruh di kelompok depan. Kelompok 1 menyumbang 54,7% dari seluruh nilai belanja." },
+        `<p>Siapa isinya? Sepuluh teratas, semuanya kelompok 1:</p>`,
+        { sql: "with belanja as (\n  select o.customer_id, sum(i.qty * i.unit_price - i.discount) as total\n  from app.orders o\n  join app.order_items i on i.order_id = o.order_id\n  where o.status <> 'cancelled'\n  group by o.customer_id\n)\nselect customer_id, total,\n       ntile(4) over (order by total desc, customer_id) as kelompok\nfrom belanja\norder by total desc, customer_id\nlimit 10;", note: "ntile(4) menurut total menurun membuat kelompok 1 berisi belanja terbesar." },
         `<p>Dokumentasi PostgreSQL hanya menyebut pembagiannya "sebisa mungkin sama besar". Urutan "yang lebih besar di depan" terlihat dari hasil ini, dan dokumentasi SQL Server menuliskannya sebagai aturan. <code>customer_id</code> di ORDER BY adalah pemecah seri, supaya pelanggan dengan belanja sama selalu jatuh ke kelompok yang sama. <code>sum(sum(total)) over ()</code> dibaca dari dalam: total per kelompok, lalu dijumlahkan seluruhnya.</p>`,
       ],
       cek: {
@@ -257,6 +365,32 @@ order by kelompok;`,
         ],
       },
       latihan: ["sql-10-02", "sql-10-06"],
+    },
+    {
+      title: "Harga bulan yang tidak tercatat",
+      isi: [
+        `<p>Tim keuangan minta harga produk 121 untuk setiap bulan, Maret 2024 sampai April 2025. Tabel <code>app.product_price_history</code> hanya mencatat harga saat <i>berubah</i>: tiga baris. Kalau kalender bulan disambung dengan LEFT JOIN, bulan tanpa perubahan jadi NULL, padahal harganya masih harga sebelumnya.</p>
+<p>Yang dibutuhkan: isi NULL dengan nilai terakhir yang tidak kosong. SQL Server 2022 punya <code>IGNORE NULLS</code> untuk ini, tetapi PostgreSQL 18 yang dipakai di sini belum (error sintaks; dokumentasi PostgreSQL 19 sudah mencantumkannya). Polanya di PostgreSQL: <code>count(kolom)</code> hanya menghitung nilai yang tidak kosong, sehingga hitungan berjalannya naik tepat saat ada harga baru dan diam di bulan kosong. Angka itu menjadi nomor kelompok.</p>`,
+        { sql: HARGA + "select bulan, price,\n       count(price) over (order by bulan) as kelompok\nfrom bulanan\norder by bulan;", note: "Maret 2024 belum ada harga (kelompok 0). April mendapat 1 dan bulan kosong sesudahnya tetap 1. Juli naik menjadi 2, Februari 2025 menjadi 3." },
+        { sql: HARGA + ", berkelompok as (\n  select bulan, price,\n         count(price) over (order by bulan) as kelompok\n  from bulanan\n)\nselect bulan, price,\n       max(price) over (partition by kelompok) as harga_berlaku\nfrom berkelompok\norder by bulan;", note: "Di tiap kelompok hanya ada satu harga, jadi MAX mengambil harga itu dan menempelkannya ke semua bulan. Maret 2024 tetap NULL karena memang belum ada harga." },
+        `<p>Cara SQL Server 2022 ke atas, hanya dibaca di sini:</p>
+<pre>-- T-SQL (SQL Server 2022 ke atas)
+select bulan, price,
+       last_value(price) ignore nulls over (
+         order by bulan
+         rows between unbounded preceding and current row) as harga_berlaku
+from bulanan;</pre>
+<p>Bingkainya berakhir di baris sekarang: "harga terakhir yang pernah ada sampai bulan ini". Pola ini sering disebut <i>forward fill</i> (mengisi ke depan), dan dipakai untuk kurs, stok, atau status yang hanya dicatat saat berubah.</p>`,
+      ],
+      cek: {
+        q: "Kenapa kelompoknya dihitung dengan <code>count(price)</code>, bukan <code>count(*)</code>?",
+        opsi: [
+          { t: "Karena count(price) tidak naik di baris kosong, sehingga baris kosong ikut kelompok harga sebelumnya", benar: true, kenapa: "count(*) naik di setiap baris, jadi setiap bulan menjadi kelompok sendiri dan tidak ada yang terisi." },
+          { t: "Karena count(*) tidak boleh memakai OVER", kenapa: "count(*) boleh dipakai dengan OVER, hanya hasilnya salah untuk tujuan ini." },
+          { t: "Karena count(price) lebih cepat", kenapa: "Alasannya soal nilai yang dihitung, bukan kecepatan." },
+        ],
+      },
+      latihan: ["sql-10-17"],
     },
     {
       title: "Berapa hari berturut-turut ia datang?",
@@ -355,12 +489,35 @@ order by sesi_ke;`,
       latihan: ["sql-10-09", "sql-10-11"],
     },
   ],
+  perintah: [
+    { kelompok: "Bingkai", bentuk: "SUM(kolom) OVER (ORDER BY kolom1 ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)", arti: "Jumlah baris ini dan 2 baris sebelumnya. Untuk rata-rata bergerak 7 baris: AVG dengan 6 PRECEDING." },
+    { bentuk: "SUM(kolom) OVER (ORDER BY kolom1 ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING)", arti: "Satu baris sebelum sampai satu sesudah." },
+    { bentuk: "SUM(kolom) OVER (ORDER BY kolom1 ROWS 6 PRECEDING)", arti: "Bentuk pendek, berakhir di baris sekarang." },
+    { bentuk: "... ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING", arti: "Seluruh partisi. UNBOUNDED PRECEDING = baris pertama, UNBOUNDED FOLLOWING = baris terakhir." },
+    { bentuk: "... RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW", arti: "Frame bawaan kalau ada ORDER BY. Ikut memasukkan baris setara." },
+    { bentuk: "... RANGE UNBOUNDED PRECEDING", arti: "Bentuk pendek RANGE, sampai baris sekarang beserta yang setara." },
+    { bentuk: "... RANGE BETWEEN interval '6 days' PRECEDING AND CURRENT ROW", arti: "Jarak berupa nilai, satu kolom ORDER BY saja. Tidak ada di SQL Server." },
+    { bentuk: "... GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW", arti: "Jarak dihitung dalam kelompok baris setara. Tidak ada di SQL Server." },
+    { bentuk: "... ROWS BETWEEN 3 PRECEDING AND 3 FOLLOWING EXCLUDE CURRENT ROW", arti: "Membuang baris sekarang. Pilihan lain: EXCLUDE GROUP, EXCLUDE TIES, EXCLUDE NO OTHERS." },
+    { kelompok: "Nilai di bingkai dan tetangga", bentuk: "FIRST_VALUE(kolom) OVER (ORDER BY kolom1)", arti: "Nilai baris pertama bingkai. Aman dengan frame bawaan." },
+    { bentuk: "LAST_VALUE(kolom) OVER (ORDER BY kolom1 ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)", arti: "Nilai baris terakhir. Tanpa bingkai ini, yang keluar baris sekarang." },
+    { bentuk: "NTH_VALUE(kolom, n) OVER (ORDER BY kolom1 ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)", arti: "Nilai baris ke-n. NULL kalau barisnya tidak ada." },
+    { bentuk: "LAG(kolom, n, pengganti) OVER (ORDER BY waktu)", arti: "Nilai n baris sebelumnya. LEAD untuk sesudahnya. Menghitung baris, bukan hari." },
+    { bentuk: "NTILE(n) OVER (ORDER BY kolom DESC)", arti: "n kelompok sama besar menurut jumlah baris." },
+    { kelompok: "Pola", bentuk: "COUNT(kolom) OVER (ORDER BY waktu) AS kelompok\n-- lalu: MAX(kolom) OVER (PARTITION BY kelompok)", arti: "Mengisi NULL dengan nilai terakhir yang tidak kosong." },
+    { bentuk: "LAST_VALUE(kolom) IGNORE NULLS OVER (ORDER BY waktu ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)", arti: "Cara SQL Server 2022 untuk mengisi ke depan.", lain: true },
+    { bentuk: "tanggal - (ROW_NUMBER() OVER (PARTITION BY kunci ORDER BY tanggal))::int", arti: "Kunci pulau untuk gaps & islands. Harus satu baris per tanggal." },
+    { bentuk: "SUM(CASE WHEN jeda IS NULL OR jeda > interval '30 minutes' THEN 1 ELSE 0 END)\n  OVER (PARTITION BY kunci ORDER BY waktu)", arti: "Nomor sesi: hitung tanda awal sesi secara berjalan." },
+  ],
   tsql: [
     { pg: "sum(x) over (order by t rows between 6 preceding and current row)", tsql: "sum(x) over (order by t rows between 6 preceding and current row)", note: "Sama. ROWS dan RANGE ada di SQL Server sejak SQL Server 2012. Bentuk singkat rows 6 preceding juga sama artinya." },
     { pg: "range between unbounded preceding and current row", tsql: "range between unbounded preceding and current row", note: "Sama, dan frame bawaannya juga sama: kalau ada ORDER BY tanpa ROWS/RANGE, SQL Server memakai RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW." },
     { pg: "range between interval '6 days' preceding and current row", tsql: "tidak ada", note: "Di SQL Server, RANGE hanya menerima UNBOUNDED PRECEDING, UNBOUNDED FOLLOWING, dan CURRENT ROW; jarak angka (n PRECEDING/FOLLOWING) hanya boleh dengan ROWS. Pakai kalender + ROWS." },
     { pg: "groups between 1 preceding and current row", tsql: "tidak ada", note: "PostgreSQL punya mode ketiga, GROUPS (jarak dihitung dalam kelompok baris setara). Sintaks OVER di SQL Server hanya mengenal ROWS dan RANGE." },
     { pg: "row_number() over (order by t rows …)", tsql: "ditolak", note: "SQL Server menolak ROWS dan RANGE di fungsi peringkat (ROW_NUMBER, RANK, DENSE_RANK, NTILE). PostgreSQL menerimanya, tetapi mengabaikannya." },
+    { pg: "… exclude current row", tsql: "tidak ada", note: "Sintaks OVER di SQL Server tidak memuat EXCLUDE. Hitung total dikurangi nilai baris itu." },
+    { pg: "nth_value(x, 2) over (…)", tsql: "row_number() di CTE, lalu saring nomor 2", note: "NTH_VALUE tidak ada di daftar fungsi analitik SQL Server." },
+    { pg: "count(x) over (order by t), lalu max(x) per kelompok", tsql: "last_value(x) ignore nulls over (order by t rows between unbounded preceding and current row)", note: "IGNORE NULLS ada sejak SQL Server 2022. PostgreSQL menambahkannya di versi 19; PostgreSQL 18 belum." },
     { pg: "first_value(x) over (…), last_value(x) over (…)", tsql: "first_value(x) over (…), last_value(x) over (…)", note: "Sama, termasuk jebakan LAST_VALUE dengan frame bawaan. Di SQL Server, ORDER BY di dalam OVER wajib ditulis. Mulai SQL Server 2022 ada pilihan IGNORE NULLS untuk melewati nilai NULL." },
     { pg: "ntile(4) over (order by total desc)", tsql: "ntile(4) over (order by total desc)", note: "Sama: kelompok yang lebih besar diletakkan lebih dulu; dokumentasi SQL Server menuliskan aturan ini. Di SQL Server, ORDER BY wajib. Di PostgreSQL hasilnya bertipe integer." },
     { pg: "generate_series(date '2025-09-25', date '2025-10-31', interval '1 day')", tsql: "select dateadd(day, value, cast('2025-09-25' as date)) from generate_series(0, 36)", note: "GENERATE_SERIES ada sejak SQL Server 2022, dan <i>compatibility level</i> (tingkat versi yang diikuti sebuah database) harus 160 ke atas, yaitu tingkat SQL Server 2022. Fungsinya hanya menerima angka, bukan tanggal. Buat deret angka, lalu tambahkan ke tanggal awal dengan DATEADD." },
@@ -374,6 +531,9 @@ order by sesi_ke;`,
     "LAST_VALUE dengan frame bawaan hanya mengulang nilai baris sekarang. Tulis <code>rows between unbounded preceding and unbounded following</code>.",
     "Rata-rata bergerak 7 hari dengan <code>rows between 6 preceding and current row</code> hanya benar kalau setiap hari punya satu baris. Buat kalender dengan generate_series dan LEFT JOIN dulu.",
     "<code>NTILE(n)</code> membagi baris menjadi n kelompok berdasarkan jumlah baris; kelompok yang lebih besar di depan.",
+    "<code>lag(x, n)</code> menghitung baris, bukan hari. <code>nth_value</code> perlu bingkai sampai akhir partisi.",
+    "Jarak bingkai dihitung dalam baris (<code>rows</code>), kelompok setara (<code>groups</code>), atau nilai (<code>range</code>). <code>exclude</code> membuang baris dari bingkai.",
+    "Nilai terakhir yang tidak kosong: hitung <code>count(kolom)</code> berjalan sebagai nomor kelompok, lalu ambil nilai per kelompok. SQL Server 2022 punya IGNORE NULLS.",
     "Gaps &amp; islands: tanggal dikurangi ROW_NUMBER menghasilkan kunci yang sama untuk tanggal berturut-turut.",
     "Sesi kunjungan: LAG untuk jeda, CASE untuk tanda sesi baru, SUM … OVER berjalan untuk nomor sesi.",
   ],

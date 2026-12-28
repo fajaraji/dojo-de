@@ -54,7 +54,7 @@ for (const id of process.argv.slice(2).filter(x => !x.startsWith("--"))) {
   }
   if (ada("--jawaban")) {
     const L = await loadLesson(id);
-    console.log(id + ": " + L.sections.map((x, i) => x.cek ? `${i + 1}${"ABCDE"[shuffled(x.cek.opsi.length, `${id}-cek-${i}`).findIndex(k => x.cek.opsi[k].benar)]}` : "").filter(Boolean).join(" "));
+    console.log(id + ": " + L.sections.map((x, i) => x.cek ? `${i + 1}${"ABCDE"[shuffled(x.cek.opsi.length, x.cek.q).findIndex(k => x.cek.opsi[k].benar)]}` : "").filter(Boolean).join(" "));
     continue;
   }
   const L = await loadLesson(id), kunci = ada("--kunci");
@@ -67,12 +67,13 @@ for (const id of process.argv.slice(2).filter(x => !x.startsWith("--"))) {
     const i = L.sections.findIndex(s => s.title === p.title), sec = L.sections[i];
     if (sec) {
       blocksOf(sec).forEach((b, k) => out.push(blok(b, `${i}-${k}`, snaps)));
-      if (sec.cek) out.push(`CEK: ${polos(sec.cek.q)}\n` + shuffled(sec.cek.opsi.length, `${id}-cek-${i}`).map((x, k) => { const o = sec.cek.opsi[x]; return `${"ABCDE"[k]}. ${polos(o.t)}${kunci ? `  [${o.benar ? "BENAR" : "salah"}] ${polos(o.kenapa)}` : ""}`; }).join("\n"));
+      if (sec.cek) out.push(`CEK: ${polos(sec.cek.q)}\n` + shuffled(sec.cek.opsi.length, sec.cek.q).map((x, k) => { const o = sec.cek.opsi[x]; return `${"ABCDE"[k]}. ${polos(o.t)}${kunci ? `  [${o.benar ? "BENAR" : "salah"}] ${polos(o.kenapa)}` : ""}`; }).join("\n"));
     }
-    for (const d of p.drills) out.push(`LATIHAN ${d.id} (${d.kind}): ${polos(d.prompt)}${d.options ? "\n" + shuffled(d.options.length, d.id).map((x, k) => `${"ABCDE"[k]}. ${polos(d.options[x])}`).join("\n") : ""}${d.start ? "\nKODE AWAL (sengaja belum benar):\n" + d.start : ""}${d.command ? "\nPERINTAH DI BAWAH SOAL:\n" + d.command : ""}`);
+    for (const d of p.drills) out.push(`LATIHAN ${d.id} (${d.kind}): ${polos(d.prompt)}${d.options ? "\n" + shuffled(d.options.length, d.id).map((x, k) => `${"ABCDEFGH"[k]}. ${polos(d.options[x])}`).join("\n") : ""}${d.statements ? "\nYa atau Tidak:\n" + d.statements.map((s, k) => `${k + 1}. ${polos(s)}`).join("\n") : ""}${d.rows ? `\nPasangkan:\n${d.rows.map((s, k) => `${k + 1}. ${polos(s)}`).join("\n")}\nPilihannya: ${shuffled(d.choices.length, d.id).map(c => polos(d.choices[c])).join(" | ")}` : ""}${kunci && Array.isArray(d.answer) ? `\n[KUNCI: ${d.kind === "yesno" ? d.answer.map(x => x ? "Ya" : "Tidak").join(", ") : d.kind === "match" ? d.answer.map((x, k) => `${k + 1}=${polos(d.choices[x])}`).join("; ") : d.answer.map(x => polos(d.options[x])).join(d.kind === "order" ? " → " : "; ")}] ${polos(d.why)}` : ""}${d.start ? "\nKODE AWAL (sengaja belum benar):\n" + d.start : ""}${d.command ? "\nPERINTAH DI BAWAH SOAL:\n" + d.command : ""}`);
   });
   if (L.terms.length) out.push("\n## Istilah\n" + L.terms.map(t => `- ${polos(t.term)}: ${polos(t.def)}`).join("\n"));
   out.push("## Rangkuman\n" + L.summary.map(x => "- " + polos(x)).join("\n"));
+  if (L.perintah && L.perintah.length) out.push("## Bentuk umum perintah\n" + L.perintah.map(p => `${p.kelompok ? `[${polos(p.kelompok)}]\n` : ""}- ${p.bentuk}: ${polos(p.arti)}`).join("\n"));
   if (L.tsql && L.tsql.length) out.push("## Padanan T-SQL\n" + L.tsql.map(t => `- ${polos(t.pg)} → ${polos(t.tsql)}: ${polos(t.note)}`).join("\n"));
   console.log(out.join("\n\n"));
 }

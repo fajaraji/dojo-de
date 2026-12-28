@@ -15,6 +15,35 @@ const LEMBAR_ADMIN = `select * from (values
 const SETUP_ADMIN = `create schema latihan;
 create table latihan.lembar_admin as ${LEMBAR_ADMIN};`;
 
+// Tabel tiruan penugasan agen (BCNF): satu agen hanya menangani satu kategori keluhan.
+const AGEN = `select * from (values
+  ('Putri', 'retur', 'Rina'),
+  ('Putri', 'pengiriman', 'Doni'),
+  ('Hendra', 'retur', 'Rina'),
+  ('Hendra', 'pembayaran', 'Sari'),
+  ('Wulan', 'retur', 'Bima'),
+  ('Wulan', 'pengiriman', 'Doni')
+) as t(pelanggan, kategori, agen)`;
+const SETUP_AGEN = `create schema latihan;
+create table latihan.penugasan as ${AGEN};`;
+
+// Tabel tiruan yang melanggar 1NF: semua kode produk satu pesanan ditulis dalam satu sel.
+const SETUP_DAFTAR = `create schema latihan;
+create table latihan.pesanan_daftar as
+select i.order_id, string_agg(p.sku, ', ' order by i.line_no) as daftar_sku
+from app.order_items i
+join app.products p on p.product_id = i.product_id
+where i.order_id between 100001 and 100015
+group by i.order_id;`;
+
+// Tabel lebar untuk laporan (denormalisasi): provinsi sudah disalin ke setiap pesanan.
+const SETUP_LAPORAN = `create schema latihan;
+create table latihan.laporan_pesanan as
+select o.order_id, o.order_ts::date as tanggal, ci.city_name as kota, ci.province as provinsi
+from app.orders o
+join app.customers c on c.customer_id = o.customer_id
+join app.cities ci on ci.city_id = c.city_id;`;
+
 // Lembar kecil untuk 1NF, 2NF, 3NF: dua pesanan dari Sabtu 21 September 2024. Nama barang disingkat.
 const RUSAK = `select * from (values
   (104490, '21 Sep 2024', 'Wulan Kusuma', 'Denpasar', 'Bali', 'Earphone x1, Wajan x1, Toples x3'),
@@ -40,14 +69,18 @@ export default {
   id: "model-01",
   part: "model",
   title: "Dari aplikasi ke gudang data",
-  topik: "OLTP dan OLAP, normalisasi (1NF, 2NF, 3NF), diagram ER, gudang data, ETL dan ELT",
+  topik: "OLTP dan OLAP, normalisasi sampai BCNF, denormalisasi, kardinalitas dan ERD, gudang data, data lake, ETL dan ELT",
   lead: "Laporan direktur membuat aplikasi toko melambat, dan kota pelanggan di spreadsheet pesanan tertulis tiga macam. Di bab ini kamu mencari tahu kenapa dua hal itu terjadi, lalu menyusun tabel dan tempat penyimpanan yang mencegahnya.",
-  minutes: 75,
+  minutes: 110,
   goals: [
     "Membedakan database untuk menjalankan aplikasi (OLTP) dan database untuk analisis (OLAP).",
     "Membaca diagram ER tabel <code>app.*</code> dan membuktikan relasinya dengan query.",
     "Mengenali pelanggaran bentuk normal pertama, kedua, dan ketiga, serta anomali yang ditimbulkannya.",
     "Menjelaskan gudang data, data mart, lapisan raw/staging/core/mart, dan padanannya di arsitektur medallion.",
+    "Menemukan ketergantungan antar kolom, dan memecah tabel sampai BCNF.",
+    "Memutuskan kapan denormalisasi layak dipakai.",
+    "Membaca kardinalitas di diagram ERD, termasuk relasi banyak-ke-banyak.",
+    "Membedakan database aplikasi, gudang data, data mart, data lake, dan lakehouse.",
     "Membedakan ETL dan ELT.",
   ],
   terms: [
@@ -59,6 +92,12 @@ export default {
     { term: "1nf", def: "Bentuk normal pertama: setiap sel berisi satu nilai, tidak ada kolom berulang seperti produk_1, produk_2, dan setiap baris bisa dibedakan dengan kunci." },
     { term: "2nf", def: "Bentuk normal kedua: sudah 1NF, dan setiap kolom yang bukan kunci bergantung pada seluruh kunci, bukan hanya sebagian kunci gabungan." },
     { term: "3nf", def: "Bentuk normal ketiga: sudah 2NF, dan tidak ada kolom bukan kunci yang ditentukan oleh kolom bukan kunci lain (misalnya provinsi ditentukan oleh kota)." },
+    { term: "ketergantungan fungsional", def: "Hubungan antar kolom: kalau nilai kolom A diketahui, nilai kolom B sudah pasti. Ditulis A → B." },
+    { term: "bcnf", def: "<i>Boyce-Codd Normal Form</i>: setiap kolom (atau gabungan kolom) yang menentukan kolom lain harus bisa membedakan baris. Sedikit lebih ketat daripada 3NF." },
+    { term: "denormalisasi", def: "Sengaja menyalin fakta ke tabel lain supaya lebih mudah atau lebih cepat dibaca, dengan risiko salinannya basi." },
+    { term: "kardinalitas", def: "Berapa banyak baris di satu tabel yang boleh berpasangan dengan satu baris di tabel lain: satu-ke-satu, satu-ke-banyak, atau banyak-ke-banyak." },
+    { term: "data lake", def: "Tempat menyimpan berkas dalam bentuk aslinya, apa pun jenisnya. Bentuk tabelnya diterapkan saat dibaca." },
+    { term: "lakehouse", def: "Data lake yang diberi lapisan tabel, sehingga berkasnya bisa di-query dengan SQL seperti gudang data." },
     { term: "anomali update", def: "Data menjadi tidak konsisten karena satu fakta disimpan di banyak baris, lalu hanya sebagian baris yang diubah. Tabel seperti itu juga bermasalah saat menambah dan menghapus data, seperti contoh di bab ini." },
     { term: "gudang data", def: "<i>Data warehouse</i>: database khusus analisis yang mengumpulkan data dari banyak sumber, merapikannya, dan menyimpan riwayatnya." },
     { term: "data mart", def: "Bagian gudang data yang disiapkan untuk satu tim atau satu topik, misalnya ringkasan penjualan untuk tim keuangan." },
@@ -85,7 +124,8 @@ export default {
 <div class="tw"><table class="t"><tr><th></th><th>OLTP</th><th>OLAP</th></tr>
 <tr><td>Pemakai</td><td>aplikasi, pelanggan, petugas</td><td>analis, laporan, tim data</td></tr>
 <tr><td>Bentuk perintah</td><td>menambah, mengubah, membaca sedikit baris</td><td>membaca dan meringkas banyak baris</td></tr>
-<tr><td>Data yang disimpan</td><td>keadaan terbaru</td><td>riwayat, sering bertahun-tahun</td></tr></table></div>
+<tr><td>Data yang disimpan</td><td>keadaan terbaru</td><td>riwayat, sering bertahun-tahun</td></tr>
+<tr><td>Susunan tabel</td><td>setiap fakta disimpan sekali (dibahas di halaman berikutnya)</td><td>disusun supaya mudah dibaca dan diringkas</td></tr></table></div>
 <p>Aplikasi menjalankan banyak perintah kecil dan pelanggan menunggu setiap jawabannya. Query besar yang berjalan di database yang sama ikut memakai tenaga mesin itu, sehingga perintah kecil bisa tertahan. Karena itu laporan berat sebaiknya dijalankan di salinan data yang terpisah. Soal keadaan terbaru: kalau pelanggan pindah kota, nilai lama di <code>app.customers</code> ditimpa.</p>`,
       ],
       cek: {
@@ -135,6 +175,13 @@ export default {
 <li>Tidak ada kolom berulang seperti <code>produk_1</code>, <code>produk_2</code>, <code>produk_3</code>. Di TokoKita satu pesanan berisi sampai 5 produk. Kolom berulang harus disiapkan sebanyak kemungkinan terbanyak, dan produk keenam tidak akan muat.</li>
 <li>Setiap baris bisa dibedakan dengan <b>kunci</b>. Di lembar ini <code>order_id</code> saja tidak cukup, karena 104490 muncul tiga kali. Yang unik adalah pasangan <code>order_id</code> dan <code>line_no</code> (nomor baris di dalam pesanan).</li></ul>
 <p>Kunci utama yang terdiri dari lebih dari satu kolom disebut <b>kunci gabungan</b>. <code>app.order_items</code> memakai gabungan yang sama.</p>
+<p>"Daftar di satu sel masih bisa dicari, kok," kata seorang rekan. Coba dengan <code>latihan.pesanan_daftar</code>, tabel tiruan yang kolom <code>daftar_sku</code>-nya berisi semua kode produk satu pesanan, dipisah koma:</p>`,
+        { setup: SETUP_DAFTAR, sql: "select order_id, daftar_sku\nfrom latihan.pesanan_daftar\nwhere daftar_sku like '%TK-10469%'\norder by order_id;",
+          note: "Pesanan 100003, 100006, dan 100011 berisi TK-10469. Tapi berapa barangnya dan berapa harganya tidak ada di tabel ini." },
+        `<p>Di <code>app.order_items</code> setiap produk punya baris sendiri, jadi pertanyaan yang sama terjawab lengkap:</p>`,
+        { sql: "select i.order_id, i.line_no, i.qty, i.unit_price, p.product_name\nfrom app.order_items i\njoin app.products p on p.product_id = i.product_id\nwhere p.sku = 'TK-10469'\n  and i.order_id between 100001 and 100015\norder by i.order_id;",
+          note: "Pesanan yang sama, sekarang dengan jumlah, harga, dan nama produk." },
+        `
 <p>Godaannya adalah memakai nama sebagai pembeda pelanggan. Di <code>app.customers</code>, 396 nama dipakai lebih dari satu pelanggan, mencakup 927 pelanggan. Nomor 6 dan 10 sama-sama bernama Indah Pane. Karena itu kuncinya <code>customer_id</code>.</p>`,
       ],
       cek: {
@@ -146,6 +193,28 @@ export default {
         ],
       },
       latihan: ["model-01-01"],
+    },
+    {
+      title: "Kolom ini ditentukan oleh apa?",
+      isi: [
+        `<p>Sebelum memecah tabel lagi, data engineer senior memberi satu alat. "Untuk setiap kolom, tanyakan: kalau aku tahu nilai kolom A, apakah nilai kolom B sudah pasti?" Kalau ya, B <b>bergantung</b> pada A. Hubungan begini disebut <b>ketergantungan fungsional</b>, ditulis <code>A → B</code> dan dibaca "A menentukan B".</p>
+<p>Contohnya, tahu <code>city_id</code> berarti tahu nama provinsinya, jadi <code>city_id → province</code>. Sebaliknya tidak berlaku: satu provinsi bisa punya beberapa kota.</p>
+<p>Lalu tebak: apakah nomor produk menentukan harga di baris pesanan?</p>`,
+        { sql: "select product_id, count(distinct unit_price) as ragam_harga\nfrom app.order_items\ngroup by product_id\nhaving count(distinct unit_price) > 1\norder by ragam_harga desc, product_id\nlimit 5;",
+          tebak: "Akankah ada produk yang muncul dengan lebih dari satu harga?",
+          note: "Ada, dan seluruhnya 42 produk punya lebih dari satu harga di baris pesanan. Jadi product_id tidak menentukan unit_price." },
+        `<p>Harga di baris pesanan adalah harga saat pesanan dibuat, dan harga produk berubah dari waktu ke waktu. Yang menentukan <code>unit_price</code> di tabel itu adalah barisnya sendiri: <code>(order_id, line_no)</code>.</p>
+<aside class="jebak"><p>Query seperti di atas hanya bisa <i>membantah</i> ketergantungan. Kalau hasilnya kosong, artinya data yang ada sekarang belum melanggarnya. Aturan yang sebenarnya ditanyakan ke orang yang paham bisnisnya.</p></aside>`,
+      ],
+      cek: {
+        q: "Di sebuah tabel, setiap nomor induk karyawan selalu muncul bersama nama yang sama, tetapi dua nomor berbeda bisa bernama sama. Mana yang benar?",
+        opsi: [
+          { t: "<code>nomor_induk → nama</code>, tidak sebaliknya", benar: true, kenapa: "Tahu nomornya, namanya pasti. Tahu namanya, nomornya bisa lebih dari satu." },
+          { t: "<code>nama → nomor_induk</code>, tidak sebaliknya", kenapa: "Dua orang bernama sama punya nomor berbeda, jadi nama tidak menentukan nomor." },
+          { t: "Keduanya saling menentukan", kenapa: "Itu hanya benar kalau tidak ada nama kembar, padahal soal ini menyebut ada." },
+        ],
+      },
+      latihan: ["model-01-18", "model-01-19"],
     },
     {
       title: "Kenapa tanggal pesanan tertulis tiga kali?",
@@ -199,6 +268,58 @@ export default {
       latihan: ["model-01-03", "model-01-07", "model-01-11"],
     },
     {
+      title: "Sudah 3NF, kenapa masih ada salinan?",
+      isi: [
+        `<p>Layanan pelanggan punya lembar penugasan. Aturannya dua: setiap agen hanya menangani satu kategori keluhan, dan seorang pelanggan punya satu agen untuk setiap kategori. Ini data tiruan untuk latihan:</p>`,
+        { tabel: AGEN, judul: "Lembar penugasan agen", kolom: ["Pelanggan", "Kategori", "Agen"], sorot: [1, 3],
+          catatan: "Rina → retur tertulis dua kali." },
+        `<p>Kuncinya <code>(pelanggan, kategori)</code>: pasangan itu menentukan agen. Aturan 3NF hanya mengurus kolom bukan kunci, sedangkan <code>kategori</code> bagian dari kunci, jadi tabel ini lulus 3NF. Tetapi <code>agen → kategori</code> juga berlaku, padahal agen sendirian tidak bisa membedakan baris.</p>`,
+        { setup: SETUP_AGEN, sql: "select agen, count(*) as baris, count(distinct kategori) as ragam_kategori\nfrom latihan.penugasan\ngroup by agen\norder by agen;",
+          note: "Setiap agen selalu satu kategori, tetapi Rina dan Doni tercatat dua baris. Kalau Rina pindah ke bagian pembayaran dan hanya satu baris diubah, ia punya dua kategori." },
+        `<p><b>BCNF</b> (<i>Boyce-Codd Normal Form</i>, bentuk normal Boyce-Codd, dua nama penemunya) lebih ketat: setiap kolom yang menentukan kolom lain harus bisa membedakan baris, seperti kunci. <code>agen</code> melanggarnya. Pecah:</p>`,
+        { judul: "Memecah penugasan", langkah: [
+          { t: "<p>Sebelum: kategori agen ikut tersalin di setiap pelanggan.</p>", tabel: AGEN },
+          { t: "<p>Fakta <code>agen → kategori</code> pindah ke tabelnya sendiri, satu baris per agen.</p>", tabel: "select distinct agen, kategori from (" + AGEN + ") x order by agen" },
+          { t: "<p>Sisanya cukup pasangan pelanggan dan agen. Kategorinya diambil lewat JOIN pada <code>agen</code>.</p>", tabel: "select pelanggan, agen from (" + AGEN + ") x order by pelanggan, agen" },
+        ] },
+        `<p>Ada harganya. Aturan "satu agen per kategori untuk setiap pelanggan" tadi dijaga oleh kunci <code>(pelanggan, kategori)</code>, dan sesudah dipecah dua kolom itu tidak lagi ada di satu tabel. Aturannya harus diperiksa dengan cara lain, misalnya query pemeriksaan rutin. Karena itu banyak tim berhenti di 3NF dan memakai BCNF hanya kalau salinannya sungguh bermasalah. Kasus seperti ini jarang: biasanya tabel yang sudah 3NF juga sudah BCNF.</p>`,
+      ],
+      cek: {
+        q: "Jadwal les: setiap guru hanya mengajar satu mata pelajaran, dan setiap murid punya satu guru per mata pelajaran. Tabel <code>(murid, mapel, guru)</code> melanggar apa?",
+        opsi: [
+          { t: "1NF, karena guru muncul berkali-kali", kenapa: "1NF soal satu nilai per sel. Nilai yang berulang di banyak baris tidak melanggarnya." },
+          { t: "BCNF, karena guru menentukan mapel tetapi bukan kunci", benar: true, kenapa: "Guru menentukan mapel, sementara satu guru bisa punya banyak baris. Pecah menjadi (guru, mapel) dan (murid, guru)." },
+          { t: "2NF, karena mapel bergantung pada murid saja", kenapa: "Murid tidak menentukan mapel: satu murid ikut beberapa mapel." },
+        ],
+      },
+      latihan: ["model-01-20", "model-01-21"],
+    },
+    {
+      title: "Kapan salinan justru disengaja?",
+      isi: [
+        `<p>Tim pemasaran membuka laporan pesanan per provinsi puluhan kali sehari. Di tabel yang ternormalisasi, setiap kali mereka menggabungkan tiga tabel:</p>`,
+        { sql: "select ci.province, count(*) as pesanan\nfrom app.orders o\njoin app.customers c on c.customer_id = o.customer_id\njoin app.cities ci on ci.city_id = c.city_id\ngroup by ci.province\norder by pesanan desc, ci.province\nlimit 3;" },
+        `<p>Di gudang data kamu boleh membuat tabel yang sudah menyimpan provinsi di setiap pesanan. Menyalin fakta dengan sengaja supaya lebih mudah atau lebih cepat dibaca disebut <b>denormalisasi</b>:</p>`,
+        { setup: SETUP_LAPORAN, sql: "select provinsi, count(*) as pesanan\nfrom latihan.laporan_pesanan\ngroup by provinsi\norder by pesanan desc, provinsi\nlimit 3;",
+          note: "Angkanya sama dengan query tiga tabel di atas, tanpa satu JOIN pun." },
+        `<div class="tw"><table class="t"><tr><th>Denormalisasi cocok kalau</th><th>Jangan kalau</th></tr>
+<tr><td>tabel jauh lebih sering dibaca daripada diubah</td><td>nilainya sering diubah satu per satu</td></tr>
+<tr><td>salinannya bisa dibangun ulang dari tabel sumber</td><td>salinan itu satu-satunya tempat faktanya</td></tr>
+<tr><td>query gabungannya terbukti lambat atau sering salah ditulis</td><td>hanya supaya query terlihat pendek sekali ini</td></tr></table></div>
+<p>Bayarannya dua. Ruang simpan bertambah, dan kalau sumber berubah, salinannya basi sampai dibangun ulang. Karena itu tabel seperti ini diisi oleh proses terjadwal, bukan diketik.</p>
+<aside class="jebak"><p><code>app.order_items.unit_price</code> terlihat seperti salinan harga produk, padahal ia fakta lain: harga <i>saat dipesan</i>. Menghapusnya demi normalisasi membuat nilai pesanan lama ikut berubah setiap kali harga naik.</p></aside>`,
+      ],
+      cek: {
+        q: "Rekanmu ingin menyalin nomor telepon pelanggan ke setiap baris pesanan di database aplikasi, supaya kurir tidak perlu JOIN. Telepon sering diganti. Apa saranmu?",
+        opsi: [
+          { t: "Setuju, karena JOIN selalu membuat aplikasi lambat", kenapa: "JOIN lewat kunci untuk satu pesanan adalah pekerjaan kecil. Salinannya akan sering basi." },
+          { t: "Tolak, ambil lewat JOIN dari tabel pelanggan", benar: true, kenapa: "Nilai yang sering berubah disimpan sekali. Kalau disalin, setiap pergantian harus menyentuh semua pesanan lamanya." },
+          { t: "Setuju, lalu minta pelanggan tidak ganti nomor", kenapa: "Aturan data tidak bisa bergantung pada kebiasaan orang." },
+        ],
+      },
+      latihan: ["model-01-22", "model-01-23"],
+    },
+    {
       title: "Sesudah dipisah, bagaimana tabelnya terhubung?",
       isi: [
         `<p>Rekan baru membuka skema <code>app</code>, melihat banyak tabel, dan bertanya mana menempel ke mana. Gambar yang menjawabnya disebut <b>diagram ER</b> (<i>Entity-Relationship</i>, entitas dan relasi): tabel beserta garis penghubungnya. Setiap garis berarti satu kolom (<i>foreign key</i>) merujuk ke kunci tabel lain. Tanda <code>1 ──&lt;</code> berarti satu baris di kiri berpasangan dengan banyak baris di kanan. Susunannya diambil dari <a href="#kamus">Kamus data</a>.</p>
@@ -231,6 +352,42 @@ app.staff.manager_id      merujuk ke app.staff      (atasan langsung)</code></pr
       latihan: ["model-01-06", "model-01-08", "model-01-09"],
     },
     {
+      title: "Satu produk di banyak pesanan: relasi macam apa?",
+      isi: [
+        `<p>Rekan baru tadi punya pertanyaan lanjutan: "Di diagram, tanda <code>1 ──&lt;</code> itu maksudnya berapa?" Jumlah pasangan yang boleh dimiliki satu baris di tabel lain disebut <b>kardinalitas</b>. Ada tiga bentuk dasar:</p>
+<div class="tw"><table class="t"><tr><th>Bentuk</th><th>Artinya</th><th>Di TokoKita</th></tr>
+<tr><td>satu-ke-satu</td><td>satu baris berpasangan dengan paling banyak satu baris</td><td>pesanan dan pengirimannya</td></tr>
+<tr><td>satu-ke-banyak</td><td>satu di kiri, banyak di kanan</td><td>pelanggan dan pesanannya</td></tr>
+<tr><td>banyak-ke-banyak</td><td>banyak di dua arah</td><td>pesanan dan produk</td></tr></table></div>
+<p>Lihat satu-ke-banyak dulu. Pelanggan yang tidak pernah memesan ikut tampil karena memakai LEFT JOIN:</p>`,
+        { sql: "select c.customer_id, c.full_name, count(o.order_id) as jumlah_pesanan\nfrom app.customers c\nleft join app.orders o on o.customer_id = c.customer_id\ngroup by c.customer_id, c.full_name\norder by jumlah_pesanan desc, c.customer_id\nlimit 3;",
+          note: "Pelanggan nomor 655 punya 35 pesanan. Setiap pesanan hanya punya satu pelanggan." },
+        `<p>Banyak-ke-banyak tidak bisa disimpan dengan satu kolom <i>foreign key</i>: satu pesanan berisi 1 sampai 5 produk, dan satu produk ada di 18 sampai 3.429 pesanan. Jalan keluarnya <b>tabel penghubung</b> di tengah, yaitu <code>app.order_items</code>. Satu relasi banyak-ke-banyak menjadi dua relasi satu-ke-banyak, dan hal yang hanya ada pada pasangannya (jumlah barang, harga saat dipesan) disimpan di sana.</p>
+<p>Kardinalitas perlu kamu ketahui sebelum menulis JOIN. Kalau kardinalitas sebuah sisi "banyak", baris di sisi lain akan terulang di hasil, dan angka yang menempel padanya (misalnya ongkos kirim) terjumlah berkali-kali.</p>
+<h3>Membaca gambar ERD</h3>
+<p>Diagram ER sering disingkat <b>ERD</b>. Alat gambar umumnya menandai ujung garis dengan bentuk seperti kaki burung (<i>crow's foot</i>). Setiap ujung punya dua tanda: paling sedikit dan paling banyak. Dalam tulisan Mermaid, alat menggambar diagram dari teks, bentuknya begini:</p>
+<div class="tw"><table class="t"><tr><th>Ujung kanan</th><th>Ujung kiri</th><th>Arti</th></tr>
+<tr><td><code>||</code></td><td><code>||</code></td><td>tepat satu</td></tr>
+<tr><td><code>o|</code></td><td><code>|o</code></td><td>nol atau satu</td></tr>
+<tr><td><code>|{</code></td><td><code>}|</code></td><td>satu atau lebih</td></tr>
+<tr><td><code>o{</code></td><td><code>}o</code></td><td>nol atau lebih</td></tr></table></div>
+<pre><code>customers ||--o{ orders       satu pelanggan: nol atau lebih pesanan
+orders    ||--|{ order_items  satu pesanan: satu atau lebih baris isi
+orders    ||--o| shipments    satu pesanan: nol atau satu pengiriman
+products  ||--o{ order_items  satu produk: nol atau lebih baris isi</code></pre>
+<p>Baca dua arah: dari kiri ("satu pelanggan punya berapa pesanan?") lalu dari kanan ("satu pesanan punya berapa pelanggan?", jawabannya tepat satu). Gambar menyatakan aturan, sedangkan data menunjukkan keadaan sekarang. Semua 150 produk sudah pernah terjual, tetapi produk baru boleh belum punya baris isi, jadi ujungnya tetap "nol atau lebih".</p>`,
+      ],
+      cek: {
+        q: "Satu mahasiswa mengambil banyak mata kuliah, dan satu mata kuliah diambil banyak mahasiswa. Nilai disimpan di mana?",
+        opsi: [
+          { t: "Di tabel mahasiswa", kenapa: "Satu mahasiswa punya banyak nilai, jadi butuh banyak kolom atau daftar di satu sel." },
+          { t: "Di tabel penghubung mahasiswa dan mata kuliah", benar: true, kenapa: "Nilai hanya ada untuk pasangan mahasiswa dan mata kuliah, satu baris per pasangan." },
+          { t: "Di tabel mata kuliah", kenapa: "Satu mata kuliah punya banyak nilai dari banyak mahasiswa." },
+        ],
+      },
+      latihan: ["model-01-24", "model-01-25"],
+    },
+    {
       title: "Di mana laporan direktur sebaiknya jalan?",
       isi: [
         `<p>Tabelnya rapi, tetapi email tadi belum terjawab. Jawabanmu untuk direktur: laporan dijalankan di database lain, khusus untuk analisis. Database itu disebut <b>gudang data</b> (<i>data warehouse</i>). Isinya disalin dari banyak sumber: database aplikasi, berkas pemasok, catatan aktivitas di situs, dan laporan tim lain.</p>
@@ -250,6 +407,31 @@ app.staff.manager_id      merujuk ke app.staff      (atasan langsung)</code></pr
         ],
       },
       latihan: ["model-01-16"],
+    },
+    {
+      title: "Foto produk dan catatan klik mau ditaruh di mana?",
+      isi: [
+        `<p>Tim pemasaran datang dengan permintaan baru: foto produk, rekaman suara layanan pelanggan, dan catatan klik di situs ingin disimpan untuk dianalisis suatu hari. Sebagian tidak berbentuk tabel, dan belum jelas pertanyaan apa yang akan diajukan.</p>
+<p>Untuk itu ada <b>data lake</b> (danau data): tempat menyimpan banyak berkas dalam bentuk aslinya, apa pun jenisnya. Bentuk tabelnya baru diterapkan saat data dibaca (<i>schema-on-read</i>). Gudang data kebalikannya: bentuk tabel ditetapkan sebelum data masuk (<i>schema-on-write</i>).</p>
+<p>Tanpa daftar isi, penanggung jawab, dan pemeriksaan mutu, data lake berubah menjadi <i>data swamp</i> (rawa data): datanya ada, tetapi tidak ada yang bisa menemukannya atau memercayainya.</p>
+<p><b>Lakehouse</b> (gabungan kata <i>lake</i> dan <i>warehouse</i>) berusaha mengambil dua kelebihan itu: berkas disimpan seperti di data lake, lalu di atasnya ada lapisan tabel yang bisa di-query dengan SQL dan menjaga perubahan tetap utuh.</p>
+<div class="tw"><table class="t"><tr><th>Tempat</th><th>Isinya</th><th>Dipakai untuk</th></tr>
+<tr><td>Database aplikasi</td><td>tabel keadaan terbaru</td><td>melayani pelanggan</td></tr>
+<tr><td>Gudang data</td><td>tabel rapi beserta riwayat</td><td>laporan dan analisis</td></tr>
+<tr><td>Data mart</td><td>bagian gudang untuk satu tim</td><td>laporan tim itu</td></tr>
+<tr><td>Data lake</td><td>berkas mentah segala bentuk</td><td>eksplorasi, ilmu data, sumber untuk gudang</td></tr>
+<tr><td>Lakehouse</td><td>berkas ditambah lapisan tabel</td><td>keduanya dalam satu tempat</td></tr></table></div>
+<p>Untuk kasus ini: foto dan catatan klik mentah masuk data lake atau lakehouse, sedangkan laporan penjualan direktur tetap dibaca dari tabel rapi di gudang data.</p>`,
+      ],
+      cek: {
+        q: "Tim keuangan butuh angka penjualan bulanan yang sama setiap kali dibuka. Sumber mana yang paling tepat?",
+        opsi: [
+          { t: "Berkas mentah di data lake", kenapa: "Setiap pembaca harus membersihkan sendiri, dan hasilnya bisa berbeda-beda." },
+          { t: "Tabel yang sudah dirapikan di gudang data", benar: true, kenapa: "Aturan pembersihan diterapkan sekali sebelum data dipakai, jadi semua laporan membaca angka yang sama." },
+          { t: "Database aplikasi langsung", kenapa: "Query berat memperlambat toko, dan nilai lama di sana ditimpa." },
+        ],
+      },
+      latihan: ["model-01-26", "model-01-27"],
     },
     {
       title: "Satu pemasok ditulis lima cara",
@@ -277,6 +459,11 @@ app.staff.manager_id      merujuk ke app.staff      (atasan langsung)</code></pr
       latihan: ["model-01-10", "model-01-05", "model-01-04"],
     },
   ],
+  perintah: [
+    { kelompok: "Memeriksa relasi dan kunci", bentuk: "SELECT COUNT(*), COUNT(DISTINCT kolom)\nFROM skema.tabel", arti: "Kalau jumlah baris lebih besar daripada jumlah nilai berbeda, kolom itu berulang dan bukan kunci. COUNT(DISTINCT) tidak menghitung NULL." },
+    { bentuk: "SELECT kolom, COUNT(*)\nFROM skema.tabel\nGROUP BY kolom\nHAVING COUNT(*) > 1", arti: "Mendaftar nilai yang muncul lebih dari sekali, yaitu sisi 'banyak' dari sebuah relasi." },
+    { bentuk: "SELECT a, COUNT(DISTINCT b)\nFROM skema.tabel\nGROUP BY a\nHAVING COUNT(DISTINCT b) > 1", arti: "Membantah dugaan bahwa a menentukan b. Hasil kosong belum membuktikan aturannya." },
+  ],
   tsql: [
     { pg: "Skema bawaan: public", tsql: "Skema bawaan: dbo", note: "Di PostgreSQL, tabel yang dibuat tanpa nama skema masuk ke skema pertama yang ada di search_path (daftar skema yang dicari); dengan pengaturan bawaan, biasanya skema public. Di SQL Server, nama tanpa skema dicari dulu di skema bawaan pengguna, lalu di dbo; pengguna yang skema bawaannya tidak bisa ditentukan memakai dbo. Tulis selalu nama skemanya, di kedua database." },
     { pg: "app.orders (hanya di database yang sedang tersambung)", tsql: "NamaDatabase.app.orders", note: "SQL Server menerima nama tiga bagian (database.skema.tabel) untuk database lain di server yang sama, sehingga lapisan bisa dipisah per database dan tetap di-query bersama. Di PostgreSQL, satu sambungan hanya bisa membaca satu database, jadi lapisan dipisah per skema, seperti app dan raw." },
@@ -291,6 +478,10 @@ app.staff.manager_id      merujuk ke app.staff      (atasan langsung)</code></pr
     "Diagram ER menunjukkan relasi antar tabel. Buktikan relasinya dengan data: <code>count(*)</code> lawan <code>count(distinct …)</code>, dan GROUP BY dengan HAVING.",
     "Normalisasi menyimpan setiap fakta di satu tempat. 1NF: satu nilai per sel. 2NF: tidak bergantung pada sebagian kunci gabungan. 3NF: tidak ada kolom yang ditentukan kolom bukan kunci lain.",
     "Tabel lebar menyalin fakta ke banyak baris, sehingga rawan anomali update dan bermasalah saat menambah atau menghapus data.",
+    "Ketergantungan fungsional A → B: nilai A memastikan nilai B. BCNF meminta setiap penentu bisa membedakan baris.",
+    "Denormalisasi adalah salinan yang disengaja, cocok untuk tabel baca yang bisa dibangun ulang dari sumber.",
+    "Kardinalitas: satu-ke-satu, satu-ke-banyak, banyak-ke-banyak. Banyak-ke-banyak disimpan lewat tabel penghubung.",
+    "Data lake menyimpan berkas mentah; lakehouse menambahkan lapisan tabel di atasnya; gudang data menyimpan tabel yang sudah rapi.",
     "Gudang data mengumpulkan, merapikan, dan menyimpan riwayat data dari banyak sumber. Data mart adalah bagiannya untuk satu tim atau topik.",
     "Lapisan raw → staging → core → mart, kira-kira sepadan dengan bronze → silver → gold. Lapisan raw tidak pernah ditimpa.",
     "ETL membersihkan sebelum memuat; ELT memuat data mentah dulu, lalu membersihkannya di gudang data, misalnya dengan SQL.",
