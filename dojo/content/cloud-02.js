@@ -8,12 +8,14 @@ export default {
   title: "Microsoft Fabric: OneLake, Lakehouse, Warehouse",
   topik: "OneLake, kapasitas, workspace, Lakehouse, Warehouse, Eventhouse, shortcut, mirroring, Direct Lake",
   lead: "TokoKita pindah ke Microsoft Fabric, dan kamu yang menentukan setiap data disimpan di mana. Di akhir bab kamu bisa memilih tempatnya dan menjelaskan alasannya, persis seperti yang ditanyakan ujian DP-700.",
-  minutes: 75,
+  minutes: 85,
   goals: [
     "Menyebutkan susunan Fabric dari tenant, kapasitas, workspace, sampai item, dan membedakan lisensi dengan kapasitas.",
     "Menjelaskan kenapa satu tabel di OneLake bisa dibaca T-SQL, Spark, dan Power BI tanpa disalin.",
     "Menaruh berkas di folder Files atau Tables, dan tahu mana yang terlihat dari SQL.",
     "Memilih Lakehouse, Warehouse, atau Eventhouse dari satu paragraf kebutuhan.",
+    "Membaca query KQL sederhana dan menyebut padanan SQL-nya.",
+    "Memilih antara Copy activity, Copy job, Dataflow Gen2, dan notebook untuk memindahkan data.",
     "Memilih antara shortcut dan mirroring untuk data yang ada di luar Fabric.",
     "Memulai trial Fabric gratis dan menjalankan query pertama di sana.",
   ],
@@ -29,6 +31,9 @@ export default {
     { term: "sql analytics endpoint", def: "Permukaan T-SQL yang dibuat otomatis untuk setiap lakehouse (dan beberapa item lain). Bisa menjalankan SELECT serta membuat view, fungsi, dan prosedur, tetapi tidak bisa mengubah data (tanpa INSERT, UPDATE, DELETE)." },
     { term: "warehouse fabric", def: "Gudang data relasional di Fabric yang dikembangkan dengan T-SQL: DDL dan DML penuh serta transaksi ACID lintas tabel. Datanya disimpan sebagai tabel Delta di OneLake." },
     { term: "eventhouse", def: "Item Fabric untuk menyimpan dan menganalisis data peristiwa berbasis waktu, seperti log, telemetri, dan data sensor. Berisi satu atau beberapa database KQL." },
+    { term: "delta lake", def: "Lapisan yang mencatat perubahan di atas berkas Parquet sehingga kumpulan berkas berperilaku seperti tabel. Fabric memakainya untuk tabel di lakehouse dan warehouse." },
+    { term: "copy job", def: "Item Fabric untuk menyalin data dengan panduan langkah, penuh atau incremental, tanpa membangun pipeline sendiri." },
+    { term: "dataflow gen2", def: "Alat Fabric untuk mengambil dan merapikan data tanpa kode, memakai Power Query." },
     { term: "mirroring", def: "Fitur Fabric yang terus-menerus mereplikasi database atau katalog dari luar ke OneLake, sehingga datanya bisa dianalisis di Fabric tanpa membangun pipeline sendiri." },
     { term: "direct lake", def: "Mode penyimpanan tabel di model semantik Power BI yang memuat tabel Delta dari OneLake langsung ke memori. Refresh-nya hanya menyalin metadata (framing), bukan seluruh data." },
   ],
@@ -56,8 +61,9 @@ export default {
 <h3>Tiga tim, satu salinan</h3>
 <p>Tabel pesanan dibutuhkan analis (T-SQL), data engineer (Spark), dan pembuat laporan (Power BI). Kalau alatnya terpisah, tabel itu disalin tiga kali. Seminggu kemudian ketiga salinannya berbeda, dan tidak ada yang tahu mana yang benar.</p>
 <p>Semua alat Fabric menyimpan data di satu tempat bernama <b>OneLake</b>. Tabelnya disimpan dalam format terbuka, Delta Parquet, yang bisa dibaca semua mesin itu. Jadi tabel yang ditulis analis dengan T-SQL bisa langsung dibuka data engineer di notebook. Tidak ada ekspor, tidak ada salinan kedua.</p>
+<p>Mesin T-SQL, Spark, dan Analysis Services (mesin di balik Power BI) sama-sama menyimpan tabelnya sebagai Delta Parquet. Delta adalah cara mencatat tabel di atas berkas Parquet yang dikelola <b>Delta Lake</b>.</p>
 <p>OneLake dibuat otomatis, tepat satu untuk setiap organisasi. Kamu tidak bisa menghapusnya, dan tidak bisa membuat yang kedua.</p>
-<details class="lanjut"><summary>OneLake dilihat dari luar Fabric</summary><p>OneLake dibangun di atas Azure Data Lake Storage Gen2 (ADLS Gen2) dan menerima perintah yang sama. Program yang sudah bisa membuka ADLS Gen2 bisa membuka OneLake, dengan alamat seperti <code>https://onelake.dfs.fabric.microsoft.com/NamaWorkspace/NamaLakehouse/Files/...</code>. Di Windows ada aplikasi OneLake file explorer untuk melihat isinya seperti folder biasa. Selain Delta Parquet, OneLake juga menerima tabel Apache Iceberg, format terbuka lain.</p></details>`,
+<details class="lanjut"><summary>OneLake dilihat dari luar Fabric</summary><p>OneLake dibangun di atas Azure Data Lake Storage Gen2 (ADLS Gen2) dan menerima perintah yang sama. Program yang sudah bisa membuka ADLS Gen2 bisa membuka OneLake, dengan alamat seperti <code>https://onelake.dfs.fabric.microsoft.com/NamaWorkspace/NamaLakehouse/Files/...</code>. Di Windows ada aplikasi OneLake file explorer untuk melihat isinya seperti folder biasa. Di alamat itu, setiap workspace tampil sebagai <i>container</i> (wadah teratas) dan setiap item sebagai folder di dalamnya. Selain Delta Parquet, OneLake juga menerima tabel Apache Iceberg, format terbuka lain.</p></details>`,
       ],
       cek: {
         q: "Tim data science menulis tabel hasil olahan dengan Spark. Analis ingin membacanya dengan T-SQL. Apa yang harus kamu siapkan?",
@@ -74,7 +80,7 @@ export default {
       isi: [
         `<p>Kamu masuk ke Fabric dan ingin membuat tempat untuk data pertama. Fabric langsung bertanya: di workspace mana? Supaya pertanyaan itu masuk akal, lihat susunannya dari luar ke dalam.</p>
 <ol class="alur"><li>Tenant <small>satu organisasi: TokoKita</small></li><li>Kapasitas <small>tenaga komputasi yang dibayar</small></li><li>Workspace <small>ruang kerja satu tim</small></li><li>Item <small>lakehouse, warehouse, laporan</small></li></ol>
-<p>Bayangkan sebuah gedung kantor. <b>Tenant</b> adalah perusahaan yang menempatinya, terdaftar di Microsoft Entra ID. <b>Workspace</b> adalah ruangan tim. Benda di dalam ruangan disebut <b>item Fabric</b>: lakehouse, warehouse, notebook, pipeline, laporan. Dan <b>kapasitas Fabric</b> adalah daya listriknya.</p>
+<p>Bayangkan sebuah gedung kantor. <b>Tenant</b> adalah perusahaan yang menempatinya, terdaftar di Microsoft Entra ID. <b>Workspace</b> adalah ruangan tim. Benda di dalam ruangan disebut <b>item Fabric</b>: lakehouse, warehouse, notebook, pipeline, eventhouse, model semantik, laporan. Aturan yang dipasang di tingkat tenant berlaku untuk semua data di dalamnya. Dan <b>kapasitas Fabric</b> adalah daya listriknya.</p>
 <p>Besarnya daya ditulis dengan huruf F dan angka. F2 berisi 2 <i>capacity unit</i> (CU), F64 berisi 64 CU, dan yang terbesar F8192. Kapasitas dibeli lewat Azure, ditagih per detik, dan berada di satu region. Satu perusahaan boleh punya beberapa.</p>
 <p>Ruangan yang tidak tersambung ke listrik tetap bisa dimasuki, tetapi mesinnya tidak menyala. Begitu juga workspace. Lakehouse, warehouse, dan notebook hanya bisa dibuat di workspace yang tersambung ke kapasitas Fabric. Siapa boleh melakukan apa di dalamnya diatur dengan empat peran: Admin, Member, Contributor, dan Viewer.</p>
 <h3>Lisensi itu kartu masuk, bukan listrik</h3>
@@ -85,7 +91,7 @@ export default {
 <tr><td>Kapasitas F atau trial</td><td>Workspace</td><td>Ya</td></tr></table></div>
 <h3>Mencoba tanpa membeli</h3>
 <p>Fabric punya trial gratis selama 60 hari, berupa kapasitas F4 atau F64 dengan penyimpanan sampai 1 TB di OneLake. Buka <code>app.fabric.microsoft.com</code>, klik foto profil di kanan atas, pilih <b>Start trial</b> atau <b>Free trial</b>, pilih region, lalu <b>Activate</b>. Pastikan workspace latihanmu bertipe <b>Fabric Trial</b>.</p>
-<p>Semua workload bisa dicoba, kecuali Copilot (asisten AI Microsoft) dan beberapa fitur AI lain. Trial dibuat untuk mencoba, bukan untuk pekerjaan produksi. Setelah 60 hari, lakehouse dan notebook di dalamnya berhenti bisa dipakai, dan isinya disimpan 7 hari lagi. Kalau workspace-nya dipindahkan ke kapasitas berbayar, semuanya aktif kembali.</p>
+<p>Kalau kamu belum punya lisensi PPU, kamu juga mendapat trial Power BI untuk dirimu sendiri. Semua workload bisa dicoba, kecuali Copilot (asisten AI Microsoft) dan beberapa fitur AI lain. Trial dibuat untuk mencoba, bukan untuk pekerjaan produksi. Setelah 60 hari, lakehouse dan notebook di dalamnya berhenti bisa dipakai, dan isinya disimpan 7 hari lagi. Kalau workspace-nya dipindahkan ke kapasitas berbayar, semuanya aktif kembali.</p>
 <details class="lanjut"><summary>Tidak punya akun kerja?</summary><p>Trial biasanya memakai akun kerja, dan perusahaanmu bisa saja mematikannya atau membatasi jumlahnya. Microsoft punya panduan resmi untuk email pribadi: buat akun Azure dengan email itu (mungkin diminta nomor telepon dan metode pembayaran untuk verifikasi, tanpa tagihan kecuali kamu beralih ke langganan berbayar), buat pengguna baru di Microsoft Entra ID, lalu masuk ke Fabric dengan pengguna itu.</p></details>`,
       ],
       cek: {
@@ -110,7 +116,7 @@ export default {
           { t: "<p>Tabelnya muncul dan sudah bisa ditanya dengan SQL. Contoh di atas memakai <code>app.orders</code> di database halaman ini, yang isinya sama dengan CSV tadi.</p>",
             sql: "select channel, count(*) as pesanan\nfrom app.orders\nwhere order_id between 100001 and 100008\ngroup by channel\norder by channel;" },
         ] },
-        `<p>Tempat yang bisa menampung berkas mentah dan tabel sekaligus seperti ini disebut <b>lakehouse</b>. Dua foldernya punya aturan yang berbeda:</p>
+        `<p>Tempat yang bisa menampung berkas mentah dan tabel sekaligus seperti ini disebut <b>lakehouse</b>. Ia menampung data terstruktur dan tidak terstruktur, mengelola tabelnya dengan Delta Lake, dan bisa dianalisis dengan Spark maupun SQL. Dua foldernya punya aturan yang berbeda:</p>
 <div class="tw"><table class="t"><tr><th></th><th>Files</th><th>Tables</th></tr>
 <tr><td>Isinya</td><td>Berkas apa pun</td><td>Tabel Delta</td></tr>
 <tr><td>Terlihat dari SQL</td><td>Tidak</td><td>Ya. Folder Delta di sini dikenali sebagai tabel tanpa CREATE TABLE</td></tr>
@@ -132,9 +138,9 @@ export default {
     {
       title: "Analis ingin memakai SQL biasa",
       isi: [
-        `<p>"Aku tidak bisa Spark," kata analis di timmu. "Tabelnya bisa kubuka dengan SQL, kan?" Bisa, dan kamu tidak perlu menyiapkan apa pun. Setiap kali sebuah lakehouse dibuat, Fabric membuatkan pintu SQL untuknya, bernama <b>SQL analytics endpoint</b>. Query laporan yang kamu tulis di PostgreSQL jalan di sana hampir tanpa perubahan:</p>`,
+        `<p>"Aku tidak bisa Spark," kata analis di timmu. "Tabelnya bisa kubuka dengan SQL, kan?" Bisa, dan kamu tidak perlu menyiapkan apa pun. Setiap kali sebuah lakehouse dibuat, Fabric membuatkan pintu SQL untuknya, bernama <b>SQL analytics endpoint</b>. Mesinnya sama dengan mesin Fabric Warehouse. Query laporan yang kamu tulis di PostgreSQL jalan di sana hampir tanpa perubahan:</p>`,
         { sql: "select channel, count(*) as jumlah_pesanan, sum(shipping_fee) as total_ongkir\nfrom app.orders\ngroup by channel\norder by channel;",
-          note: "Tidak ada yang khas PostgreSQL di sini (tanpa LIMIT, tanpa <code>::</code>). Kalau tabelnya dimuat ke lakehouse, tinggal ganti <code>app.orders</code> menjadi <code>dbo.orders</code>. <code>dbo</code> adalah skema bawaannya." },
+          note: "Hasilnya tiga channel dengan total 12.007 pesanan. Tidak ada yang khas PostgreSQL di sini (tanpa LIMIT, tanpa <code>::</code>). Kalau tabelnya dimuat ke lakehouse, tinggal ganti <code>app.orders</code> menjadi <code>dbo.orders</code>. <code>dbo</code> adalah skema bawaannya." },
         `<p>Siangnya ia kembali. Ia mencoba membetulkan satu status pesanan dengan UPDATE, dan perintahnya ditolak. Pintu ini memang hanya untuk membaca:</p>
 <div class="tw"><table class="t"><tr><th>Perintah di SQL analytics endpoint</th><th>Boleh?</th></tr>
 <tr><td>SELECT</td><td>Ya</td></tr>
@@ -158,7 +164,7 @@ export default {
       title: "Dua tabel harus berubah bersama",
       isi: [
         `<p>Setiap malam sebuah proses memperbarui dua tabel: fakta penjualan dan dimensi pelanggan. Suatu malam prosesnya mati tepat di tengah. Penjualan sudah berubah, segmen pelanggan belum, dan paginya laporan per segmen tidak cocok dengan totalnya.</p>
-<p>Kamu sudah tahu obatnya dari bab mengubah data dengan aman, yaitu transaksi: semua perubahan berhasil, atau semuanya batal. Di Fabric, transaksi yang mencakup beberapa tabel tersedia di <b>Warehouse</b>.</p>
+<p>Kamu sudah tahu obatnya dari bab mengubah data dengan aman, yaitu transaksi: semua perubahan berhasil, atau semuanya batal. Di Fabric, transaksi yang mencakup beberapa tabel tersedia di <b>Warehouse</b>. Jaminannya disebut ACID: semua atau tidak sama sekali, aturan data tetap dipatuhi, transaksi tidak saling mengintip hasil setengah jadi, dan yang sudah di-commit tidak hilang.</p>
 <pre>BEGIN TRAN;
 UPDATE dbo.fact_order_line SET net_amount = net_amount - 1000 WHERE order_id = 100002;
 UPDATE dbo.dim_customer SET segment = 'Gold' WHERE customer_id = 42;
@@ -192,6 +198,7 @@ COMMIT TRAN;</pre>
 <tr><td>Beberapa tabel harus berubah dalam satu transaksi?</td><td>Tidak</td><td>Ya</td></tr>
 <tr><td>Bentuk datanya?</td><td>Campuran, atau belum yakin</td><td>Hanya tabel</td></tr></table></div>
 <p>Ada satu jenis data yang tidak cocok dengan keduanya: catatan kejadian yang masuk terus-menerus dan sangat rinci, seperti log, telemetri (ukuran yang dikirim otomatis oleh aplikasi atau alat), dan sensor. Untuk itu ada <b>Eventhouse</b>. Isinya database KQL, dan bahasanya KQL (Kusto Query Language).</p>
+<p>Untuk data dalam jumlah besar, termasuk untuk <i>machine learning</i> (melatih model prediksi) dan data tidak terstruktur, panduan itu mengarah ke Lakehouse; untuk gudang data perusahaan dan laporan berbasis SQL, ke Warehouse.</p>
 <p>Kalau yang dibutuhkan database untuk aplikasi, yang mencatat transaksi satu per satu (OLTP), pilihannya SQL database di Fabric.</p>
 <h3>Boleh dipakai bersama</h3>
 <p>Lakehouse dan Warehouse sering muncul dalam satu proyek. Data mendarat dan dibersihkan di lakehouse dengan Spark, lalu tabel akhirnya disusun di warehouse untuk laporan. Keduanya membaca OneLake yang sama, jadi tidak ada data yang perlu diekspor.</p>`,
@@ -205,6 +212,35 @@ COMMIT TRAN;</pre>
         ],
       },
       latihan: ["cloud-02-06", "cloud-02-07"],
+    },
+    {
+      title: "Log aplikasi ditanya pakai bahasa apa?",
+      isi: [
+        `<p>Tim aplikasi bertanya: "Kemarin berapa kejadian tiap jenis?" Log mereka sudah diputuskan masuk Eventhouse. Wadah itu bisa berisi beberapa database KQL, menyusun datanya otomatis menurut waktu datang, dan cocok untuk log, telemetri, serta data sensor.</p>
+<p>Di KQL, query dibaca dari atas ke bawah: mulai dari nama tabel, lalu setiap langkah disambung tanda <code>|</code> (pipa). Hasil satu langkah menjadi masukan langkah berikutnya. Query KQL hanya membaca, tidak pernah menulis data. Bentuk dasarnya (dibaca di sini, dijalankan di Eventhouse):</p>
+<pre>web_events
+| where event_ts &gt; ago(1d)
+| summarize jumlah = count() by event_type</pre>
+<p><code>ago(1d)</code> berarti "sekarang dikurangi satu hari". <code>summarize … by</code> mengelompokkan lalu menghitung, seperti GROUP BY. Nama tabel, kolom, dan perintah di KQL membedakan huruf besar dan kecil.</p>
+<p>Di halaman ini, hitungan yang setara dijalankan dengan SQL untuk tanggal 30 Oktober 2025, hari penuh terakhir di data aktivitas web:</p>`,
+        { sql: "select event_type, count(*) as jumlah\nfrom raw.web_events\nwhere event_ts >= '2025-10-30' and event_ts < '2025-10-31'\ngroup by event_type\norder by jumlah desc;",
+          note: "Ada lima jenis kejadian. <code>view</code> paling banyak (231), <code>purchase</code> paling sedikit (9)." },
+        `<div class="tw"><table class="t"><tr><th>Di SQL</th><th>Di KQL</th></tr>
+<tr><td><code>FROM tabel</code></td><td>nama tabel di baris pertama</td></tr>
+<tr><td><code>WHERE syarat</code></td><td><code>| where syarat</code></td></tr>
+<tr><td><code>SELECT k, count(*) … GROUP BY k</code></td><td><code>| summarize count() by k</code></td></tr>
+<tr><td>Membulatkan waktu per jam</td><td><code>bin(event_ts, 1h)</code> di dalam <code>by</code></td></tr></table></div>
+<aside class="jebak"><p><code>ago()</code> dihitung dari waktu sekarang. Kalau datanya berhenti sebulan lalu, <code>ago(1d)</code> mengembalikan nol baris walaupun tabelnya penuh. Saat memeriksa data lama, saring dengan tanggal yang jelas.</p></aside>`,
+      ],
+      cek: {
+        q: "Query <code>web_events | where event_ts &gt; ago(1d) | count</code> mengembalikan 0, padahal tabelnya berisi data sampai dua minggu lalu. Penyebabnya?",
+        opsi: [
+          { t: "Saringannya 24 jam terakhir, dan di rentang itu tidak ada data", benar: true, kenapa: "ago(1d) dihitung dari jam sekarang, bukan dari data terbaru." },
+          { t: "Query KQL harus diawali kata SELECT supaya mengembalikan baris", kenapa: "KQL dimulai dari nama tabel. Tidak ada SELECT di awal." },
+          { t: "Tanda pipa hanya boleh dipakai satu kali dalam satu query", kenapa: "Pipa boleh dirangkai sebanyak langkah yang dibutuhkan." },
+        ],
+      },
+      latihan: ["cloud-02-20"],
     },
     {
       title: "Datanya ada di tempat lain. Harus disalin?",
@@ -234,6 +270,27 @@ COMMIT TRAN;</pre>
       latihan: ["cloud-02-08", "cloud-02-09", "cloud-02-10"],
     },
     {
+      title: "Tempatnya sudah dipilih. Siapa yang memindahkan datanya?",
+      isi: [
+        `<p>Shortcut dan mirroring tidak menyalin lewat tangan kamu. Tetapi ekspor harian dari sistem gudang tetap harus diangkut masuk dan dibersihkan. Fabric punya beberapa alat untuk itu, dan memilihnya muncul terus di pekerjaan:</p>
+<div class="tw"><table class="t"><tr><th>Alat</th><th>Cara kerjanya</th><th>Pakai saat</th></tr>
+<tr><td><b>Copy activity</b> di <b>pipeline</b> (rangkaian langkah yang dijalankan berurutan atau terjadwal)</td><td>Memindahkan data dengan sedikit atau tanpa kode, dari banyak jenis sumber</td><td>Menyalin data dalam jumlah besar dengan perubahan ringan</td></tr>
+<tr><td><b>Copy job</b></td><td>Alat salin dengan panduan langkah, bisa incremental (hanya yang baru atau berubah) dan replikasi</td><td>Butuh salinan berkala tanpa membangun pipeline sendiri</td></tr>
+<tr><td><b>Dataflow Gen2</b></td><td>Tanpa kode, memakai Power Query (alat ubah data yang juga ada di Excel dan Power BI)</td><td>Membersihkan dan menerapkan aturan bisnis, volume kecil sampai sedang</td></tr>
+<tr><td><b>Notebook</b> Spark</td><td>Kode Python, Scala, Spark SQL, atau R</td><td>Data besar, logika rumit, atau tim yang lancar menulis kode</td></tr></table></div>
+<p>Alat-alat itu sering digabung: pipeline menjalankan Copy activity untuk memasukkan berkas, lalu menjalankan notebook untuk membersihkannya. Pipeline yang mengatur urutannya, bukan menggantikan alat lain.</p>`,
+      ],
+      cek: {
+        q: "Analis yang tidak menulis kode harus merapikan puluhan ribu baris dari Excel setiap minggu dan menaruhnya di lakehouse. Alat mana yang paling cocok?",
+        opsi: [
+          { t: "Dataflow Gen2", benar: true, kenapa: "Tanpa kode, memakai Power Query yang sudah dikenal dari Excel, dan volumenya kecil." },
+          { t: "Notebook Spark", kenapa: "Bisa, tetapi analis harus menulis dan merawat kode untuk pekerjaan sekecil itu." },
+          { t: "Shortcut ke folder Excel", kenapa: "Shortcut hanya menunjuk data. Ia tidak merapikan apa pun." },
+        ],
+      },
+      latihan: ["cloud-02-21"],
+    },
+    {
       title: "Laporan Power BI tanpa menunggu salinan",
       isi: [
         `<p>Tinggal satu baris di daftarmu: laporan penjualan. Pembuat laporan mengeluh. Kalau datanya disalin ke Power BI, refresh-nya lama. Kalau tidak disalin, laporannya lambat dibuka. Lihat dulu dua cara lama itu, lalu cara ketiga:</p>`,
@@ -254,7 +311,7 @@ COMMIT TRAN;</pre>
 <tr><td>Pengiriman partner</td><td>Shortcut</td><td>Berkasnya sudah ada di Amazon S3</td></tr>
 <tr><td>Database pesanan</td><td>Mirroring</td><td>Database yang sedang dipakai aplikasi</td></tr>
 <tr><td>Laporan penjualan</td><td>Direct Lake</td><td>Membaca tabel Delta tanpa menyalinnya</td></tr></table></div>
-<p>Di wawancara dan di ujian, kolom alasan itulah yang dinilai. Coba tutup dua kolom terakhir dan isi lagi dari ingatan sebelum lanjut ke latihan campuran.</p>`,
+<p>Di wawancara dan di ujian, kolom alasan itulah yang dinilai. Ujian DP-700 menguji keputusan ini secara langsung: di bagian "Ingest and transform data" ada butir memilih tempat simpan, membuat dan mengelola shortcut, dan menerapkan mirroring. Coba tutup dua kolom terakhir dan isi lagi dari ingatan sebelum lanjut ke latihan campuran.</p>`,
       ],
       cek: {
         q: "Laporan dengan Direct Lake on SQL tiba-tiba terasa lambat, sejak seseorang mengganti sumbernya dari tabel menjadi view. Kenapa?",
@@ -267,6 +324,7 @@ COMMIT TRAN;</pre>
       latihan: ["cloud-02-11"],
     },
   ],
+  perintah: [],
   tsql: [
     { pg: "select … from app.orders", tsql: "SELECT … FROM tokokita_lh.dbo.orders", note: "Di Fabric, tabel lakehouse dan warehouse di workspace yang sama bisa dirujuk dengan nama tiga bagian database.skema.tabel, lalu di-JOIN dalam satu query. Skema bawaan adalah dbo." },
     { pg: "begin; update …; update …; commit;", tsql: "BEGIN TRAN; UPDATE …; UPDATE …; COMMIT TRAN;", note: "Hanya di Warehouse; SQL analytics endpoint tidak bisa mengubah data. Warehouse selalu memakai snapshot isolation (perintah mengganti isolation level diabaikan), mengunci per tabel, dan tidak mendukung savepoint maupun transaksi bernama. Mesin Dojo sendiri membungkus setiap jawaban dalam transaksi, jadi BEGIN/COMMIT tidak bisa dijalankan di sini." },
@@ -284,6 +342,8 @@ COMMIT TRAN;</pre>
     "Warehouse mendukung T-SQL penuh dan transaksi ACID lintas tabel, dengan snapshot isolation dan constraint NOT ENFORCED.",
     "Panduan resmi: Spark atau data tidak terstruktur → Lakehouse; T-SQL dan transaksi lintas tabel → Warehouse; data peristiwa berbasis waktu dengan KQL → Eventhouse.",
     "Shortcut menunjuk data tanpa menyalin. Mirroring mereplikasi database luar ke OneLake sebagai tabel Delta.",
+    "Eventhouse ditanya dengan KQL: dimulai dari nama tabel, langkahnya disambung tanda pipa, dan hanya membaca.",
+    "Data dipindahkan dengan Copy activity atau Copy job, dirapikan dengan Dataflow Gen2 atau notebook, dan pipeline mengatur urutannya.",
     "Direct Lake memuat tabel Delta langsung ke model semantik; refresh-nya hanya framing metadata.",
     "Trial Fabric gratis 60 hari (F4 atau F64, sampai 1 TB OneLake), untuk evaluasi, tanpa Copilot.",
   ],

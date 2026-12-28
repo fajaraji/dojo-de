@@ -8,15 +8,19 @@ export default {
   id: "cloud-01",
   part: "cloud",
   title: "Konsep cloud: penyimpanan, komputasi, hak akses, biaya",
-  topik: "cloud, IaaS/PaaS/SaaS, region, penyimpanan objek, komputasi, hak akses, biaya",
+  topik: "cloud, IaaS/PaaS/SaaS, hybrid dan multicloud, region dan zona, redundansi, penyimpanan objek, komputasi, scale up/out, hak akses, biaya, tag",
   lead: "Disk laptop TokoKita penuh, tim pindah ke cloud, dan tagihan pertamanya lebih besar dari dugaan. Di akhir bab kamu bisa memutuskan apa yang disewa, siapa yang boleh membukanya, dan bagian mana dari tagihan yang bisa dipangkas.",
-  minutes: 60,
+  minutes: 90,
   goals: [
     "Menjelaskan arti cloud, model layanan IaaS, PaaS, dan SaaS, serta posisi Microsoft Fabric di antaranya.",
     "Memilih region dengan mempertimbangkan jarak ke pengguna, aturan lokasi data, dan biaya pindah data.",
     "Membedakan penyimpanan objek (Azure Blob Storage, Azure Data Lake Storage, Amazon S3, Google Cloud Storage) dari disk dan database.",
     "Menjelaskan pemisahan penyimpanan dan komputasi, serta perbedaan VM, serverless, dan cluster.",
     "Merancang hak akses dengan Microsoft Entra ID, RBAC, prinsip hak akses minimum, managed identity, dan Key Vault.",
+    "Membedakan public, private, hybrid cloud, dan multicloud.",
+    "Memilih redundansi penyimpanan menurut kejadian yang ingin ditahan, dan menjelaskan kenapa itu bukan cadangan.",
+    "Memilih antara scale up, scale out, dan Spot VM untuk satu pekerjaan.",
+    "Menaksir biaya dari daftar tarif, menandai sumber daya dengan tag, dan memasang peringatan anggaran.",
     "Menyebut apa saja yang menimbulkan biaya cloud, cara kerja kapasitas Fabric, dan kebiasaan menghemat, lalu menghitung perkiraan biaya dari tabel tarif.",
   ],
   terms: [
@@ -42,6 +46,14 @@ export default {
     { term: "key vault", def: "Layanan Azure untuk menyimpan rahasia (kata sandi, token, kunci API, sertifikat) di satu tempat dengan hak akses yang ketat, sehingga rahasia tidak perlu ditulis di kode." },
     { term: "egress", def: "Data yang keluar dari region penyedia cloud, misalnya diunduh ke internet. Di Azure, data masuk gratis, sedangkan data keluar ditagih per GB." },
     { term: "kapasitas fabric", def: "Kumpulan daya komputasi yang dibeli untuk Microsoft Fabric. Ukurannya disebut SKU, misalnya F2 atau F64, dan dinyatakan dalam capacity unit (CU)." },
+    { term: "hybrid cloud", def: "Susunan yang menyambungkan lingkungan milik sendiri (private cloud atau server di kantor) dengan public cloud, sehingga keduanya bekerja bersama." },
+    { term: "multicloud", def: "Memakai lebih dari satu penyedia public cloud, misalnya Azure dan AWS." },
+    { term: "availability zone", def: "Zona ketersediaan: kelompok satu atau beberapa pusat data yang terpisah secara fisik di dalam satu region, supaya gangguan di satu zona tidak menjalar ke zona lain." },
+    { term: "redundansi", def: "Menyimpan beberapa salinan data di tempat berbeda supaya kerusakan satu perangkat, zona, atau region tidak menghilangkannya. Bukan pengganti cadangan: penghapusan ikut diterapkan ke semua salinan." },
+    { term: "scale up", def: "Menambah ukuran: mengganti mesin dengan yang CPU dan memorinya lebih besar. Kebalikannya scale down." },
+    { term: "scale out", def: "Menambah jumlah: memakai lebih banyak mesin yang membagi pekerjaan. Kebalikannya scale in." },
+    { term: "spot vm", def: "Mesin virtual dari kapasitas menganggur dengan potongan harga, yang bisa diambil kembali oleh penyedia dengan pemberitahuan singkat." },
+    { term: "tag", def: "Pasangan nama dan nilai yang ditempelkan ke sumber daya cloud, misalnya untuk mengelompokkan tagihan per proyek." },
     { term: "partisi data", def: "Membagi berkas sebuah tabel ke folder-folder menurut nilai kolom, misalnya satu folder per bulan, supaya query yang menyaring kolom itu hanya membaca folder yang perlu." },
   ],
   introduces: [],
@@ -51,7 +63,7 @@ export default {
       isi: [
         `<p>Setiap malam TokoKita menyimpan ekspor pesanan hari itu sebagai satu berkas CSV di sebuah laptop kantor. Pagi ini disk laptop itu penuh. Direktur bertanya kepadamu: beli komputer yang lebih besar, atau pindah ke cloud?</p>
 <p>Membeli artinya server milik sendiri, di ruangan sendiri. Sebutannya <b>on-premises</b>. Kamu harus menebak ukurannya sekarang: kebesaran berarti uang menganggur, kekecilan berarti bulan depan penuh lagi.</p>
-<p>Menyewa artinya memakai komputer dan penyimpanan milik penyedia lewat internet, dan membayar sesuai yang dipakai. Inilah <b>cloud</b>. Penyedia terbesarnya Microsoft Azure, Amazon Web Services (AWS), dan Google Cloud. Bab ini memakai Azure dulu, karena Microsoft Fabric (paket alat data Microsoft, yang diuji di ujian sertifikasi DP-700) berjalan di atasnya.</p>
+<p>Menyewa artinya memakai komputer dan penyimpanan milik penyedia lewat internet, dan membayar sesuai yang dipakai. Inilah <b>cloud</b>. Penyedia terbesarnya Microsoft Azure, Amazon Web Services (AWS), dan Google Cloud. Bagi data engineer, di sanalah data mentah disimpan, pipeline (rangkaian langkah pengolah data) dijalankan, dan gudang data dibangun. Bab ini memakai Azure dulu, karena Microsoft Fabric (paket alat data Microsoft, yang diuji di ujian sertifikasi DP-700) berjalan di atasnya.</p>
 <h3>Seberapa banyak yang ikut disewa?</h3>
 <p>Menyewa rumah kosong beda dengan menginap di hotel: yang kamu urus sendiri tidak sama. Layanan cloud juga dibagi tiga menurut itu.</p>
 <div class="tw"><table class="t"><tr><th>Model</th><th>Contoh</th><th>Yang kamu urus</th></tr>
@@ -71,6 +83,30 @@ export default {
         ],
       },
       latihan: ["cloud-01-01", "cloud-01-02"],
+    },
+    {
+      title: "Server lama di kantor masih dipakai. Harus pindah semua?",
+      isi: [
+        `<p>Direktur setuju menyewa, lalu teringat sesuatu: di ruang belakang masih ada server kasir yang baru dibeli, dan pemasok TokoKita sudah memakai AWS. Apakah semuanya harus dipindah ke satu tempat?</p>
+<p>Tidak harus. Ada empat susunan, dibedakan menurut siapa pemilik mesinnya:</p>
+<div class="tw"><table class="t"><tr><th>Susunan</th><th>Artinya</th><th>Contoh di TokoKita</th></tr>
+<tr><td><b>Public cloud</b></td><td>Cloud milik penyedia, disewakan ke banyak pelanggan</td><td>Menyewa penyimpanan di Azure</td></tr>
+<tr><td><b>Private cloud</b></td><td>Lingkungan cloud yang dipakai satu organisasi saja</td><td>Server sendiri yang diatur seperti cloud, dipakai hanya oleh TokoKita</td></tr>
+<tr><td><b>Hybrid cloud</b></td><td>Private dan public cloud yang saling tersambung</td><td>Server kasir tetap di kantor, berkas malamnya dikirim ke Azure</td></tr>
+<tr><td><b>Multicloud</b></td><td>Memakai lebih dari satu penyedia public cloud</td><td>Data TokoKita di Azure, data pemasok diambil dari AWS</td></tr></table></div>
+<p><b>Hybrid</b> sering muncul saat pindah bertahap, atau saat ada data yang menurut aturan harus tetap di gedung sendiri. <b>Multicloud</b> sering terjadi tanpa direncanakan: satu tim sudah memakai penyedia lain, atau perusahaan yang diakuisisi memakai yang berbeda.</p>
+<p>Keduanya ada harganya. Tim harus mengurus dua cara masuk, dua susunan hak akses, dan dua tagihan. Data yang menyeberang dari satu penyedia ke penyedia lain juga keluar dari region asalnya, jadi masuk biaya data keluar. Azure punya <b>Azure Arc</b>, sekumpulan teknologi untuk membantu mengelola lingkungan cloud dari satu tempat.</p>
+<aside class="kerja"><p>Di lowongan kerja, "hybrid environment" biasanya berarti: sebagian data ada di server perusahaan, sebagian di cloud, dan pipeline-mu harus menjembatani keduanya.</p></aside>`,
+      ],
+      cek: {
+        q: "Database kasir TokoKita tetap di server kantor, sementara laporan dibuat di Azure dari salinan yang dikirim setiap malam. Susunan apa ini?",
+        opsi: [
+          { t: "Hybrid cloud", benar: true, kenapa: "Server milik sendiri dan public cloud tersambung dan bekerja bersama." },
+          { t: "Multicloud", kenapa: "Multicloud berarti lebih dari satu penyedia public cloud. Di sini penyedianya hanya Azure." },
+          { t: "Public cloud murni", kenapa: "Database kasirnya masih di server kantor, jadi tidak semuanya ada di cloud." },
+        ],
+      },
+      latihan: ["cloud-01-16"],
     },
     {
       title: "Di kota mana datanya disimpan?",
@@ -96,6 +132,32 @@ export default {
       },
     },
     {
+      title: "Satu gedung mati listrik. Berkasnya ikut hilang?",
+      isi: [
+        `<p>Data engineer senior membaca rencanamu dan bertanya: "Kalau gedung tempat berkas itu disimpan kebakaran, apa yang terjadi?" Region sudah kamu pilih, tetapi region bukan satu gedung.</p>
+<p>Di banyak region Azure ada beberapa <b>availability zone</b> (zona ketersediaan): kelompok satu atau beberapa pusat data yang terpisah secara fisik di dalam satu region. Jaraknya biasanya beberapa kilometer, umumnya masih dalam 100 kilometer, supaya gangguan di satu zona (listrik, pendingin, jaringan) tidak menjalar ke zona lain. Kebanyakan region yang punya zona memiliki tiga.</p>
+<p>Di Azure, sumber daya bisa dipasang dengan dua cara. <b>Zonal</b>: kamu pilih satu zona, dan kalau zona itu mati, sumber dayanya ikut mati. <b>Zone-redundant</b>: layanannya menyebarkan salinan ke beberapa zona. Data yang berpindah antarzona dalam satu region tidak ditagih Azure.</p>
+<h3>Berapa salinan, dan di mana?</h3>
+<p>Menyimpan beberapa salinan supaya satu kerusakan tidak menghilangkan data disebut <b>redundansi</b>. Di akun penyimpanan Azure kamu memilihnya. LRS, ZRS, GRS, dan GZRS adalah singkatan untuk "lokal", "zona", "geografis", dan "geografis plus zona". <i>Sinkron</i> artinya tulisan dianggap selesai setelah salinannya jadi; <i>asinkron</i> artinya disalin menyusul.</p>
+<div class="tw"><table class="t"><tr><th>Pilihan</th><th>Salinannya</th><th>Tahan terhadap</th></tr>
+<tr><td><b>LRS</b></td><td>Di satu pusat data</td><td>Kerusakan disk, server, atau rak</td></tr>
+<tr><td><b>ZRS</b></td><td>Sinkron ke tiga zona atau lebih di satu region</td><td>Satu zona mati</td></tr>
+<tr><td><b>GRS</b></td><td>LRS di region utama, lalu disalin asinkron ke region kedua yang jauh</td><td>Bencana satu region</td></tr>
+<tr><td><b>GZRS</b></td><td>ZRS di region utama, lalu disalin asinkron ke region kedua</td><td>Zona mati dan bencana region</td></tr></table></div>
+<p>Di GRS dan GZRS, salinan di region kedua tidak bisa dibaca sebelum dialihkan (<i>failover</i>). Kalau ingin bisa dibaca kapan saja, pilih versi berawalan RA (<i>read access</i>): RA-GRS atau RA-GZRS. Karena penyalinannya asinkron, tulisan yang paling baru bisa belum sampai ke region kedua saat bencana terjadi.</p>
+<aside class="jebak"><p>Redundansi bukan cadangan. Ia melindungi dari perangkat yang rusak, bukan dari perintah hapus. Kalau skripmu menghapus folder <code>raw/</code>, penghapusan itu diterapkan ke semua salinan sekaligus. Untuk itu perlu cadangan atau versi lama yang disimpan terpisah.</p></aside>`,
+      ],
+      cek: {
+        q: "Akun penyimpanan TokoKita memakai ZRS. Skrip yang keliru menghapus semua berkas Agustus. Apa yang terjadi pada salinan di zona lain?",
+        opsi: [
+          { t: "Ikut terhapus, karena perubahan diterapkan ke semua salinan", benar: true, kenapa: "Redundansi menyamakan salinan. Yang bisa mengembalikan berkas adalah cadangan atau fitur penyimpan versi lama." },
+          { t: "Tetap utuh, karena zona lain terpisah secara fisik", kenapa: "Terpisah secara fisik melindungi dari listrik mati atau kebakaran, bukan dari perintah hapus yang sah." },
+          { t: "Tetap utuh selama 100 kilometer jaraknya terpenuhi", kenapa: "Jarak antarzona tidak ada hubungannya dengan penghapusan. Semua salinan menerima perintah yang sama." },
+        ],
+      },
+      latihan: ["cloud-01-17", "cloud-01-18"],
+    },
+    {
       title: "Berkas pesanan harian ditaruh di mana?",
       isi: [
         `<p>Ini isi laptop yang penuh tadi: satu berkas per hari. Berkas 21 September 2024 memuat 19 pesanan, termasuk delapan pesanan 104487 sampai 104494 yang kamu kenal.</p>`,
@@ -104,7 +166,7 @@ export default {
         `<p>Untuk tumpukan berkas seperti ini, cloud punya <b>penyimpanan objek</b> (<i>object storage</i>). Setiap berkas disimpan sebagai satu <b>objek</b>: isinya ditambah keterangan seperti tanggal diubah. Siapa pun yang punya izin bisa mengambilnya lewat HTTPS, jalur yang sama dengan membuka situs web.</p>
 <div class="tw"><table class="t"><tr><th>Layanan</th><th>Wadahnya</th></tr>
 <tr><td>Azure Blob Storage</td><td>Akun penyimpanan (<i>storage account</i>) berisi <i>container</i>, container berisi <i>blob</i> (objek). Alamatnya <code>https://akun.blob.core.windows.net/container/nama-blob</code></td></tr>
-<tr><td>Amazon S3</td><td><i>Bucket</i> berisi objek. Nama objek disebut <i>key</i>. Privat sampai kamu memberi izin</td></tr>
+<tr><td>Amazon S3</td><td><i>Bucket</i> berisi objek. Nama objek disebut <i>key</i>, misalnya <code>raw/orders/2025-10-31.csv</code>. Privat sampai kamu memberi izin</td></tr>
 <tr><td>Google Cloud Storage</td><td><i>Bucket</i> berisi objek. Objek tidak bisa diubah sebagian, hanya diganti utuh</td></tr></table></div>
 <h3>Folder yang sebenarnya tidak ada</h3>
 <p>Di penyimpanan objek biasa, <code>raw/orders/</code> bukan folder. Itu hanya huruf-huruf di awal nama objek, dan aplikasi menampilkannya seperti folder. Akibatnya terasa saat seseorang minta "ganti nama folder <code>raw</code>".</p>`,
@@ -123,7 +185,7 @@ baru = [k.replace("raw/", "mentah/", 1) for k in objek]
 print("ganti nama folder raw/ menjadi mentah/ =", len(baru), "kali salin + hapus")`,
           note: "Pesanan TokoKita tersebar di 670 tanggal, jadi ada 670 objek. \"Folder\" September 2024 hanyalah 30 objek yang namanya berawalan sama. Mengganti nama <code>raw/</code> berarti setiap objek disalin ke nama baru lalu yang lama dihapus: 670 kali." },
         `<p>Azure punya pengaturan bernama <b>hierarchical namespace</b>. Kalau dinyalakan, akun penyimpanan itu menjadi <b>Azure Data Lake Storage</b> (kadang ditulis ADLS Gen2). Foldernya sungguhan, sehingga ganti nama atau hapus folder cukup satu operasi, dan izin bisa diatur per folder dan per berkas. Dokumentasi Azure menyarankannya untuk pekerjaan analitik. Sekali dinyalakan, tidak bisa dimatikan. Penyimpanan Fabric dibangun di atas layanan ini.</p>
-<p>Dua tempat lain yang sering disangka cocok: <b>disk</b> (<i>managed disk</i> di Azure), yaitu hard disk virtual untuk satu mesin virtual, dan <b>database</b>, untuk data aplikasi yang berubah baris demi baris.</p>
+<p>Dua tempat lain yang sering disangka cocok: <b>disk</b> (<i>managed disk</i> di Azure), yaitu hard disk virtual yang dipasang ke satu mesin virtual, cocok untuk sistem operasi dan program, bukan untuk berbagi data; dan <b>database</b>, yang menyimpan tabel, menjalankan SQL, dan menjaga transaksi, cocok untuk data aplikasi yang berubah baris demi baris, bukan untuk tumpukan berkas mentah.</p>
 <details class="lanjut"><summary>Berkas lama yang jarang dibuka</summary><p>Blob Storage punya tingkat akses (<i>access tier</i>): <i>hot</i> untuk yang sering dibaca, <i>cool</i> dan <i>cold</i> untuk yang jarang, <i>archive</i> untuk arsip yang harus dipulihkan dulu, sampai 15 jam. Makin dingin, makin murah menyimpannya dan makin mahal membacanya. Cool, cold, dan archive punya masa simpan minimum 30, 90, dan 180 hari.</p></details>`,
       ],
       cek: {
@@ -140,7 +202,7 @@ print("ganti nama folder raw/ menjadi mentah/ =", len(baru), "kali salin + hapus
       title: "Berkasnya sudah di cloud. Skripnya jalan di mana?",
       isi: [
         `<p>Dulu berkas dan skrip pembersihnya tinggal di laptop yang sama. Sekarang berkasnya ada di penyimpanan objek, yang hanya menyimpan. Untuk menjalankan skrip kamu menyewa tenaga hitungnya secara terpisah. Tenaga hitung itu disebut <b>komputasi</b>.</p>
-<p>Susunan ini disebut <b>pemisahan penyimpanan dan komputasi</b>. Mesinnya boleh mati semalaman, berkas 21 September tetap ada. Berkas boleh menumpuk tanpa memaksa mesinnya diperbesar. Beberapa alat (SQL, Python, Power BI) bisa membaca berkas yang sama tanpa menyalinnya. Fabric Data Warehouse (gudang data di Fabric) juga memakai susunan ini.</p>
+<p>Susunan ini disebut <b>pemisahan penyimpanan dan komputasi</b>. Mesinnya boleh mati semalaman, berkas 21 September tetap ada. Berkas boleh menumpuk tanpa memaksa mesinnya diperbesar. Beberapa alat (SQL, Python, Power BI) bisa membaca berkas yang sama tanpa menyalinnya. Fabric Data Warehouse (gudang data di Fabric) juga memakai susunan ini, dan menyimpan datanya dalam format Delta Lake, format tabel berbasis berkas. Biayanya pun terpisah: penyimpanan dihitung per GB, komputasi per lama menyala.</p>
 <p>Tiga bentuk komputasi yang akan kamu temui:</p>
 <div class="tw"><table class="t"><tr><th>Bentuk</th><th>Cara kerjanya</th><th>Cocok untuk</th></tr>
 <tr><td><b>Mesin virtual</b> (<i>virtual machine</i>, <b>VM</b>)</td><td>Komputer sewaan: kamu pilih ukurannya (CPU, memori), lalu mengatur sendiri dari sistem operasi ke atas</td><td>Program yang butuh dipasang dan diatur sesukamu</td></tr>
@@ -164,6 +226,29 @@ print("ganti nama folder raw/ menjadi mentah/ =", len(baru), "kali salin + hapus
         ],
       },
       latihan: ["cloud-01-05", "cloud-01-13"],
+    },
+    {
+      title: "Mesinnya kewalahan. Diganti yang besar atau ditambah?",
+      isi: [
+        `<p>Tiga bulan kemudian pesanan bertambah, dan skrip malam baru selesai jam 6 pagi. Laporan tim gudang ditunggu jam 7. Ada dua cara memberi tenaga lebih:</p>
+<div class="tw"><table class="t"><tr><th>Cara</th><th>Yang dilakukan</th><th>Perhatikan</th></tr>
+<tr><td><b>Scale up</b> (menambah ukuran)</td><td>Ganti mesin dengan yang CPU dan memorinya lebih besar. Kebalikannya <i>scale down</i></td><td>Mengganti ukuran VM yang menyala membuatnya <b>restart</b>, kadang harus dimatikan dulu sampai deallocated. Ada ukuran terbesar, tidak bisa diperbesar terus</td></tr>
+<tr><td><b>Scale out</b> (menambah jumlah)</td><td>Tambah mesin, lalu bagi pekerjaannya. Kebalikannya <i>scale in</i></td><td>Programnya harus bisa dibagi. Skrip yang berjalan berurutan di satu proses tidak jadi lebih cepat hanya karena ada mesin kedua</td></tr></table></div>
+<p>Scale out bisa otomatis. Di Azure, <i>Virtual Machine Scale Sets</i> (sekelompok VM yang dikelola bersama) menambah atau mengurangi jumlah mesin menurut beban atau jadwal. Ini disebut <b>autoscale</b>.</p>
+<p>Untuk skrip malam TokoKita yang berupa satu program pandas, scale up paling sederhana. Kalau besok datanya tidak muat di mesin terbesar, pekerjaannya harus ditulis ulang supaya bisa dibagi ke banyak mesin.</p>
+<h3>Mesin murah yang bisa diambil kembali</h3>
+<p>Penyedia cloud sering punya mesin menganggur, dan menyewakannya dengan potongan harga besar. Di Azure namanya <b>Spot VM</b>. Syaratnya: Azure boleh mengambilnya kembali (<i>eviction</i>) dengan pemberitahuan sekitar 30 detik, dan tidak ada jaminan layanan (SLA) maupun ketersediaan. Secara bawaan VM yang diambil dipindah ke status deallocated, sehingga disknya tetap ditagih; bisa juga diatur supaya langsung dihapus.</p>
+<p>Spot cocok untuk pekerjaan yang boleh diulang dari tengah jalan, misalnya mengolah ulang data setahun, satu bulan demi satu bulan, atau lingkungan uji coba. Tidak cocok untuk database yang harus selalu hidup.</p>`,
+      ],
+      cek: {
+        q: "Pekerjaan mana yang paling aman dijalankan di Spot VM?",
+        opsi: [
+          { t: "Mengolah ulang data lama per bulan, hasil tiap bulan disimpan", benar: true, kenapa: "Kalau mesinnya diambil, cukup lanjutkan dari bulan yang belum selesai." },
+          { t: "Database kasir yang melayani pembayaran sepanjang hari", kenapa: "Mesin bisa hilang dengan pemberitahuan 30 detik, dan kasir berhenti bersamanya." },
+          { t: "Laporan direktur yang harus jadi tepat sebelum rapat pagi", kenapa: "Tidak ada jaminan mesinnya tersedia saat dibutuhkan, padahal tenggatnya pasti." },
+        ],
+      },
+      latihan: ["cloud-01-19", "cloud-01-20"],
     },
     {
       title: "Siapa boleh membuka berkas itu?",
@@ -220,7 +305,7 @@ print("ganti nama folder raw/ menjadi mentah/ =", len(baru), "kali salin + hapus
 <p>Cloud memakai harga <i>pay-as-you-go</i>: tanpa biaya awal, tetapi setiap yang menyala atau tersimpan menambah tagihan. Harga berbeda per region dan berubah, jadi lihat halaman harga resmi. Yang perlu kamu hafal adalah <b>apa</b> yang dihitung:</p>
 <div class="tw"><table class="t"><tr><th>Jenis biaya</th><th>Dihitung dari</th><th>Kejadian di TokoKita</th></tr>
 <tr><td>Penyimpanan</td><td>GB per bulan, tergantung tingkat akses</td><td>Berkas harian menumpuk</td></tr>
-<tr><td>Operasi</td><td>Jumlah baca, tulis, dan daftar objek</td><td>Skrip membuka semua berkas setiap malam</td></tr>
+<tr><td>Operasi</td><td>Jumlah baca, tulis, dan daftar objek, per sekian ribu operasi</td><td>Skrip membuka semua berkas setiap malam</td></tr>
 <tr><td>Komputasi</td><td>Lama menyala, menurut ukuran mesin</td><td>VM tertinggal di status Stopped</td></tr>
 <tr><td><b>Egress</b> (data keluar)</td><td>GB yang keluar dari region, misalnya diunduh ke internet</td><td>Seseorang mengunduh seluruh arsip ke laptopnya</td></tr></table></div>
 <p>Menurut halaman harga Azure, data yang masuk gratis, yang keluar ditagih per GB, dan yang berpindah antarregion juga ditagih.</p>
@@ -240,10 +325,83 @@ print("ganti nama folder raw/ menjadi mentah/ =", len(baru), "kali salin + hapus
       latihan: ["cloud-01-08", "cloud-01-09", "cloud-01-10"],
     },
     {
+      title: "Berapa kira-kira sebulan? Cara membaca daftar harga",
+      isi: [
+        `<p>Sebelum menyewa apa pun lagi, direktur minta perkiraan. Halaman harga penyedia terlihat seperti daftar panjang, tetapi setiap baris selalu punya tiga bagian: <b>apa</b> yang dijual, <b>satuan</b>-nya, dan <b>region</b>-nya. Kesalahan yang paling sering adalah salah membaca satuan.</p>
+<div class="tw"><table class="t"><tr><th>Yang dibeli</th><th>Satuan yang lazim</th><th>Yang perlu kamu perkirakan</th></tr>
+<tr><td>Komputasi</td><td>per jam (ditagih lebih halus, per detik atau menit)</td><td>Berapa jam mesin itu menyala, bukan berapa lama skripnya bekerja</td></tr>
+<tr><td>Penyimpanan</td><td>per GB per bulan</td><td>Rata-rata GB yang tersimpan sebulan</td></tr>
+<tr><td>Operasi</td><td>per sekian ribu operasi</td><td>Berapa kali berkas ditulis, dibaca, dan didaftar</td></tr>
+<tr><td>Data keluar</td><td>per GB</td><td>Berapa GB dikirim ke luar region</td></tr></table></div>
+<p>Contoh berikut memakai <b>tarif karangan</b>, bukan harga Azure, supaya kamu melihat cara menghitungnya. Untuk angka asli, buka halaman harga resmi, pilih region dan mata uang, atau pakai <i>Azure Pricing Calculator</i>, formulir penaksir biaya dari Microsoft.</p>`,
+        { lang: "py", code: `tarif_vm_per_jam = 0.20
+tarif_simpan_per_gb = 0.02
+tarif_keluar_per_gb = 0.08
+
+gb_disimpan = 200
+gb_keluar = 50
+
+for nama, jam_nyala in [("deallocated sesudah skrip", 30), ("tertinggal Stopped", 720)]:
+    komputasi = jam_nyala * tarif_vm_per_jam
+    simpan = gb_disimpan * tarif_simpan_per_gb
+    keluar = gb_keluar * tarif_keluar_per_gb
+    total = komputasi + simpan + keluar
+    print(f"{nama}: komputasi {komputasi:.2f} + simpan {simpan:.2f} + keluar {keluar:.2f} = {total:.2f}")`,
+          note: "Penyimpanan dan data keluar sama di kedua baris. Selisih 152,00 dan 14,00 seluruhnya datang dari jam mesin menyala. Cari dulu angka terbesar sebelum menghemat yang kecil." },
+      ],
+      cek: {
+        q: "Harga penyimpanan tertulis \"per GB per bulan\". Berkas 300 GB disimpan sebulan penuh, lalu dihapus. Apa yang kamu kalikan?",
+        opsi: [
+          { t: "300 GB dengan tarif, sekali untuk satu bulan itu", benar: true, kenapa: "Satuannya GB per bulan: banyaknya data kali lamanya disimpan." },
+          { t: "300 GB dengan tarif, lalu dikali 30 hari", kenapa: "Tarifnya sudah untuk sebulan. Mengalikan lagi dengan hari membuat taksiran 30 kali terlalu besar." },
+          { t: "Jumlah berkas dengan tarif, berapa pun ukurannya", kenapa: "Itu cara menghitung biaya operasi, bukan penyimpanan." },
+        ],
+      },
+      latihan: ["cloud-01-21"],
+    },
+    {
+      title: "Tagihan ini punya siapa? Tag dan peringatan anggaran",
+      isi: [
+        `<p>Tim bertambah. Tagihan sekarang berisi puluhan baris, dan tim keuangan bertanya: "Yang ini punya pipeline gudang atau percobaanmu?" Nama sumber daya seperti <code>vm2-test-baru</code> tidak membantu.</p>
+<p><b>Tag</b> adalah pasangan nama dan nilai yang ditempelkan ke sumber daya, misalnya <code>proyek = gudang</code> atau <code>lingkungan = uji</code>. Setiap sumber daya Azure boleh punya paling banyak 50 tag (beberapa jenis hanya 15). Di analisis biaya Azure Cost Management, tagihan bisa dikelompokkan menurut tag.</p>`,
+        { lang: "py", code: `import pandas as pd
+
+biaya = pd.DataFrame([
+    ("vm-skrip-malam", 6.00, "gudang"),
+    ("akun-penyimpanan", 4.00, "gudang"),
+    ("vm2-test-baru", 144.00, None),
+    ("fabric-laporan", 40.00, "laporan"),
+], columns=["sumber_daya", "biaya", "tag_proyek"])
+
+biaya["tag_proyek"] = biaya["tag_proyek"].fillna("belum diberi tag")
+print(biaya.groupby("tag_proyek")["biaya"].sum().sort_values(ascending=False))`,
+          note: "Angka biayanya karangan. Baris terbesar justru yang belum diberi tag: tidak ada yang merasa memilikinya." },
+        `<p>Tiga hal yang sering membuat tag mengecewakan:</p>
+<ul><li>Sumber daya <b>tidak mewarisi</b> tag milik <i>resource group</i> atau <i>subscription</i>-nya. Di Cost Management ada pengaturan <i>tag inheritance</i> yang menempelkan tag induk ke catatan pemakaian, bukan ke sumber dayanya.</li>
+<li>Tag disimpan sebagai teks biasa. Jangan menaruh kata sandi atau data pribadi di dalamnya.</li>
+<li>Nilai tag membedakan huruf besar dan kecil: <code>Gudang</code> dan <code>gudang</code> bisa jadi dua kelompok. Sepakati ejaannya sejak awal.</li></ul>
+<h3>Supaya tahu sebelum tagihan datang</h3>
+<p>Anggaran di Cost Management punya sampai lima ambang, dan tiap ambang bisa memantau salah satu dari dua angka:</p>
+<div class="tw"><table class="t"><tr><th>Jenis peringatan</th><th>Menyala saat</th></tr>
+<tr><td><b>Actual</b></td><td>Biaya yang sudah terjadi melewati ambang, misalnya 80% anggaran</td></tr>
+<tr><td><b>Forecasted</b></td><td>Perkiraan biaya sampai akhir periode melewati ambang, walau uangnya belum keluar</td></tr></table></div>
+<p>Pasang keduanya: <i>forecasted</i> memberimu waktu untuk bertindak, <i>actual</i> memastikan kamu tidak melewatkannya. Anggaran dievaluasi setiap 24 jam, jadi mesin mahal yang baru dinyalakan bisa berjalan seharian sebelum ada email.</p>`,
+      ],
+      cek: {
+        q: "Kamu memberi tag <code>proyek = gudang</code> pada satu resource group. Di analisis biaya, VM di dalamnya tampil tanpa tag. Kenapa?",
+        opsi: [
+          { t: "Tag induk tidak otomatis turun ke sumber daya di dalamnya", benar: true, kenapa: "Beri tag di VM-nya, atau nyalakan tag inheritance di Cost Management untuk catatan biayanya." },
+          { t: "VM tidak bisa diberi tag, hanya kelompoknya yang bisa", kenapa: "Sumber daya, resource group, dan subscription semuanya bisa diberi tag." },
+          { t: "Tag baru berlaku setelah VM dihentikan dan dinyalakan", kenapa: "Status VM tidak mengatur tag. Masalahnya tag itu tidak pernah ditempelkan ke VM." },
+        ],
+      },
+      latihan: ["cloud-01-22", "cloud-01-23"],
+    },
+    {
       title: "Bulan depan bisa lebih kecil?",
       isi: [
         `<p>Balasan untuk tim keuangan berisi tiga kebiasaan. Yang pertama paling cepat terasa: <b>matikan yang tidak dipakai</b>. VM sampai status deallocated, kapasitas Fabric dijeda di luar jam kerja (bisa dijadwalkan), dan berkas lama dipindah ke tingkat akses yang lebih dingin. Dokumentasi Azure Data Lake Storage menyebut komputasi bisa lebih dari 85% total biaya di banyak pekerjaan, jadi periksa mesinnya dulu.</p>
-<p>Yang kedua: <b>simpan dalam format kolom</b>. Parquet, yang kamu kenal dari bab pandas, lebih kecil dari CSV dan bisa dibaca sebagian kolomnya saja:</p>`,
+<p>Yang kedua: <b>simpan dalam format kolom</b>. Parquet, yang kamu kenal dari bab pandas, lebih kecil dari CSV dan bisa dibaca sebagian kolomnya saja. Dokumentasi Amazon Athena menyebut format kolom menghemat ruang simpan dan mengurangi data yang dibaca saat query:</p>`,
         { lang: "py", code: `import os
 import pandas as pd
 
@@ -289,6 +447,10 @@ print("baris September 2024:", hasil.num_rows)`,
       latihan: ["cloud-01-11", "cloud-01-12"],
     },
   ],
+  perintah: [
+    { kelompok: "Partisi berkas dengan pyarrow", bentuk: "pq.write_to_dataset(tabel, folder, partition_cols=[kolom])", arti: "Menulis tabel ke folder per nilai kolom (kolom=nilai). Kolom yang nilainya hampir selalu unik menghasilkan banyak berkas kecil.", lain: true },
+    { bentuk: "pq.read_table(folder, filters=[(kolom, \"=\", nilai)])", arti: "Membaca hanya folder partisi yang cocok. Saringan pada kolom lain tidak membuat folder dilewati.", lain: true },
+  ],
   tsql: [],
   summary: [
     "Cloud adalah layanan komputasi yang disewa lewat internet dan dibayar sesuai pemakaian; lawannya on-premises.",
@@ -301,6 +463,10 @@ print("baris September 2024:", hasil.num_rows)`,
     "Hak akses Azure: Entra ID untuk autentikasi, RBAC (siapa + peran + cakupan) untuk otorisasi, dengan prinsip hak akses minimum.",
     "Program memakai managed identity atau service principal; rahasia disimpan di Key Vault, tidak pernah di kode.",
     "Kapasitas Fabric (F2–F8192, dalam CU) ditagih per detik dan bisa dijeda; penyimpanannya ditagih terpisah dan tetap ditagih saat dijeda.",
+    "Hybrid cloud menyambungkan server sendiri dengan public cloud; multicloud memakai lebih dari satu penyedia.",
+    "Availability zone adalah pusat data terpisah dalam satu region. LRS, ZRS, GRS, dan GZRS menentukan di mana salinan disimpan, dan tidak melindungi dari penghapusan.",
+    "Scale up mengganti mesin dengan yang lebih besar (VM restart), scale out menambah jumlahnya. Spot VM murah tetapi bisa diambil kembali.",
+    "Baca tarif dari satuannya, tandai sumber daya dengan tag, dan pasang peringatan anggaran actual dan forecasted.",
     "Hemat dengan mematikan yang tidak dipakai, menyimpan sebagai Parquet, dan mempartisi menurut kolom yang sering disaring.",
   ],
   drills,

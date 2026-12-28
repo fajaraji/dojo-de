@@ -51,7 +51,7 @@ export default {
   title: "Spark dan PySpark",
   topik: "driver, executor, partisi, task, shuffle, lazy evaluation, DataFrame PySpark, broadcast join, Spark SQL",
   lead: "Kamu diminta menghitung pesanan per channel dengan cara yang tetap jalan saat datanya tidak muat lagi di satu laptop. Di akhir bab kamu bisa membaca kode PySpark dan menjelaskan apa yang dikerjakan banyak komputer di belakangnya.",
-  minutes: 75,
+  minutes: 95,
   goals: [
     "Menjelaskan kapan Spark dibutuhkan: data yang terlalu besar untuk memori satu mesin, diolah bersama oleh banyak mesin.",
     "Menjelaskan peran driver, executor, partisi, dan task.",
@@ -59,6 +59,8 @@ export default {
     "Membedakan transformasi dan aksi, dan menjelaskan lazy evaluation.",
     "Menjelaskan apa itu shuffle, kenapa mahal, dan cara menguranginya, termasuk broadcast join.",
     "Menjalankan Spark SQL dengan <code>createOrReplaceTempView</code> dan <code>spark.sql</code>, lalu menulis padanannya di pandas dan PostgreSQL.",
+    "Membedakan transformasi narrow dan wide, dan menemukan shuffle di keluaran <code>explain()</code>.",
+    "Menjelaskan hubungan Spark dengan Hadoop, HDFS, MapReduce, YARN, dan Hive.",
     "Mengenali bentuk notebook Spark di Fabric Lakehouse: jalur <code>Files/</code> dan <code>saveAsTable</code> ke tabel Delta.",
   ],
   terms: [
@@ -74,6 +76,13 @@ export default {
     { term: "aksi", def: "Operasi Spark yang meminta hasil, misalnya show, count, collect, dan menulis data. Aksi memicu perhitungan." },
     { term: "shuffle", def: "Pengaturan ulang data antarpartisi supaya baris dengan kunci yang sama berkumpul, biasanya dengan menyalin data antar-executor dan antarmesin. Mahal karena memakai disk, serialisasi, dan jaringan." },
     { term: "broadcast join", def: "Join yang menyalin tabel kecil ke setiap mesin pekerja, sehingga tabel besar tidak perlu di-shuffle." },
+    { term: "narrow", def: "Transformasi yang setiap partisi hasilnya hanya bergantung pada sedikit partisi asal, sehingga tidak perlu shuffle. Contoh: filter dan select." },
+    { term: "wide", def: "Transformasi yang harus mengumpulkan baris dari banyak partisi, sehingga memicu shuffle. Contoh: groupBy dan join biasa." },
+    { term: "hadoop", def: "Proyek Apache untuk menyimpan dan mengolah data besar di banyak mesin. Bagian utamanya HDFS (berkas), YARN (jatah mesin dan jadwal), dan MapReduce (pengolahan)." },
+    { term: "hdfs", def: "Hadoop Distributed File System: sistem berkas yang memecah berkas menjadi blok dan menyalinnya ke beberapa mesin." },
+    { term: "yarn", def: "Bagian Hadoop yang membagikan sumber daya cluster dan menjadwalkan tugas." },
+    { term: "mapreduce", def: "Cara mengolah paralel di Hadoop: tahap map mengolah potongan data, tahap reduce meringkas hasil yang dikumpulkan per kunci." },
+    { term: "hive", def: "Apache Hive: gudang data di atas Hadoop yang di-query dengan bahasa mirip SQL; Hive Metastore menyimpan daftar tabelnya." },
     { term: "temp view", def: "Nama sementara untuk sebuah DataFrame supaya bisa di-query dengan Spark SQL. Hilang saat sesi Spark berakhir." },
   ],
   introduces: [],
@@ -216,7 +225,7 @@ items = pd.read_csv("/data/app/order_items.csv")
 items["line_total"] = items["qty"] * items["unit_price"] - items["discount"]
 banyak = items[items["qty"] >= 3][["order_id", "product_id", "qty", "line_total"]]
 print(len(banyak))
-print(banyak.head(3).to_string(index=False))`, note: "Bisa dijalankan. Ada 2919 baris dengan <code>qty</code> minimal 3, dimulai dari pesanan 100004." },
+print(banyak.head(3).to_string(index=False))`, note: "Bisa dijalankan. Ada 2919 baris dengan <code>qty</code> minimal 3, sama dengan <code>select count(*) from app.order_items where qty &gt;= 3</code>, dimulai dari pesanan 100004." },
         `<aside class="jebak"><p>Jangan memanggil <code>withColumn</code> berulang kali dalam perulangan untuk menambah banyak kolom. Dokumentasi PySpark memperingatkan rencananya jadi sangat besar, bisa lambat sampai error. Pakai satu <code>select</code>.</p></aside>`,
       ],
       cek: {
@@ -263,6 +272,78 @@ print(langkah2.count())`, note: "Contoh untuk dibaca. Sampai baris <code>explain
         ],
       },
       latihan: ["cloud-03-02", "cloud-03-03", "cloud-03-12"],
+    },
+    {
+      title: "Langkah mana yang mahal? Membaca rencana dengan explain",
+      isi: [
+        `<p>Data engineer senior melihat kodemu dan bertanya: "Langkah mana yang memaksa data menyeberang antarmesin?" Kamu bisa menebaknya, lalu memeriksanya.</p>
+<p>Ada dua golongan transformasi. Pada <b>narrow</b>, setiap partisi hasil hanya bergantung pada sedikit partisi asal, sehingga beberapa langkah bisa dijalankan sambung-menyambung di tempat yang sama. <code>filter</code>, <code>select</code>, dan <code>withColumn</code> termasuk ini. Yang sebaliknya, yang lazim disebut <b>wide</b>, mengumpulkan baris dari banyak partisi, jadi harus shuffle dulu. <code>groupBy</code>, join biasa, dan <code>repartition</code> termasuk ini. <code>repartition</code> selalu mengirim ulang seluruh data lewat jaringan.</p>
+<div class="tw"><table class="t"><tr><th></th><th>Narrow</th><th>Wide</th></tr>
+<tr><td>Contoh</td><td><code>filter</code>, <code>select</code>, <code>withColumn</code></td><td><code>groupBy</code>, <code>join</code>, <code>repartition</code></td></tr>
+<tr><td>Data pindah antarmesin?</td><td>Tidak</td><td>Ya, shuffle</td></tr>
+<tr><td>Di rencana</td><td>Baris seperti <code>Filter</code> atau <code>Project</code></td><td>Ada baris <code>Exchange</code></td></tr></table></div>
+<p><code>df.explain()</code> mencetak rencana fisik, yaitu langkah yang benar-benar akan dijalankan, tanpa menjalankannya. <code>df.explain(mode="formatted")</code> menampilkannya sebagai garis besar diikuti rincian tiap simpul, dan <code>mode="cost"</code> menambahkan perkiraan ukuran kalau tersedia. Berikut contoh dari dokumentasi Spark, untuk join dua tabel besar (dibaca di sini, bukan dijalankan):</p>
+<pre>== Physical Plan ==
+* Project (12)
++- * SortMergeJoin Inner (11)
+   :- * Sort (5)
+   :  +- Exchange (4) // DATA SHUFFLE
+   :     +- * Filter (3)
+   :        +- * ColumnarToRow (2)
+   :           +- BatchScan (1)
+   +- * Sort (10)
+      +- Exchange (9) // DATA SHUFFLE
+         +- * Filter (8)
+            +- * ColumnarToRow (7)
+               +- BatchScan (6)</pre>
+<p>Bacalah dari bawah ke atas, mengikuti nomor dalam kurung. <code>BatchScan</code> membaca tabel, <code>Filter</code> menyaring, lalu <code>Exchange</code> menukar data antarpartisi. Dua sisi join masing-masing punya satu <code>Exchange</code>, berarti dua shuffle. Sesudahnya kedua sisi diurutkan dan digabung (<code>SortMergeJoin</code>), dan <code>Project</code> memilih kolom. Angka tanpa nama kolom dan komentar <code>// DATA SHUFFLE</code> ditulis oleh dokumentasi untuk menandainya.</p>
+<aside class="kerja"><p>Saat ditanya kenapa sebuah job lambat, hitung baris <code>Exchange</code> di rencananya lebih dulu. Lalu tanyakan mana yang bisa dihindari, misalnya dengan broadcast untuk tabel kecil.</p></aside>`,
+      ],
+      cek: {
+        q: "Rencana sebuah query tidak berisi satu pun baris <code>Exchange</code>. Apa artinya?",
+        opsi: [
+          { t: "Tidak ada shuffle di rencana itu", benar: true, kenapa: "Exchange adalah langkah menukar data antarpartisi. Tanpa itu, tiap partisi selesai di tempatnya." },
+          { t: "Query itu belum pernah dijalankan sama sekali", kenapa: "explain memang tidak menjalankan apa pun, ada atau tidak ada Exchange." },
+          { t: "Tabelnya kosong, jadi tidak ada yang ditukar", kenapa: "Rencana disusun dari bentuk perintahnya, bukan dari ada tidaknya baris." },
+        ],
+      },
+      latihan: ["cloud-03-16", "cloud-03-17"],
+    },
+    {
+      title: "Omzet per merek: gabungkan, lalu jumlahkan",
+      isi: [
+        `<p>Tim pemasaran minta tiga merek dengan omzet terbesar. Merek ada di tabel produk, sedangkan jumlah dan harga ada di rincian pesanan. Jadi kamu perlu <code>join</code>, lalu <code>groupBy().agg()</code>.</p>
+<p><code>df.groupBy("kolom").agg(...)</code> mengelompokkan seperti GROUP BY, dan isi <code>agg</code> adalah fungsi dari <code>sf</code>. <code>.alias("nama")</code> memberi nama kolom hasil. <code>kiri.join(kanan, "kunci", "left")</code> menggabung dua DataFrame: argumen kedua nama kolom kunci yang ada di keduanya, argumen ketiga jenisnya. Bawaannya <code>inner</code>; ada <code>left</code>, <code>right</code>, <code>full</code>, <code>semi</code>, dan <code>anti</code> (baris kiri tanpa pasangan, seperti NOT EXISTS). <code>sort("kolom")</code> mengurutkan naik, <code>sort("kolom", ascending=False)</code> turun.</p>`,
+        { lang: "file", filename: "kelompok.py", code: `from pyspark.sql import functions as sf
+
+items = spark.read.csv("data/order_items.csv", header=True, inferSchema=True)
+products = spark.read.csv("data/products.csv", header=True, inferSchema=True)
+
+per_merek = (items
+             .withColumn("line_total", items["qty"] * items["unit_price"] - items["discount"])
+             .join(products.select("product_id", "brand"), "product_id", "inner")
+             .groupBy("brand")
+             .agg(sf.sum("line_total").alias("omzet"))
+             .sort("omzet", ascending=False))
+per_merek.show(3)`, note: "Contoh untuk dibaca. Kalau <code>products</code> ditandai kecil dengan <code>sf.broadcast</code>, join-nya tidak perlu shuffle, tetapi <code>groupBy</code> tetap perlu." },
+        { lang: "py", code: `import pandas as pd
+
+items = pd.read_csv("/data/app/order_items.csv")
+products = pd.read_csv("/data/app/products.csv")
+items["line_total"] = items["qty"] * items["unit_price"] - items["discount"]
+gabung = items.merge(products[["product_id", "brand"]], on="product_id", how="inner")
+per_merek = gabung.groupby("brand").agg(omzet=("line_total", "sum")).reset_index()
+print(per_merek.sort_values("omzet", ascending=False).head(3).to_string(index=False))`, note: "Padanan pandas yang bisa dijalankan. Tiga teratas: Lumbung 1.178.909.900, Cendana 855.098.700, Kirana 742.612.700." },
+      ],
+      cek: {
+        q: "Kamu ingin daftar produk yang belum pernah terjual, dengan <code>products</code> di kiri. Jenis join apa?",
+        opsi: [
+          { t: "anti", benar: true, kenapa: "anti mengembalikan baris kiri yang tidak punya pasangan di kanan." },
+          { t: "semi", kenapa: "semi mengembalikan yang sebaliknya: baris kiri yang punya pasangan." },
+          { t: "inner", kenapa: "inner hanya memberi baris yang cocok di kedua sisi, jadi produk tanpa penjualan hilang." },
+        ],
+      },
+      latihan: ["cloud-03-18"],
     },
     {
       title: "Pesanan per pulau: perlukah kedua tabel dipindahkan?",
@@ -340,7 +421,7 @@ hasil.show()`, note: "Contoh untuk dibaca, melanjutkan <code>per_channel.py</cod
 orders.write.mode("overwrite").partitionBy("channel").parquet("hasil/orders_per_channel")`, note: "Contoh untuk dibaca. Perintah kedua membuat satu subfolder per channel, yaitu <code>channel=android</code>, <code>channel=ios</code>, dan <code>channel=web</code>. Spark mengenali kolom itu lagi dari nama foldernya. Jangan lakukan ini untuk kolom yang nilainya sangat banyak, seperti <code>order_id</code>." },
         `<p><code>mode</code> menentukan apa yang terjadi kalau tujuannya sudah berisi data: <code>errorifexists</code> (bawaan) gagal, <code>append</code> menambah, <code>ignore</code> tidak menulis apa pun, dan <code>overwrite</code> mengganti, dengan menghapus data lama lebih dulu. Bentuk panjang perintahnya <code>df.write.mode("overwrite").format("parquet").save(path)</code>. Mode ini tidak memakai penguncian dan tidak <i>atomic</i> (tidak dijamin utuh atau batal seluruhnya), jadi <code>overwrite</code> yang gagal di tengah bisa meninggalkanmu tanpa data lama.</p>
 <h3>Di Fabric</h3>
-<p>Di Microsoft Fabric, Spark dipakai lewat <b>notebook</b>: halaman berisi sel kode yang dijalankan satu per satu, dalam PySpark, Scala, Spark SQL, atau SparkR. Variabel <code>spark</code> sudah tersedia, dan <i>starter pool</i> (mesin siap pakai) biasanya membuka sesi dalam 5–10 detik. Satu node menjalankan driver, setiap node lain satu executor. Workspace baru memakai Fabric Runtime 2.0 (Spark 4.1 dan Delta Lake 4.2). Jalur seperti <code>Files/...</code> dibaca dari <i>default lakehouse</i>, lakehouse yang disematkan di notebook.</p>`,
+<p>Di Microsoft Fabric, Spark dipakai lewat <b>notebook</b>: halaman berisi sel kode yang dijalankan satu per satu, dalam PySpark, Scala, Spark SQL, atau SparkR. Variabel <code>spark</code> sudah tersedia, dan <i>starter pool</i> (mesin siap pakai) biasanya membuka sesi dalam 5–10 detik. Satu node menjalankan driver, setiap node lain satu executor, dan indikator di bawah sel menampilkan job, stage, serta jumlah task. Workspace baru memakai Fabric Runtime 2.0 (Spark 4.1 dan Delta Lake 4.2). Jalur seperti <code>Files/...</code> dibaca dari <i>default lakehouse</i>, lakehouse yang disematkan di notebook.</p>`,
         { lang: "file", filename: "notebook Fabric, sel 1 (PySpark)", code: `orders = spark.read.csv("Files/tokokita/orders.csv", header=True, inferSchema=True)
 selesai = orders.filter(orders["status"] == "completed")
 selesai.write.mode("overwrite").format("delta").saveAsTable("orders_selesai")`, note: "Contoh untuk dibaca. Hasilnya tabel Delta (berkas Parquet ditambah catatan transaksi <code>_delta_log</code>) di bagian Tables lakehouse, yang tetap ada sesudah sesi berakhir. <code>mode(\"append\")</code> menambah ke tabel yang sudah ada." },
@@ -366,6 +447,55 @@ ORDER BY channel`, note: "Contoh untuk dibaca. <code>%%sql</code> mengubah bahas
       },
       latihan: ["cloud-03-06", "cloud-03-15"],
     },
+    {
+      title: "\"Dulu kami pakai Hadoop.\" Apa hubungannya?",
+      isi: [
+        `<p>Di rapat, data engineer senior bilang tim lamanya memakai Hadoop, dan rekan lain menyebut Hive. Kata-kata itu masih muncul di lowongan kerja. Ini peta singkatnya.</p>
+<p><b>Hadoop</b> adalah proyek untuk menyimpan dan mengolah data besar di banyak mesin. Tiga bagiannya yang penting:</p>
+<div class="tw"><table class="t"><tr><th>Bagian</th><th>Tugasnya</th></tr>
+<tr><td><b>HDFS</b> (<i>Hadoop Distributed File System</i>)</td><td>Sistem berkas yang dipecah ke banyak mesin. Berkas dibagi menjadi blok (lazimnya 128 MB), dan setiap blok disalin ke beberapa mesin. Satu <i>NameNode</i> mencatat daftar berkas, banyak <i>DataNode</i> menyimpan isinya</td></tr>
+<tr><td><b>YARN</b></td><td>Pembagi jatah mesin dan penjadwal tugas di cluster</td></tr>
+<tr><td><b>MapReduce</b></td><td>Cara mengolah paralel di atas YARN</td></tr></table></div>
+<p>MapReduce punya dua tahap utama yang kamu buat sendiri. <i>Map</i> mengolah potongan data secara bersamaan dan menghasilkan pasangan kunci dan nilai. <i>Reduce</i> menerima pasangan yang sudah dikumpulkan per kunci (lewat tahap <i>shuffle</i> dan <i>sort</i>) lalu meringkasnya. Masukan dan keluaran disimpan di sistem berkas. Itu bentuk yang sama dengan "hitung di tempat, tukar, jumlahkan" di bab ini.</p>
+<p><b>Hive</b> adalah gudang data di atas Hadoop: kamu menulis query mirip SQL, dan <i>Hive Metastore</i> menyimpan daftar tabel serta partisinya. Folder <code>bulan=2024-09/</code> di bab konsep cloud memakai gaya ini.</p>
+<p>Spark bukan bagian dari Hadoop, tetapi cocok dengannya. Spark bisa membaca HDFS dan tabel Hive, dan bisa berjalan di YARN. Ia juga bisa jalan tanpa Hadoop sama sekali, asal cluster punya tempat berkas bersama. Data sementara bisa disimpan di memori, dan tumpah ke disk kalau tidak muat. Di platform cloud sekarang, tempat berkas bersama itu biasanya penyimpanan objek.</p>`,
+      ],
+      cek: {
+        q: "Lowongan kerja menyebut \"migrasi dari HDFS ke penyimpanan objek\". Apa yang dipindahkan?",
+        opsi: [
+          { t: "Tempat berkas datanya disimpan", benar: true, kenapa: "HDFS adalah sistem berkas. Mesin pengolahnya, misalnya Spark, bisa tetap dipakai." },
+          { t: "Penjadwal tugas di cluster", kenapa: "Penjadwal dan pembagi jatah mesin adalah urusan YARN, bukan HDFS." },
+          { t: "Bahasa query yang dipakai analis", kenapa: "Query mirip SQL adalah urusan Hive, bukan tempat berkas." },
+        ],
+      },
+      latihan: ["cloud-03-19"],
+    },
+  ],
+  perintah: [
+    { kelompok: "PySpark: mulai dan membaca", bentuk: "spark = SparkSession.builder.appName(nama).getOrCreate()", arti: "Pintu masuk PySpark. Di notebook Fabric variabel spark sudah ada.", lain: true },
+    { bentuk: "spark.read.csv(path, header=True, inferSchema=True)", arti: "Membaca CSV. inferSchema membaca data sekali lagi; kedua opsi bawaannya False.", lain: true },
+    { bentuk: "spark.read.parquet(path)", arti: "Membaca Parquet. Tipe kolom sudah tersimpan di berkas.", lain: true },
+    { kelompok: "PySpark: transformasi", bentuk: "df.select(\"a\", \"b\")", arti: "Memilih kolom. Hasilnya DataFrame baru.", lain: true },
+    { bentuk: "df.filter(df[\"qty\"] >= 3)", arti: "Menyaring baris. Hasil harus ditampung di variabel.", lain: true },
+    { bentuk: "df.withColumn(\"nama\", ekspresi)", arti: "Menambah atau mengganti kolom. Jangan dipanggil berulang dalam perulangan.", lain: true },
+    { bentuk: "df.groupBy(\"kolom\").agg(sf.count(\"b\").alias(\"n\"), sf.sum(\"c\").alias(\"s\"))", arti: "Kelompokkan lalu hitung. alias sama dengan AS. Memicu shuffle.", lain: true },
+    { bentuk: "kiri.join(kanan, \"kunci\", \"left\")", arti: "Gabung. Jenis: inner (bawaan), left, right, full, semi, anti.", lain: true },
+    { bentuk: "sf.broadcast(df)", arti: "Menandai tabel kecil supaya disalin ke tiap executor. Jangan untuk tabel besar.", lain: true },
+    { bentuk: "df.sort(\"kolom\", ascending=False)", arti: "Urutkan; tanpa ascending=False urutannya naik.", lain: true },
+    { kelompok: "PySpark: aksi dan pemeriksaan", bentuk: "df.show(n)", arti: "Aksi: menampilkan n baris (bawaan 20).", lain: true },
+    { bentuk: "df.take(n)", arti: "Aksi: mengambil n baris ke driver.", lain: true },
+    { bentuk: "df.count()", arti: "Aksi: jumlah baris.", lain: true },
+    { bentuk: "df.collect()", arti: "Aksi: semua baris ke driver. Bisa membuat driver kehabisan memori, begitu juga toPandas().", lain: true },
+    { bentuk: "df.explain(mode=\"formatted\")", arti: "Mencetak rencana tanpa menjalankan. Exchange berarti shuffle.", lain: true },
+    { kelompok: "PySpark: SQL dan menulis", bentuk: "df.createOrReplaceTempView(\"orders\")", arti: "Memberi nama sementara untuk SQL; hilang saat sesi berakhir.", lain: true },
+    { bentuk: "spark.sql(\"SELECT ...\")", arti: "Menjalankan SQL dan mengembalikan DataFrame.", lain: true },
+    { bentuk: "df.write.mode(\"overwrite\").parquet(path)", arti: "mode: errorifexists (bawaan), overwrite, append, ignore. Overwrite tidak atomic.", lain: true },
+    { bentuk: "df.write.mode(\"overwrite\").partitionBy(\"kolom\").parquet(path)", arti: "Subfolder per nilai kolom, misalnya channel=web/. Jangan untuk kolom bernilai sangat banyak.", lain: true },
+    { bentuk: "df.write.mode(\"overwrite\").format(\"delta\").saveAsTable(\"nama_tabel\")", arti: "Tabel Delta di lakehouse; append menambah.", lain: true },
+    { kelompok: "Menjalankan", bentuk: "spark-submit --master local[*] program.py", arti: "Menjalankan berkas program Spark dalam mode lokal.", lain: true },
+    { kelompok: "Padanan SQL, pandas, PySpark", bentuk: "SELECT a, b  →  df[[\"a\", \"b\"]]  →  df.select(\"a\", \"b\")", arti: "Peta SQL, pandas, PySpark untuk memilih kolom.", lain: true },
+    { bentuk: "GROUP BY a  →  .groupby(\"a\").agg(n=(\"b\", \"count\"))  →  .groupBy(\"a\").agg(sf.count(\"b\").alias(\"n\"))", arti: "Perhatikan groupby (pandas) dan groupBy (PySpark).", lain: true },
+    { bentuk: "JOIN ... USING (k)  →  .merge(kanan, on=\"k\", how=\"inner\")  →  .join(kanan, \"k\", \"inner\")", arti: "Kunci yang sama harus ada di kedua sisi.", lain: true },
   ],
   tsql: [],
   summary: [
@@ -374,6 +504,8 @@ ORDER BY channel`, note: "Contoh untuk dibaca. <code>%%sql</code> mengubah bahas
     "groupBy dan join memicu shuffle: data dipindah antarpartisi dan antarmesin, mahal karena disk, serialisasi, dan jaringan. Saring dan pilih kolom lebih dulu; tabel kecil di-broadcast.",
     "Transformasi (select, filter, withColumn, groupBy, join) hanya dicatat; aksi (show, count, collect, write) memicu perhitungan. Itulah lazy evaluation.",
     "Jangan collect() atau toPandas() data besar; driver bisa kehabisan memori. Pakai show(n), take(n), atau tulis hasilnya.",
+    "Narrow (filter, select) tidak menukar data; wide (groupBy, join, repartition) memicu shuffle, terlihat sebagai Exchange di explain().",
+    "Hadoop = HDFS, YARN, MapReduce; Hive menambah query mirip SQL dan metastore. Spark bisa membaca semuanya, atau jalan tanpa Hadoop.",
     "createOrReplaceTempView + spark.sql menjalankan SQL atas DataFrame; view hilang saat sesi berakhir.",
     "Di notebook Fabric, variabel <code>spark</code> sudah tersedia, dan <code>saveAsTable(...)</code> dengan format delta membuat tabel Delta di lakehouse.",
   ],

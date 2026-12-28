@@ -104,3 +104,17 @@ test("halaman memuat ulang sendiri kalau berkas aplikasi datang setengah lama se
   assert.ok(awal > 0 && awal < utama, "awal.js harus dimuat sebelum main.js");
   assert.match(await baca("app/main.js"), /document\.documentElement\.dataset\.jalan = /, "main.js harus memberi tanda bahwa aplikasi sudah berjalan");
 });
+
+test("tautan ke bab lain: nomornya mengikuti menu, dan bab yang belum tampil tidak menjadi tautan mati", async () => {
+  const { nomorBab } = await import("../../app/bagian.js"), { LESSON_ORDER } = await import("../../content/index.js");
+  const ids = ["sql-01", "sql-05"];
+  assert.equal(nomorBab('<a href="#sql-05">bab 99</a>, <a href="#sql-05/3">bab 99</a>', ids), '<a href="#sql-05">bab 2</a>, <a href="#sql-05/3">bab 2</a>');
+  assert.equal(nomorBab('lihat <a href="#sql-17">bab tentang tabel sementara</a> dan <a href="#kamus">kamus</a>', ids), 'lihat bab tentang tabel sementara dan <a href="#kamus">kamus</a>');
+  const semua = (x) => typeof x === "string" ? [x] : Array.isArray(x) ? x.flatMap(semua) : x && typeof x === "object" ? Object.values(x).flatMap(semua) : [];
+  const { loadLessons } = await import("../../content/index.js"), lessons = await loadLessons(), byId = new Map(lessons.map(L => [L.id, L])), salah = [];
+  for (const L of lessons) for (const t of semua(L)) for (const [, id, hal] of t.matchAll(/<a href="#((?:sql|model|capstone|tools|py|pipe|cloud|adv|fabric|bi|kerja|career)-\w+)(?:\/(\d+))?"/g)) {
+    if (!LESSON_ORDER.includes(id)) salah.push(`${L.id}: bab ${id} tidak ada`);
+    else if (hal && byId.has(id) && +hal > byId.get(id).sections.length + 2) salah.push(`${L.id}: ${id} tidak punya halaman ${hal}`);
+  }
+  assert.deepEqual(salah, []);
+});

@@ -8,12 +8,14 @@ export default {
   id: "cloud-06",
   part: "cloud",
   title: "Peta AWS dan GCP untuk data engineer",
-  topik: "S3, Cloud Storage, Redshift, BigQuery, Spark terkelola, Airflow terkelola, Kinesis, Pub/Sub, IAM, BigQuery sandbox",
+  topik: "S3, Cloud Storage, Redshift, BigQuery, Athena, database dan CDC, Spark terkelola, Airflow terkelola, Kinesis, Pub/Sub, IAM, BigQuery sandbox",
   lead: "Lowongan yang kamu incar menyebut AWS atau Google Cloud, padahal kamu belajar di Azure dan Fabric. Di akhir bab kamu bisa menerjemahkan satu pipeline TokoKita ke tiga cloud, dan tahu apa yang harus dicek sebelum menyebut dua layanan sepadan.",
-  minutes: 75,
+  minutes: 90,
   goals: [
     "Memetakan setiap kebutuhan data (penyimpanan objek, gudang data, Spark, orkestrasi, aliran peristiwa, katalog, hak akses) ke layanan Azure/Fabric, AWS, dan Google Cloud.",
     "Memakai halaman perbandingan resmi Microsoft dan Google, dan tahu bahwa padanan di sana bukan pengganti satu lawan satu.",
+    "Menjalankan SQL langsung di atas berkas (Athena, external table) dan tahu batasnya.",
+    "Menyebut padanan database aplikasi, NoSQL, CDC, fungsi serverless, rahasia, pemantauan, dan laporan di tiga cloud.",
     "Menulis ulang query dari dialek BigQuery, Redshift, dan T-SQL Fabric Warehouse ke PostgreSQL, dan sebaliknya.",
     "Membedakan hak akses di Entra ID dan Azure RBAC, IAM AWS, dan IAM Google Cloud.",
     "Memilih akun gratis untuk berlatih, termasuk BigQuery sandbox yang tidak meminta kartu kredit.",
@@ -23,6 +25,8 @@ export default {
     { term: "serverless", def: "Cara memakai layanan tanpa menyiapkan atau mengurus server sendiri. Dokumentasi AWS Glue menjelaskannya sebagai tidak ada infrastruktur yang perlu dikelola." },
     { term: "bucket", def: "Wadah objek (berkas beserta keterangannya) di Amazon S3 dan Google Cloud Storage. Nama dan lokasinya dipilih saat bucket dibuat." },
     { term: "padanan layanan", def: "Layanan di cloud lain yang memenuhi kebutuhan yang sama. Halaman perbandingan resmi menegaskan padanan tidak selalu punya fitur yang sama persis." },
+    { term: "external table", def: "Tabel yang datanya tetap berada di berkas luar gudang data. Query membacanya di tempat, tanpa memuatnya." },
+    { term: "cdc", def: "Change data capture: mengambil hanya baris yang ditambah, diubah, atau dihapus di database sumber." },
     { term: "free tier", def: "Program pemakaian gratis dari penyedia cloud, biasanya berupa kredit untuk waktu terbatas dan jatah gratis bulanan untuk layanan tertentu." },
     { term: "bigquery sandbox", def: "Cara memakai BigQuery tanpa kartu kredit dan tanpa akun penagihan, dengan batas penyimpanan, batas query bulanan, dan tabel yang otomatis terhapus setelah 60 hari." },
   ],
@@ -43,7 +47,7 @@ export default {
 <tr><td>Mengatur siapa boleh melihat</td><td>Peran workspace, Entra ID</td><td>?</td><td>?</td></tr></table></div>
 <p>Isian tiap kotak disebut <b>padanan layanan</b>: layanan di cloud lain yang memenuhi kebutuhan yang sama. Sebagian besar adalah <b>layanan terkelola</b>, artinya penyedia mengurus mesin, pemasangan, dan pembaruannya.</p>
 <p>Microsoft dan Google menerbitkan halaman perbandingan resmi, dan bab ini disusun dari sana (dicek 27 November 2026). Microsoft mengingatkan bahwa pasangan di halaman itu tidak selalu punya fitur yang sama persis. Jadi peta ini titik awal.</p>
-<p>Yang pertama berbeda adalah wadah terluarnya, tempat semua layanan yang kamu sewa dikumpulkan dan ditagih. AWS memakai <b>akun AWS</b>. Azure memakai <b>subscription</b>, yang menurut Microsoft mirip akun AWS. Google Cloud memakai <b>project</b>, yang bisa dikelompokkan dalam folder dan organisasi.</p>`,
+<p>Yang pertama berbeda adalah wadah terluarnya, tempat semua layanan yang kamu sewa dikumpulkan dan ditagih. AWS memakai <b>akun AWS</b>. Azure memakai <b>subscription</b>, yang menurut Microsoft mirip akun AWS. Google Cloud memakai <b>project</b>, yang bisa dikelompokkan dalam folder dan organisasi. Di Fabric, item berada di <i>workspace</i>, dan setiap workspace memakai kapasitas yang terikat ke satu region (lokasi pusat data).</p>`,
       ],
       cek: {
         q: "Pewawancara bertanya apakah kamu pernah memakai layanan AWS untuk pipeline harian. Kamu hanya pernah memakai Fabric. Jawaban mana yang paling berguna?",
@@ -178,6 +182,28 @@ ORDER BY bulan;</pre>
       latihan: ["cloud-06-04", "cloud-06-05", "cloud-06-06"],
     },
     {
+      title: "Berkasnya sudah ada. Harus dimuat dulu untuk ditanya?",
+      isi: [
+        `<p>Partner menaruh berkas pengiriman di penyimpanan objek, dan analis hanya ingin satu angka darinya. Membuat pipeline untuk memuatnya ke gudang data terasa berlebihan. Ketiga cloud bisa menjalankan SQL langsung di atas berkas:</p>
+<div class="tw"><table class="t"><tr><th>Cloud</th><th>Caranya</th><th>Yang perlu kamu tahu</th></tr>
+<tr><td>AWS</td><td><b>Amazon Athena</b></td><td>Query SQL interaktif atas data di S3, tanpa server. Kamu membayar query yang dijalankan. Daftar tabelnya bisa berasal dari Glue Data Catalog</td></tr>
+<tr><td>Google Cloud</td><td><b>External table</b> di BigQuery</td><td>Membaca Cloud Storage, Bigtable, atau Google Drive tanpa memuatnya. Hanya bisa dibaca, tidak bisa diubah dengan DML</td></tr>
+<tr><td>Azure / Fabric</td><td>SQL analytics endpoint lakehouse, ditambah shortcut</td><td>Shortcut menunjuk berkas di tempat lain, dan tabel Delta-nya ditanya dengan T-SQL. Endpoint hanya membaca</td></tr></table></div>
+<p>Contoh di TokoKita: analis menaruh berkas partner di S3, mencatat tabelnya di katalog, lalu menanyakannya lewat Athena dengan SQL biasa. Athena pas untuk pertanyaan sesekali dan penjelajahan data baru. Untuk laporan yang dibuka banyak orang setiap hari, gudang data seperti Redshift lebih cocok.</p>
+<p>Kenapa tidak selalu begitu saja? Biaya query biasanya mengikuti banyaknya data yang dibaca, dan berkas mentah seperti CSV dibaca utuh. Untuk data yang ditanya berulang-ulang, simpan sebagai Parquet berpartisi atau muat ke gudang data.</p>
+<aside class="jebak"><p>External table tidak menyalin data. Kalau berkas di penyimpanan dihapus atau diganti, hasil query ikut berubah, tanpa peringatan.</p></aside>`,
+      ],
+      cek: {
+        q: "Analis di AWS butuh satu kali hitungan dari beberapa berkas Parquet di S3, tanpa menyiapkan server. Layanan mana?",
+        opsi: [
+          { t: "Amazon Athena", benar: true, kenapa: "Query SQL langsung atas S3, tanpa server, dan dibayar per query." },
+          { t: "Amazon MSK", kenapa: "MSK menjalankan Kafka untuk aliran peristiwa, bukan bertanya pada berkas." },
+          { t: "AWS Step Functions", kenapa: "Itu pengatur alur langkah, bukan mesin query." },
+        ],
+      },
+      latihan: ["cloud-06-16"],
+    },
+    {
       title: "Bagaimana kalau tiap klik harus sampai saat itu juga?",
       isi: [
         `<p>Tim pemasaran melihat laporan harian dan minta lebih: aktivitas pengunjung web terlihat beberapa detik setelah terjadi. Selama ini <code>raw.web_events</code>, berisi 23.559 aktivitas dari 1 September sampai 30 Oktober 2025, diterima sekaligus.</p>
@@ -225,6 +251,7 @@ ORDER BY bulan;</pre>
 <tr><td>Spark</td><td>Fabric Data Engineering, Databricks</td><td>EMR, Glue</td><td>Managed Service for Apache Spark</td></tr>
 <tr><td>Jadwal</td><td>Data Factory, Airflow job</td><td>MWAA, Step Functions, Glue</td><td>Managed Service for Apache Airflow</td></tr>
 <tr><td>Gudang data</td><td>Fabric Data Warehouse</td><td>Redshift</td><td>BigQuery</td></tr>
+<tr><td>SQL langsung di berkas</td><td>SQL analytics endpoint + shortcut</td><td>Athena</td><td>External table BigQuery</td></tr>
 <tr><td>Aliran peristiwa</td><td>Eventstreams, Event Hubs</td><td>Kinesis, MSK</td><td>Pub/Sub, Dataflow</td></tr>
 <tr><td>Katalog dan tata kelola</td><td>Purview, OneLake catalog</td><td>Glue Data Catalog, Lake Formation</td><td>Knowledge Catalog</td></tr>
 <tr><td>Izin</td><td>Entra ID, RBAC, peran workspace</td><td>IAM</td><td>IAM</td></tr></table></div>`,
@@ -238,6 +265,31 @@ ORDER BY bulan;</pre>
         ],
       },
       latihan: ["cloud-06-09", "cloud-06-10", "cloud-06-13"],
+    },
+    {
+      title: "Lowongan menyebut RDS, Lambda, DMS. Masuk kotak mana?",
+      isi: [
+        `<p>Lowongan jarang hanya menyebut gudang data. Ada juga database aplikasi, tempat rahasia, pemantauan, dan laporan. Kenali kebutuhannya dulu, lalu namanya:</p>
+<div class="tw"><table class="t"><tr><th>Kebutuhan</th><th>Azure / Fabric</th><th>AWS</th><th>Google Cloud</th></tr>
+<tr><td>Database relasional untuk aplikasi</td><td>Azure SQL Database</td><td>RDS</td><td>Cloud SQL</td></tr>
+<tr><td>Database NoSQL (bukan tabel relasional, misalnya dokumen atau pasangan kunci dan nilai)</td><td>Azure Cosmos DB</td><td>DynamoDB</td><td>Firestore</td></tr>
+<tr><td>Menyalin perubahan database (CDC)</td><td>Mirroring di Fabric</td><td>DMS</td><td>Datastream</td></tr>
+<tr><td>Kode pendek tanpa server</td><td>Azure Functions</td><td>Lambda</td><td>Cloud Run functions</td></tr>
+<tr><td>Menyimpan rahasia</td><td>Key Vault</td><td>Secrets Manager</td><td>Secret Manager</td></tr>
+<tr><td>Memantau dan memberi peringatan</td><td>Azure Monitor</td><td>CloudWatch</td><td>Cloud Monitoring</td></tr>
+<tr><td>Laporan</td><td>Power BI</td><td>Amazon Quick Sight</td><td>Looker</td></tr></table></div>
+<p><b>CDC</b> (<i>change data capture</i>) artinya mengambil hanya perubahan (tambah, ubah, hapus) dari database sumber, bukan menyalin seluruh tabel tiap malam. Nama yang sering berubah: layanan laporan AWS dulu bernama Amazon QuickSight dan sekarang Amazon Quick Sight, bagian dari AWS Quick. Dokumentasi Google sekarang juga menyebut Airflow terkelolanya <i>Managed Airflow</i>.</p>
+<aside class="kerja"><p>Saat ditanya soal layanan yang belum pernah kamu pakai, sebut kotaknya dan alat yang kamu kenal di kotak itu: "Belum pernah DMS, tetapi saya pernah memakai mirroring untuk menyalin perubahan database."</p></aside>`,
+      ],
+      cek: {
+        q: "Tim di AWS perlu mengalirkan perubahan dari database pesanan ke penyimpanan data, tanpa menyalin seluruh tabel tiap malam. Layanan mana yang paling langsung?",
+        opsi: [
+          { t: "AWS DMS", benar: true, kenapa: "Memindahkan database sekali atau mereplikasi perubahannya terus-menerus." },
+          { t: "AWS Secrets Manager", kenapa: "Ia menyimpan rahasia seperti kata sandi database, tidak memindahkan data." },
+          { t: "Amazon CloudWatch", kenapa: "Ia memantau dan memberi peringatan, bukan menyalin data." },
+        ],
+      },
+      latihan: ["cloud-06-17"],
     },
     {
       title: "Bisa dicoba tanpa kartu kredit?",
@@ -272,6 +324,12 @@ ORDER BY bulan;</pre>
       latihan: ["cloud-06-11", "cloud-06-12"],
     },
   ],
+  perintah: [
+    { kelompok: "Memotong tanggal per bulan", bentuk: "SELECT DATE_TRUNC('month', nilai) AS bulan ...", arti: "PostgreSQL dan Redshift: satuan waktu dulu, dalam kutip.", lain: true },
+    { bentuk: "SELECT DATE_TRUNC(nilai, MONTH) AS bulan FROM `proyek.dataset.tabel`", arti: "BigQuery: nilai dulu, satuan tanpa kutip; nama lengkap diapit backtick.", lain: true },
+    { bentuk: "SELECT DATETRUNC(month, nilai) AS bulan ... GROUP BY DATETRUNC(month, nilai)", arti: "T-SQL (SQL Server 2022 ke atas, Fabric): tanpa kutip, dan GROUP BY tidak menerima alias.", lain: true },
+    { bentuk: "SELECT TOP 3 ... ORDER BY jumlah DESC", arti: "T-SQL mengambil beberapa baris teratas.", lain: true },
+  ],
   tsql: [
     { pg: "date_trunc('month', order_ts)", tsql: "DATETRUNC(month, order_ts)", note: "Satuan waktu ditulis tanpa tanda kutip. DATETRUNC tersedia mulai SQL Server 2022, juga di Azure SQL Database, Fabric Warehouse, dan SQL analytics endpoint Fabric. Hasilnya bertipe sama dengan masukannya." },
     { pg: "group by bulan (alias dari SELECT)", tsql: "GROUP BY DATETRUNC(month, order_ts)", note: "Dokumentasi T-SQL: ekspresi GROUP BY tidak boleh memuat alias kolom yang dibuat di SELECT. PostgreSQL dan BigQuery menerimanya." },
@@ -286,6 +344,8 @@ ORDER BY bulan;</pre>
     "Katalog dan tata kelola: Purview, Glue Data Catalog dan Lake Formation, Knowledge Catalog (dulu Dataplex).",
     "Hak akses: Entra ID dan Azure RBAC (principal, peran, cakupan), IAM AWS (jangan pakai root user sehari-hari), IAM Google Cloud (principal, role, allow policy).",
     "Dialek: BigQuery DATE_TRUNC(nilai, MONTH), Redshift sama dengan PostgreSQL, T-SQL DATETRUNC(month, nilai) tanpa alias di GROUP BY.",
+    "SQL langsung di berkas: Athena, external table BigQuery, SQL analytics endpoint dengan shortcut. Tanpa menyalin, tetapi membayar data yang dibaca.",
+    "Database, CDC, fungsi, rahasia, pemantauan, dan laporan punya padanan di ketiga cloud; cari kebutuhannya dulu.",
     "Halaman perbandingan resmi adalah titik awal, bukan daftar penggantian satu lawan satu.",
     "BigQuery sandbox bisa dipakai tanpa kartu kredit; free tier AWS, Azure, dan Google Cloud meminta metode pembayaran.",
   ],

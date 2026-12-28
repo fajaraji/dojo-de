@@ -195,4 +195,20 @@ SELECT status, COUNT(*) AS jumlah FROM dbo.pesanan_contoh GROUP BY status ORDER 
       model: "Keduanya menyimpan data sebagai tabel Delta di OneLake dan memakai mesin SQL yang sama, jadi pilihannya bergantung pada cara kerja tim, kebutuhan transaksi, dan jenis data. Saya memilih Lakehouse kalau tim mengembangkan dengan Spark di notebook, datanya bercampur antara terstruktur dan tidak terstruktur, atau untuk lapisan bronze dan silver. Lakehouse otomatis punya SQL analytics endpoint, tetapi endpoint itu hanya membaca. Saya memilih Warehouse kalau tim bekerja dengan T-SQL, butuh INSERT, UPDATE, DELETE, dan MERGE dengan T-SQL, atau butuh transaksi ACID lintas tabel, misalnya memperbarui tabel fakta dan dimensi sekaligus. Keduanya bisa dipakai bersama: data mendarat dan dibersihkan di lakehouse, lalu warehouse membaca tabel lakehouse di workspace yang sama dengan nama tiga bagian dan membangun star schema untuk Power BI. Saya juga ingat bahwa constraint di Warehouse NOT ENFORCED, jadi uji kualitas data tetap diperlukan.",
       hint: "Pakai tiga pertanyaan di panduan keputusan resmi, lalu jelaskan pola gabungannya.",
     },
+    {
+      id: "cloud-02-20", kind: "choice",
+      prompt: "Di KQL, langkah mana yang setara dengan GROUP BY event_type sambil menghitung baris?",
+      options: ["| summarize count() by event_type", "| where event_type == count()", "| count by event_type group", "| project count(), event_type"],
+      answer: 0,
+      why: "summarize mengelompokkan menurut kolom sesudah by dan menghitung. where hanya menyaring baris, dan project hanya memilih kolom.",
+      hint: "Cari kata KQL untuk meringkas.",
+    },
+    {
+      id: "cloud-02-21", kind: "choice",
+      prompt: "Setiap malam berkas berukuran besar dari server pemasok harus disalin apa adanya ke lakehouse, lalu notebook membersihkannya. Siapa yang paling pas mengatur urutan kedua langkah itu?",
+      options: ["Pipeline", "Shortcut", "Direct Lake", "SQL analytics endpoint"],
+      answer: 0,
+      why: "Pipeline menjalankan Copy activity lalu notebook secara berurutan dan terjadwal. Tiga pilihan lain tidak menjalankan langkah apa pun.",
+      hint: "Cari yang tugasnya mengatur urutan langkah.",
+    },
   ];

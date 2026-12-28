@@ -1,6 +1,8 @@
 {
-"2-1": {"k":["nama","pesanan"],"a":[0,1],"n":3,"r":[["raw/orders/2024-09-20.csv","18"],["raw/orders/2024-09-21.csv","19"],["raw/orders/2024-09-22.csv","19"]]},
-"2-3": {"out":"jumlah objek: 670\nraw/orders/2024-01-01.csv ... raw/orders/2025-10-31.csv\nobjek berawalan \"raw/orders/2024-09\": 30\nganti nama folder raw/ menjadi mentah/ = 670 kali salin + hapus"},
-"7-1": {"out":"app/orders: 12007 baris | CSV 915881 byte | Parquet 352799 byte | 39%\napp/order_items: 28495 baris | CSV 664438 byte | Parquet 191344 byte | 29%\nraw/web_events: 23559 baris | CSV 1136007 byte | Parquet 396163 byte | 35%"},
-"7-3": {"out":"22 folder: bulan=2024-01 ... bulan=2025-10\nsemua berkas: 505808 byte | bulan=2024-09: 22193 byte\nbaris September 2024: 516"}
+"4-1": {"k":["nama","pesanan"],"a":[0,1],"n":3,"r":[["raw/orders/2024-09-20.csv","18"],["raw/orders/2024-09-21.csv","19"],["raw/orders/2024-09-22.csv","19"]]},
+"4-3": {"out":"jumlah objek: 670\nraw/orders/2024-01-01.csv ... raw/orders/2025-10-31.csv\nobjek berawalan \"raw/orders/2024-09\": 30\nganti nama folder raw/ menjadi mentah/ = 670 kali salin + hapus"},
+"10-1": {"out":"deallocated sesudah skrip: komputasi 6.00 + simpan 4.00 + keluar 4.00 = 14.00\ntertinggal Stopped: komputasi 144.00 + simpan 4.00 + keluar 4.00 = 152.00"},
+"11-1": {"out":"tag_proyek\nbelum diberi tag    144.0\nlaporan              40.0\ngudang               10.0\nName: biaya, dtype: float64"},
+"12-1": {"out":"app/orders: 12007 baris | CSV 915881 byte | Parquet 352799 byte | 39%\napp/order_items: 28495 baris | CSV 664438 byte | Parquet 191344 byte | 29%\nraw/web_events: 23559 baris | CSV 1136007 byte | Parquet 396163 byte | 35%"},
+"12-3": {"out":"22 folder: bulan=2024-01 ... bulan=2025-10\nsemua berkas: 505808 byte | bulan=2024-09: 22193 byte\nbaris September 2024: 516"}
 }

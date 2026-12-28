@@ -10,6 +10,7 @@
 "3-3": {"k":["channel","jumlah"],"a":[0,1],"n":3,"r":[["android","2"],["ios","2"],["web","3"]]},
 "3-6": {"out":"2919\n order_id  product_id  qty  line_total\n   100004          47    3      332700\n   100010         118    3      161700\n   100011          26    3      806700"},
 "4-1": {"out":"filter sudah ditulis\nmemeriksa 100005\nmemeriksa 100006\nmemeriksa 100007\njumlah: 2"},
-"5-2": {"k":["island","jumlah"],"a":[0,1],"n":3,"r":[["Jawa","4"],["Bali","2"],["Sumatera","2"]]},
-"6-2": {"k":["channel","jumlah"],"a":[0,1],"n":3,"r":[["android","2"],["ios","2"],["web","3"]]}
+"6-2": {"out":"  brand      omzet\nLumbung 1178909900\nCendana  855098700\n Kirana  742612700"},
+"7-2": {"k":["island","jumlah"],"a":[0,1],"n":3,"r":[["Jawa","4"],["Bali","2"],["Sumatera","2"]]},
+"8-2": {"k":["channel","jumlah"],"a":[0,1],"n":3,"r":[["android","2"],["ios","2"],["web","3"]]}
 }

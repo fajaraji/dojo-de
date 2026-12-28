@@ -29,8 +29,10 @@ export default {
   title: "Parquet dan Delta Lake di praktik",
   topik: "row group, statistik min/max, partisi folder, _delta_log, time travel, schema, MERGE, OPTIMIZE, VACUUM, V-Order",
   lead: "Tabel pesanan TokoKita disimpan sebagai berkas, dan keluhan datang satu per satu: query membaca terlalu banyak, berkasnya ribuan, datanya tertimpa, kolomnya bertambah. Di akhir bab kamu bisa menjawab setiap keluhan dengan fitur Parquet atau Delta Lake yang tepat.",
-  minutes: 75,
+  minutes: 100,
   goals: [
+    "Membedakan Parquet, ORC, dan Avro, dan mengenali Delta, Iceberg, serta Hudi.",
+    "Memakai change data feed, deletion vector, dan liquid clustering, beserta batasannya.",
     "Menjelaskan susunan berkas Parquet (row group, column chunk, page, metadata) dan membacanya dengan <code>pyarrow.parquet</code>.",
     "Menjelaskan encoding kamus dan kompresi, lalu membandingkan ukuran berkas dengan beberapa kodek.",
     "Menunjukkan bagaimana statistik min/max membuat pembaca melewati row group, dan kenapa urutan data menentukan hasilnya.",
@@ -52,6 +54,12 @@ export default {
     { term: "vacuum", def: "Perintah Delta yang menghapus berkas data yang tidak lagi dipakai tabel dan lebih tua dari batas retensi (bawaan 7 hari)." },
     { term: "optimize", def: "Perintah Delta yang menggabungkan banyak berkas kecil menjadi berkas yang lebih besar tanpa mengubah isi tabel." },
     { term: "z-order", def: "Pilihan <code>OPTIMIZE ... ZORDER BY (kolom)</code> yang menyusun ulang baris supaya nilai yang mirip berada di berkas yang sama, sehingga lebih banyak berkas bisa dilewati." },
+    { term: "orc", def: "Format berkas kolom dari dunia Hive. Datanya dibagi menjadi stripe, dengan statistik untuk melewati bagian yang tidak perlu." },
+    { term: "avro", def: "Format berkas biner yang menyimpan data per record (baris) bersama skemanya, sering dipakai untuk pesan antarsistem." },
+    { term: "change data feed", def: "Fitur Delta yang mencatat perubahan per baris (insert, sebelum dan sesudah update, delete) sejak dinyalakan." },
+    { term: "deletion vector", def: "Catatan baris mana di sebuah berkas Parquet yang dianggap terhapus, sehingga berkasnya tidak perlu ditulis ulang saat itu juga." },
+    { term: "liquid clustering", def: "Cara Delta mengelompokkan baris menurut kolom pilihan, pengganti partisi dan Z-order, yang kolomnya bisa diganti belakangan." },
+    { term: "format tabel", def: "Lapisan catatan di atas berkas data, seperti Delta Lake, Apache Iceberg, dan Apache Hudi, yang membuat kumpulan berkas berperilaku seperti tabel." },
     { term: "v-order", def: "Optimasi tata letak berkas Parquet milik Microsoft Fabric yang diterapkan saat menulis. Berkasnya tetap Parquet biasa." },
   ],
   introduces: [],
@@ -229,6 +237,28 @@ ringkas([Path("/kerja/satu.parquet")])`, note: "590 pesanan yang sama: 93 berkas
       latihan: ["cloud-04-09"],
     },
     {
+      title: "Partner mengirim berkas .avro dan .orc. Apa itu?",
+      isi: [
+        `<p>Partner logistik tidak mengirim CSV lagi. Folder mereka berisi berkas <code>.avro</code> dan sisa ekspor lama berakhiran <code>.orc</code>. Sebelum membaca, kamu perlu tahu bentuk penyimpanannya.</p>
+<p>Bayangkan delapan pesanan tadi. Ada dua cara menuliskannya ke berkas: <b>per baris</b> (seluruh pesanan 104487, lalu seluruh pesanan 104488) atau <b>per kolom</b> (semua status, lalu semua ongkir). Parquet dan <b>ORC</b> menyimpan per kolom. <b>Avro</b> menyimpan per record, yaitu per baris.</p>
+<div class="tw"><table class="t"><tr><th></th><th>Parquet</th><th>ORC</th><th>Avro</th></tr>
+<tr><td>Susunan</td><td>Per kolom, dalam row group</td><td>Per kolom, dalam <i>stripe</i> (sekitar 64 MB secara bawaan)</td><td>Per record, berurutan</td></tr>
+<tr><td>Skema</td><td>Di metadata berkas</td><td>Di dalam berkas</td><td>Ditulis dalam JSON dan disimpan bersama datanya</td></tr>
+<tr><td>Kuat di</td><td>Analitik: membaca sedikit kolom dari banyak baris</td><td>Analitik, lahir di dunia Hive</td><td>Menulis dan mengirim record utuh satu per satu</td></tr></table></div>
+<p>ORC dibuat pada 2013 untuk mempercepat Hive, dan juga menyimpan statistik supaya bagian yang tidak perlu bisa dilewati. Avro menarik saat skema berubah: pembaca punya dua skema, milik penulis dan milik dirinya, lalu mencocokkan kolom menurut nama. Itulah sebabnya Avro sering dipakai untuk pesan yang dikirim antarsistem.</p>
+<p>Aturan praktisnya: terima data mentah dalam format apa pun yang dikirim, lalu simpan tabel analitik sebagai Parquet atau Delta. Jangan menerjemahkan akhiran berkas menjadi tebakan: baca skemanya.</p>`,
+      ],
+      cek: {
+        q: "Sistem kasir mengirim pesanan satu per satu begitu transaksi selesai, dan skemanya sesekali bertambah kolom. Format apa yang paling pas untuk pesan itu?",
+        opsi: [
+          { t: "Avro", benar: true, kenapa: "Menyimpan record utuh dan membawa skemanya, sehingga pembaca bisa menyesuaikan." },
+          { t: "Parquet", kenapa: "Format kolom paling efisien kalau banyak baris ditulis sekaligus, bukan satu pesanan per berkas." },
+          { t: "ORC", kenapa: "Sama seperti Parquet, ORC format kolom untuk analitik." },
+        ],
+      },
+      latihan: ["cloud-04-15"],
+    },
+    {
       title: "Proses tulis mati di tengah. Berkas mana yang sah?",
       isi: [
         `<p>Proses malam yang memperbarui pesanan mati separuh jalan. Folder sekarang berisi berkas lama dan sebagian berkas baru, dan folder Parquet biasa tidak punya catatan mana yang berlaku. <b>Delta Lake</b> menambahkan catatan itu: folder <code>_delta_log</code>, disebut <b>transaction log</b>. Ikuti untuk delapan pesanan kita:</p>`,
@@ -347,6 +377,64 @@ WHEN NOT MATCHED THEN
       latihan: ["cloud-04-11", "cloud-04-12"],
     },
     {
+      title: "Pipeline hilir hanya mau baris yang berubah",
+      isi: [
+        `<p>Tim gudang mengisi ulang laporannya setiap malam dengan membaca seluruh tabel pesanan, lebih dari 12.000 baris, padahal yang berubah hanya beberapa ratus. Delta bisa mencatat perubahan per baris. Fiturnya bernama <b>change data feed</b> (umpan data perubahan), dan harus dinyalakan dulu per tabel.</p>`,
+        { lang: "file", filename: "cdf.sql", code: `ALTER TABLE orders SET TBLPROPERTIES (delta.enableChangeDataFeed = true);
+
+-- perubahan dari versi 2 sampai 5, ujungnya ikut
+SELECT * FROM table_changes('orders', 2, 5);`, note: "Contoh untuk dibaca. Di PySpark: <code>spark.read.format(\"delta\").option(\"readChangeFeed\", \"true\").option(\"startingVersion\", 2)</code>. Cap waktu juga bisa dipakai menggantikan nomor versi." },
+        `<p>Setiap baris hasilnya membawa tiga kolom tambahan: <code>_change_type</code> (<code>insert</code>, <code>update_preimage</code> yaitu isi sebelum diubah, <code>update_postimage</code> yaitu sesudahnya, dan <code>delete</code>), <code>_commit_version</code>, dan <code>_commit_timestamp</code>. Tiruannya dengan pandas, memakai data susulan yang sama dengan MERGE tadi:</p>`,
+        { lang: "py", code: `import pandas as pd
+
+lama = pd.read_csv("/data/app/orders.csv")
+susulan = pd.read_csv("/data/raw/orders_batch2.csv")
+
+cocok = susulan["order_id"].isin(lama["order_id"])
+perubahan = pd.concat([
+    lama[lama["order_id"].isin(susulan["order_id"])].assign(_change_type="update_preimage"),
+    susulan[cocok].assign(_change_type="update_postimage"),
+    susulan[~cocok].assign(_change_type="insert"),
+])
+print(perubahan["_change_type"].value_counts().sort_index().to_string())`, note: "Ini tiruan, bukan keluaran Delta. 75 pesanan lama tampil dua kali (sebelum dan sesudah), 290 pesanan baru sekali." },
+        `<aside class="jebak"><p>Hanya perubahan <b>sesudah</b> fitur dinyalakan yang tercatat; meminta versi yang lebih lama memunculkan error. Berkas perubahan disimpan di folder <code>_change_data</code> dan mengikuti masa simpan tabel, jadi VACUUM ikut menghapusnya. Pipeline yang berhenti terlalu lama bisa kehilangan jejak.</p></aside>`,
+      ],
+      cek: {
+        q: "Kamu baru menyalakan change data feed hari ini. Tim gudang meminta perubahan sejak bulan lalu. Apa jawabanmu?",
+        opsi: [
+          { t: "Tidak tersedia, karena yang dicatat hanya sesudah dinyalakan", benar: true, kenapa: "Untuk periode lama, muat ulang dari tabelnya, lalu baca feed mulai hari ini." },
+          { t: "Tersedia, karena _delta_log sudah mencatat setiap baris", kenapa: "Log mencatat berkas yang ditambah dan dikeluarkan, bukan daftar perubahan per baris." },
+          { t: "Tersedia, asalkan VACUUM belum pernah dijalankan", kenapa: "Berkas lama yang masih ada tidak membuat perubahan lama menjadi feed. Fiturnya belum aktif waktu itu." },
+        ],
+      },
+      latihan: ["cloud-04-16"],
+    },
+    {
+      title: "Menghapus satu baris menulis ulang berkas 1 GB?",
+      isi: [
+        `<p>Layanan pelanggan minta satu pesanan uji dihapus. Berkas Parquet tidak bisa diedit, jadi cara biasa menulis ulang seluruh berkas yang memuat baris itu. Kalau berkasnya besar, menghapus satu baris terasa mahal.</p>
+<p><b>Deletion vector</b> adalah catatan kecil berisi baris mana di sebuah berkas yang dianggap sudah dihapus. Berkas aslinya tidak ditulis ulang; pembaca melewati baris yang ditandai.</p>`,
+        { lang: "file", filename: "deletion_vector.sql", code: `ALTER TABLE orders SET TBLPROPERTIES ('delta.enableDeletionVectors' = true);
+
+DELETE FROM orders WHERE order_id = 104492;    -- baris hanya ditandai
+
+REORG TABLE orders APPLY (PURGE);              -- tulis ulang berkas tanpa baris bertanda`, note: "Contoh untuk dibaca. Sesudah REORG, berkas lama baru benar-benar hilang dari disk setelah VACUUM." },
+        `<p>Konsekuensinya:</p>
+<ul><li>Baris yang ditandai masih ada di disk. Untuk penghapusan data pribadi, jalankan <code>REORG … APPLY (PURGE)</code> lalu VACUUM.</li>
+<li>Berkas juga ditulis ulang tanpa baris bertanda oleh OPTIMIZE, tetapi OPTIMIZE tidak menjamin semua tanda diterapkan.</li>
+<li>Menyalakannya menaikkan versi protokol tabel. Alat yang belum mendukung deletion vector tidak bisa membaca tabel itu, jadi periksa dulu siapa saja pembacanya.</li></ul>`,
+      ],
+      cek: {
+        q: "Sesudah DELETE dengan deletion vector, ukuran folder tabel tidak berkurang. Kenapa?",
+        opsi: [
+          { t: "Barisnya hanya ditandai; berkas aslinya masih utuh", benar: true, kenapa: "Perlu REORG … APPLY (PURGE) atau penulisan ulang lain, lalu VACUUM." },
+          { t: "DELETE gagal diam-diam di tabel yang memakai fitur ini", kenapa: "DELETE berhasil: query tidak lagi melihat barisnya." },
+          { t: "Deletion vector menyimpan salinan seluruh berkas", kenapa: "Ia hanya catatan kecil berisi baris mana yang dihapus." },
+        ],
+      },
+      latihan: ["cloud-04-17"],
+    },
+    {
       title: "Sebulan kemudian tabelnya lambat lagi",
       isi: [
         `<p>Setiap tulisan menambah berkas, dan keluhan berkas kecil kembali, sekarang di tabel Delta. <b>OPTIMIZE</b> menggabungkan berkas kecil menjadi berkas yang lebih besar. Isi tabel tidak berubah, dan kalau langsung dijalankan sekali lagi tidak ada yang digabung lagi. Kamu bisa membatasinya dengan <code>WHERE</code> ke sebagian partisi. Berkas lama tetap ada sampai VACUUM.</p>`,
@@ -374,6 +462,81 @@ ALTER TABLE orders SET TBLPROPERTIES("delta.parquet.vorder.enabled" = "true");`,
       },
       latihan: ["cloud-04-04", "cloud-04-13"],
     },
+    {
+      title: "Kolom filternya berubah. Partisi dan Z-order dibuat ulang?",
+      isi: [
+        `<p>Tahun lalu laporan memfilter per bulan, sekarang per pelanggan. Partisi folder sudah tertanam di susunan berkas, dan mengubahnya berarti menulis ulang tabel. Delta punya cara yang lebih luwes, <b>liquid clustering</b>: kamu menyebut kolom pengelompokan, Delta yang mengatur penempatan barisnya, dan kolomnya boleh diganti belakangan.</p>`,
+        { lang: "file", filename: "liquid.sql", code: `CREATE TABLE orders_lc (order_id INT, customer_id INT, order_ts TIMESTAMP, status STRING)
+USING DELTA CLUSTER BY (customer_id);
+
+OPTIMIZE orders_lc;                                  -- mengelompokkan data baru
+ALTER TABLE orders_lc CLUSTER BY (order_ts);         -- ganti kolom pengelompokan
+OPTIMIZE orders_lc FULL;                             -- susun ulang seluruh data lama
+ALTER TABLE orders_lc CLUSTER BY NONE;               -- matikan`, note: "Contoh untuk dibaca. Pengelompokan baru berlaku saat OPTIMIZE berjalan." },
+        `<div class="tw"><table class="t"><tr><th></th><th>Partisi folder</th><th>Z-order</th><th>Liquid clustering</th></tr>
+<tr><td>Ditentukan di</td><td>Susunan folder</td><td>Saat OPTIMIZE</td><td>Properti tabel</td></tr>
+<tr><td>Ganti kolom</td><td>Tulis ulang tabel</td><td>Jalankan lagi dengan kolom lain</td><td>ALTER TABLE, lalu OPTIMIZE</td></tr>
+<tr><td>Bisa digabung?</td><td>Dengan Z-order</td><td>Dengan partisi</td><td>Tidak dengan keduanya</td></tr></table></div>
+<p>Batasnya: paling banyak 4 kolom pengelompokan, dan butuh Delta Lake 3.1 atau lebih baru. Pilih kolom yang sering difilter; statistik secara bawaan hanya dikumpulkan untuk 32 kolom pertama, jadi kolom pengelompokan sebaiknya termasuk di situ.</p>`,
+      ],
+      cek: {
+        q: "Tabel sudah memakai partisi year. Kamu ingin menambah liquid clustering pada customer_id. Apa yang terjadi?",
+        opsi: [
+          { t: "Tidak bisa digabung dengan partisi", benar: true, kenapa: "Liquid clustering tidak kompatibel dengan partisi maupun ZORDER. Pilih salah satu." },
+          { t: "Bisa, clustering bekerja di dalam setiap folder", kenapa: "Itu cara kerja Z-order bersama partisi. Liquid clustering tidak mendukungnya." },
+          { t: "Bisa, asal customer_id dijadikan kolom partisi juga", kenapa: "Justru partisi yang tidak bisa dipakai bersamanya." },
+        ],
+      },
+      latihan: ["cloud-04-18"],
+    },
+    {
+      title: "Lowongan itu menyebut Iceberg dan Hudi. Sama dengan Delta?",
+      isi: [
+        `<p>Di lowongan kamu membaca "Iceberg or Hudi experience". Keduanya menjawab masalah yang sama dengan Delta: berkas data biasa ditambah catatan yang menentukan berkas mana yang sah, sehingga ada transaksi dan versi. Ketiganya disebut <b>format tabel</b> terbuka.</p>
+<p><b>Apache Iceberg</b> mencatat keadaan tabel sebagai <b>snapshot</b>. Berkas metadata menunjuk daftar <i>manifest</i>, dan manifest mendaftar berkas data. Setiap perubahan menulis metadata baru lalu menggantinya sekaligus. Ciri yang sering disebut adalah <b>hidden partitioning</b>: kamu cukup menulis aturan seperti "per hari dari kolom waktu", lalu Iceberg menghitung nilainya sendiri. Penanya tidak perlu tahu kolom partisinya, berbeda dari folder gaya Hive. Nama tabel dicatat oleh sebuah <i>catalog</i> (daftar tabel), misalnya Hive atau AWS Glue. Mesin yang membacanya antara lain Spark, Trino, dan Flink.</p>
+<p><b>Apache Hudi</b> (dibaca "hoodie") menekankan <b>upsert</b> dan penghapusan yang hemat, serta membaca hanya yang berubah (<i>incremental query</i>). Ada dua jenis tabel:</p>
+<div class="tw"><table class="t"><tr><th>Jenis</th><th>Saat baris berubah</th><th>Cocok untuk</th></tr>
+<tr><td><b>Copy on Write</b></td><td>Berkas dasar baru ditulis, seperti Delta tanpa deletion vector</td><td>Lebih banyak membaca daripada menulis</td></tr>
+<tr><td><b>Merge on Read</b></td><td>Perubahan ditulis ke berkas catatan, digabung saat dibaca, lalu dipadatkan berkala</td><td>Data masuk terus dan harus cepat tercatat</td></tr></table></div>
+<p>Memilih di antaranya jarang soal mana yang paling bagus. Yang menentukan: platform yang dipakai tim dan mesin apa saja yang harus membacanya. Di Fabric dan Databricks, bawaannya Delta.</p>`,
+      ],
+      cek: {
+        q: "Apa persamaan paling dasar Delta, Iceberg, dan Hudi?",
+        opsi: [
+          { t: "Berkas data ditambah catatan yang menentukan versi tabel", benar: true, kenapa: "Catatan itu yang memberi transaksi, riwayat, dan perubahan yang aman." },
+          { t: "Semuanya menyimpan data di dalam database server", kenapa: "Ketiganya berbasis berkas, biasanya di penyimpanan objek." },
+          { t: "Semuanya hanya bisa dibaca oleh Spark", kenapa: "Iceberg, misalnya, juga dibaca Trino dan Flink." },
+        ],
+      },
+      latihan: ["cloud-04-19"],
+    },
+  ],
+  perintah: [
+    { kelompok: "Parquet dengan pyarrow", bentuk: "pa.Table.from_pandas(df, preserve_index=False)", arti: "Mengubah DataFrame menjadi tabel Arrow tanpa index pandas.", lain: true },
+    { bentuk: "pq.write_table(tabel, path, row_group_size=n, compression=\"snappy\", use_dictionary=True)", arti: "Menulis Parquet. n membatasi baris per row group; bawaan kodek snappy.", lain: true },
+    { bentuk: "pq.read_metadata(path).row_group(i).column(j).statistics", arti: "Statistik min/max per column chunk.", lain: true },
+    { kelompok: "Dataset dan partisi", bentuk: "ds.dataset(path, format=\"parquet\")", arti: "Membuka berkas atau folder tanpa membaca datanya.", lain: true },
+    { bentuk: "ds.field(\"kolom\") >= nilai", arti: "Menyusun syarat filter; gabung dengan &.", lain: true },
+    { bentuk: "fragment.split_by_row_group(filter=syarat)", arti: "Row group yang lolos menurut statistik.", lain: true },
+    { bentuk: "ds.write_dataset(tabel, folder, format=\"parquet\", partitioning=[kolom], partitioning_flavor=\"hive\")", arti: "Menulis folder kolom=nilai. Menolak folder yang sudah berisi.", lain: true },
+    { bentuk: "ds.dataset(folder, partitioning=\"hive\")", arti: "Membaca folder partisi; kolom partisi kembali sebagai kolom.", lain: true },
+    { kelompok: "Delta: riwayat", bentuk: "SELECT ... FROM orders VERSION AS OF 0", arti: "Membaca versi lama. TIMESTAMP AS OF untuk menurut waktu.", lain: true },
+    { bentuk: "spark.read.format(\"delta\").option(\"versionAsOf\", 0).load(path)", arti: "Time travel dari PySpark.", lain: true },
+    { bentuk: "DESCRIBE HISTORY orders", arti: "Daftar versi dan operasinya.", lain: true },
+    { bentuk: "RESTORE TABLE orders TO VERSION AS OF 0", arti: "Mengembalikan tabel; gagal kalau berkasnya sudah di-VACUUM.", lain: true },
+    { bentuk: "VACUUM orders [DRY RUN] [RETAIN 168 HOURS]", arti: "Menghapus berkas lama. Bawaan 7 hari; jalankan DRY RUN dulu.", lain: true },
+    { kelompok: "Delta: menulis dan mengubah", bentuk: "df.write.format(\"delta\").mode(\"append\").option(\"mergeSchema\", \"true\").saveAsTable(\"t\")", arti: "Mengizinkan kolom baru. overwriteSchema mengganti skema. Sumber bisa berkas seperti Files/raw/... .", lain: true },
+    { bentuk: "MERGE INTO t USING s ON t.k = s.k WHEN MATCHED THEN UPDATE SET ... WHEN NOT MATCHED THEN INSERT ...", arti: "Upsert. Gagal kalau beberapa baris sumber cocok ke satu baris tujuan.", lain: true },
+    { kelompok: "Delta: fitur tabel", bentuk: "ALTER TABLE t SET TBLPROPERTIES (delta.enableChangeDataFeed = true)", arti: "Mulai mencatat perubahan per baris; tidak berlaku mundur.", lain: true },
+    { bentuk: "SELECT * FROM table_changes('t', 2, 5)", arti: "Membaca perubahan antara dua versi, ujungnya ikut.", lain: true },
+    { bentuk: "ALTER TABLE t SET TBLPROPERTIES ('delta.enableDeletionVectors' = true)", arti: "DELETE menandai baris. Menaikkan versi protokol.", lain: true },
+    { bentuk: "REORG TABLE t APPLY (PURGE)", arti: "Menulis ulang berkas tanpa baris bertanda; ikuti dengan VACUUM.", lain: true },
+    { bentuk: "CREATE TABLE t (...) USING DELTA CLUSTER BY (kolom)", arti: "Liquid clustering, paling banyak 4 kolom.", lain: true },
+    { bentuk: "ALTER TABLE t CLUSTER BY (kolom) | CLUSTER BY NONE", arti: "Mengganti atau mematikan pengelompokan.", lain: true },
+    { kelompok: "Delta: perawatan", bentuk: "OPTIMIZE orders WHERE year = 2025", arti: "Menggabungkan berkas kecil, bisa dibatasi ke partisi.", lain: true },
+    { bentuk: "OPTIMIZE orders ZORDER BY (customer_id)", arti: "Mengumpulkan nilai mirip. Disusun ulang setiap dijalankan.", lain: true },
+    { bentuk: "OPTIMIZE orders VORDER", arti: "Menulis ulang dengan V-Order (Fabric).", lain: true },
+    { bentuk: "SET spark.sql.parquet.vorder.default=TRUE", arti: "V-Order untuk tulisan berikutnya di sesi ini.", lain: true },
   ],
   tsql: [],
   summary: [
@@ -384,6 +547,8 @@ ALTER TABLE orders SET TBLPROPERTIES("delta.parquet.vorder.enabled" = "true");`,
     "Delta Lake = berkas Parquet + <code>_delta_log</code>. Setiap commit adalah satu berkas JSON berisi aksi add/remove/metaData/commitInfo; isi tabel didapat dengan memutar ulang log.",
     "Schema enforcement menolak kolom atau tipe yang tidak cocok; <code>mergeSchema</code> mengizinkan kolom baru secara sadar.",
     "Time travel: <code>VERSION AS OF</code> / <code>TIMESTAMP AS OF</code>. VACUUM (retensi bawaan 7 hari) menghapus berkas lama, sehingga versi yang memerlukannya tidak bisa dibaca lagi.",
+    "Parquet dan ORC menyimpan per kolom; Avro per record bersama skemanya. Delta, Iceberg, dan Hudi adalah format tabel di atas berkas.",
+    "Change data feed mencatat perubahan per baris sejak dinyalakan. Deletion vector menandai baris terhapus. Liquid clustering menggantikan partisi dan Z-order.",
     "MERGE menulis ulang berkas yang berisi baris yang berubah. OPTIMIZE menggabungkan berkas kecil; Z-order mengelompokkan nilai mirip; V-Order di Fabric nonaktif secara bawaan di workspace baru.",
   ],
   drills,
