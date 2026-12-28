@@ -40,6 +40,10 @@ export default {
     { term: "domain contributor", def: "Admin workspace yang diizinkan memasukkan workspace miliknya ke sebuah domain." },
     { term: "default domain", def: "Domain yang otomatis menerima workspace milik pengguna atau grup tertentu." },
     { term: "workspace identity", def: "Service principal milik sebuah workspace yang dibuat dan diurus Fabric, untuk akses tepercaya dan autentikasi connection." },
+    { term: "trusted workspace access", def: "Cara Fabric mengakses storage Azure yang dijaga firewall: pemilik storage mengizinkan workspace tertentu, dan yang lain tetap ditolak." },
+    { term: "resource instance rule", def: "Aturan di firewall storage Azure yang mengizinkan satu sumber daya tertentu, misalnya satu workspace Fabric." },
+    { term: "outbound access protection", def: "Pengaturan workspace yang memblokir semua sambungan keluar, kecuali yang dikecualikan admin." },
+    { term: "data connection rules", def: "Daftar connector yang diizinkan atau diblokir saat outbound access protection menyala, untuk Data Factory dan mirroring." },
   ],
   introduces: [],
   sections: [
@@ -907,6 +911,67 @@ FROM sys.fn_get_audit_file_v2(
       ] },
       latihan: ["fabric-13-30"],
     },
+    {
+      title: "Storage-nya dijaga firewall. Bagaimana shortcut bisa masuk?",
+      topik: "trusted workspace access, resource instance rule, dan firewall storage",
+      cakup: ["2.6"],
+      isi: [
+        `<p>Pemasok gula TokoKita menaruh berkas stok di Azure Data Lake Storage miliknya. Dimas membuat shortcut ke sana, lalu ditolak. Izin akunnya sudah benar. Yang menolak adalah <dfn>firewall</dfn> storage itu: penjaga jaringan yang hanya meloloskan sambungan dari tempat yang terdaftar.</p>
+<p>Membuka firewall untuk semua orang jelas bukan pilihan pemasok. Ada cara yang lebih sempit, namanya <dfn>trusted workspace access</dfn>. Pemilik storage menulis aturan "workspace Fabric yang ini boleh masuk", dan yang lain tetap ditolak. Aturan itu disebut <dfn>resource instance rule</dfn>.</p>
+<h3>Empat hal yang disiapkan</h3>
+<div class="tw"><table class="t"><tr><th>Yang disiapkan</th><th>Siapa yang mengerjakan</th></tr>
+<tr><td>Workspace memakai capacity F yang dibeli. Capacity Trial tidak didukung.</td><td>Bayu, admin Fabric</td></tr>
+<tr><td>Workspace punya <b>workspace identity</b> (halaman sebelumnya), dan identitas itu diberi peran Contributor lewat Manage access.</td><td>Bayu</td></tr>
+<tr><td>Akun yang dipakai shortcut punya peran di storage. Untuk membaca cukup <b>Storage Blob Data Reader</b>.</td><td>Pemilik storage</td></tr>
+<tr><td>Storage punya resource instance rule yang menyebut ID workspace TokoKita.</td><td>Pemilik storage</td></tr></table></div>
+<p>Aturan terakhir tidak dibuat dari layar portal Azure. Halaman resminya memberi dua cara: ARM template (berkas JSON yang menjelaskan sumber daya Azure) atau PowerShell. Versi PowerShell-nya seperti ini:</p>
+<pre class="file"><code>Add-AzStorageAccountNetworkRule \`
+  -ResourceGroupName "rg-pemasok" -Name "stokpemasok" \`
+  -TenantId "&lt;tenant ID TokoKita&gt;" \`
+  -ResourceId "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/Fabric/providers/Microsoft.Fabric/workspaces/&lt;workspace ID&gt;"</code></pre>
+<p>Deretan nol dan kata <code>Fabric</code> memang ditulis begitu. Yang diganti hanya nama grup, nama storage, tenant ID, dan workspace ID di ujung.</p>
+<h3>Dua pintu yang berbeda</h3>
+<p>Sesudah semuanya terpasang, permintaan Dimas melewati dua pemeriksaan. Firewall bertanya "ini datang dari workspace mana?". Lalu storage bertanya "akun ini boleh membaca?". Kalau salah satu menjawab tidak, shortcut tetap ditolak. Jadi waktu mencari sebabnya, periksa keduanya.</p>
+<p>Cara membuat shortcut-nya sendiri tidak berubah. Sambungan pipeline ke storage yang sama juga bisa memakai jalur ini.</p>
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> <i>firewall-enabled storage account</i> ditambah <i>only from a specific workspace</i> mengarah ke trusted workspace access, yaitu workspace identity dan resource instance rule.</p></aside>`,
+      ],
+      cek: { q: "Resource instance rule sudah menyebut workspace-mu, tetapi shortcut masih ditolak. Apa yang diperiksa berikutnya?", opsi: [
+        { t: "Peran baca milik akun shortcut di storage itu", benar: true, kenapa: "Aturan firewall hanya membuka pintu jaringan. Akunnya tetap butuh peran seperti Storage Blob Data Reader." },
+        { t: "Firewall storage, dibuka dulu untuk semua alamat", kenapa: "Itu membuka storage untuk siapa pun, padahal aturan untuk satu workspace sudah ada." },
+        { t: "Capacity workspace, diganti ke Trial supaya lebih longgar", kenapa: "Capacity Trial justru tidak didukung untuk trusted workspace access." },
+      ] },
+      latihan: ["fabric-13-71"],
+    },
+    {
+      title: "Apa yang mencegah notebook mengirim data ke luar?",
+      topik: "perlindungan akses masuk dan keluar: outbound access protection, private link, gateway",
+      isi: [
+        `<p>Auditor bertanya ke Bayu: "Kalau seorang analis menulis notebook yang mengirim data pelanggan ke server pribadinya, apa yang mencegahnya?" Peran di workspace tidak menjawab itu, karena analis tersebut memang boleh membaca datanya.</p>
+<p>Fitur yang menjawabnya bernama <dfn>outbound access protection</dfn>, perlindungan sambungan keluar. Begitu dinyalakan di sebuah workspace, semua sambungan keluar dari workspace itu diblokir. Admin workspace lalu membuat pengecualian untuk tujuan yang disetujui.</p>
+<div class="tw"><table class="t"><tr><th>Bentuk pengecualian</th><th>Berlaku untuk</th><th>Isinya</th></tr>
+<tr><td><dfn>Managed private endpoint</dfn></td><td>Data Engineering (notebook, Spark job definition, lakehouse) dan OneLake</td><td>Sambungan privat ke satu sumber tertentu</td></tr>
+<tr><td><dfn>Data connection rules</dfn></td><td>Data Factory, mirrored database, mirrored catalog, dan Snowflake database</td><td>Connector mana yang diizinkan dan mana yang diblokir</td></tr></table></div>
+<p>Contohnya, notebook TokoKita perlu membaca database pemasok. Bayu membuat satu managed private endpoint ke database itu. Notebook yang mencoba mengirim data ke alamat lain tidak bisa tersambung.</p>
+<h3>Masuk atau keluar?</h3>
+<p>Fitur jaringan Fabric gampang tertukar karena namanya mirip. Tanyakan dulu siapa yang memulai sambungan. Kalau orang membuka Fabric, itu arah masuk. Kalau Fabric yang menghubungi sumber lain, itu arah keluar.</p>
+<div class="tw"><table class="t"><tr><th>Kebutuhan</th><th>Arah</th><th>Fitur</th></tr>
+<tr><td>Fabric hanya boleh dibuka dari jaringan kantor</td><td>Masuk</td><td>Private link, untuk seluruh tenant atau satu workspace</td></tr>
+<tr><td>Fabric hanya boleh dibuka dari perangkat yang dikelola kantor atau lokasi tertentu</td><td>Masuk</td><td>Conditional Access di Microsoft Entra</td></tr>
+<tr><td>Mengambil data dari server di kantor</td><td>Keluar</td><td>On-premises data gateway</td></tr>
+<tr><td>Mengambil data dari layanan Azure di jaringan virtual</td><td>Keluar</td><td>Virtual network data gateway</td></tr>
+<tr><td>Notebook membaca sumber Azure yang ditutup dari internet</td><td>Keluar</td><td>Managed private endpoint</td></tr>
+<tr><td>Shortcut ke storage yang dijaga firewall</td><td>Keluar</td><td>Trusted workspace access</td></tr>
+<tr><td>Data tidak boleh dikirim ke tempat yang belum disetujui</td><td>Keluar</td><td>Outbound access protection</td></tr></table></div>
+<aside class="jebak"><p><b>Yang sering salah.</b> Mengira private link sudah mencegah kebocoran. Private link mengatur siapa yang bisa masuk ke Fabric. Notebook di dalamnya masih bisa menghubungi alamat luar, kecuali sambungan keluarnya juga dibatasi.</p></aside>
+<aside class="soal"><p><b>Petunjuk di soal ujian:</b> <i>prevent data exfiltration</i> (mencegah data dibawa keluar) mengarah ke outbound access protection. <i>Users can connect only from the corporate network</i> mengarah ke private link atau Conditional Access.</p></aside>`,
+      ],
+      cek: { q: "Outbound access protection sudah menyala. Pipeline Data Factory perlu menyalin dari satu sumber yang disetujui. Pengecualian apa yang dibuat?", opsi: [
+        { t: "Managed private endpoint, sama seperti untuk notebook", kenapa: "Managed private endpoint berlaku untuk beban kerja Data Engineering dan OneLake." },
+        { t: "Data connection rules yang mengizinkan connector itu", benar: true, kenapa: "Beban kerja Data Factory memakai data connection rules sebagai pengecualiannya." },
+        { t: "Private link di tingkat workspace untuk pipeline itu", kenapa: "Private link mengatur siapa yang boleh masuk ke workspace, bukan ke mana workspace boleh keluar." },
+      ] },
+      latihan: ["fabric-13-72"],
+    },
   ],
   perintah: [
     { kelompok: "Audit log Purview (PowerShell)", bentuk: "Search-UnifiedAuditLog -StartDate tgl -EndDate tgl -Operations Nama1,Nama2 -ResultSize 5000", arti: "Mencari audit record menurut rentang waktu dan nama operasi. Tanpa <code>-ResultSize</code> hanya 100 baris pertama yang kembali; paling banyak 5.000." },
@@ -932,6 +997,7 @@ FROM sys.fn_get_audit_file_v2(
     "Domain hanya mengelompokkan workspace dan tidak mengubah akses; domain contributor harus juga Admin workspace.",
     "Default domain mengisi workspace tanpa domain dan workspace baru, tetapi tidak menimpa penugasan lama.",
     "Workspace identity dibuat Admin workspace, tidak otomatis punya peran, dan tidak bisa dikembalikan setelah dihapus.",
+    "Trusted workspace access membuka storage berfirewall hanya untuk workspace yang disebut pemiliknya. Outbound access protection memblokir semua sambungan keluar, lalu pengecualiannya dibuat satu per satu.",
   ],
   jebakan: [
     "Label Confidential tidak otomatis mengunci data; hanya protection policy (atau enkripsi di file) yang membatasi akses.",
@@ -973,6 +1039,10 @@ FROM sys.fn_get_audit_file_v2(
     { judul: "Domains", url: "https://learn.microsoft.com/en-us/fabric/governance/domains" },
     { judul: "Domain-level default sensitivity labels", url: "https://learn.microsoft.com/en-us/fabric/governance/domain-default-sensitivity-label" },
     { judul: "Workspace identity", url: "https://learn.microsoft.com/en-us/fabric/security/workspace-identity" },
+    { judul: "Trusted workspace access", url: "https://learn.microsoft.com/en-us/fabric/security/security-trusted-workspace-access" },
+    { judul: "Workspace outbound access protection overview", url: "https://learn.microsoft.com/en-us/fabric/security/workspace-outbound-access-protection-overview" },
+    { judul: "Outbound access protection for data engineering", url: "https://learn.microsoft.com/en-us/fabric/security/workspace-outbound-access-protection-data-engineering" },
+    { judul: "Protect inbound traffic", url: "https://learn.microsoft.com/en-us/fabric/security/protect-inbound-traffic" },
   ],
   drills,
 };
