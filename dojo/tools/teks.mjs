@@ -2,6 +2,7 @@
 // Dipakai untuk menguji materi: berikan teksnya kepada orang atau model yang belum mengenal topiknya, lalu minta menjawab setiap "Cek".
 // Pemakaian: node dojo/tools/teks.mjs sql-05 [--kunci]
 //            node dojo/tools/teks.mjs sql-05 --istilah   (nama istilah yang sudah dikenalkan bab-bab sebelumnya)
+//            node dojo/tools/teks.mjs sql-05 --ringkas --halaman=6-11   (tanpa kode persiapan, hanya halaman 6 sampai 11)
 //            node dojo/tools/teks.mjs sql-05 --jawaban   (huruf jawaban benar setiap "Cek", untuk mencocokkan hasil uji pembaca)
 import fs from "node:fs";
 import { LESSON_ORDER, loadLesson } from "../content/index.js";
@@ -30,7 +31,7 @@ const hasil = (snap) => {
 let lipat = new Map(), bab = null, siap = new Set();
 const kodeDari = (b) => {
   const kode = b.sql || b.code || "", n = lipat.get(b), baris = kode.split("\n"), p = preparedOf(b, bab);
-  const awal = !p || siap.has(b.setup) ? "" : `[Sudah disiapkan: ${polos(p.label)}${p.code ? `. Kodenya bisa dibuka:\n${p.code}\n` : ""}]\n`;
+  const awal = !p || siap.has(b.setup) ? "" : `[Sudah disiapkan: ${polos(p.label)}${p.code && !ada("--ringkas") ? `. Kodenya bisa dibuka:\n${p.code}\n` : ""}]\n`;
   if (p) siap.add(b.setup);
   return awal + (n ? `[dilipat, sama seperti contoh sebelumnya: ${openingLabel(baris.slice(0, n).join("\n"))}]\n${baris.slice(n).join("\n")}` : kode);
 };
@@ -61,7 +62,9 @@ for (const id of process.argv.slice(2).filter(x => !x.startsWith("--"))) {
   lipat = repeatedOpenings(L); bab = L;
   const snaps = JSON.parse(fs.readFileSync(new URL(`../content/hasil/${id}.json`, import.meta.url), "utf8"));
   const out = [`# ${polos(L.title)}`, polos(L.lead), "Setelah bab ini kamu bisa:\n" + L.goals.map(g => "- " + polos(g)).join("\n")];
+  const [dari, sampai] = (process.argv.find(x => x.startsWith("--halaman=")) || "--halaman=1-999").slice(10).split("-").map(Number);
   pagesOf(L).filter(p => p.type !== "rangkuman").forEach((p, n) => {
+    if (n + 1 < dari || n + 1 > (sampai || dari)) return;
     siap = new Set();
     out.push(`\n## Bagian ${n + 1}: ${polos(p.title)}`);
     const i = L.sections.findIndex(s => s.title === p.title), sec = L.sections[i];

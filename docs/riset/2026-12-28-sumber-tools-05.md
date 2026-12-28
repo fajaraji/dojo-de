@@ -1,0 +1,30 @@
+# Sumber bab tools-05 (dibaca 2026-12-28)
+
+- ssh: opsi -i dan -p, kode keluar 255 bila ssh sendiri gagal, sidik jari server saat pertama, peringatan bila kunci server berubah, kunci pribadi yang bisa dibaca orang lain diabaikan → https://man.openbsd.org/ssh
+- ssh-keygen: -t ed25519, -C, nama berkas id_ed25519 dan .pub, passphrase tidak bisa dipulihkan, jenis bawaan ecdsa → https://man.openbsd.org/ssh-keygen
+- ~/.ssh/config: Host, HostName, User, Port, IdentityFile → https://man.openbsd.org/ssh_config
+- sshd menolak authorized_keys, ~/.ssh, atau folder rumah yang bisa ditulis orang lain → https://man.openbsd.org/sshd
+- ssh-copy-id menambahkan kunci publik ke authorized_keys → https://manpages.debian.org/trixie/openssh-client/ssh-copy-id.1.en.html
+- scp: -r, -P, -p → https://man.openbsd.org/scp
+- rsync: -a, -v, -z, --delete, -n, garis miring di ujung sumber, pemeriksaan ukuran dan waktu ubah → https://download.samba.org/pub/rsync/rsync.1
+- tmux: new -s, Ctrl-b d, ls, attach -t → https://man.openbsd.org/tmux
+- arti r, w, x pada folder → https://www.gnu.org/software/coreutils/manual/html_node/Mode-Structure.html
+- angka 4, 2, 1; u+x; -R → https://man7.org/linux/man-pages/man1/chmod.1.html
+- hanya proses berhak istimewa yang boleh mengganti pemilik berkas → https://man7.org/linux/man-pages/man2/chown.2.html
+- sudo: -u, -l, ingatan password 5 menit, percobaan bisa dicatat → https://man7.org/linux/man-pages/man8/sudo.8.html
+- kill: bawaan TERM, -9 KILL tidak bisa ditangkap → https://man7.org/linux/man-pages/man1/kill.1.html
+- ps -ef, ps aux (opsi a, u, x) → https://man7.org/linux/man-pages/man1/ps.1.html
+- top: q, P, M → https://man7.org/linux/man-pages/man1/top.1.html
+- free -h, kolom available → https://man7.org/linux/man-pages/man1/free.1.html
+- nohup mengabaikan sinyal hangup, tidak otomatis ke latar belakang, nohup.out → https://www.gnu.org/software/coreutils/manual/html_node/nohup-invocation.html
+- crontab: lima kolom, */, daftar, rentang, @daily, @reboot, aturan ATAU untuk tanggal dan hari, MAILTO, % → https://man7.org/linux/man-pages/man5/crontab.5.html
+- cron Debian/Ubuntu: SHELL /usr/bin/sh, tidak mendukung zona waktu per pengguna, TZ di crontab tidak menggeser jadwal → https://manpages.debian.org/trixie/cron/crontab.5.en.html
+- crontab -e, -l, -r → https://man7.org/linux/man-pages/man1/crontab.1.html
+- bash: set -e beserta pengecualiannya, -u, -o pipefail, -x, -n → https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html
+- bash: berkas awal (login, interaktif, skrip, lewat sshd), urutan pengalihan, kode 126, 127, 128+N, local, spasi dan tab sebagai pemisah → https://man7.org/linux/man-pages/man1/bash.1.html (bagian kode keluar terbaca lewat ringkasan alat)
+- apt: update, upgrade, install, remove, anjuran apt-get di skrip → https://manpages.debian.org/trixie/apt/apt.8.en.html
+- systemctl: status, start, stop, restart, enable, disable, is-active → https://man7.org/linux/man-pages/man1/systemctl.1.html
+- journalctl: -u, -f, -n, --since, -p err, siapa yang boleh membaca jurnal sistem → https://man7.org/linux/man-pages/man1/journalctl.1.html
+- jq: ., .kolom, .[], -r, select, length → https://jqlang.org/manual/
+- Codespaces: proses berhenti saat codespace berhenti, batas diam 30 menit → https://docs.github.com/en/codespaces/about-codespaces/understanding-the-codespace-lifecycle
+- grep, sed, awk, cut, sort, uniq, wc, head, tail, find, tar, gzip, pengalihan, skrip impor.sh: dijalankan di Git Bash (Git 2.56, bash 5.3) terhadap berkas buatan dari data TokoKita; opsi dicek dengan --help di sana

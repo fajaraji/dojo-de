@@ -60,13 +60,19 @@ lessons.forEach((L, i) => {
 // mesin PostgreSQL dengan data TokoKita
 const dbFile = path.join(here, "../data/tokokita-db.tgz");
 const db = await PGlite.create({ loadDataDir: new Blob([fs.readFileSync(dbFile)]), parsers: PG_PARSERS });
+// Di browser contoh dihentikan sesudah 15 detik, dan laptop pembaca bisa beberapa kali lebih lambat dari mesin ini.
+const LAMBAT = 4000;
+const terlaluLama = async (r, ulang) => r.ms > LAMBAT && (await ulang()).ms > LAMBAT;
+const pesanLambat = (r) => `berjalan ${(r.ms / 1000).toFixed(1)} detik di mesin ini. Batas di browser 15 detik dan laptop pembaca bisa lebih lambat: percepat sampai di bawah ${LAMBAT / 1000} detik`;
 async function runTx(setup, sql) {
   await db.exec("begin");
   try {
     if (setup) await db.exec(setup);
+    const mulai = performance.now();
     const res = await db.exec(sql, { rowMode: "array" });
+    const ms = performance.now() - mulai;
     const shaped = res.map(r => ({ columns: (r.fields || []).map(f => ({ name: f.name, typeId: f.dataTypeID })), rows: r.rows || [] }));
-    return { ok: true, last: [...shaped].reverse().find(r => r.columns.length) || null };
+    return { ok: true, ms, last: [...shaped].reverse().find(r => r.columns.length) || null };
   } catch (e) {
     return { ok: false, error: e.message, code: e.code };
   } finally {
@@ -193,9 +199,10 @@ for (let i = 0; i < lessons.length; i++) {
         return { ok: false, error: r.error.message, kind: (/^(\w+)/.exec(r.error.message) || [])[1], snap: { ...shapePy(r), galat: { message: r.error.message, traceback: tracebackTail(r.error) } } };
       }
       const r = await runTx(b.setup, b.tabel || b.sql);
-      return r.ok ? { ok: true, snap: shape(r, MAX_ROWS) } : { ...r, kind: r.code, snap: { galat: { code: r.code, message: r.error } } };
+      return r.ok ? { ok: true, ms: r.ms, snap: shape(r, MAX_ROWS) } : { ...r, kind: r.code, snap: { galat: { code: r.code, message: r.error } } };
     };
     const r = await once();
+    if (await terlaluLama(r, once)) report(L.id, `${b.tabel ? "tabel" : "contoh"} di ${at} ${pesanLambat(r)}`);
     // contoh yang sengaja gagal: errornya harus persis yang disebut di "galat"
     if (b.galat && (r.ok || r.kind !== b.galat)) { report(L.id, `contoh di ${at} seharusnya gagal dengan ${b.galat}, tetapi ${r.ok ? "berhasil" : `gagal dengan ${r.kind}: ${r.error}`}`); continue; }
     if (!r.ok && !b.galat) { report(L.id, `${b.tabel ? "tabel" : "contoh"} di ${at} gagal: ${r.error}`); continue; }
@@ -235,8 +242,10 @@ for (let i = 0; i < lessons.length; i++) {
     if (!d.why && !d.model) report(tag, "tidak punya penjelasan (why atau model)");
     if (["sql", "fix", "build"].includes(d.kind)) {
       if (!d.solution) { report(tag, "tidak punya solution"); continue; }
-      const sol = await runTx(d.setup, d.kind === "build" ? `${d.solution}\n;\n${d.verify || ""}` : d.solution);
+      const jalankanSolusi = () => runTx(d.setup, d.kind === "build" ? `${d.solution}\n;\n${d.verify || ""}` : d.solution);
+      const sol = await jalankanSolusi();
       if (!sol.ok) { report(tag, `solusi gagal: ${sol.error}`); continue; }
+      if (await terlaluLama(sol, jalankanSolusi)) report(tag, `solusi ${pesanLambat(sol)}`);
       if (!d.expectEmpty && (!sol.last || !sol.last.rows.length)) report(tag, "solusi tidak menghasilkan baris");
       if (d.kind === "build" && !d.verify) report(tag, "soal build tidak punya verify");
       if (d.kind === "fix" && !d.start) report(tag, "soal fix tidak punya query awal");
