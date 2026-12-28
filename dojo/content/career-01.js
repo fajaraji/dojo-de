@@ -39,7 +39,7 @@ const TREE = `tokokita-pipeline/
   dbt/                       dbt_project.yml, profiles.yml (pakai env_var), models/, tests/
   tests/                     test_*.py untuk fungsi di dags/tokokita
   infra/                     main.tf (data lake Azure, untuk versi cloud), .terraform.lock.hcl
-  docs/keputusan-desain.md   juga docs/menjalankan.md (langkah backfill dan dbt)
+  docs/keputusan-desain.md   juga docs/menjalankan.md (berkas inbox, muatan awal, backfill, dbt)
   .github/workflows/ci.yml
   data/                      tidak di-commit: inbox/, raw/, sumber/
   logs/ config/ plugins/     folder Airflow`;
@@ -69,9 +69,12 @@ Airflow runs it every day. GitHub Actions tests every push.
 ## How to run
 1. Install Docker Desktop and Python. Clone this repository.
 2. Copy \`.env.example\` to \`.env\` and set \`GUDANG_PASSWORD\`.
+   Set the same value in your shell: \`$env:GUDANG_PASSWORD = "..."\`
 3. \`docker compose up airflow-init\`, then \`docker compose up -d --build\`
-4. \`python scripts/siapkan_sumber.py\`
-5. Follow [the run guide](docs/menjalankan.md) for the backfill and dbt.
+4. In a virtual environment: \`pip install -r requirements.txt\`,
+   then \`python scripts/siapkan_sumber.py\`
+5. Follow [the run guide](docs/menjalankan.md): inbox file, first load,
+   backfill, dbt.
 
 ## Results
 - 12,297 orders and 28,495 order lines loaded.
@@ -245,6 +248,9 @@ def muat_orders(mulai, selesai, ds):
     berkas = DATA / "raw" / "app_orders" / f"tanggal={ds}" / "orders.csv"
     berkas.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(berkas, index=False)
+    if df.empty:
+        log.info("muat_orders %s: tidak ada perubahan", ds)
+        return 0
     with engine("gudang").begin() as con:
         df.to_sql("orders_masuk", con, schema="raw", if_exists="replace", index=False)
         con.execute(text(UPSERT_ORDERS))
@@ -406,7 +412,7 @@ docker compose cp gudang:/tmp/orders_batch2.csv data\\inbox\\orders_batch2.csv
 <li><b>Watermark disimpan setelah data tertulis</b>, tidak pernah sebelumnya.</li>
 <li><b>Satu baris catatan per task per run</b> di <code>ops.pipeline_runs</code>, termasuk yang gagal, ditambah log ke berkas dengan <code>logging</code>.</li>
 <li><b>Berhenti kalau data buruk:</b> <code>uji_raw</code> melempar exception, sehingga <code>dbt_build</code> tidak jalan.</li></ol>`,
-        { lang: "file", filename: "dags/tokokita/ingest.py (sebagian)", code: INGEST, note: "Aturan 1–4 untuk pesanan. Menurut dokumentasi pandas, <code>params</code> lebih dianjurkan daripada menyambung teks query, dan <code>to_sql</code> menerima koneksi SQLAlchemy dalam transaksi tanpa commit sendiri. Menurut dokumentasi SQLAlchemy, <code>engine.begin()</code> melakukan commit di akhir blok dan rollback kalau ada error. <code>muat_pesanan</code> memanggil fungsi ini, lalu fungsi serupa untuk isi pesanan (delete-insert per <code>order_id</code>) dan pembayaran (upsert per <code>payment_id</code>)." },
+        { lang: "file", filename: "dags/tokokita/ingest.py (sebagian)", code: INGEST, note: "Aturan 1–4 untuk pesanan. <code>if df.empty</code> penting: di hari tanpa perubahan, pandas membuat tabel bantu yang semua kolomnya teks, lalu PostgreSQL menolak upsert-nya. Pakai pemeriksaan yang sama untuk isi pesanan dan pembayaran. Menurut dokumentasi pandas, <code>params</code> lebih dianjurkan daripada menyambung teks query, dan <code>to_sql</code> menerima koneksi SQLAlchemy dalam transaksi tanpa commit sendiri. Menurut dokumentasi SQLAlchemy, <code>engine.begin()</code> melakukan commit di akhir blok dan rollback kalau ada error. <code>muat_pesanan</code> memanggil fungsi ini, lalu fungsi serupa untuk isi pesanan (delete-insert per <code>order_id</code>) dan pembayaran (upsert per <code>payment_id</code>)." },
         { lang: "file", filename: "sql/ops.sql", code: OPS_SQL, note: "Jalankan sekali di database gudang. Fungsi <code>monitor.jalankan</code> buatanmu mencatat waktu mulai, memanggil fungsi task, lalu menulis success dan jumlah baris, atau failed dan pesan error, lalu melempar ulang error-nya." },
         `<p>Sumber ketiga adalah API: endpoint <i>List workflow runs for a repository</i> di API REST GitHub, berisi riwayat run CI repo-mu. Menurut dokumentasi GitHub, siapa pun yang punya hak baca repo bisa memakainya. <code>per_page</code> paling banyak 100. Respons berisi <code>total_count</code> dan list <code>workflow_runs</code> dengan <code>id</code>, <code>status</code>, <code>conclusion</code>, dan <code>created_at</code>. Pilihan <code>created</code> menyaring menurut tanggal, misalnya <code>&gt;=2026-11-20</code>. Kalau penyaring itu dipakai, GitHub memberi paling banyak 1.000 run. Watermark-nya <code>created_at</code> terbesar yang sudah dimuat. Endpoint publik lain boleh, asal paginasi, retry, dan penyimpanan mentahnya ada.</p>`,
       ],
@@ -544,7 +550,7 @@ dbt docs generate --profiles-dir .`, note: "Menurut <a href=\"#pipe-04\">bab dbt
       isi: [
         `<p>Di daftar riwayat hidup (CV), proyek biasanya hanya dapat dua atau tiga baris. Rumusnya (saran penulis): <b>kata kerja</b> (apa yang kamu lakukan) + <b>apa yang dibuat</b> (dengan alat apa) + <b>hasil yang bisa diukur</b>. Hasil yang bisa diukur adalah angka yang bisa ditunjukkan lewat query atau keluaran program.</p>
 <div class="tw"><table class="t"><tr><th>Lemah</th><th>Lebih kuat</th><th>Yang berubah</th></tr>
-<tr><td lang="en">Worked on a data pipeline.</td><td lang="en">Built a daily Airflow pipeline that loads 12,297 orders from three sources.</td><td>Ada aksi (<i>built</i>), alat, dan ukuran</td></tr>
+<tr><td lang="en">Worked on a data pipeline.</td><td lang="en">Built a daily Airflow pipeline that ingests a database, a CSV file and an API, and loads 12,297 orders.</td><td>Ada aksi (<i>built</i>), alat, dan ukuran</td></tr>
 <tr><td lang="en">Used dbt for testing.</td><td lang="en">Modelled 28,495 order lines in dbt with tests that match the source total.</td><td>Hasil tes dijelaskan</td></tr>
 <tr><td lang="en">Improved data quality.</td><td lang="en">Flagged 290 orders that arrived without order lines, using a dbt test.</td><td>Masalah nyata dan cara menangkapnya</td></tr></table></div>
 <p>Jangan menulis "cut runtime by 80%" kalau kamu tidak mengukur waktunya sebelum dan sesudah. Jangan menulis "for a company" untuk proyek latihan. Tambahkan <i>practice project</i> supaya jelas.</p>

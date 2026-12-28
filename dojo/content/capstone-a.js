@@ -102,7 +102,7 @@ export default {
     {
       title: "Dari mana gudang data boleh membaca?",
       isi: [
-        `<p>Tabel aplikasi ada di skema <code>app</code>, data mentah di <code>raw</code>. Keduanya tidak boleh kamu ubah. Kalau dimensi, fakta, dan laporan membaca langsung dari sana, aturan seperti "nama dirapikan dulu" akan ditulis ulang di banyak tempat, dan suatu hari berbeda. Jadi gudang datanya berlapis, dan setiap lapisan hanya membaca lapisan tepat di atasnya:</p>
+        `<p>Tabel aplikasi ada di skema <code>app</code>, data mentah di <code>raw</code>. Keduanya tidak boleh kamu ubah. Kalau dimensi, fakta, dan laporan membaca langsung dari sana, aturan seperti "nama dirapikan dulu" akan ditulis ulang di banyak tempat, dan suatu hari berbeda. Jadi gudang datanya berlapis, dan dari staging sampai mart setiap lapisan hanya membaca lapisan tepat di atasnya:</p>
 <pre class="sql"><code>${esc(DIAGRAM)}</code></pre>
 <div class="tw"><table class="t"><tr><th>Lapisan</th><th>Skema</th><th>Isi</th><th>Langkah</th></tr>
 <tr><td>Sumber</td><td><code>app</code>, <code>raw</code></td><td>tabel aplikasi dan data mentah, apa adanya</td><td>sudah ada</td></tr>
@@ -110,7 +110,7 @@ export default {
 <tr><td>Inti</td><td><code>dw</code></td><td>star schema: <code>dim_date</code>, <code>dim_product</code>, <code>dim_customer</code>, <code>fact_order_line</code>, <code>fact_payment</code></td><td>2 dan 3</td></tr>
 <tr><td>Mart</td><td><code>mart</code></td><td><code>sales_monthly</code>, ringkasan per bulan</td><td>4</td></tr>
 <tr><td>Kualitas data</td><td><code>dq</code></td><td>hasil uji dan rekonsiliasi, bukan data bisnis</td><td>5 dan 6</td></tr></table></div>
-<p>Skema <code>dq</code> (<i>data quality</i>, kualitas data) dipisah dari <code>mart</code> supaya pengguna laporan tidak bercampur dengan tabel pemeriksaan.</p>
+<p>Skema <code>dq</code> (<i>data quality</i>, kualitas data) dipisah dari <code>mart</code> supaya pengguna laporan tidak bercampur dengan tabel pemeriksaan. Hanya pemeriksaan yang boleh membaca lapisan mana pun, karena tugasnya membandingkan.</p>
 <p>Lapisan pertama, <b>staging</b>, berupa satu view per tabel sumber yang dipakai, dengan nama yang sama: <code>stg.orders</code> dari <code>app.orders</code>, <code>stg.customer_snapshot</code> dari <code>raw.customer_snapshot</code>, dan seterusnya. Ada delapan: orders, order_items, payments, cities, categories, products, customers, dan customer_snapshot. Aturannya:</p>
 <ul><li><b>Ambil kolom yang dipakai saja.</b> Email dan telepon pelanggan tidak dibawa, karena analisis ini tidak memerlukannya. Makin sedikit data pribadi yang dibawa, makin sedikit yang harus dijaga di lapisan berikutnya. Nama dibawa karena dipakai dimensi pelanggan. Ini keputusan proyek ini, bukan aturan umum.</li>
 <li><b>Rapikan teks.</b> Nama memakai <code>trim</code>; <code>channel</code>, <code>status</code>, dan <code>method</code> memakai <code>lower(trim(…))</code>; <code>sku</code> memakai <code>upper(trim(…))</code>. Saat ini perapian itu tidak mengubah satu baris pun, tetapi berguna kalau sumber mulai mengirim 'Web ' atau 'SUCCESS'.</li>
@@ -315,7 +315,7 @@ comment on column mart.sales_monthly.net_amount is 'keterangan kolom';</code></p
     { pg: "col_description('mart.sales_monthly'::regclass, nomor_kolom)", tsql: "select name, value from sys.extended_properties where major_id = object_id('mart.sales_monthly') and minor_id = columnproperty(object_id('mart.sales_monthly'), 'net_amount', 'ColumnId');", note: "sys.extended_properties berisi satu baris per extended property. Untuk kolom, major_id adalah object_id tabelnya dan minor_id adalah column_id kolom itu; untuk tabelnya sendiri, minor_id bernilai 0." },
   ],
   summary: [
-    "Gudang data dibangun berlapis: <code>app</code>/<code>raw</code> → <code>stg</code> (view) → <code>dw</code> (star schema) → <code>mart</code>, dengan hasil pemeriksaan di <code>dq</code>. Setiap lapisan hanya membaca lapisan tepat di atasnya.",
+    "Gudang data dibangun berlapis: <code>app</code>/<code>raw</code> → <code>stg</code> (view) → <code>dw</code> (star schema) → <code>mart</code>, dengan hasil pemeriksaan di <code>dq</code>. Dari staging sampai mart, setiap lapisan hanya membaca lapisan tepat di atasnya; pemeriksaan boleh membaca semuanya.",
     "Staging memilih kolom yang dipakai, merapikan teks, dan menghitung kolom turunan sekali, sehingga semua tabel sesudahnya memakai rumus yang sama.",
     "Tulis grain dan kunci setiap tabel dulu. Muat dimensi, lalu fakta, lalu mart.",
     "Kumpulan uji di <code>dq.hasil_uji</code> menjaga grain, kunci, nilai, SCD tipe 2, kesegaran, dan kecocokan antarlapisan. Cocok antarlapisan belum cukup; bandingkan juga total dengan sumber.",

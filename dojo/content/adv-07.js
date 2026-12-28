@@ -116,7 +116,7 @@ export default {
 <tr><td><code>d</code></td><td>Dihapus</td><td>terisi sebagian atau penuh</td><td>null</td></tr>
 <tr><td><code>r</code></td><td>Dibaca saat snapshot</td><td>null</td><td>terisi</td></tr></table></div>
 <p>Ada juga <code>t</code> (tabel dikosongkan) dan <code>m</code> (pesan logis).</p>
-<p>Catatan yang sering menjebak: isi <code>before</code> tergantung pengaturan tabel bernama <code>REPLICA IDENTITY</code>. Bawaannya <code>DEFAULT</code>: PostgreSQL hanya mencatat nilai lama kolom kunci utama, sehingga kamu <b>tidak</b> mendapat status lama. Kalau consumer butuh isi lama lengkap, atur <code>ALTER TABLE app.orders REPLICA IDENTITY FULL;</code>. Harganya: WAL menjadi lebih besar.</p>
+<p>Catatan yang sering menjebak: isi <code>before</code> tergantung pengaturan tabel bernama <code>REPLICA IDENTITY</code>. Bawaannya <code>DEFAULT</code>: untuk penghapusan, <code>before</code> hanya berisi kunci utama. Untuk perubahan yang tidak mengubah kunci, <code>before</code> kosong (null), sehingga kamu <b>tidak</b> mendapat status lama. Kalau consumer butuh isi lama lengkap, atur <code>ALTER TABLE app.orders REPLICA IDENTITY FULL;</code>. Harganya: WAL menjadi lebih besar.</p>
 <p><b>Kunci pesan</b> diambil dari kunci utama tabel, di sini <code>order_id</code>. Karena itu semua perubahan satu pesanan masuk partition yang sama dan tetap berurutan.</p>`,
       ],
       cek: {
@@ -260,7 +260,7 @@ transforms.outbox.type=io.debezium.transforms.outbox.EventRouter`, note: "Potong
     "topic.prefix": "toko",
     "table.include.list": "app.orders,app.customers"
   }
-}`, note: "Contoh untuk dibaca. Dikirim dengan <code>POST /connectors</code>. Password tidak ditulis langsung; <code>\${file:...}</code> mengambilnya dari berkas di server, dan itu butuh <i>config provider</i> bernama <code>file</code> yang diaktifkan di worker (<code>config.providers=file</code>)." },
+}`, note: "Contoh untuk dibaca. Dikirim dengan <code>POST /connectors</code>. Password tidak ditulis langsung; <code>\${file:...}</code> mengambilnya dari berkas di server, dan itu butuh <i>config provider</i> bernama <code>file</code> yang diaktifkan di worker dengan dua baris: <code>config.providers=file</code> dan <code>config.providers.file.class=org.apache.kafka.common.config.provider.FileConfigProvider</code>." },
         { lang: "file", filename: "ke-berkas.json", code: `{
   "name": "pesanan-ke-berkas",
   "config": {
@@ -268,7 +268,7 @@ transforms.outbox.type=io.debezium.transforms.outbox.EventRouter`, note: "Potong
     "topics": "toko.app.orders",
     "file": "/tmp/pesanan.txt"
   }
-}`, note: "Sink connector contoh dari Apache Kafka, untuk belajar. Di kantor yang dipakai biasanya connector ke gudang data atau object storage." },
+}`, note: "Sink connector contoh dari Apache Kafka, untuk belajar. Berkas jar-nya (<code>connect-file</code>) harus didaftarkan dulu di pengaturan <code>plugin.path</code> milik worker. Di kantor yang dipakai biasanya connector ke gudang data atau object storage." },
         `<p><b>Converter</b> menentukan bentuk pesan di Kafka: JSON biasa, atau Avro dan Protobuf yang bekerja dengan schema registry. Producer dan consumer harus sepakat soal ini. Connect mencatat posisi source connector dan offset sink, sehingga setelah restart ia melanjutkan, bukan mengulang dari awal.</p>`,
       ],
       cek: {
@@ -337,7 +337,7 @@ message Pesanan {
   int64 order_id = 1;
   string status = 2;
   string voucher = 3;
-}`, note: "<b>Protobuf</b> (Protocol Buffers) memberi setiap kolom nomor tetap. Nomor itulah yang dikirim, jadi jangan memakai ulang nomor lama untuk kolom berbeda tipe." },
+}`, note: "<b>Protobuf</b> (Protocol Buffers) memberi setiap kolom nomor tetap. Nomor itulah yang dikirim, jadi nomor yang pernah dipakai tidak boleh dipakai ulang untuk kolom lain, walau tipenya sama. Tandai nomor yang sudah dihapus dengan <code>reserved</code>." },
         `<div class="tw"><table class="t"><tr><th>Format</th><th>Kuat di</th><th>Yang perlu diingat</th></tr>
 <tr><td>JSON</td><td>Terbaca manusia, mudah dicoba</td><td>Nama kolom diulang di setiap pesan; tanpa registry tidak ada yang menjaga bentuknya</td></tr>
 <tr><td>Avro</td><td>Ringkas, aturan perubahan jelas, lazim di pipeline data</td><td>Butuh skema penulis untuk membaca</td></tr>
@@ -458,7 +458,7 @@ for jumlah in (3, 4):
 
 for isr in (["b1", "b2", "b3"], ["b1", "b2"], ["b1"]):
     print(len(isr), "ISR | min 1:", kirim(isr, "all", 1), "| min 2:", kirim(isr, "all", 2))`,
-          note: "Dengan min 1, tulisan tetap diterima walau hanya satu salinan: kalau broker itu mati, pesannya hilang. Dengan min 2, producer mendapat error dan bisa mencoba lagi. Itu menukar ketersediaan dengan keamanan data." },
+          note: "Dengan min 1, tulisan tetap diterima walau hanya satu salinan: kalau broker itu mati, pesannya tidak bisa dibaca, dan hilang kalau disknya ikut rusak. Dengan min 2, producer mendapat error dan bisa mencoba lagi. Itu menukar ketersediaan dengan keamanan data." },
         `<p>Siapa yang tahu broker mana leader partition mana? Dulu catatan cluster disimpan di layanan terpisah bernama ZooKeeper. Sekarang Kafka mengurusnya sendiri lewat beberapa <i>controller</i> yang sepakat di antara mereka, disebut <b>KRaft</b>. Sejak Apache Kafka 4.0, mode ZooKeeper dihapus, jadi panduan lama yang menyalakan ZooKeeper tidak berlaku untuk versi itu. Buatmu sebagai data engineer, KRaft berarti satu layanan lebih sedikit yang dijalankan dan dipantau, dan istilah <i>controller quorum</i> (kelompok controller yang harus mayoritas hidup) yang perlu kamu kenali di berkas pengaturan.</p>`,
       ],
       cek: {

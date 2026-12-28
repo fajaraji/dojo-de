@@ -103,7 +103,7 @@ export default {
         `<p>Di seluruh tabel, 28.495 baris isi pesanan memuat 41.206 barang, rata-rata 1,45 per baris. Angka itu termasuk pesanan yang kemudian dibatalkan:</p>`,
         { sql: "select sum(qty) as jumlah_barang,\n       count(*) as baris,\n       round(avg(qty), 2) as rata_per_baris\nfrom app.order_items;", note: "Sebelum melaporkan angka ini sebagai barang terjual, tanyakan apakah pesanan batal harus dikeluarkan." },
         `<h3>Fungsi per baris dan fungsi yang meringkas</h3>
-<p>Fungsi di <a href="#sql-04">bab 4</a>, misalnya UPPER atau ROUND, bekerja per baris: satu masuk, satu keluar. Fungsi agregasi menerima banyak baris dan mengeluarkan satu nilai. Itu sebabnya <code>round(avg(qty), 2)</code> boleh: AVG meringkas dulu, ROUND merapikan satu hasilnya.</p>
+<p>Fungsi yang sudah kamu kenal, misalnya ROUND dari <a href="#sql-03">bab 3</a> dan UPPER dari <a href="#sql-04">bab 4</a>, bekerja per baris: satu masuk, satu keluar. Fungsi agregasi menerima banyak baris dan mengeluarkan satu nilai. Itu sebabnya <code>round(avg(qty), 2)</code> boleh: AVG meringkas dulu, ROUND merapikan satu hasilnya.</p>
 <p><code>sum</code> dan <code>avg</code> juga menerima lama waktu (interval), misalnya lama kiriman:</p>`,
         { sql: "select sum(delivered_ts - shipped_ts) as total_lama,\n       avg(delivered_ts - shipped_ts) as rata_lama\nfrom app.shipments\nwhere order_id in (104487, 104489, 104493);", note: "Total 7 hari 21 jam dari tiga kiriman, rata-rata 2 hari 15 jam." },
       ],
@@ -132,7 +132,7 @@ export default {
 <p>Dua potong kalimat itu menentukan query-nya. <i>Per order</i> berarti pembaginya jumlah pesanan. <i>Leave out refunds</i> berarti pembayaran yang uangnya dikembalikan tidak ikut dihitung.</p>`,
         { sql: "select round(avg(amount), 2) as rata_per_transaksi,\n       round(sum(amount) / count(distinct order_id), 2) as rata_per_pesanan\nfrom app.payments\nwhere order_id between 104487 and 104494\n  and status = 'success';",
           note: "Uang yang masuk 2.988.300. Dibagi 8 transaksi hasilnya 373.537,50. Dibagi 7 pesanan hasilnya 426.900. Yang diminta bagian keuangan adalah angka kedua." },
-        `<aside class="jebak"><p><b>Tidak ada error yang akan memperingatkanmu.</b> AVG(amount) berjalan mulus dan hasilnya masuk akal, hanya saja menjawab pertanyaan lain. Di seluruh tabel ada 11.715 transaksi untuk 11.488 pesanan. Rata-ratanya 485.099,84 per transaksi dan 494.884,60 per pesanan, jadi laporan tahunan pun akan meleset.</p></aside>`,
+        `<aside class="jebak"><p><b>Tidak ada error yang akan memperingatkanmu.</b> AVG(amount) berjalan mulus dan hasilnya masuk akal, hanya saja menjawab pertanyaan lain. Di seluruh tabel ada 11.481 pembayaran berhasil untuk 11.254 pesanan. Rata-ratanya 485.099,84 per pembayaran dan 494.884,60 per pesanan, jadi laporan tahunan pun akan meleset.</p></aside>`,
       ],
       cek: {
         q: "Kamu diminta menghitung berapa pelanggan yang pernah memesan. Di <code>app.orders</code>, satu baris adalah satu pesanan dan <code>customer_id</code> selalu terisi. Mana yang benar?",

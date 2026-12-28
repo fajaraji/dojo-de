@@ -67,7 +67,7 @@ function checkPaste(drill, answer) {
 /**
  * Soal yang dijawab dengan klik. Bentuk jawaban: nomor pilihan (choice), daftar nomor pilihan (multi, order),
  * true/false per pernyataan (yesno), nomor pasangan per baris (match).
- * Hasil: { ok, benar, dari, reason }. `benar` dari `dari` dipakai untuk nilai sebagian di simulasi ujian.
+ * Hasil: { ok, benar, dari, reason }.
  */
 export function checkKlik(d, jawab) {
   if (d.kind === "choice") return { ok: jawab === d.answer, benar: jawab === d.answer ? 1 : 0, dari: 1, reason: jawab === undefined || jawab === null ? "Pilih satu jawaban dulu." : "Pilihanmu belum tepat." };
@@ -86,7 +86,7 @@ export function checkKlik(d, jawab) {
   return { ok: salah < 0, benar: salah < 0 ? 1 : 0, dari, reason: `Langkah ke-${salah + 1} belum tepat.` };
 }
 
-/** Jawaban yang benar sebagai HTML, untuk tombol solusi dan pembahasan ujian. */
+/** Jawaban yang benar sebagai HTML, untuk tombol solusi. */
 export function kunciKlik(d) {
   if (d.kind === "choice") return `<ul><li>${d.options[d.answer]}</li></ul>`;
   if (d.kind === "multi") return `<ul>${d.answer.map(i => `<li>${d.options[i]}</li>`).join("")}</ul>`;

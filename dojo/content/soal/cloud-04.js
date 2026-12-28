@@ -241,9 +241,9 @@ print(baru["order_ts"].str.startswith("2025-11").sum())`,
     {
       id: "cloud-04-17", kind: "choice",
       prompt: "Data pribadi seorang pelanggan harus benar-benar hilang dari berkas, pada tabel yang memakai deletion vector. Urutan yang benar sesudah DELETE?",
-      options: ["REORG APPLY (PURGE), lalu VACUUM", "VACUUM saja, tanpa langkah lain", "Menyalakan change data feed", "Menjalankan DESCRIBE HISTORY"],
+      options: ["REORG APPLY (PURGE), lalu VACUUM sesudah masa simpan lewat", "VACUUM saja, tepat sesudah DELETE selesai", "Menyalakan change data feed", "Menjalankan DESCRIBE HISTORY"],
       answer: 0,
-      why: "DELETE hanya menandai. REORG menulis ulang berkas tanpa baris itu, dan VACUUM menghapus berkas lama sesudah masa simpan.",
+      why: "DELETE hanya menandai. REORG menulis ulang berkas tanpa baris itu, dan VACUUM menghapus berkas lama yang sudah melewati masa simpan (bawaan 7 hari). Sebelum itu datanya masih ada di disk.",
       hint: "Tulis ulang dulu, baru buang berkas lama.",
     },
     {

@@ -63,7 +63,7 @@ export const drills = [
       statements: ["<code>truncate latihan.upload where row_no &gt; 50</code> menghapus sebagian baris", "<code>drop table if exists latihan.upload</code> tidak gagal walaupun tabelnya tidak ada", "Sesudah <code>truncate</code>, kolom tabelnya masih ada"],
       answer: [false, true, true],
       why: "TRUNCATE tidak menerima WHERE; pakai DELETE. IF EXISTS membuat DROP tidak gagal. TRUNCATE hanya mengosongkan isi.", hint: "Bedakan mengosongkan isi dan membuang tabel." },
-    { id: "sql-12-26", kind: "order", prompt: "Susun langkah supaya baris pertama tersimpan, sementara baris kedua yang salah dibuang.",
+    { id: "sql-12-26", kind: "order", prompt: "Kamu menambah dua baris berurutan dalam satu transaksi. Susun langkah supaya baris pertama tersimpan, sementara baris kedua yang ternyata salah dibuang.",
       options: ["<code>begin</code>", "INSERT baris pertama", "<code>savepoint s</code>", "INSERT baris kedua", "<code>rollback to savepoint s</code>", "<code>commit</code>", "<code>rollback</code>"],
       answer: [0, 1, 2, 3, 4, 5],
       why: "Penanda dipasang sesudah baris pertama, jadi ROLLBACK TO hanya membuang baris kedua, lalu COMMIT menyimpan yang tersisa. ROLLBACK tanpa TO membuang semuanya.", hint: "Penanda dipasang tepat sebelum pekerjaan yang meragukan." },

@@ -348,10 +348,10 @@ export default {
       title: "Kenapa penjualan dan uang tidak di-JOIN saja?",
       isi: [
         `<p>Dua tabel fakta tadi berbagi dimensi pelanggan, dan bisa juga berbagi dimensi tanggal. Gambarnya beberapa bintang yang tersambung lewat dimensi bersama. Susunan ini disebut <b>galaxy schema</b> (skema galaksi), atau <i>fact constellation</i> (rasi fakta).</p>
-<p>Direktur ingin satu tabel: penjualan dan uang diterima, berdampingan. Cobaan pertama biasanya menyambung dua fakta lewat <code>order_id</code>. Lihat pesanan 104491, yang berisi 2 barang dan dibayar 2 kali:</p>`,
+<p>Direktur ingin satu tabel: penjualan dan uang diterima, berdampingan. Cobaan pertama biasanya menyambung dua fakta lewat <code>order_id</code>. Lihat pesanan 104491, yang berisi 2 baris barang dan dibayar 2 kali:</p>`,
         { setup: STAR, sql: "select f.line_no, f.net_amount, p.payment_id, p.amount\nfrom contoh.fact_sales f\njoin contoh.fact_payment p on p.order_id = f.order_id\nwhere f.order_id = 104491\norder by f.line_no, p.payment_id;",
-          tebak: "Berapa baris yang keluar dari 2 barang dan 2 pembayaran?",
-          note: "Empat baris. Setiap barang berpasangan dengan setiap pembayaran, sehingga nilai bersih 140.700 terjumlah menjadi 281.400 dan uang 149.700 menjadi 299.400." },
+          tebak: "Berapa baris yang keluar dari 2 baris barang dan 2 pembayaran?",
+          note: "Empat baris. Setiap baris barang berpasangan dengan setiap pembayaran, sehingga nilai bersih 140.700 terjumlah menjadi 281.400 dan uang 149.700 menjadi 299.400." },
         `<p>Cara yang benar: ringkas setiap tabel fakta sendiri-sendiri menurut label yang sama, baru jajarkan. Ini disebut <b>drill across</b>. Di contoh ini dua ringkasan per pulau sudah disiapkan sebagai tabel, masing-masing satu baris per pulau:</p>`,
         { setup: DRILL, sql: "select j.island, j.nilai_bersih, u.uang_diterima\nfrom contoh.jual_per_pulau j\nfull join contoh.uang_per_pulau u on u.island = j.island\norder by j.island;",
           note: "Tidak ada angka yang berlipat. FULL JOIN menjaga pulau yang hanya ada di salah satu sisi. Di Jawa uang lebih kecil daripada penjualan karena pesanan 104492 dibatalkan dan uangnya dikembalikan." },

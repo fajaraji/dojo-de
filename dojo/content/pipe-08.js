@@ -154,7 +154,7 @@ try:
     gzip.decompress(terpotong)
 except (EOFError, OSError) as err:
     print("gzip menolak:", type(err).__name__)`,
-          note: "Seratus baris itu menyusut jauh karena isinya berulang. Berkas yang terpotong gagal di dua pemeriksaan. Checksum menangkap kerusakan apa pun, sedangkan gzip hanya menangkap kalau ujungnya hilang atau strukturnya rusak." },
+          note: "Seratus baris itu menyusut jauh karena isinya berulang. Berkas yang terpotong gagal di dua pemeriksaan. Berkas gzip menyimpan pemeriksa sendiri, jadi isi yang rusak atau terpotong ditolak saat dibuka. Checksum dari pengirim menangkap lebih banyak: ia membandingkan berkasmu dengan berkas di pihak mereka, sehingga berkas utuh yang salah kirim pun ketahuan." },
         `<p><code>gzip.compress</code> dan <code>gzip.decompress</code> bekerja di memori. Untuk berkas, <code>gzip.open(path, "rt", encoding="utf-8")</code> memberi teks baris demi baris tanpa membuka semuanya sekaligus. pandas juga membaca <code>.csv.gz</code> langsung dari akhiran namanya.</p>
 <h3>Tiga pemeriksaan sebelum memuat</h3>
 <ol class="alur"><li>berkas penanda ada <small>pengirim selesai menulis</small></li><li>checksum cocok <small>isi tidak rusak</small></li><li>jumlah baris cocok <small>tidak ada yang kurang</small></li></ol>
@@ -804,7 +804,7 @@ print(dead_letter[0]["id"], dead_letter[0]["percobaan"], "kali")`,
       isi: [
         `<p>Manajer melihat daftar penghubung yang harus kamu rawat dan bertanya apakah tidak ada yang sudah jadi. Ada: <b>ELT terkelola</b>, layanan yang menyalin data dari sumber ke gudang lewat penghubung (connector) yang sudah dibuat. Dua nama yang sering muncul: <b>Airbyte</b> (perangkat sumber terbuka, bisa kamu jalankan di server sendiri atau disewa sebagai layanan di internet) dan <b>Fivetran</b> (layanan yang dijalankan dan dirawat penyedianya).</p>
 <h3>Yang sudah mereka urus</h3>
-<p>Login dan token, paginasi, batas permintaan, mengambil bertahap, jadwal, dan sebagian perubahan skema. Airbyte punya mode sinkronisasi dengan nama seperti <code>Full Refresh Overwrite</code> (ganti semua setiap kali) dan <code>Incremental Append + Deduped</code> (tambah yang baru lalu buang kembar). Ia juga punya pilihan untuk perubahan skema, misalnya "Approve all changes myself" atau "Stop future syncs". Fivetran punya pilihan "Allow all new data", "Allow new columns", dan "Block all new data" untuk data baru dari sumber.</p>
+<p>Login dan token, paginasi, batas permintaan, mengambil bertahap, jadwal, dan sebagian perubahan skema. Airbyte punya mode sinkronisasi dengan nama seperti <code>Full Refresh Overwrite</code> (ganti semua setiap kali) dan <code>Incremental Append + Deduped</code> (tambah yang baru lalu buang kembar). Ia juga punya pilihan untuk perubahan skema, misalnya "Approve all changes myself" (perubahan menunggu persetujuanmu) atau "Stop future syncs" (penyalinan berhenti begitu skema berubah). Fivetran punya tiga pilihan untuk tabel dan kolom baru: ambil semuanya (<code>ALLOW_ALL</code>, bawaannya), ambil kolom baru saja (<code>ALLOW_COLUMNS</code>), atau tolak semuanya (<code>BLOCK_ALL</code>).</p>
 <h3>Membaca cara mereka menagih</h3>
 <p>Fivetran menagih berdasarkan <b>Monthly Active Rows</b>: jumlah baris berbeda yang disalin dalam satu bulan kalender, dihitung dari kunci utamanya. Satu baris yang disalin berkali-kali dalam sebulan tetap dihitung sekali. Untuk tabel pesanan TokoKita, perkiraannya dari kolom <code>updated_at</code>:</p>`,
         { sql: `select to_char(updated_at, 'YYYY-MM') as bulan, count(distinct order_id) as pesanan_berubah
@@ -812,7 +812,7 @@ from app.orders
 where updated_at >= '2025-08-01'
 group by 1
 order by 1;`,
-          note: "Sekitar 550 sampai 650 baris berubah per bulan dari tabel ini saja. Ini perkiraan kasar: tagihan sebenarnya mencakup semua tabel yang disalin, dan cara hitung serta harganya bisa berubah, jadi baca halaman harga resminya (docs: fivetran.com/docs/usage-based-pricing)." },
+          note: "Sekitar 550 sampai 650 pesanan per bulan perubahan terakhirnya jatuh di bulan itu. Ini batas bawah: <code>updated_at</code> hanya menyimpan perubahan terakhir, jadi pesanan yang berubah di Agustus lalu berubah lagi di Oktober hanya terhitung di Oktober. Tagihan sebenarnya mencakup semua tabel yang disalin, dan cara hitung serta harganya bisa berubah, jadi baca halaman harga resminya (docs: fivetran.com/docs/usage-based-pricing)." },
         `<div class="tw"><table class="t"><tr><th>Pilih membeli kalau</th><th>Pilih membuat kalau</th></tr><tr><td>sumbernya umum dan connector-nya sudah ada</td><td>sumbernya unik (server kurir, PDF, scraping)</td></tr><tr><td>waktu tim lebih mahal dari tagihan</td><td>volumenya besar sehingga tagihan melebihi biaya merawat</td></tr><tr><td>kamu mau data mentahnya saja dulu</td><td>perlu aturan bisnis rumit saat mengambil</td></tr><tr><td>data boleh lewat layanan pihak itu</td><td>aturan keamanan melarangnya</td></tr></table></div>
 <p>Hitung biaya penuh, bukan hanya langganan: waktu membuat, memperbaiki saat API berubah, berjaga malam, dan orang yang harus tahu cara kerjanya. Membeli tidak menghapus tugasmu memeriksa data: kiriman yang salah dari sumber tetap tiba dengan rapi di gudangmu.</p>`,
       ],

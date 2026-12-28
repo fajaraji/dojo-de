@@ -455,7 +455,7 @@ where {{ column_name }} <= 0
           loaded_at_field: updated_at
           freshness:
             warn_after: {count: 12, period: hour}
-            error_after: {count: 24, period: hour}`, note: "<code>loaded_at_field</code> adalah kolom waktunya. Idealnya kolom waktu data dimuat; di sini dipakai <code>updated_at</code>. <code>period</code> bisa <code>minute</code>, <code>hour</code>, atau <code>day</code>." },
+            error_after: {count: 24, period: hour}`, note: "<code>loaded_at_field</code> adalah kolom waktunya. Idealnya kolom waktu data dimuat; di sini dipakai <code>updated_at</code>. <code>period</code> bisa <code>minute</code>, <code>hour</code>, atau <code>day</code>. dbt menganggap waktu tanpa zona sebagai UTC. Kalau kolommu mencatat WIB, tulis <code>\"updated_at at time zone 'Asia/Jakarta'\"</code>, supaya umurnya tidak terhitung 7 jam lebih muda." },
         { lang: "shell", code: String.raw`dbt source freshness`, note: "Hanya memeriksa source. Lewat batas <code>warn_after</code> jadi peringatan, lewat <code>error_after</code> jadi gagal. <code>dbt build</code> tidak menjalankan pemeriksaan ini, jadi panggil sendiri, misalnya sebelum build di jadwalmu." },
         { sql: "select max(updated_at) as terbaru,\n       round(extract(epoch from (timestamp '2025-11-01 12:00' - max(updated_at))) / 3600, 1) as umur_jam\nfrom app.orders;", note: "Ini hitungan yang sama dengan jam dianggap 1 November 2025 pukul 12:00. Umurnya lebih dari 12 jam tetapi belum 24, jadi hasilnya peringatan." },
       ],
@@ -527,7 +527,23 @@ dbt run --select orders_latest
 docker exec pg18 psql -U postgres -d tokokita -c "select count(*) from dbt_dev.orders_latest"`,
           note: "Run pertama membangun 12007 baris. Run kedua hanya memproses 366: 365 susulan ditambah 112006. Potongan baris keluaran run kedua disusun dari format pesan dbt.",
           keluaran: String.raw`1 of 1 OK created sql incremental model dbt_dev.orders_latest ............ [INSERT 0 366 in 0.18s]` },
-        `<p>Dari 365 baris susulan, 75 adalah pesanan lama yang diganti dan 290 pesanan baru, sehingga isinya menjadi 12.297 baris. Kalau logika model berubah, bangun ulang dari nol dengan <code>dbt run --full-refresh --select orders_latest</code>.</p>`,
+        `<p>Dari 365 baris susulan, 75 adalah pesanan lama yang diganti dan 290 pesanan baru, sehingga isinya menjadi 12.297 baris.</p>
+<h3>Kalau harus dibangun ulang dari nol</h3>
+<p>Saat logika model berubah, tabelnya dibangun ulang dengan <code>dbt run --full-refresh --select orders_latest</code>. Perintah itu membaca seluruh tabel pendaratan sekaligus, dan di sana 75 pesanan punya dua versi. <code>unique_key</code> hanya mengganti baris yang sudah ada di tabel tujuan, jadi kedua versi masuk dan uji <code>unique</code> gagal. Karena itu sisakan dulu versi terbaru per pesanan:</p>`,
+        { lang: "file", filename: "models/marts/orders_latest.sql (aman dibangun ulang)", code: `{{ config(materialized='incremental', unique_key='order_id') }}
+
+with baru as (
+    select *,
+        row_number() over (partition by order_id order by updated_at desc) as urutan
+    from {{ ref('stg_raw__orders_landing') }}
+    {% if is_incremental() %}
+    where updated_at >= (select coalesce(max(updated_at), '1900-01-01') from {{ this }})
+    {% endif %}
+)
+
+select order_id, customer_id, order_date, channel, status, updated_at
+from baru
+where urutan = 1`, note: "Tanpa <code>urutan = 1</code>, membangun ulang menghasilkan 12.372 baris untuk 12.297 pesanan." },
       ],
       cek: {
         q: "Model incremental-mu lupa diberi <code>unique_key</code>. Apa yang terjadi pada run kedua dengan data susulan yang sama?",
@@ -545,15 +561,15 @@ docker exec pg18 psql -U postgres -d tokokita -c "select count(*) from dbt_dev.o
         `<p>Pesanan 111445 dulu <code>completed</code>, sekarang <code>returned</code>. Model incremental tadi hanya menyimpan status terbaru, jadi status lama hilang. <b>Snapshot</b> menyimpan riwayatnya: setiap kali sebuah baris berubah, versi lama ditutup dan versi baru ditambahkan. Ini pola SCD tipe 2 yang sudah kamu kenal dari bab pemodelan data.</p>`,
         { lang: "file", filename: "snapshots/orders_snapshot.yml", code: `snapshots:
   - name: orders_snapshot
-    relation: source('raw', 'orders_landing')
+    relation: ref('orders_latest')
     config:
       schema: snapshots
       unique_key: order_id
       strategy: timestamp
-      updated_at: updated_at`, note: "<code>unique_key</code> menandai baris yang sama. Strategi <code>timestamp</code> mengenali perubahan dari kolom <code>updated_at</code>. Strategi <code>check</code> membandingkan kolom di <code>check_cols</code>, untuk sumber tanpa kolom waktu yang bisa dipercaya." },
+      updated_at: updated_at`, note: "<code>unique_key</code> menandai baris yang sama. Sumbernya harus satu baris per kunci, dan dbt tidak memeriksanya. Karena itu yang dipotret <code>orders_latest</code>, bukan tabel pendaratan yang berisi dua versi untuk 75 pesanan. Strategi <code>timestamp</code> mengenali perubahan dari kolom <code>updated_at</code>. Strategi <code>check</code> membandingkan kolom di <code>check_cols</code>, untuk sumber tanpa kolom waktu yang bisa dipercaya." },
         { lang: "shell", code: String.raw`dbt snapshot`, note: "Jalankan terjadwal. Perubahan yang terjadi dan tertimpa di antara dua pemanggilan tidak ikut terekam. Snapshot tidak bisa dibangun ulang dari nol: riwayat yang hilang tidak bisa dihitung lagi." },
-        `<p>dbt menambah kolom <code>dbt_valid_from</code> dan <code>dbt_valid_to</code> (kosong untuk versi yang masih berlaku), juga <code>dbt_scd_id</code> dan <code>dbt_updated_at</code>. Sesudah dua kali jalan, isinya untuk pesanan itu seperti tiruan berikut:</p>`,
-        { sql: "with v as (\n  select order_id, status, updated_at from app.orders where order_id = 111445\n  union all\n  select order_id, status, updated_at from raw.orders_batch2 where order_id = 111445\n)\nselect order_id, status, updated_at as dbt_valid_from,\n       lead(updated_at) over (partition by order_id order by updated_at) as dbt_valid_to\nfrom v\norder by dbt_valid_from;", note: "Dua baris: <code>completed</code> berlaku sampai saat <code>returned</code> mulai berlaku, dan <code>returned</code> masih berlaku (kosong). Query ini meniru hasilnya, bukan perintah dbt." },
+        `<p>dbt menambah kolom <code>dbt_valid_from</code> dan <code>dbt_valid_to</code> (kosong untuk versi yang masih berlaku), juga <code>dbt_scd_id</code> dan <code>dbt_updated_at</code>. Andaikan snapshot sudah jalan sekali sebelum ekstrak susulan dimuat, lalu sekali lagi sesudahnya. Isinya untuk pesanan itu seperti tiruan berikut:</p>`,
+        { sql: "with v as (\n  select order_id, status, updated_at from app.orders where order_id = 111445\n  union all\n  select order_id, status, updated_at from raw.orders_batch2 where order_id = 111445\n)\nselect order_id, status, updated_at as dbt_valid_from,\n       lead(updated_at) over (partition by order_id order by updated_at) as dbt_valid_to\nfrom v\norder by dbt_valid_from;", note: "Dua baris: <code>completed</code> berlaku sampai saat <code>returned</code> mulai berlaku, dan <code>returned</code> masih berlaku (kosong). Query ini meniru hasilnya, bukan perintah dbt. Kalau snapshot baru dipasang sesudah susulan dimuat, versi <code>completed</code> sudah tertimpa dan tidak pernah terekam, jadi pasang sejak awal." },
       ],
       cek: {
         q: "Di tabel snapshot, bagaimana kamu mengambil versi yang berlaku sekarang?",
@@ -610,7 +626,7 @@ group by order_date`, note: "<code>{% set %}</code> membuat daftar, <code>{% for
           - not_null`,
           note: "Tambahkan di bawah fct_orders di _marts.yml, dengan indentasi yang sama. Total uji menjadi 10." },
         { lang: "shell", code: String.raw`dbt build`,
-          note: "Tanpa tambahan dari halaman seed, uji buatan sendiri, dan snapshot: 5 model dibangun (yang ephemeral tidak) dan 10 uji dijalankan, jadi PASS=15. Tiap tambahan itu ikut dihitung oleh dbt build, jadi angkamu bisa lebih besar. Baris terakhir disusun dari format pesan dbt.",
+          note: "Tanpa tambahan dari halaman seed, uji buatan sendiri, snapshot, dan macro: 5 model dibangun (yang ephemeral tidak) dan 10 uji dijalankan, jadi PASS=15. Tiap tambahan itu ikut dihitung oleh dbt build, jadi angkamu bisa lebih besar. Baris terakhir disusun dari format pesan dbt.",
           keluaran: String.raw`Done. PASS=15 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=15` },
         `<h3>Supaya tidak bergantung pada ingatan lagi</h3>
 <p>Urutan sudah ada di kode. Arti tabel dan kolom ditulis di kunci <code>description</code>, di YAML yang sama dengan uji: grain model, dan kolom yang tidak jelas dari namanya seperti <code>net_amount</code>.</p>
@@ -685,7 +701,7 @@ dbt build --select stg_app__order_items+`, note: "<code>dbt ls</code> hanya mena
     "dbt_project.yml menandai proyek dan mengatur model per folder; profiles.yml (di $HOME\\.dbt) berisi koneksi, dengan password dari env_var.",
     "source() hanya di model staging; ref() menghubungkan model, menyusun DAG, dan diganti nama objek di skema target.",
     "Materialisasi: view (bawaan), table, incremental, ephemeral. Anjuran dbt: staging view, intermediate ephemeral, marts table atau incremental.",
-    "Model incremental: filter di dalam is_incremental() memakai max dari {{ this }}; unique_key mencegah baris dobel; --full-refresh membangun ulang dari nol.",
+    "Model incremental: filter di dalam is_incremental() memakai max dari {{ this }}; unique_key mengganti baris lama; --full-refresh membangun ulang dari nol, jadi sisakan dulu satu versi per kunci.",
     "Uji bawaan unique, not_null, accepted_values, relationships ditulis di YAML; uji lulus kalau SELECT-nya mengembalikan nol baris.",
     "Seed memuat CSV kecil; snapshot menyimpan riwayat baris; macro memakai ulang potongan SQL.",
     "Uji sendiri berupa uji singular atau uji generic; dbt source freshness memeriksa umur data dan tidak ikut dbt build.",

@@ -449,7 +449,7 @@ SET LOCK_TIMEOUT 5000;    -- satuannya milidetik; bawaan -1, menunggu terus</cod
 <ul><li><b>Job</b>: satu pekerjaan bernama, misalnya "ringkasan ongkir".</li>
 <li><b>Step</b>: satu langkah di dalam job, biasanya satu perintah T-SQL. Satu job bisa berisi beberapa step berurutan.</li>
 <li><b>Schedule</b>: kapan job dijalankan. Satu jadwal bisa dipakai beberapa job.</li></ul>
-<p>Agent bawaannya mati. Di container Linux, ia dinyalakan lewat variabel <code>MSSQL_AGENT_ENABLED=true</code> saat <code>docker run</code>. Jadi untuk mencobanya, hapus container <code>sql1</code> lalu buat lagi dengan tambahan <code>-e "MSSQL_AGENT_ENABLED=true"</code>; datanya aman di volume.</p>
+<p>Agent bawaannya mati. Di container Linux, ia dinyalakan lewat variabel <code>MSSQL_AGENT_ENABLED=true</code> saat <code>docker run</code>. Jadi untuk mencobanya, hapus container <code>sql1</code> lalu buat lagi dengan tambahan <code>-e "MSSQL_AGENT_ENABLED=true"</code> dan <code>-e "TZ=Asia/Jakarta"</code>; datanya aman di volume. <code>TZ</code> mengatur zona waktu container. Tanpa itu container memakai UTC, sehingga jadwal pukul 06.00 berjalan pukul 13.00 WIB.</p>
 <pre class="sql"><code>USE tokokita;
 CREATE TABLE dbo.ringkasan_ongkir (dibuat datetime2, pesanan int, ongkir numeric(14,2));
 GO
@@ -474,7 +474,7 @@ EXEC sp_start_job N'ringkasan ongkir';</code></pre>
 <pre class="sql"><code>SELECT cron.schedule('ringkasan-ongkir', '0 6 * * *', 'INSERT INTO ringkasan_ongkir …');
 SELECT * FROM cron.job_run_details;
 SELECT cron.unschedule('ringkasan-ongkir');</code></pre>
-<p><code>'0 6 * * *'</code> dibaca: menit 0, jam 6, setiap tanggal, setiap bulan, setiap hari. pg_cron harus didaftarkan di <code>shared_preload_libraries</code> (daftar tambahan yang dimuat saat server mulai) lalu dipasang dengan <code>CREATE EXTENSION pg_cron</code>.</p>
+<p><code>'0 6 * * *'</code> dibaca: menit 0, jam 6, setiap tanggal, setiap bulan, setiap hari. Bawaannya jam itu GMT, jadi berjalan pukul 13.00 WIB. Untuk pukul 06.00 WIB, isi <code>cron.timezone = 'Asia/Jakarta'</code> di <code>postgresql.conf</code>, atau tulis jadwalnya <code>'0 23 * * *'</code>. pg_cron harus didaftarkan di <code>shared_preload_libraries</code> (daftar tambahan yang dimuat saat server mulai) lalu dipasang dengan <code>CREATE EXTENSION pg_cron</code>.</p>
 <aside class="kerja"><p>Job yang gagal diam-diam lebih berbahaya daripada job yang tidak ada, karena orang mengira angkanya terbaru. Periksa riwayatnya, dan simpan waktu pembuatan di setiap baris ringkasan seperti contoh di atas.</p></aside>`,
       ],
       cek: {
@@ -515,7 +515,7 @@ SELECT cron.unschedule('ringkasan-ongkir');</code></pre>
   ],
   perintah: [
     { kelompok: "Menyalakan server", bentuk: "docker run -d --name pg18 -e POSTGRES_PASSWORD=sandi -p 127.0.0.1:5432:5432 -v pgdata:/var/lib/postgresql postgres:18", arti: "PostgreSQL 18. Sandi hanya berlaku saat volume masih kosong.", lain: true },
-    { bentuk: "docker run -d --name sql1 -e \"ACCEPT_EULA=Y\" -e \"MSSQL_SA_PASSWORD=sandi\" -p 127.0.0.1:1433:1433 -v sqldata:/var/opt/mssql mcr.microsoft.com/mssql/server:2025-latest", arti: "SQL Server 2025. Tambahkan -e MSSQL_AGENT_ENABLED=true kalau butuh Agent.", lain: true },
+    { bentuk: "docker run -d --name sql1 -e \"ACCEPT_EULA=Y\" -e \"MSSQL_SA_PASSWORD=sandi\" -p 127.0.0.1:1433:1433 -v sqldata:/var/opt/mssql mcr.microsoft.com/mssql/server:2025-latest", arti: "SQL Server 2025. Tambahkan -e MSSQL_AGENT_ENABLED=true kalau butuh Agent, dan -e TZ=Asia/Jakarta supaya jadwalnya WIB.", lain: true },
     { bentuk: "docker stop nama\ndocker start nama\ndocker cp asal container:/tujuan", arti: "Mematikan, menyalakan lagi, dan menyalin berkas.", lain: true },
     { kelompok: "psql", bentuk: "psql -U pengguna -d database -c \"perintah\"\npsql -v ON_ERROR_STOP=1 -1 -f berkas.sql", arti: "-1 satu transaksi; ON_ERROR_STOP berhenti di error pertama.", lain: true },
     { bentuk: "\\l  \\dn  \\dt skema.*  \\d skema.tabel  \\q", arti: "Perintah meta: daftar database, skema, tabel, struktur, keluar.", lain: true },
@@ -531,7 +531,7 @@ SELECT cron.unschedule('ringkasan-ongkir');</code></pre>
     { bentuk: "SELECT session_id, blocking_session_id FROM sys.dm_exec_requests\nKILL nomor\nSET LOCK_TIMEOUT 5000", arti: "Padanan SQL Server.", lain: true },
     { kelompok: "Penjadwalan", bentuk: "EXEC sp_add_job / sp_add_jobstep / sp_add_schedule / sp_attach_schedule / sp_add_jobserver / sp_start_job", arti: "Membuat dan menjalankan job SQL Server Agent di msdb.", lain: true },
     { bentuk: "EXEC msdb.dbo.sp_help_jobhistory @job_name = N'nama'", arti: "Riwayat job; run_status 1 berhasil, 0 gagal.", lain: true },
-    { bentuk: "SELECT cron.schedule('nama', '0 6 * * *', 'perintah')\nSELECT cron.unschedule('nama')", arti: "Ekstensi pg_cron di PostgreSQL.", lain: true },
+    { bentuk: "SELECT cron.schedule('nama', '0 6 * * *', 'perintah')\nSELECT cron.unschedule('nama')", arti: "Ekstensi pg_cron di PostgreSQL. Jamnya GMT, kecuali cron.timezone diubah.", lain: true },
   ],
   tsql: [
     { pg: "\\copy … to / from", tsql: "bcp … queryout / in", note: "bcp program terpisah, tidak menulis judul kolom." },

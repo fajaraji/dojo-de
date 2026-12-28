@@ -418,16 +418,16 @@ print(perubahan["_change_type"].value_counts().sort_index().to_string())`, note:
 
 DELETE FROM orders WHERE order_id = 104492;    -- baris hanya ditandai
 
-REORG TABLE orders APPLY (PURGE);              -- tulis ulang berkas tanpa baris bertanda`, note: "Contoh untuk dibaca. Sesudah REORG, berkas lama baru benar-benar hilang dari disk setelah VACUUM." },
+REORG TABLE orders APPLY (PURGE);              -- tulis ulang berkas tanpa baris bertanda`, note: "Contoh untuk dibaca. Sesudah REORG, berkas lama baru benar-benar hilang dari disk setelah masa simpannya lewat (bawaan 7 hari) dan VACUUM dijalankan." },
         `<p>Konsekuensinya:</p>
-<ul><li>Baris yang ditandai masih ada di disk. Untuk penghapusan data pribadi, jalankan <code>REORG … APPLY (PURGE)</code> lalu VACUUM.</li>
+<ul><li>Baris yang ditandai masih ada di disk. Untuk penghapusan data pribadi, jalankan <code>REORG … APPLY (PURGE)</code>, tunggu sampai masa simpan berkas lama lewat (bawaan 7 hari), lalu jalankan VACUUM. VACUUM yang dijalankan langsung sesudah REORG belum membuang berkas lamanya, jadi jangan melapor "sudah terhapus" sebelum langkah terakhir selesai.</li>
 <li>Berkas juga ditulis ulang tanpa baris bertanda oleh OPTIMIZE, tetapi OPTIMIZE tidak menjamin semua tanda diterapkan.</li>
 <li>Menyalakannya menaikkan versi protokol tabel. Alat yang belum mendukung deletion vector tidak bisa membaca tabel itu, jadi periksa dulu siapa saja pembacanya.</li></ul>`,
       ],
       cek: {
         q: "Sesudah DELETE dengan deletion vector, ukuran folder tabel tidak berkurang. Kenapa?",
         opsi: [
-          { t: "Barisnya hanya ditandai; berkas aslinya masih utuh", benar: true, kenapa: "Perlu REORG … APPLY (PURGE) atau penulisan ulang lain, lalu VACUUM." },
+          { t: "Barisnya hanya ditandai; berkas aslinya masih utuh", benar: true, kenapa: "Perlu REORG … APPLY (PURGE) atau penulisan ulang lain, lalu VACUUM sesudah masa simpannya lewat." },
           { t: "DELETE gagal diam-diam di tabel yang memakai fitur ini", kenapa: "DELETE berhasil: query tidak lagi melihat barisnya." },
           { t: "Deletion vector menyimpan salinan seluruh berkas", kenapa: "Ia hanya catatan kecil berisi baris mana yang dihapus." },
         ],
@@ -446,7 +446,7 @@ OPTIMIZE orders ZORDER BY (customer_id) VORDER;    -- urutannya: gabung, Z-order
 
 SET spark.sql.parquet.vorder.default=TRUE;         -- tulisan berikutnya di sesi ini memakai V-Order
 ALTER TABLE orders SET TBLPROPERTIES("delta.parquet.vorder.enabled" = "true");`, note: "Contoh untuk dibaca. Hasil OPTIMIZE (berkas ditambah dan dibuang) tercatat di <code>DESCRIBE HISTORY</code>. Properti tabel hanya berpengaruh ke tulisan berikutnya; berkas lama tetap sampai di-OPTIMIZE." },
-        `<p>Di Fabric, target ukuran berkas OPTIMIZE bawaannya 1 GB. Ada juga <i>auto compaction</i>, OPTIMIZE otomatis sesudah tulisan kalau berkas kecil terlalu banyak, yang dianjurkan Microsoft sebagai cara bawaan untuk sebagian besar pemuatan data.</p>
+        `<p>Di Fabric, target ukuran berkas OPTIMIZE bawaannya 1 GB. Ada juga <i>auto compaction</i>, OPTIMIZE otomatis sesudah tulisan kalau berkas kecil terlalu banyak. Microsoft menganjurkannya sebagai pilihan utama untuk sebagian besar pemuatan data, tetapi kamu harus menyalakannya dulu, lewat <code>spark.databricks.delta.autoCompact.enabled</code> atau properti tabel.</p>
 <p><b>Z-order</b> (<code>ZORDER BY (customer_id)</code>) mengumpulkan nilai yang mirip di berkas yang sama, sehingga lebih banyak berkas bisa dilewati. Gagasannya sama dengan berkas urut lawan acak tadi. Cocok untuk kolom yang sering difilter dan nilainya banyak. Efeknya melemah setiap kolom ditambah. Berbeda dari OPTIMIZE biasa, setiap kali dijalankan berkasnya disusun ulang lagi.</p>
 <p><b>V-Order</b> adalah cara Fabric menata row group, encoding, dan kompresi saat menulis supaya mesinnya membaca lebih cepat. Berkasnya tetap Parquet standar. Menulis menjadi rata-rata sekitar 15% lebih lambat, dan di workspace baru V-Order <b>nonaktif secara bawaan</b>. Aktifkan lewat <code>spark.sql.parquet.vorder.default=true</code>, properti tabel <code>delta.parquet.vorder.enabled</code>, profil sumber daya (paket pengaturan siap pakai) <code>readHeavyforSpark</code>, atau <code>OPTIMIZE orders VORDER</code>. Di portal, klik kanan tabel di Lakehouse explorer (panel daftar tabel dan berkas) lalu pilih Maintenance untuk OPTIMIZE dan VACUUM.</p>
 <blockquote class="tiket" lang="en"><b>Practice question</b><p>Reports read a Delta table in a new Fabric workspace slowly. You need to improve read performance for existing files. Writes may become slower. What should you run?</p></blockquote>
@@ -477,7 +477,7 @@ ALTER TABLE orders_lc CLUSTER BY NONE;               -- matikan`, note: "Contoh 
 <tr><td>Ditentukan di</td><td>Susunan folder</td><td>Saat OPTIMIZE</td><td>Properti tabel</td></tr>
 <tr><td>Ganti kolom</td><td>Tulis ulang tabel</td><td>Jalankan lagi dengan kolom lain</td><td>ALTER TABLE, lalu OPTIMIZE</td></tr>
 <tr><td>Bisa digabung?</td><td>Dengan Z-order</td><td>Dengan partisi</td><td>Tidak dengan keduanya</td></tr></table></div>
-<p>Batasnya: paling banyak 4 kolom pengelompokan, dan butuh Delta Lake 3.1 atau lebih baru. Pilih kolom yang sering difilter; statistik secara bawaan hanya dikumpulkan untuk 32 kolom pertama, jadi kolom pengelompokan sebaiknya termasuk di situ.</p>`,
+<p>Batasnya: paling banyak 4 kolom pengelompokan, dan butuh Delta Lake 3.1 atau lebih baru. Perintah <code>OPTIMIZE … FULL</code> baru ada sejak Delta 3.3, jadi periksa versi Delta di platformmu. Pilih kolom yang sering difilter; statistik secara bawaan hanya dikumpulkan untuk 32 kolom pertama, jadi kolom pengelompokan sebaiknya termasuk di situ.</p>`,
       ],
       cek: {
         q: "Tabel sudah memakai partisi year. Kamu ingin menambah liquid clustering pada customer_id. Apa yang terjadi?",
@@ -530,7 +530,7 @@ ALTER TABLE orders_lc CLUSTER BY NONE;               -- matikan`, note: "Contoh 
     { kelompok: "Delta: fitur tabel", bentuk: "ALTER TABLE t SET TBLPROPERTIES (delta.enableChangeDataFeed = true)", arti: "Mulai mencatat perubahan per baris; tidak berlaku mundur.", lain: true },
     { bentuk: "SELECT * FROM table_changes('t', 2, 5)", arti: "Membaca perubahan antara dua versi, ujungnya ikut.", lain: true },
     { bentuk: "ALTER TABLE t SET TBLPROPERTIES ('delta.enableDeletionVectors' = true)", arti: "DELETE menandai baris. Menaikkan versi protokol.", lain: true },
-    { bentuk: "REORG TABLE t APPLY (PURGE)", arti: "Menulis ulang berkas tanpa baris bertanda; ikuti dengan VACUUM.", lain: true },
+    { bentuk: "REORG TABLE t APPLY (PURGE)", arti: "Menulis ulang berkas tanpa baris bertanda; ikuti dengan VACUUM sesudah masa simpan lewat.", lain: true },
     { bentuk: "CREATE TABLE t (...) USING DELTA CLUSTER BY (kolom)", arti: "Liquid clustering, paling banyak 4 kolom.", lain: true },
     { bentuk: "ALTER TABLE t CLUSTER BY (kolom) | CLUSTER BY NONE", arti: "Mengganti atau mematikan pengelompokan.", lain: true },
     { kelompok: "Delta: perawatan", bentuk: "OPTIMIZE orders WHERE year = 2025", arti: "Menggabungkan berkas kecil, bisa dibatasi ke partisi.", lain: true },

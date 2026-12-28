@@ -265,5 +265,5 @@ with gzip.open("/kerja/h.txt.gz", "wt", encoding="utf-8") as f:
     f.write("halo")
 with gzip.open("/kerja/h.txt.gz", "rt", encoding="utf-8") as f:
     print(f.read())`, why: "Mode <code>wt</code> dan <code>rt</code> memakai teks; tanpa t, gzip meminta byte.", hint: "gzip.open dengan mode wt lalu rt." },
-  { id: "py-04-24", kind: "choice", level: "wawancara", prompt: "Kapan memilih <code>zip</code> daripada <code>gzip</code>?", options: ["Saat mengirim beberapa berkas jadi satu", "Saat hanya ada satu berkas CSV", "Saat isinya perlu dienkripsi"], answer: 0, why: "gzip mengecilkan satu aliran data; zip adalah arsip berisi banyak berkas.", hint: "Berapa berkas yang bisa ditampung masing-masing?" },
+  { id: "py-04-24", kind: "choice", level: "wawancara", prompt: "Kapan memilih <code>zip</code> daripada <code>gzip</code>?", options: ["Saat mengirim beberapa berkas jadi satu", "Saat hanya ada satu berkas CSV", "Saat isinya berupa teks biasa"], answer: 0, why: "gzip mengecilkan satu aliran data; zip adalah arsip berisi banyak berkas.", hint: "Berapa berkas yang bisa ditampung masing-masing?" },
 ];

@@ -286,7 +286,8 @@ git log --oneline -5`, note: "Jalankan di folder repo. Baris pertama menampilkan
 <p><b>Pindah dan bekerja di UK.</b> gov.uk menulis bahwa kamu mungkin perlu visa untuk datang berkunjung, belajar, atau bekerja. Contoh visa kerja: <i>Skilled Worker visa</i>, untuk pekerjaan yang memenuhi syarat dengan pemberi kerja yang disetujui Home Office (kementerian dalam negeri UK). Kamu butuh <i>certificate of sponsorship</i> (surat sponsor) dari pemberi kerja itu. Pemberi kerja di UK juga wajib memeriksa right to work pelamar sebelum mempekerjakannya.</p>
 <p><b>Tetap di Indonesia dan bekerja jarak jauh.</b> Halaman tadi membahas orang yang bekerja <b>di</b> UK, bukan dari luar UK. Bentuk hubunganmu dengan perusahaan ditentukan kontrak. Dua istilah yang mungkin kamu temui:</p>
 <ul><li><i>Employee</i> (karyawan): bekerja untuk pemberi kerja dengan hak dan kewajiban karyawan.</li>
-<li><i>Contractor</i> atau <i>self-employed</i> (bekerja lepas): menurut gov.uk, ia menjalankan usahanya sendiri dan menanggung untung ruginya. Tandanya antara lain mengirim <i>invoice</i> (tagihan) untuk pekerjaan yang selesai, membayar pajak sendiri, dan tidak mendapat cuti berbayar.</li></ul>
+<li><i>Self-employed</i> (bekerja lepas): menurut gov.uk, ia menjalankan usahanya sendiri dan menanggung untung ruginya. Tandanya antara lain mengirim <i>invoice</i> (tagihan) untuk pekerjaan yang selesai, membayar pajak sendiri, dan tidak mendapat cuti berbayar.</li></ul>
+<p>Kata <i>contractor</i> di iklan belum menjawab yang mana. Menurut gov.uk, statusnya bisa <i>self-employed</i>, tetapi bisa juga karyawan atau <i>worker</i>. Halaman berikutnya membahasnya.</p>
 <p>Itu definisi hukum UK. Untuk keadaanmu sendiri, tanyakan pajak ke Direktorat Jenderal Pajak atau konsultan pajak, dan baca kontrak bersama ahli hukum sebelum menandatanganinya.</p>
 <p>Saran penulis: tanyakan dulu ke perekrut sebelum melamar, dan jangan pernah mengaku punya right to work. Pesan Sari:</p>
 <blockquote lang="en"><p>Hi, I live in Jakarta, Indonesia, and I don't have the right to work in the UK. Can this role be done fully remotely from Indonesia?</p></blockquote>
@@ -298,7 +299,7 @@ git log --oneline -5`, note: "Jalankan di folder repo. Baris pertama menampilkan
 <li>Tautan repo, LinkedIn, dan sertifikasi terbuka di jendela penyamaran.</li></ul>`,
       ],
       cek: {
-        q: "Perekrut menjawab: posisinya bisa dari Indonesia, sebagai contractor. Menurut halaman gov.uk tentang status kerja, apa yang patut Sari perhatikan?",
+        q: "Perekrut menjawab: posisinya bisa dari Indonesia, sebagai contractor yang self-employed. Menurut halaman gov.uk tentang status kerja, apa yang patut Sari perhatikan?",
         opsi: [
           { t: "Haknya sama dengan karyawan tetap di UK", kenapa: "Self-employed menjalankan usaha sendiri, dan antara lain tidak mendapat cuti berbayar." },
           { t: "Pajaknya pasti dipotong oleh perusahaan", kenapa: "Salah satu tanda self-employed adalah membayar pajak sendiri. Aturan untuk Sari perlu ditanyakan ke ahlinya." },

@@ -212,10 +212,11 @@ from information_schema.columns
 where table_schema in ('app', 'raw')
   and column_name in ('customer_id', 'email', 'full_name', 'phone')
 order by table_schema, table_name, column_name;`, note: "Sebelas baris. staff juga punya full_name, tetapi itu nama karyawan, bukan pelanggan ini. Pencarian berdasarkan nama kolom hanya titik awal: kolom catatan bebas, berkas ekspor, log, dan salinan di laptop juga perlu diperiksa." },
-        `<p>Kalau database tidak bisa memberi tahu semuanya, daftar di katalog data (lihat <a href="#adv-04">keamanan dan tata kelola</a>) membantu. Balasan pertama yang sopan:</p>`,
-        { lang: "file", filename: "reply-sar.md", code: `Hi Teguh, we received your request on 31 October 2025.
+        `<p>Kalau database tidak bisa memberi tahu semuanya, daftar di katalog data (lihat <a href="#adv-04">keamanan dan tata kelola</a>) membantu.</p>
+<p>Andaikan pelanggan 579 lebih dulu meminta salinan datanya, dan kantormu sudah memastikan bahwa yang berlaku UK GDPR. Balasan pertama yang sopan:</p>`,
+        { lang: "file", filename: "reply-sar.md", code: `Hi Teguh, we received your request for a copy of your data on 20 October 2025.
 To protect your data, please confirm it from the email address on your account.
-We will send your copy within one month of that confirmation.`, note: "Artinya: permintaan diterima, mohon konfirmasi dari email akun, salinan dikirim dalam satu bulan sejak konfirmasi. Meminta keterangan tambahan hanya kalau memang ada keraguan yang wajar." },
+We will send your copy within one month of that confirmation.`, note: "Artinya: permintaan salinan diterima, mohon konfirmasi dari email akun, salinan dikirim dalam satu bulan sejak konfirmasi. Meminta keterangan tambahan hanya kalau memang ada keraguan yang wajar. Kalau yang berlaku UU PDP, janji satu bulan ini terlalu lama: tenggatnya 3 x 24 jam." },
       ],
       cek: {
         q: "Permintaan salinan datang lewat chat layanan pelanggan, tanpa menyebut pasal apa pun. Apa yang dilakukan?",
@@ -289,7 +290,7 @@ union all
 select 'orders (disimpan)', count(*) from app.orders where customer_id = 579;`, setup: SIAP_HAPUS, siap: SEBUTAN_HAPUS, note: "Tiga nol dan empat pesanan. Simpan hasil pemeriksaan ini beserta tanggalnya sebagai bukti. Query ini memuat email lama, jadi yang disimpan sebagai bukti hasilnya saja. Menyalin email lama ke catatan berarti menyimpannya lagi." },
         `<p>Database yang hidup belum semuanya. <b>Cadangan</b> (backup) tidak selalu bisa diubah. Praktik yang biasa: cadangan dibiarkan tertimpa sesuai jadwal, tidak dipakai untuk keperluan lain, dan ada daftar penghapusan yang dijalankan lagi kalau cadangan itu dipulihkan. Jelaskan ini kepada orangnya. Berkas ekspor, spreadsheet, dan salinan di layanan lain juga harus dibersihkan.</p>
 <p>Data yang masih tersambung ke nomor 579 tetap <b>pseudonim</b>, bukan anonim: kamu masih bisa tahu itu orang yang sama. Cara membuat samaran dengan hash sudah dibahas di <a href="#adv-04">keamanan dan tata kelola</a>.</p>`,
-        { lang: "file", filename: "reply-erasure.md", code: BALASAN, note: "Isinya: apa yang dihapus, apa yang disimpan dan kenapa, apa yang terjadi pada cadangan, dan ke mana mengadu." },
+        { lang: "file", filename: "reply-erasure.md", code: BALASAN, note: "Isinya: apa yang dihapus, apa yang disimpan dan kenapa, apa yang terjadi pada cadangan, dan ke mana mengadu. Contoh ini memakai UK GDPR, jadi tempat mengadunya ICO. Kalau yang berlaku UU PDP, tanyakan ke bagian hukum lembaga mana yang disebut." },
       ],
       cek: {
         q: "Cadangan minggu lalu dipulihkan sesudah penghapusan. Apa yang harus terjadi?",

@@ -50,7 +50,7 @@ export default {
 <div class="tw"><table class="t"><tr><th>Berkas</th><th>Isinya</th><th>Boleh dikirim?</th></tr>
 <tr><td><code>~/.ssh/id_ed25519</code></td><td>kunci pribadi</td><td>tidak, ke siapa pun</td></tr>
 <tr><td><code>~/.ssh/id_ed25519.pub</code></td><td>kunci publik, satu baris</td><td>ya</td></tr></table></div>
-<p><code>~</code> berarti folder penggunamu. Kirim isi berkas <code>.pub</code> ke rekanmu. Ia menambahkannya ke <code>~/.ssh/authorized_keys</code> di server. Kalau kamu sudah bisa masuk dengan password, perintah <code>ssh-copy-id -i ~/.ssh/id_ed25519.pub pengguna@server</code> mengerjakan penambahan itu.</p>
+<p><code>~</code> berarti folder penggunamu. Kirim isi berkas <code>.pub</code> ke rekanmu. Ia menambahkannya ke <code>~/.ssh/authorized_keys</code> di server. Kalau kamu sudah bisa masuk dengan password, perintah <code>ssh-copy-id -i ~/.ssh/id_ed25519.pub pengguna@server</code> mengerjakan penambahan itu. Perintah ini ada di Git Bash; OpenSSH bawaan Windows, yang dipakai PowerShell, tidak menyertakannya.</p>
 <p>Sesudah itu:</p>`,
         bash(`ssh pipeline@203.0.113.10
 ssh -i ~/.ssh/id_ed25519 -p 2222 pipeline@203.0.113.10
@@ -521,7 +521,7 @@ web,6,88000
         ] },
         { lang: "file", filename: "crontab -e", code: `PATH=/usr/local/bin:/usr/bin:/bin
 0 19 * * * /home/pipeline/tokokita/impor.sh "$(TZ=Asia/Jakarta date -d yesterday +\\%F)" >> /home/pipeline/tokokita/logs/cron.log 2>&1`, note: "Path lengkap, <code>%</code> diberi <code>\\</code>, dan kedua saluran masuk <code>cron.log</code>. Tanpa pengalihan, cron mencoba mengirim keluaran lewat email server, yang sering tidak dibaca siapa pun." },
-        `<p>Untuk menguji lingkungan cron, jadwalkan sekali <code>env > /tmp/env-cron.txt</code> setiap menit, baca hasilnya, lalu hapus. Selain itu, server Inggris yang memakai waktu London bergeser satu jam saat BST (<a href="#sql-21">bab zona waktu</a>), dan jam antara 01.00 dan 02.00 bisa terlewat atau terulang. Simpan server di UTC kalau bisa.</p>
+        `<p>Untuk menguji lingkungan cron, jadwalkan sekali <code>env > /tmp/env-cron.txt</code> setiap menit, baca hasilnya, lalu hapus. Selain itu, server Inggris yang memakai waktu London bergeser satu jam saat BST (<a href="#sql-21">bab zona waktu</a>), dan jam antara 01.00 dan 02.00 bisa terlewat atau terulang. Cron di Debian menanganinya untuk job berjam tetap: yang terlewat dijalankan sesudahnya, dan yang terulang tidak dijalankan dua kali. Penjadwal lain belum tentu begitu, jadi simpan server di UTC kalau bisa.</p>
 <p>Kalau satu jalan belum selesai saat jadwal berikutnya tiba, cron tetap menjalankan yang baru. Pastikan skrip aman diulang (di sini: hasil ditimpa per tanggal).</p>`,
       ],
       cek: {
@@ -576,7 +576,7 @@ free -h`, { note: "<code>-h</code> di ketiganya menulis ukuran dalam K, M, G sup
         `<ul><li><code>df -h</code>: ruang per sistem berkas (per disk atau partisi). Lihat kolom <code>Use%</code> dan <code>Avail</code>.</li>
 <li><code>du -sh logs data</code>: ukuran folder yang kamu sebut; <code>-s</code> membuat satu baris per folder, tanpa rincian isinya. Jalankan setelah <code>df -h</code> menunjuk disk yang penuh.</li>
 <li><code>free -h</code>: memori, bukan disk. Yang dibaca kolom <code>available</code>, perkiraan memori yang masih bisa dipakai program baru, bukan kolom <code>free</code>.</li></ul>`,
-        `<p>Log lama sering menjadi penyebab. Sebelum menghapus, mampatkan:</p>`,
+        `<p>Log lama sering menjadi penyebab. Sebelum menghapus, mampatkan. Berkas hasil mampatan juga butuh ruang, jadi kalau disknya sudah penuh, tulis hasilnya ke disk lain yang masih lega (lihat <code>df -h</code>) atau salin dulu ke komputer lain:</p>`,
         bash(`tar -czf cadangan.tar.gz data logs
 tar -tzf cadangan.tar.gz`, { keluaran: `data/
 data/pesanan_2024-09-21.csv
@@ -605,11 +605,11 @@ gzip -l pesanan.csv.gz`, { keluaran: `         compressed        uncompressed  r
         bash(`systemctl status postgresql
 systemctl is-active postgresql
 sudo systemctl restart postgresql
-sudo systemctl enable postgresql`, { note: "<code>status</code> menampilkan keadaan dan beberapa baris log terakhir. <code>is-active</code> berguna di skrip: kode keluarnya 0 kalau jalan. <code>start</code>, <code>stop</code>, <code>restart</code> berlaku sekarang. <code>enable</code> dan <code>disable</code> mengatur apakah menyala otomatis saat server dihidupkan, tanpa menyalakan atau mematikannya sekarang. Nama layanan bisa berbeda antar server." }),
+sudo systemctl enable postgresql`, { note: "<code>status</code> menampilkan keadaan dan beberapa baris log terakhir. <code>is-active</code> berguna di skrip: kode keluarnya 0 kalau jalan. <code>start</code>, <code>stop</code>, <code>restart</code> berlaku sekarang. <code>enable</code> dan <code>disable</code> mengatur apakah menyala otomatis saat server dihidupkan, tanpa menyalakan atau mematikannya sekarang. Nama layanan bisa berbeda antar server. Di Debian dan Ubuntu, <code>postgresql</code> hanya pembungkus: ia bisa terbaca jalan walau databasenya mati. Lihat database aslinya dengan <code>pg_lsclusters</code> atau <code>systemctl status postgresql@16-main</code> (angkanya mengikuti versimu)." }),
         `<p>Log layanan dikumpulkan di jurnal systemd, dibaca dengan <code>journalctl</code>:</p>`,
         bash(`journalctl -u postgresql -n 50
 journalctl -u postgresql --since "2024-09-22 01:50" -p err
-journalctl -u postgresql -f`, { note: "<code>-u</code> memilih layanan, <code>-n</code> jumlah baris terakhir, <code>--since</code> mulai waktu tertentu, <code>-p err</code> hanya tingkat error dan yang lebih parah, <code>-f</code> mengikuti. Jurnal sistem hanya terbuka untuk root atau anggota grup seperti <code>adm</code> dan <code>systemd-journal</code>." }),
+journalctl -u postgresql -f`, { note: "<code>-u</code> memilih layanan, <code>-n</code> jumlah baris terakhir, <code>--since</code> mulai waktu tertentu, <code>-p err</code> hanya tingkat error dan yang lebih parah, <code>-f</code> mengikuti. Jurnal sistem hanya terbuka untuk root atau anggota grup seperti <code>adm</code> dan <code>systemd-journal</code>. Untuk PostgreSQL di Debian dan Ubuntu, pesan error databasenya ada di folder <code>/var/log/postgresql/</code>." }),
         `<h3>Alat yang belum terpasang</h3>
 <p>Di Debian dan Ubuntu, program dipasang sebagai <b>paket</b> dengan <code>apt</code>:</p>`,
         bash(`sudo apt update

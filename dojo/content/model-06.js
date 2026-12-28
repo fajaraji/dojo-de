@@ -170,7 +170,7 @@ export default {
         { setup: RUSAK, sql: "select order_id, line_no, count(*) as jumlah\nfrom dw.fact_order_line\ngroup by order_id, line_no\nhaving count(*) > 1\norder by order_id, line_no;", note: "Tiga kunci gagal, semuanya pesanan 111991. Kalau lolos, setiap total dari tabel ini ikut berlipat." },
         `<h3>Data mentah: rapikan dulu</h3>
 <p>Di <code>raw.supplier_price_upload</code> hanya 1 pasang baris yang sama persis (baris 24 dan 55). Setelah kode produk dirapikan seperti di bab teks dan tanggal, ternyata 7 kode muncul dua kali. Di 2 pasangan, nama pemasoknya berbeda walaupun hurufnya sudah diseragamkan.</p>`,
-        { sql: `select ${SKU_BERSIH} as sku_bersih,\n       count(*) as jumlah\nfrom raw.supplier_price_upload\ngroup by ${SKU_BERSIH}\nhaving count(*) > 1\norder by sku_bersih;`, note: "Tujuh kode kembar. Uji pada <code>sku_text</code> mentah hanya menemukan satu, karena tulisan yang beda huruf atau spasi dianggap nilai lain." },
+        { sql: `select ${SKU_BERSIH} as sku_bersih,\n       count(*) as jumlah\nfrom raw.supplier_price_upload\ngroup by ${SKU_BERSIH}\nhaving count(*) > 1\norder by sku_bersih;`, note: "Tujuh kode kembar. Uji pada <code>sku_text</code> mentah hanya menemukan tiga, karena tulisan yang beda huruf atau spasi dianggap nilai lain." },
       ],
       cek: {
         q: "Misalkan uji unique pada nama pemasok yang belum dirapikan lulus (0 baris). Apakah berarti tidak ada pemasok yang tercatat dua kali?",
@@ -207,7 +207,7 @@ export default {
     {
       title: "Dugaan 3: ada nilai yang tidak seharusnya ada",
       isi: [
-        `<p>Laporan per status tiba-tiba punya kelompok 'Completed' dan 'complete' di samping 'completed'. Uji <b>accepted values</b> (nilai yang diizinkan) memeriksa bahwa kolom kategori hanya berisi nilai dari daftar sah. Daftarnya dari kamus data: status di <code>app.orders</code> hanya processing, shipped, completed, cancelled, atau returned. <code>raw.orders_batch2</code> berisi status terbaru pesanan yang sama, jadi daftar yang sama dipakai untuknya.</p>
+        `<p>Laporan per status tiba-tiba punya kelompok 'Completed' dan 'complete' di samping 'completed'. Uji <b>accepted values</b> (nilai yang diizinkan) memeriksa bahwa kolom kategori hanya berisi nilai dari daftar sah. Daftarnya dari kamus data: status di <code>app.orders</code> hanya processing, shipped, completed, cancelled, atau returned. <code>raw.orders_batch2</code> berisi pesanan juga: 75 pesanan lama dengan status terbarunya dan 290 pesanan baru. Kolom statusnya sama, jadi daftar yang sama dipakai untuknya.</p>
 <p>Di skenario rusak ada tiga baris bermasalah. Perhatikan apa yang terjadi pada yang kosong:</p>`,
         { judul: "Baris NULL ikut atau lolos?", banding: [
           { nama: "Hanya NOT IN", sql: "select order_id, status\nfrom raw.orders_batch2\nwhere status not in ('processing', 'shipped', 'completed', 'cancelled', 'returned')\norder by order_id;", setup: RUSAK, t: "<p>Dua baris. 111470 yang statusnya kosong lolos.</p>" },

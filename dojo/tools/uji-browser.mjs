@@ -93,25 +93,10 @@ function isiKlik(d, nilai) {
 const jawabanSalah = (d) => d.kind === "choice" ? (d.answer + 1) % d.options.length : d.kind === "yesno" ? d.answer.map((x, i) => i ? x : !x) : d.kind === "match" ? d.answer.map((x, i) => i ? x : (x + 1) % d.choices.length)
   : d.kind === "order" ? [...d.answer].reverse() : [...d.answer.slice(1), d.options.findIndex((_, i) => !d.answer.includes(i))];
 
-/** Simulasi ujian: semua dijawab salah lalu dinilai, diulang, lalu semua dijawab benar. */
-async function simulasi(id, soal, catat) {
-  const main = document.getElementById("main"), nilai = () => (/Nilaimu (\d+)%/.exec(main.textContent) || [])[1];
-  for (const [nama, isi, harus] of [["salah", jawabanSalah, (n) => n < 60], ["benar", (d) => d.answer, (n) => n === 100]]) {
-    for (const d of soal) { window.__uji.soal++; if (!isiKlik(d, isi(d))) catat(`${d.id}: jawaban ${nama} tidak bisa diklik`); }
-    main.querySelector('[data-act="ujian-selesai"]').click();
-    if (!await sampai(() => nilai() !== undefined, 5000)) { catat("nilai simulasi tidak tampil"); return; }
-    if (!harus(Number(nilai()))) catat(`semua dijawab ${nama}, tetapi nilainya ${nilai()}%`);
-    if (main.querySelectorAll(".drill .fb").length !== soal.length) catat("pembahasan tidak tampil di semua soal");
-    main.querySelector('[data-act="exam-reset"]').click();
-    if (!await sampai(() => main.querySelector('[data-act="ujian-selesai"]') && !main.querySelector('[aria-pressed="true"]'), 5000)) catat("Ulang dari awal tidak mengosongkan jawaban");
-  }
-}
-
 // Mengerjakan semua soal di satu halaman seperti pembaca: salah dulu, buka petunjuk dan solusi, lalu benar.
 async function soalHalaman(id, n, soal, L) {
   const main = document.getElementById("main"), masalah = [];
   main.innerHTML = ""; await buka(id, n); await sampai(() => main.querySelector("h1")); await tidur(60);
-  if (L.exam && L.exam.nilai) { await simulasi(id, soal, (x) => masalah.push(`${id}/${n}: ${x}`)); return masalah; }
   for (const d of soal) {
     const el = (awal) => document.getElementById(awal + d.id), catat = (x) => masalah.push(`${id}/${n} ${d.id}: ${x}`);
     const kotak = el("d-"), tombol = (act) => kotak.querySelector(`[data-act="${act}"]`), pesan = () => (el("fb-") || {}).textContent || "";

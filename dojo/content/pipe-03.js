@@ -202,12 +202,13 @@ with DAG(
     gabung = BashOperator(task_id="gabung", bash_command="echo gabung")
     beri_tahu = BashOperator(
         task_id="beri_tahu",
-        bash_command="echo ada yang gagal",
+        bash_command="echo ada yang gagal; exit 1",
         trigger_rule=TriggerRule.ONE_FAILED,
     )
 
     [ambil_pesanan, ambil_bayar] >> gabung
-    [ambil_pesanan, ambil_bayar, gabung] >> beri_tahu`, note: "<code>beri_tahu</code> hanya jalan kalau ada hulunya yang gagal. Kalau semuanya berhasil, ia dilewati." },
+    [ambil_pesanan, ambil_bayar, gabung] >> beri_tahu`, note: "<code>beri_tahu</code> hanya jalan kalau ada hulunya yang gagal. Kalau semuanya berhasil, ia dilewati. <code>exit 1</code> membuatnya ikut berstatus gagal sesudah memberi tahu." },
+        `<p>Kenapa harus ikut gagal? Status satu putaran DAG (<i>DAG run</i>) ditentukan oleh task paling ujung, yaitu yang tidak punya task sesudahnya. Di sini ujungnya <code>beri_tahu</code>. Kalau ia berhasil, putaran yang sebenarnya gagal tercatat <i>success</i> dan tampak hijau di layar.</p>`,
         `<p>Aturan itu bisa dicoba dengan hitungan biasa. Di bawah, <code>boleh_jalan</code> meniru tiga aturan untuk keadaan hulu yang sudah selesai:</p>`,
         { lang: "py", code: `def boleh_jalan(aturan, hulu):
     if aturan == "all_success":
@@ -224,7 +225,7 @@ for aturan in ["all_success", "one_failed", "all_done"]:
       cek: {
         q: "Task pembersih berkas sementara harus jalan baik saat pipeline berhasil maupun gagal. Trigger rule mana yang dipakai?",
         opsi: [
-          { t: "<code>all_done</code>", benar: true, kenapa: "Ia menunggu semua hulu selesai, apa pun hasilnya." },
+          { t: "<code>all_done</code>", benar: true, kenapa: "Ia menunggu semua hulu selesai, apa pun hasilnya. Jangan jadikan ia satu-satunya task ujung, supaya putaran yang gagal tidak tercatat success." },
           { t: "<code>all_success</code>", kenapa: "Saat ada yang gagal, pembersih tidak pernah jalan." },
           { t: "<code>one_failed</code>", kenapa: "Saat semua berhasil, pembersih dilewati." },
         ],
@@ -268,7 +269,7 @@ print("total", sum(hasil.values()))`, note: "18 pesanan: 1 completed, 2 processi
 <div class="tw"><table class="t"><tr><th></th><th>Isinya</th><th>Dipakai untuk</th></tr>
 <tr><td><b>Connection</b></td><td>jenis, host, port, nama pengguna, password, skema, tambahan (<i>extra</i>), dengan satu <code>conn_id</code></td><td>sambungan ke database, API, penyimpanan</td></tr>
 <tr><td><b>Variable</b></td><td>pasangan nama dan nilai</td><td>pengaturan yang berubah saat berjalan, misalnya nama folder</td></tr></table></div>
-<p>Keduanya bisa dibuat di menu <i>Admin</i> pada UI (<i>Connections</i> dan <i>Variables</i>), lewat perintah <code>airflow connections add</code> dan <code>airflow variables set</code>, atau lewat variabel lingkungan bernama <code>AIRFLOW_CONN_NAMA</code> dan <code>AIRFLOW_VAR_NAMA</code> (huruf besar). Yang dari variabel lingkungan tidak tampil di UI. Password connection disimpan terenkripsi di database Airflow.</p>`,
+<p>Keduanya bisa dibuat di menu <i>Admin</i> pada UI (<i>Connections</i> dan <i>Variables</i>), lewat perintah <code>airflow connections add</code> dan <code>airflow variables set</code>, atau lewat variabel lingkungan bernama <code>AIRFLOW_CONN_NAMA</code> dan <code>AIRFLOW_VAR_NAMA</code> (huruf besar). Yang dari variabel lingkungan tidak tampil di UI. Password connection disimpan terenkripsi (diacak dengan kunci) di database Airflow, asalkan kunci enkripsinya terisi. Berkas Compose latihan mengambil kunci itu dari variabel <code>FERNET_KEY</code> di <code>.env</code>. Kalau kosong, password disimpan apa adanya: cukup untuk latihan, tidak untuk kantor.</p>`,
         { lang: "file", filename: "dags/pakai_pengaturan.py", code: `import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import Variable, dag, task
@@ -569,7 +570,7 @@ docker compose up`, note: "Perintah pertama menyiapkan database dan akun, selesa
 docker compose run --rm airflow-worker airflow dags list
 docker compose run --rm airflow-worker airflow dags unpause tokokita_harian
 docker compose run --rm airflow-worker airflow tasks test tokokita_harian tentukan_jendela 2025-10-30`, note: "Baris pertama mencetak versi, misalnya 3.4.0. Daftar DAG berisi banyak contoh bawaan, karena berkas Compose menyalakan <code>AIRFLOW__CORE__LOAD_EXAMPLES</code>; cari tokokita_harian. <code>tasks test</code> mencetak log task, termasuk baris \"Jendela data: ...\"." },
-        `<p>DAG baru berstatus <i>paused</i> (dijeda), karena <code>AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION</code> di berkas itu bernilai true. Aktifkan lewat sakelar di UI atau <code>dags unpause</code>. Dengan <code>catchup=False</code>, Airflow lalu membuat satu run untuk rentang terakhir yang sudah selesai, yaitu kemarin menurut jam laptopmu. Ringkasannya kosong, tertulis <code>{}</code>, karena enam pesanan contoh di DAG ini hanya ada di 29–31 Oktober 2025.</p>
+        `<p>DAG baru berstatus <i>paused</i> (dijeda), karena <code>AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION</code> di berkas itu bernilai true. Aktifkan lewat sakelar di UI atau <code>dags unpause</code>. Dengan <code>catchup=False</code>, Airflow lalu membuat satu run untuk rentang terakhir yang sudah selesai, yaitu kemarin menurut UTC, zona waktu DAG ini. Antara pukul 00.00 dan 07.00 WIB, itu dua hari lalu menurut jam laptopmu. Ringkasannya kosong, tertulis <code>{}</code>, karena enam pesanan contoh di DAG ini hanya ada di 29–31 Oktober 2025.</p>
 <p><code>tasks test</code> menjalankan satu task tanpa memeriksa urutan dan tanpa mencatat statusnya, sedangkan <code>airflow dags test</code> menjalankan satu DAG run utuh. Keduanya menerima logical date di akhir perintah.</p>
 <p>Di UI, tampilan <i>grid</i> (kisi) menampilkan setiap run sebagai satu kolom. Dari halaman task kamu bisa membaca log, lalu memakai <i>Clear</i> untuk menjalankan ulang satu task yang gagal saja. Itulah jawaban untuk ops lead: apa yang jalan, apa yang gagal, dan dari mana mengulang.</p>
 <h3>Selain Airflow</h3>

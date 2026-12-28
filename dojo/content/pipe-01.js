@@ -401,7 +401,7 @@ ditolak.to_csv("/kerja/ditolak.csv", index=False)
 dobel = len(baik) - len(dimuat)
 print("masuk", len(harga), "ditolak", len(ditolak), "dobel", dobel, "dimuat", len(dimuat))
 print(ditolak[["row_no", "sku_text", "alasan"]].to_string(index=False))
-assert len(harga) == len(ditolak) + dobel + len(dimuat)`, note: "<code>dtype=str</code> membaca semua kolom sebagai teks, supaya pandas tidak menebak angka. <code>regex=True</code> membuat <code>str.replace</code> membaca pola; <code>\\\\D</code> artinya \"bukan angka\". <code>assert</code> menghentikan skrip kalau ketiga angka tidak cocok." },
+assert len(harga) == len(ditolak) + dobel + len(dimuat)`, note: "<code>dtype=str</code> membaca semua kolom sebagai teks, supaya pandas tidak menebak angka. <code>regex=True</code> membuat <code>str.replace</code> membaca pola; <code>\\D</code> artinya \"bukan angka\". <code>assert</code> menghentikan skrip kalau ketiga angka tidak cocok." },
         `<aside class="kerja"><p>Kirimkan berkas baris yang ditolak kembali ke pengirimnya, lengkap dengan nomor baris dan alasan. Mereka yang bisa membetulkan sumbernya.</p></aside>`,
       ],
       cek: {
@@ -504,7 +504,7 @@ from pesanan order by order_id;`, setup: `create temp table pesanan as
 select order_id, status, updated_at from app.orders where order_id in (111445, 111456, 111470);
 create temp table pesanan_masuk as
 select order_id, status, updated_at from raw.orders_batch2 where order_id in (111445, 111456, 112008);`, note: "Hasil di atas sama dengan upsert pandas: empat pesanan, dua di antaranya sekarang <code>returned</code>. Syarat <code>s.updated_at &gt; t.updated_at</code> menolak versi yang lebih tua." },
-        `<p>Satu baris tujuan hanya boleh dicocokkan dengan satu baris sumber. Kalau tabel sementara berisi nomor yang sama dua kali, <code>MERGE</code> berhenti dengan error, jadi buang duplikatnya lebih dulu.</p>
+        `<p>Satu baris tujuan hanya boleh dicocokkan dengan satu baris sumber. Kalau nomor yang sudah ada di tujuan muncul dua kali di tabel sementara, <code>MERGE</code> berhenti dengan error. Kalau nomornya baru, keduanya bisa masuk tanpa pesan apa pun, kecuali tujuannya punya kunci unik. Jadi buang duplikatnya lebih dulu.</p>
 <p>Di Python bentuknya sama: <code>to_sql</code> ke tabel sementara, lalu jalankan SQL penggabung. SQLite memakai <code>INSERT ... ON CONFLICT</code>, yang butuh kunci unik. <code>with con:</code> menjadikan isinya satu transaksi: disimpan kalau semua berhasil, dibatalkan kalau ada error.</p>`,
         { lang: "py", code: `import sqlite3
 import pandas as pd
@@ -726,7 +726,7 @@ except Exception:
     { bentuk: "pd.concat([lama, baru], ignore_index=True)\ndf.sort_values(kolom).drop_duplicates(subset=kunci, keep=\"last\")", arti: "Upsert di pandas. Lupa mengurutkan menurut waktu perubahan membuat versi lama bisa menang.", lain: true },
     { kelompok: "Database", bentuk: "import sqlite3\ncon = sqlite3.connect(path)\nwith con:\n    con.execute(sql)\ncon.close()", arti: "SQLite. with con menyimpan transaksi kalau berhasil dan membatalkannya kalau error." },
     { bentuk: "INSERT INTO tabel (kolom) SELECT ... WHERE true\nON CONFLICT (kunci) DO UPDATE SET kolom = excluded.kolom", arti: "Upsert di SQLite. Butuh primary key atau indeks unik pada kunci.", lain: true },
-    { bentuk: "MERGE INTO tujuan AS t USING sumber AS s ON t.kunci = s.kunci\nWHEN MATCHED THEN UPDATE SET kolom = s.kolom\nWHEN NOT MATCHED THEN INSERT (kolom) VALUES (s.kolom)", arti: "Upsert dari tabel sementara. Kunci dobel di sumber membuatnya error.", lain: true },
+    { bentuk: "MERGE INTO tujuan AS t USING sumber AS s ON t.kunci = s.kunci\nWHEN MATCHED THEN UPDATE SET kolom = s.kolom\nWHEN NOT MATCHED THEN INSERT (kolom) VALUES (s.kolom)", arti: "Upsert dari tabel sementara. Buang kunci dobel di sumber lebih dulu: bisa berhenti dengan error, atau masuk dua kali.", lain: true },
     { kelompok: "Waktu dan log", bentuk: "import time\ntime.perf_counter()\ntime.time()\ntime.strftime(format)\ntime.sleep(detik)", arti: "perf_counter untuk durasi, time dan strftime untuk mencatat kapan, sleep untuk jeda sebelum mencoba lagi." },
     { bentuk: "logging.basicConfig(stream=sys.stdout, level=logging.INFO, format=\"%(levelname)s %(message)s\")\nlog.info(pesan)\nlog.exception(pesan)", arti: "Mengatur log sekali, lalu mencatat. log.exception dipakai di dalam except supaya rincian error ikut.", lain: true },
     { kelompok: "Berkas", bentuk: "open(path, \"rb\")\nopen(path, \"wb\")", arti: "Mode biner: byte apa adanya, tanpa encoding." },

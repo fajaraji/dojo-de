@@ -190,14 +190,14 @@ print(urut.groupby("channel").head(2)[["channel", "order_id", "nilai"]].to_strin
       latihan: ["py-12-04"],
     },
     {
-      title: "Sudah berapa rupiah masuk sampai jam tiga sore?",
+      title: "Sudah berapa nilai pesanan sampai jam tiga sore?",
       topik: "cumsum, groupby cumsum",
       isi: [
-        `<p>Tim keuangan memantau penjualan sepanjang hari Sabtu dan ingin total yang bertambah setiap ada pesanan. Di SQL: <code>sum(nilai) over (order by order_ts)</code>. Di pandas: urutkan, lalu <code>cumsum()</code>, singkatan dari <i>cumulative sum</i> (jumlah yang menumpuk).</p>`,
+        `<p>Tim penjualan memantau hari Sabtu dan ingin total yang bertambah setiap ada pesanan baru. Yang dijumlahkan nilai pesanan yang dibuat, termasuk yang kemudian batal atau diretur, jadi bukan uang yang diterima. Di SQL: <code>sum(nilai) over (order by order_ts)</code>. Di pandas: urutkan, lalu <code>cumsum()</code>, singkatan dari <i>cumulative sum</i> (jumlah yang menumpuk).</p>`,
         { lang: "py", setup: SIAP, siap: SUDAH, code: `t = sabtu.sort_values(["order_ts", "order_id"])[["order_ts", "channel", "nilai"]].copy()
 t["berjalan"] = t["nilai"].cumsum()
 t["berjalan_channel"] = t.groupby("channel")["nilai"].cumsum()
-print(t.to_string(index=False))`, note: "Sampai pesanan pukul 14.57 sudah masuk 1827700. Baris terakhir 3061200, total kedelapan pesanan ini. Kolom kedua mulai dari nol lagi untuk setiap channel, seperti <code>PARTITION BY channel</code>." },
+print(t.to_string(index=False))`, note: "Sampai pesanan pukul 14.57 nilainya sudah 1827700. Baris terakhir 3061200, total kedelapan pesanan ini. Kolom kedua mulai dari nol lagi untuk setiap channel, seperti <code>PARTITION BY channel</code>." },
         `<p><code>cumsum</code> menjumlah menurut <b>urutan baris yang sekarang</b>. Ia tidak punya <code>ORDER BY</code> sendiri. Kalau lupa <code>sort_values</code>, angka akhirnya tetap benar tetapi angka di tengah mengikuti urutan berkas. Kerabatnya: <code>cummax</code> (terbesar sejauh ini), <code>cummin</code>, dan <code>cumcount</code> di <code>groupby</code> (nomor urut di dalam kelompok, mulai 0).</p>`,
         { judul: "Total berjalan per channel", banding: [
           { nama: "SQL", setup: VIEW_P, siap: SUDAH_P, sql: `select order_id, channel,

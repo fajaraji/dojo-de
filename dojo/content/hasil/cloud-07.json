@@ -22,6 +22,6 @@
 "16-2-0": {"out":"batch 1 -> ditulis: ['view', 'search']\nbatch 2 -> ditulis: ['view', 'view']"},
 "16-2-1": {"out":"batch 1 -> ditulis: {'search': 1, 'view': 1}\nbatch 2 -> ditulis: {'view': 3}"},
 "16-2-2": {"out":"batch 1 -> ditulis: {'search': 1, 'view': 1}\nbatch 2 -> ditulis: {'search': 1, 'view': 3}"},
-"17-3": {"out":"00:29:12 jendela 00:20 | watermark 00:19:12 | diterima\n00:38:33 jendela 00:30 | watermark 00:28:33 | diterima\n00:41:31 jendela 00:40 | watermark 00:31:31 | diterima\n00:43:41 jendela 00:40 | watermark 00:33:41 | diterima\n00:49:19 jendela 00:40 | watermark 00:39:19 | diterima\n00:34:17 jendela 00:30 | watermark 00:39:19 | boleh dibuang"},
+"17-3": {"out":"00:38:33 | jendela sampai 00:40 | watermark 00:28:33 | dihitung\n00:41:31 | jendela sampai 00:50 | watermark 00:31:31 | dihitung\n00:43:41 | jendela sampai 00:50 | watermark 00:33:41 | dihitung\n00:49:19 | jendela sampai 00:50 | watermark 00:39:19 | dihitung\n00:34:17 | jendela sampai 00:40 | watermark 00:39:19 | dihitung\n00:29:12 | jendela sampai 00:30 | watermark 00:39:19 | jendela sudah ditutup"},
 "18-3": {"out":"tes lulus: [(1, 'completed', '2025-10-02'), (2, 'cancelled', '2025-10-01')]"}
 }

@@ -125,7 +125,7 @@ for aksi, objek in [("s3:GetObject", "orders/2024-09-21.csv"),
       topik: "IAM role, trust policy, access key",
       isi: [
         `<p>Cara lama: buat IAM user untuk pipeline, lalu taruh <i>access key</i> (pasangan kunci berumur panjang untuk program) di berkas konfigurasi. Kunci itu bisa ikut ter-commit ke Git atau tersalin ke laptop.</p>
-<p>Cara yang dianjurkan: <b>role</b>. Role tidak punya kredensial tetap. Saat layanan memakainya (<i>assume</i>), ia mendapat kredensial sementara yang kedaluwarsa sendiri. Account baru belum punya role sampai kamu membuatnya.</p>
+<p>Cara yang dianjurkan: <b>role</b>. Role tidak punya kredensial tetap. Saat layanan memakainya (<i>assume</i>), ia mendapat kredensial sementara yang kedaluwarsa sendiri. Account baru hanya berisi role bawaan AWS, misalnya untuk AWS Support. Role untuk pipeline kamu buat sendiri.</p>
 <p>Satu role punya dua dokumen berbeda.</p>
 <div class="tw"><table class="t"><thead><tr><th>Dokumen</th><th>Menjawab</th></tr></thead><tbody>
 <tr><td><i>Trust policy</i></td><td>Siapa boleh memakai role ini?</td></tr>

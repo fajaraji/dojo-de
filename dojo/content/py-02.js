@@ -11,7 +11,7 @@ export default {
   part: "python",
   title: "Alur program dan koleksi: if, for, list, dict, set",
   topik: "if, match, for, while, list, tuple, dict, set, salinan, sorted key=, Counter, defaultdict, comprehension, enumerate, zip",
-  lead: "Tim operasional TokoKita memintamu memeriksa delapan pesanan hari Sabtu: mana yang harus ditindaklanjuti, berapa ongkirnya per channel, dan dari kota mana saja pembelinya. Di SQL kamu menjawabnya dengan WHERE dan GROUP BY. Di bab ini kamu menjawabnya dengan Python, sambil belajar membuat program memilih dan mengulang.",
+  lead: "Tim operasional TokoKita memintamu memeriksa delapan pesanan dari satu hari Sabtu: mana yang harus ditindaklanjuti, berapa ongkirnya per channel, dan dari kota mana saja pembelinya. Di SQL kamu menjawabnya dengan WHERE dan GROUP BY. Di bab ini kamu menjawabnya dengan Python, sambil belajar membuat program memilih dan mengulang.",
   minutes: 130,
   goals: [
     "Memilih blok kode yang dijalankan dengan <code>if</code>, <code>elif</code>, dan <code>else</code>, dan menulis indentasi dengan benar.",
@@ -44,7 +44,7 @@ export default {
     {
       title: "104492 dibatalkan. Apa yang harus dilakukan?",
       isi: [
-        `<p>Tim operasional mengirim delapan pesanan hari Sabtu, 21 September 2024, dan minta setiap pesanan diberi tindak lanjut. Yang selesai tidak perlu apa-apa, yang batal uangnya dikembalikan, yang dikembalikan (<code>returned</code>) barangnya diperiksa.</p>`,
+        `<p>Tim operasional mengirim delapan dari 19 pesanan hari Sabtu, 21 September 2024, dan minta setiap pesanan diberi tindak lanjut. Yang selesai tidak perlu apa-apa, yang batal uangnya dikembalikan, yang dikembalikan (<code>returned</code>) barangnya diperiksa.</p>`,
         { tabel: "select order_id, channel, status, shipping_fee::int from app.orders where order_id between 104487 and 104494 order by order_id",
           judul: "Delapan pesanan Sabtu", kolom: ["Nomor", "Channel", "Status", "Ongkir"], sorot: [6] },
         `<p>Sampai sekarang programmu menjalankan setiap baris dari atas ke bawah. Kali ini sebagian baris hanya boleh jalan kalau syaratnya terpenuhi. Mulai dari satu pesanan, 104492:</p>`,
@@ -361,7 +361,7 @@ for p in pesanan:
     {
       title: "Berapa pesanan di setiap channel?",
       isi: [
-        `<blockquote class="tiket" lang="en"><b>Operations manager, chat</b><p>Can you give me the number of orders and the total shipping fee per channel for that Saturday? Skip anything that was cancelled.</p></blockquote>
+        `<blockquote class="tiket" lang="en"><b>Operations manager, chat</b><p>Can you give me the number of orders and the total shipping fee per channel for those eight Saturday orders? Skip anything that was cancelled.</p></blockquote>
 <p><i>Per channel</i> berarti satu angka untuk setiap channel, seperti GROUP BY. <i>Skip</i> berarti pesanan batal dibuang dulu, seperti WHERE. Untuk menghitung per kelompok, pakai dict yang kuncinya nama channel dan nilainya jumlah. Ikuti isinya:</p>`,
         { judul: "Isi dict di setiap putaran", langkah: [
           { t: "<p>Mulai dengan dict kosong: <code>hitung = {}</code>.</p>" },
@@ -393,7 +393,7 @@ for p in pesanan:
 
 for c, n in sorted(hitung.items()):
     print(c, n, total[c])`, note: "Android tinggal 2 pesanan karena 104492 batal, dan ongkirnya 12000 + 15000 = 27000. Dict <code>hitung</code> bekerja seperti <code>count(*)</code>, dict <code>total</code> seperti <code>sum(shipping_fee)</code>." },
-        `<p>Hasil kodenya sama dengan <code>SELECT channel, count(*) FROM app.orders GROUP BY channel</code> untuk delapan pesanan itu, dan <code>sorted()</code> berperan seperti <code>ORDER BY channel</code>. <code>.items()</code> memberi pasangan (kunci, nilai). Kalau hanya butuh salah satunya, pakai <code>.keys()</code> untuk kunci atau <code>.values()</code> untuk nilai. Sejak Python 3.7, dict menyimpan urutan saat kunci dimasukkan, sedangkan PostgreSQL tidak menjamin urutan tanpa ORDER BY.</p>
+        `<p>Hasil kodenya sama dengan <code>SELECT channel, count(*) FROM app.orders WHERE status &lt;&gt; 'cancelled' GROUP BY channel</code> untuk delapan pesanan itu, dan <code>sorted()</code> berperan seperti <code>ORDER BY channel</code>. <code>.items()</code> memberi pasangan (kunci, nilai). Kalau hanya butuh salah satunya, pakai <code>.keys()</code> untuk kunci atau <code>.values()</code> untuk nilai. Sejak Python 3.7, dict menyimpan urutan saat kunci dimasukkan, sedangkan PostgreSQL tidak menjamin urutan tanpa ORDER BY.</p>
 <h3>tuple: pasangan yang tidak bisa diubah</h3>
 <p>Setiap pasangan dari <code>.items()</code> adalah <b>tuple</b>: urutan seperti list, tetapi isinya tidak bisa diubah setelah dibuat (mencobanya memberi <code>TypeError</code>). Tuple juga bisa jadi kunci dict. Isinya bisa dibongkar ke beberapa variabel sekaligus, seperti <code>c, n</code> di atas, atau <code>kanal, jumlah = ("web", 3)</code>. Jumlah variabel di kiri harus sama dengan jumlah isinya. <code>sorted()</code> membandingkan tuple dari isi pertama, lalu isi kedua kalau yang pertama sama.</p>`,
         { lang: "py", code: `pasangan = ("web", 4)

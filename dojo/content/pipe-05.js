@@ -349,10 +349,11 @@ jobs:
         { lang: "shell", code: String.raw`cd $HOME\latihan-ci
 py -m pip install pandas pytest
 py -m pytest -q
+"__pycache__/" | Out-File .gitignore -Encoding ascii
 git add .
 git commit -m "Add data quality checks and CI workflow"
 git push -u origin main`,
-          note: "Remote origin sudah harus terpasang, seperti di bab Git. -q membuat keluaran pytest ringkas. Yang tampil di atas hanya keluaran pytest-nya.",
+          note: "Remote origin sudah harus terpasang, seperti di bab Git. -q membuat keluaran pytest ringkas. Baris .gitignore membuat Git mengabaikan __pycache__, folder yang dibuat Python sendiri saat tes berjalan dan tidak perlu ikut ke repo. Yang tampil di atas hanya keluaran pytest-nya.",
           keluaran: String.raw`...                                                                      [100%]
 3 passed in 0.41s` },
         `<p>Di halaman repo, klik tab <b>Actions</b>, pilih workflow di panel kiri, klik nama run, lalu klik job <code>uji</code>. Langkah yang gagal terbuka sendiri. Hasilnya <i>success</i>, <i>failure</i>, <i>canceled</i> (dibatalkan), atau <i>neutral</i> (tidak berhasil dan tidak gagal). Secara bawaan, sesudah satu langkah gagal, langkah berikutnya tidak jalan. Pada pull request, hasilnya tampil di halaman pull request, jadi peninjau melihatnya sebelum menggabungkan. Branch <code>main</code> juga bisa dilindungi di pengaturan repo: dengan aturan bernama <i>require status checks</i>, pull request tidak bisa digabung sebelum pemeriksaan yang diwajibkan lulus.</p>
@@ -421,7 +422,7 @@ jobs:
   uji:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "batas: \${{ inputs.batas_jam }} jam"`, note: "Lima kolom cron sama seperti di bab Airflow: menit, jam, tanggal, bulan, hari. Waktunya UTC, jadi pukul 01:00 UTC sama dengan 08:00 WIB. <code>1-5</code> berarti Senin sampai Jumat. Jarak jadwal paling pendek 5 menit." },
+      - run: echo "batas: \${{ inputs.batas_jam || 24 }} jam"`, note: "<code>|| 24</code> adalah nilai cadangan. <code>inputs</code> hanya terisi kalau workflow dijalankan manual, jadi pada jalan terjadwal ia kosong dan <code>default: 24</code> di atas tidak dipakai. Lima kolom cron sama seperti di bab Airflow: menit, jam, tanggal, bulan, hari. Waktunya UTC, jadi pukul 01:00 UTC sama dengan 08:00 WIB. <code>1-5</code> berarti Senin sampai Jumat. Jarak jadwal paling pendek 5 menit." },
         `<p>Cara menjalankannya: tab <b>Actions</b>, pilih workflow, klik <b>Run workflow</b>, pilih branch, isi masukan. Dari terminal bisa juga, dengan GitHub CLI (alat baris perintah <code>gh</code> dari GitHub):</p>`,
         { lang: "shell", code: String.raw`gh workflow run manual.yml -f batas_jam=6
 gh run watch`, note: "<code>-f</code> mengisi masukan. <code>gh run watch</code> memantau run sampai selesai. Butuh izin tulis di repo." },
@@ -452,7 +453,7 @@ sandi = os.environ.get("DB_PASSWORD")
 if not sandi:
     raise SystemExit("DB_PASSWORD belum diisi")
 print("panjang sandi:", len(sandi))`, note: "Baris <code>os.environ[...] =</code> hanya meniru runner di halaman ini. Jangan mencetak nilai rahasianya; cukup panjangnya atau bahwa ia ada." },
-        `<p>Secret yang belum diisi menjadi teks kosong, jadi periksa seperti di atas. Workflow yang dipicu dari repo hasil <i>fork</i> (salinan repo milik orang lain) tidak mendapat secret, sehingga kode asing tidak bisa mencurinya.</p>`,
+        `<p>Secret yang belum diisi menjadi teks kosong, jadi periksa seperti di atas. Workflow yang dipicu dari repo hasil <i>fork</i> (salinan repo milik orang lain) tidak mendapat secret, sehingga kode asing tidak bisa mencurinya. Pengecualiannya pemicu <code>pull_request_target</code>: ia tetap mendapat secret walaupun pull request-nya datang dari fork. Jangan menjalankan kode dari fork dengan pemicu itu.</p>`,
       ],
       cek: {
         q: "Pull request dari fork orang lain membuat langkah yang butuh database gagal karena sandinya kosong. Apa penjelasannya?",
@@ -518,8 +519,8 @@ u = pd.read_csv("/data/raw/supplier_price_upload.csv")
 gagal = u[u["price_text"].isna()]
 gagal.to_csv("baris_gagal.csv", index=False)
 print(len(gagal), "baris ditulis")
-print(pd.read_csv("baris_gagal.csv")[["row_no", "sku_text"]].to_string(index=False))`, note: "Skrip pemeriksa menulis baris yang gagal, dan langkah berikutnya mengunggah berkasnya." },
-        { lang: "file", filename: ".github/workflows/uji.yml (tambahan langkah)", code: `      - name: Simpan baris yang gagal
+print(pd.read_csv("baris_gagal.csv")[["row_no", "sku_text"]].to_string(index=False))`, note: "Skrip pemeriksa menulis baris yang gagal, dan langkah berikutnya mengunggah berkasnya. Ini untuk workflow yang menjalankan skrip pemeriksa seperti di atas. Workflow latihanmu hanya menjalankan pytest dengan data buatan, jadi tidak menghasilkan berkas itu." },
+        { lang: "file", filename: ".github/workflows/cek-harga.yml (tambahan langkah)", code: `      - name: Simpan baris yang gagal
         if: \${{ failure() }}
         uses: actions/upload-artifact@v7
         with:

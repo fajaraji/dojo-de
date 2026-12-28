@@ -198,7 +198,7 @@ Plan: 1 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
   + alamat_berkas = "./keluaran/halo.txt"` },
-        `<p>Daftar ini disebut <b>rencana Terraform</b>. Baca baris <code>Plan:</code> lebih dulu: satu dibuat, tidak ada yang diubah atau dihapus. Di atasnya, setiap resource diberi tanda: <code>+</code> dibuat, <code>~</code> diubah, <code>-</code> dihapus, <code>-/+</code> dihapus lalu dibuat ulang. Nilai yang baru diketahui setelah dibuat, seperti <code>id</code>, ditulis <code>(known after apply)</code>.</p>
+        `<p>Daftar ini disebut <b>rencana Terraform</b>. Baca baris <code>Plan:</code> lebih dulu: satu dibuat, tidak ada yang diubah atau dihapus. Di atasnya, setiap resource diberi tanda: <code>+</code> dibuat, <code>~</code> diubah, <code>-</code> dihapus, <code>-/+</code> dihapus lalu dibuat ulang. Nilai yang baru diketahui setelah dibuat, seperti <code>id</code>, ditulis <code>(known after apply)</code>. Di laptopmu tampil enam baris lagi yang diawali <code>content_</code>, yaitu sidik jari isi berkas. Di contoh ini baris itu dibuang supaya ringkas.</p>
 <p><code>plan</code> membandingkan konfigurasi dengan catatan Terraform dan objek nyata, lalu berhenti. Sampai di sini belum ada folder <code>keluaran</code> di laptopmu.</p>`,
       ],
       cek: {
@@ -223,8 +223,8 @@ terraform state list`, note: "Sesudah <code>yes</code>, muncul <code>Apply compl
         { lang: "shell", code: `terraform plan -var="nama_toko=Toko Maju"`, keluaran: `  # local_file.halo must be replaced
 -/+ resource "local_file" "halo" {
       ~ content              = "Halo dari Terraform untuk TokoKita" -> "Halo dari Terraform untuk Toko Maju" # forces replacement
-      ~ id                   = "4f6c1b2e9a7d3c8b5e0f1a2b3c4d5e6f7a8b9c0d" -> (known after apply)
-        # (4 unchanged attributes hidden)
+      ~ id                   = "6fce8fa22d077bed1286c6d7ae0bf1d9f656949c" -> (known after apply)
+        # (3 unchanged attributes hidden)
     }
 
 Plan: 1 to add, 0 to change, 1 to destroy.` },

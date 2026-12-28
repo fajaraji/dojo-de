@@ -172,7 +172,7 @@ status &lt;&gt; 'cancelled' and status &lt;&gt; 'returned'</code></pre>
         { sql: "select sku, product_name\nfrom app.products\nwhere product_name like '%matras%';", note: "Kosong. Di data namanya ditulis <i>Matras</i> dengan M besar, dan LIKE membedakan huruf besar dan kecil, sama seperti tanda <code>=</code>.", expectEmpty: true },
         `<p><code>ILIKE</code> bekerja seperti LIKE tanpa membedakan huruf. Ini yang cocok untuk kata yang diketik manusia.</p>`,
         { sql: "select sku, product_name\nfrom app.products\nwhere product_name ilike '%matras%'\norder by sku;",
-          note: "Empat matras. <code>sku</code> adalah kode produk. Yang dibeli pelanggan 104488 adalah Matras Yoga 6mm Prima Hijau (TK-10826)." },
+          note: "Empat matras. <code>sku</code> adalah kode produk. Yang ada di pesanan 104488 adalah Matras Yoga 6mm Prima Hijau (TK-10826)." },
         `<p>Tanda khusus kedua adalah <code>_</code>, yang berarti tepat satu karakter. <code>'TK-108_7'</code> cocok dengan kode yang berawalan TK-108, lalu satu karakter apa saja, lalu angka 7.</p>`,
         { sql: "select sku, product_name\nfrom app.products\nwhere sku like 'TK-108_7';", note: "Matras Prima dari contoh tadi (TK-10826) tidak ikut: karakter terakhirnya 6, sedangkan polanya minta 7." },
         `<h3>Masih dijual atau tidak?</h3>

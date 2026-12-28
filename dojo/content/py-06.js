@@ -121,7 +121,7 @@ bersih["harga"] = bersih["harga"].astype("Int64")
 print(bersih["harga"].head(3))
 print("terisi:", bersih["harga"].count(), "| kosong:", bersih["harga"].isna().sum())
 print("total:", bersih["harga"].sum())`, note: "Sekarang 61 baris diproses: 60 harga terisi, 1 kosong, total 7499000. Sama dengan <code>sum(harga)</code> di SQL." },
-        `<p>Tanpa dibersihkan sama sekali, 44 dari 61 harga gagal diubah. Kolom <code>handled_by</code> di <code>app.orders</code> (nomor staf yang menangani pesanan) mengalami hal yang sama: karena 10589 pesanan tidak ditangani staf, ia dibaca <code>float64</code>, dan <code>astype("Int64")</code> mengembalikannya ke bilangan bulat. Nomor yang sangat besar bahkan bisa berubah nilainya kalau disimpan sebagai pecahan.</p>`,
+        `<p>Tanpa dibersihkan sama sekali, 43 dari 61 harga gagal diubah dan 1 memang kosong. Dari 17 yang lolos, 7 malah salah tanpa pesan apa pun: <code>229.900</code> terbaca 229.9, seribu kali lebih kecil. Kolom <code>handled_by</code> di <code>app.orders</code> (nomor staf yang menangani pesanan) mengalami hal yang sama: karena 10589 pesanan tidak ditangani staf, ia dibaca <code>float64</code>, dan <code>astype("Int64")</code> mengembalikannya ke bilangan bulat. Nomor yang sangat besar bahkan bisa berubah nilainya kalau disimpan sebagai pecahan.</p>`,
       ],
       cek: {
         q: "Rekanmu membuang koma <b>sebelum</b> memotong <code>,00</code>. Apa nasib <code>Rp141.900,00</code>?",

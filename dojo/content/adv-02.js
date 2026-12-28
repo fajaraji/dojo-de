@@ -80,9 +80,9 @@ from katalog order by product_id`, judul: "Satu kolom untuk setiap isian", kolom
     order_ts timestamp,
     order_id int,
     status text,
-    PRIMARY KEY ((customer_id), order_ts)
-) WITH CLUSTERING ORDER BY (order_ts DESC);</pre>
-<p>Bagian pertama <i>primary key</i>, yang ada di kurung dalam, adalah <b>kunci partisi</b>. Ia menentukan di partisi mana baris disimpan. Kolom sesudahnya disebut <b>kolom clustering</b>, yang mengurutkan baris di dalam partisi. Jadi semua pesanan satu pelanggan ada di satu tempat, sudah urut dari yang terbaru.</p>
+    PRIMARY KEY ((customer_id), order_ts, order_id)
+) WITH CLUSTERING ORDER BY (order_ts DESC, order_id DESC);</pre>
+<p>Bagian pertama <i>primary key</i>, yang ada di kurung dalam, adalah <b>kunci partisi</b>. Ia menentukan di partisi mana baris disimpan. Kolom sesudahnya disebut <b>kolom clustering</b>, yang mengurutkan baris di dalam partisi. Jadi semua pesanan satu pelanggan ada di satu tempat, sudah urut dari yang terbaru. <code>order_id</code> ikut di kunci supaya setiap pesanan punya kunci sendiri: di Cassandra, menulis kunci yang sudah ada menimpa baris lama tanpa pesan error, jadi tanpa itu dua pesanan pada detik yang sama tinggal satu.</p>
 <p><b>Database graf</b> seperti Neo4j menyimpan simpul (misalnya Pelanggan dan Produk), hubungan bernama yang punya arah (misalnya MEMBELI), dan properti di keduanya. Bahasa query-nya bernama Cypher. Ia kuat untuk menelusuri hubungan berlapis, misalnya mencari akun-akun yang memakai alamat dan kartu yang sama.</p></details>`,
       ],
       cek: {
@@ -297,9 +297,9 @@ docker volume rm latihan-mongodata`, note: "Jalankan sesudah semua soal MongoDB 
 docker exec latihan-redis redis-cli SET keranjang:322 3 EX 600
 docker exec latihan-redis redis-cli GET keranjang:322
 docker exec latihan-redis redis-cli TTL keranjang:322`, keluaran: "PONG\nOK\n3\n600", note: "PING memastikan server menjawab. SET menyimpan nilai 3 di kunci <code>keranjang:322</code> dan <code>EX 600</code> menghapusnya setelah 600 detik. GET membaca nilainya, TTL memberi sisa umur dalam detik." },
-        `<p>Nama kunci biasanya diberi awalan dengan titik dua, seperti <code>keranjang:322</code>. SET menimpa nilai lama. Dengan opsi <code>NX</code>, ia hanya menyimpan kalau kunci belum ada. TTL menjawab -1 kalau kunci tidak punya batas waktu dan -2 kalau kuncinya tidak ada.</p>
+        `<p>Nama kunci biasanya diberi awalan dengan titik dua, seperti <code>keranjang:322</code>. SET menimpa nilai lama. Dengan opsi <code>NX</code>, ia hanya menyimpan kalau kunci belum ada. Batas umur dihitung sejak SET, dan GET tidak memperpanjangnya. Untuk memulai hitungannya lagi, misalnya setiap kali keranjang dibuka, jalankan <code>EXPIRE keranjang:322 600</code>. TTL menjawab -1 kalau kunci tidak punya batas waktu dan -2 kalau kuncinya tidak ada.</p>
 <p>Nilai paling dasar di Redis adalah <i>string</i> (deretan byte, maksimal 512 MB). Ada juga <i>hash</i> (pasangan field dan nilai, mirip dict), list, dan set.</p>
-<p>Data di memori tetap bisa disimpan ke disk. Secara bawaan Redis memotret datanya berkala ke berkas <code>dump.rdb</code> (disebut RDB), sehingga beberapa menit terakhir bisa hilang kalau server mati mendadak. Pilihan lain, AOF, mencatat setiap tulisan. Karena itu jangan jadikan Redis satu-satunya tempat data yang tidak boleh hilang, misalnya pembayaran.</p>
+<p>Data di memori tetap bisa disimpan ke disk. Secara bawaan Redis memotret datanya berkala ke berkas <code>dump.rdb</code> (disebut RDB). Seberapa sering tergantung banyaknya perubahan: bawaannya tiap 1 jam kalau ada minimal 1 perubahan, 5 menit kalau minimal 100, dan 1 menit kalau minimal 10.000. Jadi di server yang sepi, perubahan sampai sekitar satu jam terakhir bisa hilang kalau server mati mendadak. Pilihan lain, AOF, mencatat setiap tulisan. Karena itu jangan jadikan Redis satu-satunya tempat data yang tidak boleh hilang, misalnya pembayaran.</p>
 <p>Keluaran di atas tidak menulis <code>(integer)</code> di depan angka, karena <code>redis-cli</code> mencetak nilai mentah saat keluarannya bukan ke terminal, misalnya lewat <code>docker exec</code> tanpa <code>-t</code>.</p>`,
         { lang: "shell", code: `docker rm -f latihan-redis`, note: "Jalankan sesudah soal Redis selesai." },
       ],
@@ -348,12 +348,12 @@ from app.orders
 where customer_id = 322
 order by order_ts desc
 limit 3`, note: "Pelanggan 322 punya 23 pesanan. Yang tampil tiga terbaru." },
-        `<p><b>Apache Cassandra</b> (wide-column) dibuat untuk pertanyaan seperti itu pada data yang sangat besar, di banyak server. Tabelnya dirancang dari pertanyaannya: partition key <code>customer_id</code>, lalu kolom clustering <code>order_ts</code> yang menurun. Sintaks tabelnya ada di halaman pertama bab ini. Dengan rancangan itu, semua pesanan pelanggan 322 ada di satu tempat dan sudah urut.</p>`,
+        `<p><b>Apache Cassandra</b> (wide-column) dibuat untuk pertanyaan seperti itu pada data yang sangat besar, di banyak server. Tabelnya dirancang dari pertanyaannya: partition key <code>customer_id</code>, lalu kolom clustering <code>order_ts</code> dan <code>order_id</code> yang menurun. Sintaks tabelnya ada di halaman pertama bab ini. Dengan rancangan itu, semua pesanan pelanggan 322 ada di satu tempat dan sudah urut.</p>`,
         { lang: "file", filename: "riwayat.cql", code: `SELECT order_id, order_ts, status
 FROM pesanan_per_pelanggan
 WHERE customer_id = 322
 LIMIT 3;`, note: "Hanya dibaca. CQL adalah bahasa query Cassandra, mirip SQL." },
-        `<p>Miripnya berhenti di sana. CQL tidak punya JOIN dan subquery. Partition key harus disebut dengan sama dengan. Kalau kamu menyaring kolom lain tanpa partition key, Cassandra menolak, kecuali kamu menambahkan <code>ALLOW FILTERING</code>, yang berarti "pindai semuanya" dan waktunya sulit diperkirakan.</p>
+        `<p>Miripnya berhenti di sana. CQL tidak punya JOIN dan subquery. Partition key disebut dengan <code>=</code> atau <code>IN</code>. Kalau kamu menyaring kolom lain tanpa partition key, Cassandra menolak, kecuali kolom itu diberi index atau kamu menambahkan <code>ALLOW FILTERING</code>, yang berarti "pindai semuanya" dan waktunya sulit diperkirakan.</p>
 <p>Kalau ada pertanyaan kedua, misalnya "pesanan per status", kamu membuat tabel kedua berisi salinan datanya. Dokumentasinya juga menyarankan menjaga partisi tidak terlalu besar: di bawah 100.000 nilai dan 100 MB.</p>
 <p><b>Pakai</b> untuk tulisan yang sangat banyak dan pertanyaan yang sudah pasti, misalnya data sensor atau riwayat per pengguna. <b>Jangan pakai</b> kalau butuh JOIN, transaksi lintas banyak entitas, atau pertanyaan yang belum diketahui.</p>`,
       ],
@@ -543,6 +543,7 @@ order by 1`, note: "Tiga shard berisi 3.957, 3.920, dan 4.130 pesanan. Rata, kar
     { bentuk: "db.pesanan.countDocuments({ 'items.product_id': 82 })", arti: "Menghitung dokumen yang larik items-nya punya setidaknya satu barang itu.", lain: true },
     { kelompok: "Redis", bentuk: "SET kunci nilai EX detik", arti: "Menyimpan dengan batas waktu. Dengan NX hanya kalau kunci belum ada.", lain: true },
     { bentuk: "GET kunci", arti: "Membaca nilai.", lain: true },
+    { bentuk: "EXPIRE kunci detik", arti: "Memulai lagi hitungan umur kunci.", lain: true },
     { bentuk: "TTL kunci", arti: "Sisa umur dalam detik; -1 tanpa batas, -2 kunci tidak ada.", lain: true },
     { kelompok: "Database NoSQL lain (dibaca saja)", bentuk: "aws dynamodb query --table-name tabel\n  --key-condition-expression \"kunci = :v\"\n  --expression-attribute-values file://nilai.json", arti: "Membaca item satu partition key di DynamoDB.", lain: true },
     { bentuk: "SELECT kolom FROM tabel WHERE partition_key = nilai LIMIT n;", arti: "Query CQL Cassandra. Tanpa partition key butuh ALLOW FILTERING, yang memindai semua.", lain: true },

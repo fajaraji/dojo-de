@@ -29,7 +29,7 @@ export const drills = [
       prompt: "Aplikasi TokoKita ingin menyimpan keranjang belanja sementara. Keranjang selalu diambil lewat nomor pelanggan dan harus hilang sendiri kalau tidak disentuh selama 30 menit. Jenis database mana yang paling sesuai?",
       options: ["Database graf seperti Neo4j", "Key-value store seperti Redis", "Wide-column seperti Cassandra", "Tabel fakta di gudang data"],
       answer: 1,
-      why: "Aksesnya selalu lewat satu kunci (nomor pelanggan) dan datanya sementara. Redis membaca per kunci dengan cepat, dan <code>SET ... EX 1800</code> membuat kunci kedaluwarsa sendiri setelah 30 menit.",
+      why: "Aksesnya selalu lewat satu kunci (nomor pelanggan) dan datanya sementara. Redis membaca per kunci dengan cepat, dan <code>SET ... EX 1800</code> membuat kunci hilang sendiri setelah 30 menit. Supaya 30 menit itu dihitung dari sentuhan terakhir, aplikasi menjalankan <code>EXPIRE kunci 1800</code> setiap kali keranjang dibuka.",
       hint: "Perhatikan cara datanya diambil dan berapa lama data itu perlu hidup.",
     },
     {

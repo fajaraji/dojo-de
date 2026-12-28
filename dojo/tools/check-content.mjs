@@ -146,7 +146,7 @@ for (let i = 0; i < lessons.length; i++) {
   const text = [L.title, ...(L.goals || []), ...(L.summary || []), L.lead, L.topik, ...(L.sections || []).flatMap(s => [s.title, stripHtml(htmlOf(s)), ...examplesOf(s).flatMap(e => [e.note, e.tebak]),
     ...blocksOf(s).filter(b => b.tabel).flatMap(b => [b.judul, b.catatan, b.tambah && b.tambah.judul, ...(b.tambah ? b.tambah.isi : [])]),
     ...(s.cek ? [s.cek.q, ...s.cek.opsi.flatMap(o => [o.t, o.kenapa])] : [])]),
-    ...(L.drills || []).flatMap(d => [stripHtml(d.prompt), d.gist, d.hint, d.why, d.model, ...(d.options || []), ...(d.statements || []), ...(d.rows || []), ...(d.choices || [])]),
+    ...(L.drills || []).flatMap(d => [stripHtml(d.prompt), d.hint, d.why, d.model, ...(d.options || []), ...(d.statements || []), ...(d.rows || []), ...(d.choices || [])]),
     ...(L.perintah || []).flatMap(p => [p.kelompok, stripHtml(p.arti)]),
     ...(L.tsql || []).map(t => stripHtml(t.note)), ...(L.terms || []).map(t => stripHtml(t.def))].filter(Boolean).join("\n");
   for (const t of TRACKED_TERMS) {

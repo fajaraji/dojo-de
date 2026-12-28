@@ -6,7 +6,7 @@ import { SCHEMA_DOC } from "../data/tokokita.js";
 import { loadLesson } from "../content/index.js";
 import { load, save } from "./store.js";
 import { checkDrill, checkKlik, kunciKlik } from "./drills.js";
-import { exampleResultHtml, klikHtml, kosongJawab, lessonHtml, teksTerjawab } from "./lesson.js";
+import { exampleResultHtml, klikHtml, lessonHtml } from "./lesson.js";
 import { KLIK, groupsOf, nomorBab, pagesOf, itemByKey } from "./bagian.js";
 import { halamanCakupan, halamanIstilah, halamanPerintah } from "./rujukan.js";
 import { esc, resultHtml, titikPutus, toSnapshot } from "./tabel.js";
@@ -31,7 +31,7 @@ const pyEngine = createPyEngine({
 });
 
 const state = { progress: load("progress", {}), tries: load("tries", {}), drafts: load("drafts", {}), exam: load("exam", {}), baca: load("baca", {}), posisi: load("posisi", null),
-  jawab: load("jawab", {}), ujian: load("ujian", {}) }; // jawab: pilihan sementara soal klik; ujian: simulasi yang sudah dinilai
+  jawab: load("jawab", {}) }; // jawab: pilihan sementara soal klik
 let lessons = []; // daftar isi ringkas (content/daftar.json)
 let lesson = null; // bab lengkap yang sedang dibuka
 let current = "mulai", page = 1; // bab atau halaman yang terbuka, dan nomor bagiannya ("semua" = baca utuh)
@@ -41,16 +41,13 @@ let examTimer = null;
 
 /* ---------- penghitung waktu bab ujian ---------- */
 function tickExam() {
-  const clocks = document.querySelectorAll("#main .clock"); // di simulasi ada dua: di atas, dan di batang bawah layar
-  const L = lesson;
-  if (!clocks.length || !L || !L.exam) { clearInterval(examTimer); examTimer = null; return; }
+  const clock = $("exam-clock"), L = lesson;
+  if (!clock || !L || !L.exam) { clearInterval(examTimer); examTimer = null; return; }
   const total = L.exam.minutes * 60, start = state.exam[L.id];
   const left = start ? Math.max(0, total - Math.floor((Date.now() - start) / 1000)) : total;
   const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, "0");
-  for (const clock of clocks) {
-    clock.textContent = start && left === 0 ? "Waktu habis" : `${mm}:${ss}`;
-    clock.classList.toggle("over", !!start && left === 0);
-  }
+  clock.textContent = start && left === 0 ? "Waktu habis" : `${mm}:${ss}`;
+  clock.classList.toggle("over", !!start && left === 0);
 }
 function startExamClock() {
   clearInterval(examTimer);
@@ -289,18 +286,6 @@ function saring(kata) {
 }
 
 /* ---------- aksi ---------- */
-/** Batang bawah simulasi ujian: jumlah soal terjawab, dan tombol Selesai kembali ke tulisan awalnya. */
-function hitungTerjawab() {
-  const el = $("terjawab"), b = document.querySelector('[data-act="ujian-selesai"]');
-  if (el) el.textContent = teksTerjawab(lesson.drills, state.jawab);
-  if (b) { delete b.dataset.yakin; b.textContent = "Selesai dan lihat nilai"; }
-}
-/** Tombol yang akibatnya tidak bisa dibatalkan: tekanan pertama menjelaskan akibatnya, tekanan kedua menjalankannya. */
-function tanyaDulu(b, teks) {
-  if (b.dataset.yakin) return false;
-  b.dataset.yakin = "1"; b.textContent = teks;
-  return true;
-}
 function gambarKlik(d) { const el = $("klik-" + d.id); if (el) el.innerHTML = klikHtml(d, state.jawab[d.id]); }
 /** Menyimpan satu klik pembaca ke state.jawab. Untuk multi dan order, klik kedua membatalkan pilihan. */
 function pilih(d, b) {
@@ -309,7 +294,7 @@ function pilih(d, b) {
   else { const j = state.jawab[d.id] || [], i = Number(b.dataset.i); state.jawab[d.id] = j.includes(i) ? j.filter(x => x !== i) : [...j, i]; }
   save("jawab", state.jawab);
   const lama = document.activeElement === b ? [...$("klik-" + d.id).querySelectorAll("button")].indexOf(b) : -1;
-  gambarKlik(d); hitungTerjawab();
+  gambarKlik(d);
   if (lama >= 0) $("klik-" + d.id).querySelectorAll("button")[lama].focus({ preventScroll: true });
 }
 function cekKlik(d) {
@@ -386,24 +371,8 @@ document.addEventListener("click", async (e) => {
     if (!state.exam[id]) { state.exam[id] = Date.now(); save("exam", state.exam); }
     startExamClock();
   } else if (act === "exam-reset") {
-    if (lesson.exam.nilai && !state.ujian[id] && lesson.drills.some(d => !kosongJawab(state.jawab[d.id])) && tanyaDulu(b, "Tekan lagi untuk menghapus semua jawaban")) return;
     delete state.exam[id]; save("exam", state.exam);
-    if (lesson.exam.nilai) { // simulasi: jawaban dan nilainya ikut dikosongkan
-      for (const d of lesson.drills) delete state.jawab[d.id];
-      delete state.ujian[id]; save("jawab", state.jawab); save("ujian", state.ujian);
-      show(location.hash.slice(1));
-      return;
-    }
     startExamClock();
-  } else if (act === "ujian-selesai") {
-    const kosong = lesson.drills.filter(d => kosongJawab(state.jawab[d.id])).length;
-    if (kosong && tanyaDulu(b, `${kosong} soal masih kosong. Tekan lagi untuk selesai`)) return;
-    state.ujian[id] = Date.now(); save("ujian", state.ujian);
-    delete state.exam[id]; save("exam", state.exam);
-    for (const d of lesson.drills) if (checkKlik(d, state.jawab[d.id]).ok) state.progress[d.id] = true;
-    save("progress", state.progress); updateMeter();
-    await show(location.hash.slice(1));
-    const el = $("nilai"); if (el) el.scrollIntoView();
   } else if (act === "pilih") {
     pilih(findDrill(id), b);
   } else if (act === "check") {
@@ -447,7 +416,7 @@ document.addEventListener("change", (e) => { // soal "pasangkan": satu pilihan p
   if (!id) return;
   const j = [...(state.jawab[id] || [])];
   j[Number(e.target.dataset.r)] = e.target.value === "" ? null : Number(e.target.value);
-  state.jawab[id] = j; save("jawab", state.jawab); hitungTerjawab();
+  state.jawab[id] = j; save("jawab", state.jawab);
 });
 document.addEventListener("input", (e) => {
   if (e.target.dataset && "saring" in e.target.dataset) { saring(e.target.value); return; }

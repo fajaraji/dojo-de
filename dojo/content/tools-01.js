@@ -336,7 +336,7 @@ selesai.txt`,
 <p>Menghapus folder yang masih berisi butuh <code>-Recurse</code>. Tanpa itu PowerShell bertanya dulu. Folder <code>latihan-dojo</code> baru dihapus setelah semua soal bab ini selesai. Keluar dulu dengan <code>Set-Location ~</code>, lalu coba dengan <code>-WhatIf</code>:</p>`,
         { lang: "shell", code: "Set-Location ~\nRemove-Item \"$HOME\\latihan-dojo\" -Recurse -WhatIf",
           keluaran: `What if: Performing the operation "Remove Directory" on target "C:\\Users\\Public\\latihan-dojo".`,
-          note: "Ini hanya percobaan. Kalau sudah selesai semua soal, jalankan baris yang sama tanpa <code>-WhatIf</code>." },
+          note: "Ini hanya percobaan. Untuk folder, <code>-WhatIf</code> hanya menyebut folder teratasnya, bukan isinya. Mau tahu isinya? Jalankan <code>Get-ChildItem \"$HOME\\latihan-dojo\" -Recurse -Force</code>. Kalau sudah selesai semua soal, jalankan baris di atas tanpa <code>-WhatIf</code>." },
       ],
       cek: {
         q: "Kamu diminta membersihkan <code>C:\\Users\\budi\\arsip-lama</code> beserta isinya. Rekanmu menyarankan langsung <code>Remove-Item arsip-lama -Recurse -Force</code>. Apa yang paling berbahaya dari saran itu?",

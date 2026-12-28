@@ -290,12 +290,13 @@ export default {
       latihan: ["model-04-23", "model-04-24"],
     },
     {
-      title: "Siapa melihat produk tetapi tidak pernah membeli?",
+      title: "Siapa melihat produk di situs, tetapi tidak membelinya di sana?",
       isi: [
         `<p>Tim pemasaran punya catatan aktivitas situs, <code>raw.web_events</code>. Tiap baris hanya mencatat bahwa sesuatu terjadi: pelanggan, waktu, jenis, halaman. Tidak ada angka uang atau jumlah. Tabel fakta tanpa measure seperti ini disebut <b>factless fact table</b>, dan angkanya didapat dengan menghitung baris:</p>`,
-        { sql: "select event_type, count(*) as kejadian,\n       count(distinct customer_id) as pelanggan\nfrom raw.web_events\ngroup by event_type\norder by kejadian desc;", note: "Dari 450 pelanggan yang melihat, 338 pernah membeli." },
-        `<p>Yang menarik sering kali justru yang tidak terjadi. Pelanggan yang melihat tetapi tidak pernah membeli:</p>`,
-        { sql: "select customer_id,\n       count(*) filter (where event_type = 'view') as dilihat\nfrom raw.web_events\ngroup by customer_id\nhaving count(*) filter (where event_type = 'purchase') = 0\n   and count(*) filter (where event_type = 'view') > 0\norder by dilihat desc, customer_id\nlimit 5;", note: "Seluruhnya 112 pelanggan." },
+        { sql: "select event_type, count(*) as kejadian,\n       count(distinct customer_id) as pelanggan\nfrom raw.web_events\ngroup by event_type\norder by kejadian desc;", note: "Dari 450 pelanggan yang membuka situs, 338 tercatat membeli di sana (<code>purchase</code>)." },
+        `<p>Yang menarik sering kali justru yang tidak terjadi. Ini pelanggan yang membuka halaman produk (alamatnya diawali <code>/produk/</code>), tetapi tidak punya satu pun baris <code>purchase</code>:</p>`,
+        { sql: "select customer_id,\n       count(*) filter (where event_type = 'view' and page like '/produk/%') as produk_dilihat\nfrom raw.web_events\ngroup by customer_id\nhaving count(*) filter (where event_type = 'purchase') = 0\n   and count(*) filter (where event_type = 'view' and page like '/produk/%') > 0\norder by produk_dilihat desc, customer_id\nlimit 5;", note: "Seluruhnya 107 pelanggan." },
+        `<aside class="jebak"><p><b>Jangan sebut mereka "tidak pernah membeli".</b> Tabel ini hanya tahu yang tercatat di situs selama September dan Oktober 2025. Dari 107 pelanggan itu, 104 punya pesanan di <code>app.orders</code>. Kalau tim pemasaran mengirimi mereka pesan "ayo belanja pertama kali", hampir semuanya salah alamat.</p></aside>`,
         `<p>Bentuk factless yang lain mencatat cakupan, misalnya satu baris per produk per hari selama ia sedang dipromosikan, walaupun tidak laku. Dengan membandingkannya dengan fakta penjualan, kamu bisa menemukan produk yang dipromosikan tetapi tidak terjual. Dari tabel penjualan saja, produk seperti itu tidak terlihat karena tidak punya baris.</p>`,
       ],
       cek: {

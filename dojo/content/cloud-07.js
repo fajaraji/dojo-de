@@ -50,7 +50,7 @@ export default {
         `<p>Tugas pertamamu di job malam: baca berkas harga yang dikirim pemasok, lalu simpan untuk dipakai besok. Isinya tidak rapi. Ini enam baris pertamanya:</p>`,
         { tabel: "select row_no, sku_text, price_text, effective_date_text from raw.supplier_price_upload where row_no <= 6 order by row_no", judul: "Berkas harga pemasok (enam baris pertama)", kolom: ["Baris", "SKU", "Harga (teks)", "Tanggal berlaku (teks)"] },
         `<p>Kolom harga berisi teks seperti <code>Rp 63.900</code>, <code>229.900</code>, dan kosong. Kalau kamu menulis <code>inferSchema=True</code>, Spark membaca berkas itu sekali untuk menebak tipenya, lalu membacanya lagi untuk memuat. Tebakannya bisa berubah saat isi berkas berubah, sehingga kolom yang kemarin angka, hari ini teks. Bawaan <code>inferSchema</code> adalah <code>false</code>: semua kolom CSV terbaca sebagai teks.</p>
-<p>Untuk job yang berjalan setiap malam, tulis tipenya sendiri dengan <b>StructType</b>. Setiap kolom adalah <code>StructField(nama, tipe, boleh_null)</code>.</p>`,
+<p>Untuk job yang berjalan setiap malam, tulis tipenya sendiri dengan <b>StructType</b>. Setiap kolom adalah <code>StructField(nama, tipe, boleh_null)</code>. Isian ketiga hanya keterangan: saat membaca berkas, Spark tetap menganggap semua kolom boleh kosong, jadi baris tanpa <code>row_no</code> tidak ditolak dan harus kamu periksa sendiri.</p>`,
         { lang: "file", filename: "baca_harga.py", code: `from pyspark.sql import SparkSession
 from pyspark.sql.types import StructType, StructField, IntegerType, StringType
 
@@ -509,6 +509,8 @@ hasil = items.join(sf.broadcast(products), "product_id")
 hasil.explain()          # cari BroadcastHashJoin
 
 # di SQL bentuknya petunjuk di dalam komentar
+items.createOrReplaceTempView("items")        # beri nama supaya dikenal SQL
+products.createOrReplaceTempView("products")
 spark.sql("""
   SELECT /*+ BROADCAST(p) */ i.order_id, p.brand
   FROM items i JOIN products p ON i.product_id = p.product_id
@@ -584,12 +586,12 @@ hasil = besar.join(kecil, ["product_id", "salt"]).drop("salt")`, note: "Contoh u
       title: "Bisakah Spark memperbaikinya sendiri?",
       topik: "Adaptive Query Execution (AQE), spark.sql.shuffle.partitions",
       isi: [
-        `<p>Rekanmu berkata: "Sejak Spark 3.2 ada AQE, jadi skew tidak perlu dipikirkan." Sebagian benar. <b>Adaptive Query Execution</b> (AQE) membuat Spark mengubah rencana <i>saat</i> query berjalan, sesudah ukuran data hasil shuffle diketahui. Aktif secara bawaan (<code>spark.sql.adaptive.enabled</code>).</p>
+        `<p>Rekanmu berkata: "Sejak Spark 3.2 AQE menyala sendiri, jadi skew tidak perlu dipikirkan." Sebagian benar. <b>Adaptive Query Execution</b> (AQE) membuat Spark mengubah rencana <i>saat</i> query berjalan, sesudah ukuran data hasil shuffle diketahui. Aktif secara bawaan (<code>spark.sql.adaptive.enabled</code>).</p>
 <div class="tw"><table class="t"><tr><th>Yang bisa dilakukan AQE</th><th>Pengaturan penting dan bawaannya</th></tr>
-<tr><td>Menggabungkan partisi shuffle yang terlalu kecil</td><td><code>coalescePartitions.enabled</code> = true, sasaran <code>advisoryPartitionSizeInBytes</code> = 64 MB</td></tr>
+<tr><td>Menggabungkan partisi shuffle yang terlalu kecil</td><td><code>coalescePartitions.enabled</code> = true. Sasaran 64 MB (<code>advisoryPartitionSizeInBytes</code>) baru dipakai kalau <code>coalescePartitions.parallelismFirst</code> = false. Bawaannya true, dan yang dijaga hanya ukuran paling kecil 1 MB</td></tr>
 <tr><td>Memecah partisi timpang pada sort merge join</td><td><code>skewJoin.enabled</code> = true; timpang kalau lebih dari 5 kali median <b>dan</b> lebih dari 256 MB</td></tr>
 <tr><td>Mengubah sort merge join menjadi broadcast join</td><td>Terjadi kalau ukuran sebenarnya ternyata di bawah ambang broadcast</td></tr></table></div>
-<p>Nama lengkap ketiga pengaturan itu diawali <code>spark.sql.adaptive</code>. Perhatikan syarat skew: partisi timpang harus <i>sekaligus</i> lebih dari 5 kali median dan lebih dari 256 MB. Partisi 100 MB di antara partisi 5 MB tidak dianggap timpang. Pemecahan itu juga hanya untuk join, bukan <code>groupBy</code>.</p>`,
+<p>Nama lengkap semua pengaturan itu diawali <code>spark.sql.adaptive</code>. Perhatikan syarat skew: partisi timpang harus <i>sekaligus</i> lebih dari 5 kali median dan lebih dari 256 MB. Partisi 100 MB di antara partisi 5 MB tidak dianggap timpang. Pemecahan itu juga hanya untuk join, bukan <code>groupBy</code>.</p>`,
         { lang: "py", siap: "tabel <code>items</code> dari rincian pesanan", setup: BACA_ITEM, code: `n = items["product_id"].value_counts()
 median = n.median()
 print("median baris per produk:", median)
@@ -603,7 +605,7 @@ print("produk 137:", n[137], "=", round(n[137] / median, 1), "kali median")`,
         opsi: [
           { t: "Tidak dipecah karena di bawah 256 MB", benar: true, kenapa: "Dua syarat harus terpenuhi: faktor 5 kali median dan ukuran di atas 256 MB. Yang kedua tidak terpenuhi." },
           { t: "Dipecah karena jauh di atas median", kenapa: "Faktor mediannya terpenuhi, tetapi syarat ukuran minimal belum." },
-          { t: "Semua partisi digabung menjadi satu", kenapa: "Penggabungan hanya berlaku untuk partisi kecil yang bersebelahan sampai mendekati ukuran sasaran." },
+          { t: "Semua partisi digabung menjadi satu", kenapa: "Penggabungan hanya berlaku untuk partisi kecil yang bersebelahan, bukan untuk semua partisi." },
         ],
       },
       latihan: ["cloud-07-15"],
@@ -755,20 +757,20 @@ for i, b in enumerate([["view", "search"], ["view", "view"]], 1):
     .outputMode("append")
     .option("checkpointLocation", "out/cp/jendela")
     .toTable("toko.klik_per_10_menit"))`, note: "Contoh untuk dibaca. Dengan <code>append</code>, hasil satu jendela baru ditulis sesudah watermark melewati ujungnya, jadi hasilnya terlambat sekitar selama batas itu." },
-        `<p>Watermark adalah waktu kejadian terbesar yang sudah dilihat dikurangi batas tunggu. Ikuti enam klik pertama di data TokoKita. Urutan datangnya sengaja dibuat terbalik untuk satu klik:</p>`,
+        `<p>Watermark adalah waktu kejadian terbesar yang sudah dilihat dikurangi batas tunggu. Ikuti enam klik pertama di data TokoKita. Dua di antaranya sengaja dibuat datang paling akhir:</p>`,
         { lang: "py", code: `from datetime import datetime, timedelta
 
-datang = ["00:29:12", "00:38:33", "00:41:31", "00:43:41", "00:49:19", "00:34:17"]
+datang = ["00:38:33", "00:41:31", "00:43:41", "00:49:19", "00:34:17", "00:29:12"]
 tunggu = timedelta(minutes=10)
 terbesar = None
 for jam in datang:
     t = datetime.fromisoformat("2025-09-01 " + jam)
     terbesar = max(terbesar or t, t)
     batas = terbesar - tunggu
-    awal = t.replace(minute=t.minute // 10 * 10, second=0)
-    nasib = "diterima" if t >= batas else "boleh dibuang"
-    print(jam, "jendela", awal.strftime("%H:%M"), "| watermark", batas.strftime("%H:%M:%S"), "|", nasib)`,
-          note: "Klik 00:34:17 tiba saat watermark sudah 00:39:19, jadi termasuk terlambat. Ini tiruan sederhana: Spark memperbarui watermark di antara micro-batch, bukan per baris." },
+    ujung = t.replace(minute=t.minute // 10 * 10, second=0) + timedelta(minutes=10)
+    nasib = "dihitung" if ujung > batas else "jendela sudah ditutup"
+    print(jam, "| jendela sampai", ujung.strftime("%H:%M"), "| watermark", batas.strftime("%H:%M:%S"), "|", nasib)`,
+          note: "Yang dibandingkan dengan watermark adalah ujung jendelanya. Klik 00:34:17 terlambat 15 menit, tetapi jendelanya (sampai 00:40) belum ditutup, jadi masih dihitung. Jendela klik 00:29:12 berakhir 00:30, sebelum watermark 00:39:19, jadi sudah ditutup. Ini tiruan sederhana: Spark memperbarui watermark di antara micro-batch, bukan per baris." },
         `<p>Jaminannya satu arah. Dengan batas 10 menit, data yang terlambat <b>kurang dari</b> 10 menit pasti ikut dihitung. Data yang lebih terlambat tidak pasti dibuang: bisa saja masih terhitung. Jadi jangan bergantung pada watermark untuk membuang data dengan tepat.</p>
 <p><code>withWatermark</code> juga dipakai untuk dedup aliran: <code>dropDuplicatesWithinWatermark(["event_id"])</code> membuang kembaran yang jaraknya tidak lebih dari batas itu.</p>`,
       ],
@@ -838,7 +840,7 @@ print("tes lulus:", terbaru(masuk))`,
   ],
   perintah: [
     { kelompok: "Membaca", bentuk: 'spark.read.csv(path, header=True, schema=skema)', arti: "Membaca CSV dengan tipe yang kamu tentukan. Tanpa skema, semua kolom teks kecuali inferSchema=True.", lain: true },
-    { bentuk: 'StructType([StructField("kolom", IntegerType(), True)])', arti: "Skema eksplisit; argumen ketiga berarti boleh NULL.", lain: true },
+    { bentuk: 'StructType([StructField("kolom", IntegerType(), True)])', arti: "Skema eksplisit; argumen ketiga berarti boleh NULL, tetapi tidak dijaga saat membaca berkas.", lain: true },
     { bentuk: '.option("mode", "PERMISSIVE" | "DROPMALFORMED" | "FAILFAST")', arti: "Perlakuan baris rusak. Bawaan PERMISSIVE.", lain: true },
     { kelompok: "Data bersarang dan kolom", bentuk: 'sf.from_json("kolom", skema)', arti: "Teks JSON menjadi struct atau array.", lain: true },
     { bentuk: 'sf.col("s").getField("a")\nsf.col("arr").getItem(0)', arti: "Mengambil isian struct atau unsur daftar.", lain: true },

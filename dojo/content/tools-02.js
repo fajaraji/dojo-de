@@ -321,7 +321,7 @@ index 9ee1fa4..b2f0fb1 100644
 @@ -1 +1 @@
 -select count(*) from app.orders where status = 'completed';
 +select count(*) from app.orders where status in ('completed', 'shipped');`,
-          note: "Jawaban untuk tim keuangan ada di baris <code>Date</code> dan judul commit. Untuk riwayat satu berkas saja, pakai <code>git log --oneline -- nama-berkas</code>; dua tanda minus memisahkan nama berkas dari nama branch." },
+          note: "Judul commit menyebut apa yang berubah, dan baris <code>Date</code> menyebut kapan perubahan itu ditulis di branch-nya. Angka di <code>main</code> baru ikut berubah sejak digabung, jadi untuk tim keuangan lihat juga tanggal merge commit-nya dengan <code>git show bf93b2f</code>. Di sini selisihnya satu detik, di kantor bisa berhari-hari. Untuk riwayat satu berkas saja, pakai <code>git log --oneline -- nama-berkas</code>; dua tanda minus memisahkan nama berkas dari nama branch." },
       ],
       cek: {
         q: "Kamu ingin tahu commit mana yang terakhir mengubah baris ke-12 di <code>laporan.sql</code> dan apa alasannya. Urutan mana yang paling langsung?",
@@ -556,7 +556,7 @@ nothing added to commit but untracked files present (use "git add" to track)`,
         `<p><code>.gitignore</code> itu di-commit supaya berlaku untuk seluruh tim: <code>git add .gitignore</code>, lalu <code>git commit -m "Ignore local data and secrets"</code>.</p>
 <p>Yang harus dijauhkan dari repo ada tiga: <b>data</b> (besar, bisa memuat data pribadi pelanggan; GitHub memperingatkan di atas 50 MiB dan menolak di atas 100 MiB per berkas), <b>rahasia</b> (kata sandi, kunci akses, token), dan berkas <code>.env</code>. Sebagai gantinya, commit <code>.env.example</code> berisi nama pengaturan dengan nilai kosong.</p>
 <p>Pola lain: <code>*.csv</code> untuk semua berkas berakhiran .csv (<code>*</code> cocok dengan teks apa pun kecuali garis miring), baris <code>#</code> sebagai komentar, dan <code>!</code> untuk mengecualikan berkas dari pola sebelumnya. Contoh siap pakai ada di repo publik github/gitignore.</p>
-<aside class="jebak"><p><code>.gitignore</code> hanya berlaku untuk berkas yang <b>belum</b> dicatat. Yang terlanjur di-commit dikeluarkan dengan <code>git rm --cached nama-berkas</code> (berkas di laptop tetap ada). Rahasia yang terlanjur dikirim ke GitHub harus dianggap bocor: menurut dokumentasi GitHub, langkah pertama adalah mencabut atau menggantinya, karena isinya masih ada di riwayat.</p></aside>
+<aside class="jebak"><p><code>.gitignore</code> hanya berlaku untuk berkas yang <b>belum</b> dicatat. Yang terlanjur di-commit dikeluarkan dengan <code>git rm --cached nama-berkas</code>, lalu commit. Berkas di laptopmu tetap ada, tetapi di laptop rekan berkas itu ikut terhapus saat mereka <code>git pull</code>, jadi minta mereka menyalinnya dulu. Rahasia yang terlanjur dikirim ke GitHub harus dianggap bocor: menurut dokumentasi GitHub, langkah pertama adalah mencabut atau menggantinya, karena isinya masih ada di riwayat.</p></aside>
 <h3>Susunan proyek yang rapi</h3>
 <pre>proyek-penjualan/
   README.md         penjelasan proyek dan cara menjalankannya
@@ -839,7 +839,7 @@ where o.order_id between 104487 and 104494;`, note: "Selisih Rp 48.000. Ongkir d
     { bentuk: "git reset --soft HEAD~1\ngit reset HEAD~1\ngit reset --hard HEAD~1\ngit reset", arti: "Mundur satu commit: isi tetap dipilih, tidak dipilih, atau ditimpa. Tanpa sasaran, reset hanya mengosongkan staging area." },
     { bentuk: "git reflog", arti: "Posisi HEAD sebelumnya, untuk menemukan commit yang ditinggalkan." },
     { bentuk: "git revert hash-commit\ngit revert --no-edit HEAD", arti: "Commit baru yang membalik commit lama. Cara aman untuk yang sudah dikirim." },
-    { bentuk: "git rm --cached berkas", arti: "Berhenti mencatat berkas tanpa menghapusnya dari laptop. Isinya tetap ada di riwayat." },
+    { bentuk: "git rm --cached berkas", arti: "Berhenti mencatat berkas tanpa menghapusnya dari laptopmu (di laptop rekan ia terhapus saat git pull). Isinya tetap ada di riwayat." },
     { kelompok: "Branch", bentuk: "git branch\ngit branch -a\ngit switch nama\ngit switch -c nama", arti: "Melihat, pindah, dan membuat branch." },
     { bentuk: "git branch -d nama\ngit branch -D nama", arti: "Menghapus branch; -D memaksa walau belum digabung." },
     { bentuk: "git merge sumber\ngit merge --abort", arti: "Menggabungkan sumber ke branch tempatmu berada, atau membatalkan merge yang konflik." },

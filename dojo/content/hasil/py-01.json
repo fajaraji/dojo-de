@@ -20,7 +20,7 @@
 "7-1": {"out":"","galat":{"message":"TypeError: can only concatenate str (not \"int\") to str","traceback":"Traceback (most recent call last):\n  File \"kodemu.py\", line 2, in <module>\n    print(\"Total: \" + total)\n          ~~~~~~~~~~^~~~~~~\nTypeError: can only concatenate str (not \"int\") to str"}},
 "7-3": {"out":"Total: 745100\nTotal: 745,100\nTotal: 745,100.00\nPotongan: 3.6%"},
 "7-5": {"out":"Halo Pak Tono, total pesanan 104493 Rp 745.100.\n12 47"},
-"8-1": {"out":"Earphone x2      547,800\nPotongan         -27,400\nMatras x3        206,700\nOngkir            18,000\n------------------------\nTotal            745,100"},
+"8-1": {"out":"Earphone x2      547.800\nPotongan         -27.400\nMatras x3        206.700\nOngkir            18.000\n------------------------\nTotal            745.100"},
 "8-3": {"out":"INV-00104493\n3.6%\ntotal=745100 total * 2=1490200\nHalo Pak Tono,\nberikut rinciannya.\nTerima kasih.\nTokoKita"},
 "9-1": {"out":"","galat":{"message":"ValueError: invalid literal for int() with base 10: ' Rp 745.100'","traceback":"Traceback (most recent call last):\n  File \"kodemu.py\", line 2, in <module>\n    print(int(dari_tono))\n          ~~~^^^^^^^^^^^\nValueError: invalid literal for int() with base 10: ' Rp 745.100'"}},
 "9-3": {"out":"745100 <class 'int'>\n Rp 745.100"},

@@ -130,7 +130,7 @@ export default {
         opsi: [
           { t: "<code>GROUPING SETS ((channel), ())</code>", benar: true, kenapa: "Dua grouping set: satu baris per channel, lalu satu baris untuk semuanya." },
           { t: "<code>GROUPING SETS (channel, island)</code>", kenapa: "Ini dua ringkasan terpisah, per channel dan per pulau, tanpa total." },
-          { t: "<code>GROUPING SETS ((channel, ()))</code>", kenapa: "Kurung luarnya membuat keduanya menjadi satu grouping set, jadi baris total tidak muncul sendiri." },
+          { t: "<code>GROUPING SETS ((channel, ()))</code>", kenapa: "Tanda () tidak boleh ditaruh di dalam kurung bersama kolom. PostgreSQL menolaknya dengan error sintaks." },
         ],
       },
       latihan: ["sql-15-04"],
@@ -148,7 +148,7 @@ export default {
 <tr><td>Semua sudut pandang dari 2 atau 3 kolom yang tidak berjenjang</td><td><code>CUBE</code></td></tr>
 <tr><td>Hanya ringkasan tertentu yang dipilih sendiri</td><td><code>GROUPING SETS</code></td></tr></table></div>
 <h3>Di SQL Server</h3>
-<p>Ketiganya ditulis sama di <b>T-SQL</b> (dialek SQL Server), dan <code>GROUPING()</code> juga ada. Kamu akan menemukan bentuk lama <code>GROUP BY island, province WITH ROLLUP</code> di kode lama yang masih dipakai. Dokumentasi Microsoft menyebutnya hanya disediakan untuk kecocokan dengan kode lama, jadi tulisan baru memakai <code>ROLLUP (...)</code>. Untuk ROLLUP, CUBE, dan GROUPING SETS, SQL Server membatasi paling banyak 4.096 grouping set dalam satu query.</p>`,
+<p>Ketiganya ditulis sama di <b>T-SQL</b> (dialek SQL Server). <code>GROUPING()</code> juga ada, tetapi hanya menerima satu kolom. Bentuk beberapa kolom seperti <code>GROUPING(island, channel)</code> di sana bernama <code>GROUPING_ID(island, channel)</code>. Kamu akan menemukan bentuk lama <code>GROUP BY island, province WITH ROLLUP</code> di kode lama yang masih dipakai. Dokumentasi Microsoft menyebutnya hanya disediakan untuk kecocokan dengan kode lama, jadi tulisan baru memakai <code>ROLLUP (...)</code>. Untuk ROLLUP, CUBE, dan GROUPING SETS, SQL Server membatasi paling banyak 4.096 grouping set dalam satu query.</p>`,
       ],
       cek: {
         q: "Laporan butuh rincian tahun, bulan, dan total, dengan subtotal per tahun. Subtotal \"semua bulan Januari lintas tahun\" tidak diminta. Pilihan yang tepat?",
@@ -487,6 +487,7 @@ FROM web_events;</pre>
   ],
   tsql: [
     { pg: "string_agg(nama, ', ' order by nama)", tsql: "STRING_AGG(nama, ', ') WITHIN GROUP (ORDER BY nama)", note: "SQL Server 2017 ke atas." },
+    { pg: "grouping(island, province)", tsql: "GROUPING_ID(island, province)", note: "GROUPING() di SQL Server hanya menerima satu kolom." },
     { pg: "percentile_cont(0.5) within group (order by x)", tsql: "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY x) OVER ()", note: "SQL Server menuntut OVER, sehingga hasilnya berulang di tiap baris." },
     { pg: "percentile_cont(0.5) ..., percentile_cont(0.95) ...", tsql: "MEDIAN(x), QUANTILE(0.95, x)", note: "Hanya di Fabric Data Warehouse. SQL Server dan Azure SQL Database tidak punya keduanya." },
     { pg: "group by island, province", tsql: "GROUP BY ALL", note: "Hanya di Fabric Data Warehouse: mengelompokkan menurut semua kolom SELECT yang bukan agregat. Menambah satu kolom di SELECT ikut mengubah kelompoknya." },

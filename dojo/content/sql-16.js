@@ -473,7 +473,7 @@ SELECT sku_text
 FROM supplier_price_upload
 WHERE REGEXP_LIKE(sku_text, '^TK-\\d{5}$');</pre>
 <p>Hal yang perlu dicek sebelum memindahkan pola:</p>
-<ul><li><code>REGEXP_LIKE</code> butuh <b>tingkat kecocokan</b> database (<i>compatibility level</i>, pengaturan yang menentukan fitur versi mana yang aktif) 170 atau lebih. Fungsi regex lain jalan di tingkat mana pun.</li>
+<ul><li><code>REGEXP_LIKE</code>, <code>REGEXP_MATCHES</code>, dan <code>REGEXP_SPLIT_TO_TABLE</code> butuh <b>tingkat kecocokan</b> database (<i>compatibility level</i>, pengaturan yang menentukan fitur versi mana yang aktif) 170 atau lebih. <code>REGEXP_REPLACE</code>, <code>REGEXP_SUBSTR</code>, <code>REGEXP_INSTR</code>, dan <code>REGEXP_COUNT</code> jalan di tingkat mana pun.</li>
 <li>Mesin regexnya berbeda (pustaka RE2). Penanda batas kata di sana <code>\\b</code>, sedangkan di PostgreSQL <code>\\y</code>, <code>\\m</code>, dan <code>\\M</code>.</li>
 <li><code>REGEXP_REPLACE</code> di SQL Server mengganti <b>semua</b> kecocokan secara bawaan. Di PostgreSQL bawaannya hanya yang pertama.</li>
 <li>Regex di SQL Server tidak mengikuti aturan bahasa kolom (collation). Huruf besar kecil diatur lewat bendera, bawaannya dibedakan.</li></ul>

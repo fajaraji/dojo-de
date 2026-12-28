@@ -40,9 +40,11 @@ Normal: jumlahnya naik dari kemarin, max(paid_ts) hari ini.
 
 ## Recover (pulihkan)
 1. Catat jam kejadian dari log database.
-2. Pulihkan ke database BARU pada satu menit sebelum jam itu.
+2. Pulihkan ke SERVER terpisah, pada satu menit sebelum jam itu.
 3. Bandingkan count(*) dan sum(amount) dengan database utama.
-4. Salin baris yang hilang dengan INSERT ... SELECT.
+4. Di server terpisah: ekspor baris yang hilang ke berkas CSV (COPY).
+5. Di database utama: muat berkas itu ke tabel sementara,
+   lalu INSERT ... SELECT ke payments.
 
 ## Verify (buktikan pulih)
     select count(*), sum(amount) from app.payments;
@@ -94,8 +96,8 @@ const CHANGE = `Title: Enable point-in-time recovery for the TokoKita database
 Requester: on-call data engineer      Approver: data lead
 Window: Sunday 9 November 2025, 03:00-05:00 WIB
 
-What changes: turn on WAL archiving (archive_mode, archive_command) and
-take a new base backup.
+What changes: turn on WAL archiving (archive_mode, archive_command,
+archive_timeout of 15 minutes) and take a new base backup.
 Why: action item from the 31 Oct payments incident. Current RPO is up to
 24 hours, the agreed RPO is 1 hour.
 Risk: the database needs a restart. Archive disk can fill up.
@@ -256,10 +258,11 @@ for jam in ["2025-10-31 01:00", "2025-10-31 12:00", "2025-10-31 14:19"]:
 wal_level = replica
 archive_mode = on
 archive_command = 'test ! -f /arsip/%f && cp %p /arsip/%f'
+archive_timeout = '15min'
 
 # saat memulihkan (lalu buat berkas kosong recovery.signal)
 restore_command = 'cp /arsip/%f %p'
-recovery_target_time = '2025-10-31 14:19:00+07'`, note: "Berkas pengaturan, dibaca saja. <code>%p</code> adalah lokasi berkas WAL, <code>%f</code> namanya." },
+recovery_target_time = '2025-10-31 14:19:00+07'`, note: "Berkas pengaturan, dibaca saja. <code>%p</code> adalah lokasi berkas WAL, <code>%f</code> namanya. <code>archive_timeout</code> penting untuk RPO: tanpa itu, berkas WAL baru disimpan kalau sudah penuh (16 MB), dan di database yang jarang berubah itu bisa memakan waktu berhari-hari." },
         `<p>Batasnya: cara ini memulihkan <b>seluruh server database</b>, tidak satu tabel. Jadi biasanya dipulihkan ke server terpisah, lalu baris yang hilang disalin balik ke produksi. Kalau penyimpanan WAL penuh, server bisa berhenti.</p>
 <p>Di <b>Azure SQL Database</b>, PITR sudah otomatis: cadangan penuh tiap minggu, cadangan selisih tiap 12 atau 24 jam, dan catatan transaksi kira-kira tiap 10 menit. Masa simpan bawaan 7 hari, bisa diubah 1 sampai 35 hari (tingkat Basic 1 sampai 7 hari). Pemulihan membuat <b>database baru</b>, tidak menimpa yang lama (dibaca di dokumentasi Microsoft, 28 Desember 2026).</p>`,
       ],
@@ -559,6 +562,7 @@ for kali in [1, 10, 50]:
     { bentuk: "pg_dumpall --globals-only > peran.sql", arti: "Menyimpan peran (role) dan tablespace yang tidak ada di pg_dump.", lain: true },
     { bentuk: "pg_restore -d nama_db berkas.dump", arti: "Memulihkan arsip pg_dump. Uji ke database baru, bukan ke produksi.", lain: true },
     { kelompok: "Pemulihan ke satu waktu", bentuk: "archive_mode = on\narchive_command = 'test ! -f /arsip/%f && cp %p /arsip/%f'", arti: "Menyimpan setiap berkas WAL. Perintah harus gagal kalau penyalinan gagal.", lain: true },
+    { bentuk: "archive_timeout = '15min'", arti: "Berkas WAL disimpan paling lama 15 menit sekali, walaupun belum penuh.", lain: true },
     { bentuk: "restore_command = 'cp /arsip/%f %p'\nrecovery_target_time = 'waktu'", arti: "Cara mengambil WAL dan titik berhentinya. Butuh base backup dan berkas recovery.signal.", lain: true },
     { kelompok: "Ukuran tabel", bentuk: "SELECT pg_total_relation_size('skema.tabel')", arti: "Byte yang dipakai tabel beserta indeksnya." },
   ],

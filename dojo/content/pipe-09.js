@@ -136,9 +136,9 @@ from app.customers;`,
         `<p>Angka 100 persen ini hanya berlaku untuk penanda yang dipakai. Orang yang mendaftar dua kali dengan email dan nomor berbeda tidak tertangkap. Mencari kembar seperti itu butuh pencocokan yang lebih longgar (nama dan kota mirip), dan hasilnya perlu diperiksa manusia.</p>
 <p>Di data pemasok, ukuran yang tepat bukan per SKU saja, tetapi per SKU, tanggal berlaku, dan pemasok:</p>`,
         { sql: `select count(*) as baris,
-       count(distinct (upper(replace(trim(sku_text), '-', '')), effective_date_text, supplier)) as kombinasi_berbeda
+       count(distinct (upper(replace(trim(sku_text), '-', '')), effective_date_text, upper(trim(supplier)))) as kombinasi_berbeda
 from raw.supplier_price_upload;`,
-          note: "61 baris, 59 kombinasi. Dua baris mengulang kombinasi yang sama. Kalimat ukurannya harus menyebut kunci yang dipakai, sebab \"tidak dobel\" tanpa kunci tidak bisa diperiksa." },
+          note: "61 baris, 56 kombinasi. Lima baris mengulang kombinasi yang sama. Nama pemasok ikut dirapikan karena huruf besar kecilnya tidak seragam; tanpa itu hanya dua yang ketahuan. Kalimat ukurannya harus menyebut kunci yang dipakai, sebab \"tidak dobel\" tanpa kunci tidak bisa diperiksa." },
       ],
       cek: {
         q: "Primary key tabel pelanggan unik. Apakah itu membuktikan tidak ada pelanggan kembar?",
@@ -264,7 +264,7 @@ order by n.nspname;`,
         `<p>Direktur minta satu angka. Gabungkan beberapa ukuran dengan bobot yang disepakati menjadi <b>skor kualitas</b>, dan tetapkan <b>ambang</b>: batas lulus. Di bawah ini empat ukuran untuk daftar harga pemasok:</p>`,
         { sql: `with ukur(ukuran, nilai, bobot, ambang) as (values
   ('kelengkapan harga', 100.0 * 60 / 61, 3, 100.0),
-  ('keunikan kombinasi', 100.0 * 59 / 61, 2, 100.0),
+  ('keunikan kombinasi', 100.0 * 56 / 61, 2, 100.0),
   ('validitas SKU', 100.0 * 16 / 61, 3, 95.0),
   ('konsistensi nama pemasok', 100.0 * 32 / 61, 2, 95.0)
 )
@@ -274,7 +274,7 @@ union all
 select 'SKOR (rata-rata berbobot)', round(sum(nilai * bobot) / sum(bobot), 1), 95.0,
        case when sum(nilai * bobot) / sum(bobot) >= 95 then 'lulus' else 'gagal' end
 from ukur;`,
-          note: "Angka hasil pemeriksaan sebelumnya dimasukkan sebagai nilai. Skornya 67,2 sehingga gagal. Perhatikan kelengkapan 98,4 dan keunikan 96,7 pun gagal karena ambangnya 100." },
+          note: "Angka hasil pemeriksaan sebelumnya dimasukkan sebagai nilai. Skornya 66,2 sehingga gagal. Perhatikan kelengkapan 98,4 dan keunikan 91,8 pun gagal karena ambangnya 100." },
         `<p>Skor kualitas berguna untuk melihat arah dari bulan ke bulan, bukan sebagai vonis. Rata-rata bisa menutupi. Kalau tiga ukuran 100 dan satu ukuran 0 dengan bobot kecil, skornya bisa tetap terlihat baik padahal satu hal rusak total. Karena itu:</p>
 <ul><li>tampilkan setiap ukuran, bukan hanya skor;</li><li>beri ambang per ukuran untuk hal yang tidak boleh ditawar;</li><li>sebutkan bobot dan siapa yang menyepakatinya.</li></ul>
 <p>Ambang disepakati dengan pemakai data, bukan dikarang sendiri. Tanyakan: kalau 2 persen harga salah, apa akibatnya? Jawaban itu menentukan apakah batasnya 95 atau 100.</p>`,
@@ -517,7 +517,8 @@ from banding
 where hari >= date '2024-01-08' and (pesanan > 1.5 * rata_7 or pesanan < 0.5 * rata_7)
 order by hari;`,
           note: "8 hari dari 663 yang dinilai. 6 di antaranya berangka kembar (9/9, 10/10, 11/11, 12/12 di 2024, dan 9/9 dan 10/10 di 2025), 2 sisanya awal Maret 2025." },
-        `<p>Data tidak menyebut kenapa. Penjelasan bahwa itu promo tanggal kembar adalah dugaan yang harus dikonfirmasi ke tim pemasaran. Anomali menandai, bukan memvonis. Kalau sudah dikonfirmasi sebagai promo, catat di kalender promo supaya peringatan tidak berbunyi sia-sia tahun depan.</p>
+        `<p>Satu hal yang tidak ditangkap query ini: hari tanpa pesanan sama sekali. Hari seperti itu tidak punya baris, jadi tidak ada yang ditandai, padahal itulah tanda muatan mati. Untuk peringatan sungguhan, buat dulu daftar semua tanggal dengan <code>generate_series</code>, sambungkan dengan <code>LEFT JOIN</code>, dan isi yang kosong dengan 0. Data latihan ini kebetulan lengkap, 670 hari tanpa bolong.</p>
+<p>Data tidak menyebut kenapa pesanannya melonjak. Penjelasan bahwa itu promo tanggal kembar adalah dugaan yang harus dikonfirmasi ke tim pemasaran. Anomali menandai, bukan memvonis. Kalau sudah dikonfirmasi sebagai promo, catat di kalender promo supaya peringatan tidak berbunyi sia-sia tahun depan.</p>
 <p>Rata-rata bergerak kurang pas untuk pola mingguan yang kuat. Bandingkan dengan hari yang sama di minggu-minggu sebelumnya.</p>`,
       ],
       cek: {

@@ -188,6 +188,7 @@ order by nama_tabel`,
 git init -b main
 git remote add origin https://github.com/NAMA-AKUN/latihan-ci.git
 py -m pytest -q
+"__pycache__/" | Out-File .gitignore -Encoding ascii
 git add .
 git commit -m "Add data quality checks and CI workflow"
 git push -u origin main

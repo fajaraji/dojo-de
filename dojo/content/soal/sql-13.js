@@ -114,7 +114,7 @@ export const drills = [
       hint: "Apa yang disimpan index, dan apa yang dibandingkan WHERE?" },
     { id: "sql-13-17", kind: "build", setup: "create schema latihan;\ncreate table latihan.produk as select sku, brand, list_price from app.products;",
       prompt: "Buat view <code>latihan.produk_mekar</code> yang menampilkan <code>sku</code>, <code>brand</code>, dan <code>list_price</code> produk merek <code>Mekar</code> dari <code>latihan.produk</code>, dan yang menolak perubahan yang membuat baris keluar dari view.",
-      verify: "select table_name, check_option, (select count(*) from latihan.produk_mekar) as baris from information_schema.views where table_schema = 'latihan'",
+      verify: "select table_name, check_option <> 'NONE' as dijaga, (select count(*) from latihan.produk_mekar) as baris from information_schema.views where table_schema = 'latihan'",
       solution: "create view latihan.produk_mekar as\nselect sku, brand, list_price\nfrom latihan.produk\nwhere brand = 'Mekar'\nwith check option;",
       why: "WITH CHECK OPTION memeriksa setiap baris yang masuk atau berubah lewat view terhadap WHERE-nya.", hint: "Tambahannya ditulis paling akhir, sesudah WHERE." },
     { id: "sql-13-18", kind: "multi", prompt: "View mana yang bisa langsung menerima <code>UPDATE</code>? Pilih semua yang benar.",

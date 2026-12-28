@@ -164,10 +164,10 @@ try:
         data = json.loads(respons.read())
 except urllib.error.HTTPError as err:
     print("ditolak server:", err.code, err.reason)
-except urllib.error.URLError as err:
-    print("jaringan bermasalah:", err.reason)
+except (urllib.error.URLError, TimeoutError) as err:
+    print("jaringan bermasalah:", err)
 else:
-    print(data["full_name"], data["default_branch"], data["stargazers_count"])`, note: "Kode 4xx atau 5xx membuat <code>urlopen</code> melempar <code>HTTPError</code>, sedangkan server yang tidak bisa dihubungi melempar <code>URLError</code>. Tulis <code>HTTPError</code> lebih dulu. Ia termasuk jenis <code>URLError</code>, jadi kalau <code>URLError</code> ditulis duluan, bagian <code>HTTPError</code> tidak pernah kebagian." },
+    print(data["full_name"], data["default_branch"], data["stargazers_count"])`, note: "Kode 4xx atau 5xx membuat <code>urlopen</code> melempar <code>HTTPError</code>, sedangkan server yang tidak bisa dihubungi melempar <code>URLError</code>. Tulis <code>HTTPError</code> lebih dulu. Ia termasuk jenis <code>URLError</code>, jadi kalau <code>URLError</code> ditulis duluan, bagian <code>HTTPError</code> tidak pernah kebagian. Server yang tersambung tetapi terlalu lama menjawab melempar <code>TimeoutError</code>, yang tidak termasuk keduanya." },
         { lang: "shell", code: `py cek_repo.py`, keluaran: `status: 200
 sisa kuota: 46
 python/cpython main 78473`, note: "Angka kuota dan jumlah bintang di laptopmu pasti berbeda." },
@@ -509,11 +509,11 @@ def ambil_dengan_retry(url, maks_coba=5, jeda_awal=1, tidur=time.sleep):
             if err.headers.get("Retry-After") is not None:
                 tunggu = int(err.headers["Retry-After"])
             print(f"coba {coba} gagal: {err.code}, tunggu {tunggu} detik")
-        except urllib.error.URLError as err:
+        except (urllib.error.URLError, TimeoutError) as err:
             if coba == maks_coba:
                 raise
             tunggu = jeda
-            print(f"coba {coba} gagal: {err.reason}, tunggu {tunggu} detik")
+            print(f"coba {coba} gagal: {err}, tunggu {tunggu} detik")
         tidur(tunggu)
         jeda = jeda * 2
 
@@ -524,8 +524,8 @@ print("berhasil:", len(json.loads(teks)["data"]), "pesanan; jeda:", jeda_tercata
 try:
     ambil_dengan_retry("https://api.tokokita.example/v1/customers", tidur=jeda_tercatat.append)
 except urllib.error.HTTPError as err:
-    print("tidak diulang:", err.code)`, note: "Jedanya 1, 2, lalu 5: di percobaan ketiga angka dari <code>Retry-After</code> mengalahkan 4. Percobaan keempat berhasil. Alamat yang salah (404) langsung dilempar tanpa jeda. Kode ini hanya menangani <code>Retry-After</code> berisi detik." },
-        `<p>Mengulang hanya aman untuk permintaan yang tidak mengubah apa pun, seperti GET. Istilahnya <i>idempoten</i>: diulang berapa kali pun, keadaan server sama. requests sendiri tidak mengulang permintaan, kecuali dipasangi kelas <code>Retry</code> dari pustaka urllib3.</p>`,
+    print("tidak diulang:", err.code)`, note: "Jedanya 1, 2, lalu 5: di percobaan ketiga angka dari <code>Retry-After</code> mengalahkan 4. Percobaan keempat berhasil. Alamat yang salah (404) langsung dilempar tanpa jeda. <code>TimeoutError</code> ditulis bersama <code>URLError</code> karena server yang terlalu lama menjawab melempar error jenis itu. Kode ini hanya menangani <code>Retry-After</code> berisi detik." },
+        `<p>Mengulang hanya aman untuk permintaan yang <i>idempoten</i>: dikirim berapa kali pun, keadaan akhir server sama. GET, PUT, dan DELETE begitu, POST biasanya tidak. requests sendiri tidak mengulang permintaan, kecuali dipasangi kelas <code>Retry</code> dari pustaka urllib3.</p>`,
       ],
       cek: {
         q: "Semalam pipeline gagal dengan <code>401 Unauthorized</code>, sesudah mengulang 5 kali. Apa yang perlu diubah di programnya?",
@@ -631,7 +631,7 @@ for p in sorted(folder.glob("page_*.json")):
         for o in json.load(f)["data"]:
             jumlah[o["status"]] = jumlah.get(o["status"], 0) + 1
 print([p.name for p in sorted(folder.glob("*.json"))])
-print(jumlah)`, note: "Empat berkas, lalu hitungan status dibaca dari berkas, bukan dari API: 3 cancelled, 11 processing, 3 shipped, total 17. Nama berkas memakai tanggal dan nomor halaman, jadi menjalankan ulang tanggal yang sama menimpa, bukan menambah." },
+print(jumlah)`, note: "Empat berkas, lalu hitungan status dibaca dari berkas, bukan dari API: 3 cancelled, 11 processing, 3 shipped, total 17. Nama berkas memakai tanggal dan nomor halaman, jadi menjalankan ulang tanggal yang sama menimpa berkas bernama sama. Hati-hati kalau hasil ulangnya lebih sedikit, misalnya tiga halaman: <code>page_4.json</code> yang lama tertinggal dan ikut terhitung. Cara yang lebih aman, simpan setiap pengambilan di folder sendiri yang bernama jam pengambilannya, lalu olah folder yang terakhir saja. Bukti lama pun tidak tertimpa." },
         `<p>Di Microsoft Fabric, berkas mentah seperti ini masuk folder <b>Files</b> di lakehouse, sedangkan tabel Delta ada di <b>Tables</b>. Pipeline Fabric punya kegiatan bernama <i>Copy</i> yang menyalin data dari satu sumber ke tujuan. Kalau sumbernya API, pakai <i>konektor REST</i>: ia mengerti paginasi dan bisa menyalin respons JSON apa adanya.</p>
 <h3>Kuncinya jangan di kode</h3>
 <p>Banyak API meminta bukti siapa pemanggilnya, berupa <b>API key</b> atau token, biasanya di header <code>Authorization: Bearer &lt;token&gt;</code>. Perlakukan seperti password. Baca dari variabel lingkungan dengan <code>os.environ["NAMA"]</code>, yang berhenti dengan KeyError kalau belum diatur, dan jangan mencetak isinya. Fungsi <code>ambil</code> di halaman ini menerima header lewat parameter kedua, <code>headers</code>:</p>`,
@@ -668,7 +668,7 @@ py cek_kuota_token.py`, note: "Variabel hanya berlaku di jendela PowerShell itu.
     { kelompok: "Alamat", bentuk: "import urllib.parse\nurllib.parse.urlencode(dict)\nurllib.parse.urlparse(url)\nurllib.parse.parse_qs(teks)", arti: "Menyusun dan memecah query string. Jangan menyambung teks sendiri." },
     { kelompok: "Permintaan dengan urllib", bentuk: "import urllib.request\nurllib.request.Request(url, headers={...})\nurllib.request.Request(url, data=bytes, headers={...})\nurllib.request.urlopen(permintaan, timeout=30)", arti: "Request dengan data menjadi POST. urlopen melempar error untuk 4xx dan 5xx." },
     { bentuk: "respons.status\nrespons.headers[nama]\nrespons.read()\nbytes.decode(\"utf-8\")", arti: "Membaca kode status, header, dan isi respons (bytes).", lain: true },
-    { bentuk: "except urllib.error.HTTPError as err:\nexcept urllib.error.URLError as err:", arti: "HTTPError lebih dulu, karena ia termasuk URLError.", lain: true },
+    { bentuk: "except urllib.error.HTTPError as err:\nexcept urllib.error.URLError as err:", arti: "HTTPError lebih dulu, karena ia termasuk URLError. Tambahkan TimeoutError untuk server yang terlalu lama menjawab.", lain: true },
     { kelompok: "requests", bentuk: "import requests\nrequests.get(url, params={...}, headers={...}, timeout=30)\nrequests.post(url, json=data, timeout=30)", arti: "Selalu isi timeout. json= mengirim JSON." },
     { bentuk: "r.status_code\nr.raise_for_status()\nr.json()\nr.text\nr.headers[nama]\nr.links", arti: "Tanpa raise_for_status, 4xx dan 5xx tidak menghentikan program.", lain: true },
     { bentuk: "with requests.Session() as s:\n    s.headers.update({...})\n    s.mount(\"https://\", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=1, status_forcelist=[...])))\n    s.get(url, timeout=30)", arti: "Pengaturan dan pengulangan bersama untuk banyak permintaan. POST tidak diulang secara bawaan.", lain: true },
@@ -683,7 +683,7 @@ py cek_kuota_token.py`, note: "Variabel hanya berlaku di jendela PowerShell itu.
   summary: [
     "API web menerima permintaan HTTP (metode, URL, header) dan membalas dengan kode status, header, dan body, biasanya JSON. GET mengambil data tanpa mengubah apa pun.",
     "Susun query string dengan <code>urllib.parse.urlencode</code>, jangan menyambung teks sendiri.",
-    "<code>urllib.request.urlopen(Request(url, headers=...), timeout=...)</code> melempar HTTPError untuk 4xx/5xx dan URLError untuk masalah jaringan. requests butuh <code>raise_for_status()</code> dan <code>timeout</code>.",
+    "<code>urllib.request.urlopen(Request(url, headers=...), timeout=...)</code> melempar HTTPError untuk 4xx/5xx, URLError untuk masalah jaringan, dan TimeoutError kalau server terlalu lama menjawab. requests butuh <code>raise_for_status()</code> dan <code>timeout</code>.",
     "Paginasi: nomor halaman, offset, atau cursor. Selalu tentukan syarat berhenti dan batas halaman maksimum. Offset bisa menggandakan atau melewatkan baris kalau data berubah.",
     "Ulangi hanya 429, 5xx, dan jaringan putus, dengan jeda yang dikali dua, batas percobaan, dan <code>Retry-After</code> kalau ada. 4xx lain langsung dilaporkan.",
     "Simpan body respons apa adanya ke lapisan raw sebelum diubah, dengan nama berkas yang tetap supaya pipeline idempoten.",

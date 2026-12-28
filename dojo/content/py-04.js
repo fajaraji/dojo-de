@@ -129,7 +129,7 @@ with open("/kerja/terima.txt", "w", encoding="utf-8") as f:
     f.write("mulai lagi\\n")
 with open("/kerja/terima.txt", encoding="utf-8") as f:
     print(f.read())`, note: "Mode <code>\"a\"</code> menambah baris kedua. Membuka lagi dengan <code>\"w\"</code> menghapus keduanya, tinggal \"mulai lagi\"." },
-        `<p><code>f.write(teks)</code> tidak menambah ganti baris sendiri, jadi tulis <code>\\n</code>. Tulisan juga ditampung dulu di memori (disebut <i>buffer</i>), sehingga bisa belum sampai ke disk sebelum berkas ditutup. <code>with</code> mengurusnya: begitu blok yang menjorok selesai, berkas ditutup, <b>termasuk kalau ada error di tengahnya</b>. Folder <code>/kerja</code> adalah satu-satunya yang boleh kamu tulisi di Dojo, dan sudah menjadi direktori kerja.</p>
+        `<p><code>f.write(teks)</code> tidak menambah ganti baris sendiri, jadi tulis <code>\\n</code>. Tulisan juga ditampung dulu di memori (disebut <i>buffer</i>), sehingga bisa belum sampai ke disk sebelum berkas ditutup. <code>with</code> mengurusnya: begitu blok yang menjorok selesai, berkas ditutup, <b>termasuk kalau ada error di tengahnya</b>. Di Dojo, tulis berkasmu di folder <code>/kerja</code>, yang sudah menjadi direktori kerja.</p>
 <h3>Membaca baris demi baris</h3>
 <p><code>f.read()</code> memuat seluruh berkas ke memori. Untuk berkas yang besar sekali, ulangi berkasnya dengan <code>for</code>: tiap putaran mengambil satu baris, dan baris sebelumnya tidak disimpan. Coba pada berkas pemasok pagi ini:</p>`,
         { lang: "py", code: `jumlah = 0
@@ -164,7 +164,7 @@ print(f.closed)
 with open("/kerja/a.txt", "a", encoding="utf-8") as f:
     f.write("lagi\\n")
 print(f.closed)`, note: "Keduanya True: berkas sudah ditutup. Versi <code>with</code> lebih pendek dan tidak bisa lupa." },
-        `<p>Yang berperilaku seperti ini banyak: koneksi database, kunci, berkas zip, dan folder sementara. Contoh yang berguna di pipeline adalah <code>tempfile.TemporaryDirectory</code>: folder kerja yang dihapus otomatis saat blok selesai, juga kalau ada error di tengahnya.</p>`,
+        `<p>Banyak benda lain bisa dipakai dengan <code>with</code>: berkas zip, folder sementara, dan koneksi database. Apa yang dikerjakan saat bloknya selesai berbeda-beda, jadi baca dokumentasinya. Pada <code>sqlite3</code>, misalnya, <code>with</code> menyimpan atau membatalkan transaksi tetapi tidak menutup koneksinya. Contoh yang berguna di pipeline adalah <code>tempfile.TemporaryDirectory</code>: folder kerja yang dihapus otomatis saat blok selesai, juga kalau ada error di tengahnya.</p>`,
         { lang: "py", code: `import tempfile
 from pathlib import Path
 
@@ -459,7 +459,7 @@ with open("/kerja/pesanan_100002.json", "w", encoding="utf-8") as f:
 with open("/kerja/pesanan_100002.json", encoding="utf-8") as f:
     dokumen = json.load(f)
 print(dokumen["voucher_code"], len(dokumen["items"]))
-print(dokumen["items"][1]["product_name"])`, note: "Dict <code>nama</code> menggantikan JOIN ke produk. <code>o[\"voucher_code\"] or None</code> (pada dict pesanan bentuknya <code>pesanan[\"voucher_code\"] or None</code>) mengubah sel kosong menjadi <code>null</code>. <code>int(float(...))</code> dipakai karena harga di CSV bisa berbentuk desimal seperti <code>31900.00</code>." },
+print(dokumen["items"][1]["product_name"])`, note: "Dict <code>nama</code> menggantikan JOIN ke produk. <code>o[\"voucher_code\"] or None</code> mengubah sel kosong menjadi None, yang ditulis sebagai <code>null</code> di JSON. <code>int(float(...))</code> dipakai karena harga di CSV bisa berbentuk desimal seperti <code>31900.00</code>." },
         `<h3>Kunci yang tidak selalu ada</h3>
 <p>Respons API sering tidak seragam: <code>address</code> ada di satu pesanan, tidak ada di pesanan lain. Rantai <code>["a"]["b"]</code> berhenti dengan <code>KeyError</code>. <code>.get()</code> dengan pengganti dict kosong membuat rantai tetap jalan.</p>`,
         { lang: "py", code: `respons = [{"order_id": 1, "address": {"city": "Medan"}},

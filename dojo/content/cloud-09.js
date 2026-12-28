@@ -205,14 +205,14 @@ create table bersih.orders as select * from app.orders where status = 'completed
         `<p>Pemasok mengirim CSV dan foto produk. Itu bukan tabel, tetapi tetap perlu izin dan pencatatan. Tempatnya adalah <b>volume</b>: folder yang terdaftar di Unity Catalog, dengan jalur <code>/Volumes/&lt;catalog&gt;/&lt;schema&gt;/&lt;volume&gt;/&lt;berkas&gt;</code>.</p>
 <p>Ada <b>managed volume</b> (tempatnya diurus Unity Catalog) dan <b>external volume</b> (menunjuk folder cloud yang sudah ada, dan berkasnya tetap di sana kalau volume dihapus). Volume tidak bisa didaftarkan sebagai tabel: baca berkasnya, lalu tulis hasilnya ke tabel.</p>
 <p>Untuk menunjuk folder cloud milikmu sendiri, Unity Catalog memisahkan dua hal. <b>Storage credential</b> menyimpan cara masuk (di AWS berupa peran IAM). <b>External location</b> menggabungkan jalur penyimpanan dengan credential itu. Dengan begitu kata sandi cloud tidak beredar di notebook, dan izin diberikan pada lokasinya.</p>`,
-        { lang: "file", filename: "lokasi.sql", code: `CREATE EXTERNAL LOCATION IF NOT EXISTS landing_pemasok
-  URL 's3://tokokita-landing/pemasok'
+        { lang: "file", filename: "lokasi.sql", code: `CREATE EXTERNAL LOCATION IF NOT EXISTS landing_tokokita
+  URL 's3://tokokita-landing'
   WITH (STORAGE CREDENTIAL cred_landing);
 
 CREATE EXTERNAL VOLUME prod.mentah.pemasok
   LOCATION 's3://tokokita-landing/pemasok';
 
-CREATE VOLUME prod.mentah.unggahan;`, note: "Contoh untuk dibaca. Storage credential dibuat lebih dulu oleh admin. Volume tanpa kata <code>EXTERNAL</code> adalah managed volume." },
+CREATE VOLUME prod.mentah.unggahan;`, note: "Contoh untuk dibaca. External volume menunjuk folder di dalam external location, di sini <code>pemasok</code>. Storage credential dibuat lebih dulu oleh admin. Volume tanpa kata <code>EXTERNAL</code> adalah managed volume." },
         `<p>Jalur volume selalu berbentuk sama, jadi mudah dirakit dari parameter job:</p>`,
         { lang: "py", code: `katalog, skema, volume = "prod", "mentah", "pemasok"
 tanggal = "2025-10-31"
@@ -570,7 +570,7 @@ GRANT SELECT ON SHARE kiriman_mitra TO RECIPIENT mitra_logistik;`, note: "Contoh
         { lang: "file", filename: "iceberg.sql", code: `ALTER TABLE prod.bersih.orders SET TBLPROPERTIES(
   'delta.columnMapping.mode' = 'name',
   'delta.enableIcebergCompatV2' = 'true',
-  'delta.universalFormat.enabledFormats' = 'iceberg');`, note: "Contoh untuk dibaca. Satu salinan data Parquet, dengan catatan tambahan bergaya Iceberg. Iceberg reads dulu dikenal sebagai bagian dari fitur UniForm." },
+  'delta.universalFormat.enabledFormats' = 'iceberg');`, note: "Contoh untuk dibaca. Satu salinan data Parquet, dengan catatan tambahan bergaya Iceberg. Perintah ini tidak bisa dipakai selama tabelnya menyalakan deletion vectors; untuk tabel seperti itu Databricks menyuruh menjalankan <code>REORG TABLE prod.bersih.orders APPLY (UPGRADE UNIFORM(ICEBERG_COMPAT_VERSION=2))</code>, yang menulis ulang berkas datanya. Iceberg reads dulu dikenal sebagai bagian dari fitur UniForm." },
       ],
       cek: {
         q: "Mitra tidak punya Databricks dan butuh data yang selalu terbaru tanpa salinan harian. Apa yang cocok?",
@@ -595,8 +595,9 @@ GRANT SELECT ON SHARE kiriman_mitra TO RECIPIENT mitra_logistik;`, note: "Contoh
 with mlflow.start_run():
     mlflow.log_param("jendela_hari", 7)
     mlflow.log_metric("mae", 3.2)
+    info = mlflow.sklearn.log_model(model, name="model", input_example=contoh)
 
-mlflow.register_model("runs:/<run_id>/model", "prod.ml.permintaan")`, note: "Contoh untuk dibaca. <code>mae</code> di sini angka contoh, bukan hasil hitungan." },
+mlflow.register_model(info.model_uri, "prod.ml.permintaan")`, note: "Contoh untuk dibaca. <code>model</code> adalah model scikit-learn yang sudah dilatih, dan <code>contoh</code> beberapa baris masukannya, dipakai MLflow untuk mencatat bentuk masukan. <code>mae</code> di sini angka contoh, bukan hasil hitungan." },
         `<p>Gagasan tracking bisa ditiru dengan sederhana. Jumlah pesanan selesai besok ditebak dari rata-rata beberapa hari sebelumnya. Tiga panjang jendela (1, 7, dan 28 hari) diuji pada Oktober 2025:</p>`,
         { lang: "py", code: `import pandas as pd
 

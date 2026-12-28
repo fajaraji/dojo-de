@@ -1,6 +1,5 @@
 // Membuat HTML halaman bab: satu bagian per layar, contoh dengan hasilnya, cek pemahaman, latihan, dan rangkuman.
 import { KLIK, PART, blocksOf, openingLabel, pagesOf, preparedOf, repeatedOpenings, shuffled } from "./bagian.js";
-import { checkKlik, kunciKlik } from "./drills.js";
 import { esc, resultHtml, smallTableHtml } from "./tabel.js";
 import { highlight, sorotTeks } from "./sorot.js";
 import { pgErrorHtml, pyErrorHtml } from "./galat.js";
@@ -98,27 +97,21 @@ function checkHtml(cek, si) {
 
 const polos = (h) => String(h).replace(/<[^>]+>/g, "");
 
-/**
- * Bagian soal yang diklik pembaca: pilihan, urutan langkah, ya/tidak, atau pasangan. `jawab` = jawaban sementara.
- * `dinilai` = ujian sudah selesai: pilihan dikunci, yang benar ditandai, yang salah dipilih ditandai salah.
- */
-export function klikHtml(d, jawab, dinilai = false) {
-  const j = jawab ?? (d.kind === "choice" ? null : []), off = dinilai ? " disabled" : "";
-  const warna = (dipilih, benar) => !dinilai ? "" : benar ? " right" : dipilih ? " wrong" : "";
-  const tombol = (attr, dipilih, benar, isi, kelas = "opt") => `<button class="${kelas}${warna(dipilih, benar)}" data-act="pilih" data-id="${d.id}" ${attr} aria-pressed="${dipilih}"${off}>${isi}</button>`;
+/** Bagian soal yang diklik pembaca: pilihan, urutan langkah, ya/tidak, atau pasangan. `jawab` = jawaban sementara. */
+export function klikHtml(d, jawab) {
+  const j = jawab ?? (d.kind === "choice" ? null : []);
+  const tombol = (attr, dipilih, isi, kelas = "opt") => `<button class="${kelas}" data-act="pilih" data-id="${d.id}" ${attr} aria-pressed="${dipilih}">${isi}</button>`;
   if (d.kind === "choice" || d.kind === "multi") {
-    const dipilih = (i) => d.kind === "choice" ? j === i : j.includes(i), benar = (i) => d.kind === "choice" ? d.answer === i : d.answer.includes(i);
-    return `${d.kind === "multi" ? `<p class="kbd">Pilih ${d.answer.length} jawaban.</p>` : ""}<div class="opts">${shuffled(d.options.length, d.id).map((i, at) => tombol(`data-i="${i}"`, dipilih(i), benar(i), `${String.fromCharCode(65 + at)}. ${d.options[i]}`)).join("")}</div>`;
+    const dipilih = (i) => d.kind === "choice" ? j === i : j.includes(i);
+    return `${d.kind === "multi" ? `<p class="kbd">Pilih ${d.answer.length} jawaban.</p>` : ""}<div class="opts">${shuffled(d.options.length, d.id).map((i, at) => tombol(`data-i="${i}"`, dipilih(i), `${String.fromCharCode(65 + at)}. ${d.options[i]}`)).join("")}</div>`;
   }
   if (d.kind === "order") return `<p class="kbd">Klik ${d.answer.length} langkah menurut urutannya. Klik lagi untuk membatalkan.</p><div class="opts">${shuffled(d.options.length, d.id).map(i => {
     const at = j.indexOf(i);
-    return tombol(`data-i="${i}"`, at >= 0, at >= 0 && d.answer[at] === i, `<span class="no">${at >= 0 ? at + 1 : ""}</span><span>${d.options[i]}</span>`, "opt urut");
+    return tombol(`data-i="${i}"`, at >= 0, `<span class="no">${at >= 0 ? at + 1 : ""}</span><span>${d.options[i]}</span>`, "opt urut");
   }).join("")}</div>`;
-  if (d.kind === "yesno") return `<div class="baris">${d.statements.map((s, r) => `<div><div>${s}</div><div class="row" role="group" aria-label="Jawaban pernyataan ${r + 1}">${[true, false].map(v => tombol(`data-r="${r}" data-v="${v}"`, j[r] === v, d.answer[r] === v, v ? "Ya" : "Tidak", "yt")).join("")}</div></div>`).join("")}</div>`;
-  return `<div class="baris">${d.rows.map((r, k) => `<label><span>${r}</span><select class="pasang${warna(true, j[k] === d.answer[k])}" data-pasang="${d.id}" data-r="${k}"${off}><option value="">Pilih…</option>${shuffled(d.choices.length, d.id).map(c => `<option value="${c}"${j[k] === c ? " selected" : ""}>${esc(polos(d.choices[c]))}</option>`).join("")}</select></label>`).join("")}</div>`;
+  if (d.kind === "yesno") return `<div class="baris">${d.statements.map((s, r) => `<div><div>${s}</div><div class="row" role="group" aria-label="Jawaban pernyataan ${r + 1}">${[true, false].map(v => tombol(`data-r="${r}" data-v="${v}"`, j[r] === v, v ? "Ya" : "Tidak", "yt")).join("")}</div></div>`).join("")}</div>`;
+  return `<div class="baris">${d.rows.map((r, k) => `<label><span>${r}</span><select class="pasang" data-pasang="${d.id}" data-r="${k}"><option value="">Pilih…</option>${shuffled(d.choices.length, d.id).map(c => `<option value="${c}"${j[k] === c ? " selected" : ""}>${esc(polos(d.choices[c]))}</option>`).join("")}</select></label>`).join("")}</div>`;
 }
-
-const gistHtml = (d) => d.gist ? `<details class="gist"><summary>Inti soal dalam bahasa Indonesia</summary><p>${d.gist}</p></details>` : "";
 
 export function drillHtml(d, n, state, exam) {
   const done = state.progress[d.id];
@@ -129,7 +122,7 @@ export function drillHtml(d, n, state, exam) {
     ? `<button data-act="hint" data-id="${d.id}" ${done || tries >= 2 ? "" : "disabled"} title="Aktif setelah 2 kali cek">Petunjuk</button>`
     : `<button data-act="hint" data-id="${d.id}">Petunjuk</button>`;
   const head = `<div class="dh"><span class="tag">Latihan ${n} · ${KIND[d.kind] || d.kind}</span>${d.level === "wawancara" ? '<span class="tag hot">Level wawancara</span>' : ""}${done ? '<span class="tag ok">Selesai</span>' : ""}</div>
-<div class="dq">${sorotTeks(d.prompt)}</div>${gistHtml(d)}`;
+<div class="dq">${sorotTeks(d.prompt)}</div>`;
   let body = "";
   if (KLIK.has(d.kind)) {
     body = `<div id="klik-${d.id}">${klikHtml(d, (state.jawab || {})[d.id])}</div>
@@ -168,51 +161,10 @@ ${d.start ? `<button data-act="reset" data-id="${d.id}">Kembalikan kode awal</bu
 }
 
 // Penghitung waktu bab ujian (L.exam = { minutes }). Jam diperbarui oleh main.js.
-// exam.nilai = simulasi: jawaban baru dinilai setelah tombol "Selesai" di bawah ditekan.
 function examHtml(L) {
   return `<div class="callout exam"><b class="lab">Waktu ujian: ${L.exam.minutes} menit</b>
-<p>${L.exam.nilai ? "Mulai penghitung waktu, lalu jawab semua soal. Jawabanmu disimpan, dan baru dinilai setelah kamu menekan tombol Selesai di bawah layar." : "Mulai penghitung waktu, lalu kerjakan semua soal tanpa membuka bab lain. Petunjuk dan solusi sebuah soal baru bisa dibuka setelah kamu menekan Cek dua kali di soal itu."}</p>
+<p>Mulai penghitung waktu, lalu kerjakan semua soal tanpa membuka bab lain. Petunjuk dan solusi sebuah soal baru bisa dibuka setelah kamu menekan Cek dua kali di soal itu.</p>
 <div class="row"><span class="clock" id="exam-clock">${L.exam.minutes}:00</span><button class="pri" data-act="exam-start" data-id="${L.id}">Mulai</button><button data-act="exam-reset" data-id="${L.id}">Ulang dari awal</button></div></div>`;
-}
-
-/** Soal klik yang belum disentuh, atau yang pilihannya sudah dikosongkan lagi. */
-export const kosongJawab = (j) => j === undefined || j === null || (Array.isArray(j) && j.every(x => x === undefined || x === null));
-export const teksTerjawab = (drills, jawab = {}) => `${drills.filter(d => !kosongJawab(jawab[d.id])).length} dari ${drills.length} terjawab`;
-
-/** Nilai simulasi: jumlah poin, dan rinciannya per domain. Soal dengan beberapa baris diberi nilai sebagian. */
-export function nilaiUjian(L, drills, jawab = {}) {
-  const per = new Map(Object.keys(L.exam.domain || {}).map(k => [k, { dapat: 0, dari: 0 }]));
-  let dapat = 0, kosong = 0;
-  for (const d of drills) {
-    const j = jawab[d.id], r = checkKlik(d, j), poin = r.benar / r.dari, k = String(d.domain);
-    if (kosongJawab(j)) kosong++;
-    dapat += poin;
-    if (per.has(k)) { per.get(k).dapat += poin; per.get(k).dari++; }
-  }
-  return { persen: Math.round(100 * dapat / drills.length), dapat, dari: drills.length, kosong, per };
-}
-
-function nilaiHtml(L, drills, state) {
-  const n = nilaiUjian(L, drills, state.jawab), angka = (x) => x.toLocaleString("id-ID", { maximumFractionDigits: 1 });
-  return `<section class="box" id="nilai"><h2>Nilaimu ${n.persen}%</h2><p>${angka(n.dapat)} dari ${n.dari} poin${n.kosong ? `, ${n.kosong} soal tidak dijawab` : ""}. ${L.exam.ket || ""}</p>
-<div class="tw"><table class="t"><tr><th>Bagian ujian</th><th class="num">Poin</th><th class="num">Persen</th></tr>${[...n.per].map(([k, x]) => `<tr><td>${L.exam.domain[k]}</td><td class="num">${angka(x.dapat)} dari ${x.dari}</td><td class="num">${x.dari ? Math.round(100 * x.dapat / x.dari) : 0}%</td></tr>`).join("")}</table></div>
-<p class="meta">Pembahasan setiap soal ada di bawah. Mulai dari bagian yang persennya paling kecil.</p></section>`;
-}
-
-function simulasiHtml(L, drills, no, state) {
-  const selesai = !!((state.ujian || {})[L.id]), jawab = state.jawab || {};
-  let kasus = null;
-  const soal = drills.map(d => {
-    const K = d.kasus && L.exam.kasus[d.kasus], isiKasus = K && `<div class="prose">${K.html}</div>`;
-    const buka = K && d.kasus !== kasus ? `<section class="kasus"><h2>${K.judul}</h2>${isiKasus}</section>` : "";
-    // soal berikutnya dari studi kasus yang sama: ceritanya bisa dibuka di tempat, tanpa menggulir ke atas
-    const ulang = K && !buka ? `<details class="gist ulang"><summary>Buka lagi studi kasus ${K.judul}</summary>${isiKasus}</details>` : "";
-    kasus = d.kasus || null;
-    const r = checkKlik(d, jawab[d.id]);
-    return `${buka}<section class="box drill" id="d-${d.id}"><div class="dh"><span class="tag">Soal ${no.get(d.id)} · ${KIND[d.kind]}</span></div>${ulang}<div class="dq">${sorotTeks(d.prompt)}</div>${selesai ? gistHtml(d) : ""}
-<div id="klik-${d.id}">${klikHtml(d, jawab[d.id], selesai)}</div>${selesai ? `<div class="fb ${r.ok ? "good" : "bad"}"><b>${r.ok ? "Benar." : "Belum tepat."}</b>${r.ok ? "" : ` Jawaban yang benar:${kunciKlik(d)}`} ${d.why}</div>` : ""}</section>`;
-  }).join("");
-  return `${examHtml(L)}${selesai ? nilaiHtml(L, drills, state) : ""}${soal}${selesai ? "" : `<div class="ujian-bar"><span class="clock">${L.exam.minutes}:00</span><span id="terjawab">${teksTerjawab(drills, jawab)}</span><button class="pri" data-act="ujian-selesai" data-id="${L.id}">Selesai dan lihat nilai</button></div>`}`;
 }
 
 /** Tabel bentuk umum perintah di satu bab. Baris dengan `kelompok` diawali judul kecil. */
@@ -242,7 +194,6 @@ function pageBody(L, page, no, state, shared) {
   const ctx = { ...shared, lesson: L, seen: new Set() };
   const drills = page.drills.map(d => drillHtml(d, no.get(d.id), state, !!L.exam)).join("");
   if (page.type === "rangkuman") return summaryHtml(L);
-  if (page.type === "latihan" && L.exam && L.exam.nilai) return simulasiHtml(L, page.drills, no, state);
   if (page.type === "latihan") return `${L.exam ? examHtml(L) : `<p class="prose">Soal di halaman ini mencampur semua isi bab. Tombol "Lihat solusi" bisa ditekan setelah kamu mencoba menjawab soal itu dua kali. Kalau kamu membukanya, tutup lagi lalu ketik ulang jawabannya dari ingatan.</p>`}${drills}`;
   const s = L.sections[page.si];
   return `<div class="prose">${blocksOf(s).map((b, bi) => blockHtml(b, `${page.si}-${bi}`, ctx)).join("")}</div>

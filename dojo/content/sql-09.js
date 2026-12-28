@@ -208,7 +208,7 @@ export default {
       latihan: ["sql-09-17"],
     },
     {
-      title: "Sudah berapa rupiah masuk sampai jam tiga sore?",
+      title: "Sudah berapa nilai pesanan sampai jam tiga sore?",
       isi: [
         `<p>Pukul 11:16 masuk pesanan 111.800, pukul 13:03 menyusul 314.500. Atasanmu ingin melihat angka seperti itu menumpuk sepanjang hari: setelah tiap pesanan, sudah berapa jumlahnya? Jendelanya sekarang harus berubah dari baris ke baris. Delapan pesanan ini termasuk yang batal dan diretur, jadi anggap angkanya nilai pesanan yang dibuat, bukan uang yang diterima.</p>`,
         { judul: "Jendela yang makin panjang", langkah: [

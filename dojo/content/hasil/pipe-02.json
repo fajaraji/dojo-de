@@ -15,7 +15,7 @@
 "8-1-1": {"k":["posisi","order_id"],"a":[1,1],"n":7,"r":[["0","112008"],["1","112007"],["2","112006"],["3","112005"],["4","112004"],["5","112003"],["6","112002"]]},
 "8-1-2": {"k":["posisi","order_id","permintaan_2"],"a":[1,1,0],"n":4,"r":[["3","112005","diambil lagi"],["4","112004","diambil"],["5","112003","diambil"],["6","112002","belum"]]},
 "8-2": {"out":"[112007, 112006, 112005, 112005, 112004, 112003]\nkembar: 1"},
-"9-1": {"out":"coba 1 gagal: 503, tunggu 1 detik\ncoba 2 gagal: timed out, tunggu 2 detik\ncoba 3 gagal: 429, tunggu 5 detik\nberhasil: 5 pesanan; jeda: [1, 2, 5]\ntidak diulang: 404"},
+"9-1": {"out":"coba 1 gagal: 503, tunggu 1 detik\ncoba 2 gagal: <urlopen error timed out>, tunggu 2 detik\ncoba 3 gagal: 429, tunggu 5 detik\nberhasil: 5 pesanan; jeda: [1, 2, 5]\ntidak diulang: 404"},
 "11-1": {"out":"batas 60 sisa 58 terpakai 2\npulih pada 2026-11-26 20:06:25+00:00"},
 "12-1": {"out":"['page_1.json', 'page_2.json', 'page_3.json', 'page_4.json']\n{'cancelled': 3, 'processing': 11, 'shipped': 3}"},
 "12-3": {"out":"tanpa kunci: 401 Unauthorized\ndengan kunci: 5 pesanan"}

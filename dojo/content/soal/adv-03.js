@@ -102,7 +102,7 @@ Do you want to perform these actions?
   Enter a value: yes
 
 local_file.halo: Creating...
-local_file.halo: Creation complete after 0s [id=4f6c1b2e9a7d3c8b5e0f1a2b3c4d5e6f7a8b9c0d]
+local_file.halo: Creation complete after 0s [id=6fce8fa22d077bed1286c6d7ae0bf1d9f656949c]
 
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 
@@ -130,7 +130,7 @@ alamat_berkas = "./keluaran/halo.txt"`,
 terraform show -json tfplan | Out-File -Encoding utf8 plan.json
 python hitung_plan.py`,
       expect: String.raw`(?=[\s\S]*local_file\.halo must be replaced)(?=[\s\S]*Plan: 1 to add, 0 to change, 1 to destroy)(?=[\s\S]*^local_file\.halo \['delete', 'create'\]\s*$)(?=[\s\S]*^akan dibuat: 1\s*$)`,
-      sampleOutput: `local_file.halo: Refreshing state... [id=4f6c1b2e9a7d3c8b5e0f1a2b3c4d5e6f7a8b9c0d]
+      sampleOutput: `local_file.halo: Refreshing state... [id=6fce8fa22d077bed1286c6d7ae0bf1d9f656949c]
 
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
@@ -141,8 +141,8 @@ Terraform will perform the following actions:
   # local_file.halo must be replaced
 -/+ resource "local_file" "halo" {
       ~ content              = "Halo dari Terraform untuk TokoKita" -> "Halo dari Terraform untuk Toko Maju" # forces replacement
-      ~ id                   = "4f6c1b2e9a7d3c8b5e0f1a2b3c4d5e6f7a8b9c0d" -> (known after apply)
-        # (4 unchanged attributes hidden)
+      ~ id                   = "6fce8fa22d077bed1286c6d7ae0bf1d9f656949c" -> (known after apply)
+        # (3 unchanged attributes hidden)
     }
 
 Plan: 1 to add, 0 to change, 1 to destroy.

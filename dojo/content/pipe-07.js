@@ -249,14 +249,14 @@ with DAG("muat_toko", schedule=None,
 contoh = {"task_id": "muat", "ds": "2025-10-31", "try_number": 3,
           "exception": "berkas kosong"}
 print(pesan(contoh))`, note: "Kamusnya dibuat sendiri di sini; bentuk asli dari Airflow jauh lebih lengkap. Pesan yang baik menyebut apa, untuk periode mana, dan sebabnya." },
-        `<aside class="jebak"><p>Error di dalam callback tidak muncul di log task. Ia ada di log dag processor, yang secara bawaan tidak tampil di UI. Callback juga tidak dipanggil kalau status diubah dari UI atau CLI, hanya kalau perubahan terjadi karena pekerja menjalankan task.</p></aside>
+        `<aside class="jebak"><p>Callback yang error tidak memberi kabar apa pun, jadi kamu harus tahu tempat mencarinya. Callback yang dipasang langsung di <code>DAG(...)</code> dijalankan oleh dag processor, dan errornya ada di log dag processor, yang secara bawaan tidak tampil di UI. Callback milik task (contoh di atas) biasanya dijalankan oleh proses task itu sendiri, sehingga di Airflow 3 errornya tercatat di log task. Halaman dokumentasinya menyebut log dag processor untuk semua callback, jadi kalau di satu tempat tidak ada, cek yang satunya. Callback juga tidak dipanggil kalau status diubah dari UI atau CLI, hanya kalau perubahan terjadi karena pekerja menjalankan task.</p></aside>
 <p>Airflow juga menyediakan <i>notifier</i>, kelas siap pakai untuk mengirim ke layanan tertentu, dari paket <b>provider</b> (paket tambahan untuk satu sistem). Callback boleh berupa daftar, sehingga beberapa fungsi dipanggil untuk satu kejadian.</p>`,
       ],
       cek: {
-        q: "Callback gagal mengirim pesan karena ada typo di dalamnya. Di mana kamu mencari errornya?",
+        q: "<code>on_failure_callback</code> dipasang langsung di <code>DAG(...)</code>, lalu gagal mengirim pesan karena ada salah ketik di dalamnya. Di mana kamu mencari errornya?",
         opsi: [
-          { t: "Di log task yang gagal itu", kenapa: "Callback dijalankan sesudah task, dan errornya tidak ditulis ke log task." },
-          { t: "Di log dag processor", benar: true, kenapa: "Dokumentasi Airflow menyebut error callback tampil di sana." },
+          { t: "Di log task yang gagal itu", kenapa: "Callback milik DAG tidak dijalankan oleh proses task, jadi log task tidak memuatnya. Callback milik task lain ceritanya." },
+          { t: "Di log dag processor", benar: true, kenapa: "Callback tingkat DAG dijalankan oleh dag processor, sehingga errornya tercatat di lognya." },
           { t: "Di tabel XCom milik task itu", kenapa: "XCom menyimpan hasil antar task, bukan error callback." },
         ],
       },
@@ -266,23 +266,25 @@ print(pesan(contoh))`, note: "Kamusnya dibuat sendiri di sini; bentuk asli dari 
       title: "Run belum gagal, tetapi sudah terlambat",
       topik: "deadline, DeadlineAlert",
       isi: [
-        `<p>Laporan harus siap pukul 06:00. Suatu pagi run tidak gagal, hanya lambat, sehingga tidak ada callback yang jalan. Fitur SLA (janji batas waktu selesai) milik Airflow 2 sudah dihapus di Airflow 3.0, dan sejak 3.1 penggantinya <b>Deadline Alerts</b>. <b>Deadline</b> dihitung dari sebuah titik acuan ditambah selang, dan kalau run belum selesai saat itu lewat, callback dipanggil.</p>`,
+        `<p>Laporan harus siap pukul 06:00. Suatu pagi run tidak gagal, hanya lambat, sehingga tidak ada callback yang jalan. Fitur SLA (janji batas waktu selesai) milik Airflow 2 sudah dihapus di Airflow 3.0, dan sejak 3.1 penggantinya <b>Deadline Alerts</b> (contoh di bawah memakai cara impor sejak 3.2). <b>Deadline</b> dihitung dari sebuah titik acuan ditambah selang, dan kalau run belum selesai saat itu lewat, callback dipanggil.</p>`,
         { lang: "file", filename: "plugins/kabar_telat.py dan dags/batas.py", code: `# plugins/kabar_telat.py
 async def telat(context, **kwargs):
     print("laporan terlambat:", context["dag_run"])
 
 # dags/batas.py
 from datetime import timedelta
+import pendulum
 from airflow.sdk import DAG, AsyncCallback, DeadlineAlert, DeadlineReference
 from kabar_telat import telat
 
 with DAG("laporan_pagi", schedule="0 2 * * *",
+         start_date=pendulum.datetime(2025, 10, 1, tz="Asia/Jakarta"),
          deadline=DeadlineAlert(
              reference=DeadlineReference.DAGRUN_LOGICAL_DATE,
              interval=timedelta(hours=4),
              callback=AsyncCallback(telat),
          )):
-    ...`, note: "Tiga hal wajib: acuan, selang, dan callback. Acuan lain di antaranya <code>DAGRUN_QUEUED_AT</code> (saat run masuk antrean). Callback asinkron dijalankan triggerer, jadi fungsinya harus bisa di-import olehnya. Dokumentasi Airflow menaruhnya di folder <code>plugins</code>. Sesudah fungsi itu diubah, triggerer perlu dimulai ulang." },
+    ...`, note: "Tiga hal wajib: acuan, selang, dan callback. Zona waktu di <code>start_date</code> membuat pukul 2 berarti pukul 2 waktu Jakarta, sehingga batasnya pukul 06:00 Jakarta. Acuan lain di antaranya <code>DAGRUN_QUEUED_AT</code> (saat run masuk antrean). Callback asinkron dijalankan triggerer, jadi fungsinya harus bisa di-import olehnya. Dokumentasi Airflow menaruhnya di folder <code>plugins</code>. Sesudah fungsi itu diubah, triggerer perlu dimulai ulang." },
         { lang: "py", code: `from datetime import datetime, timedelta
 
 logical = datetime(2025, 10, 31, 2, 0)
@@ -488,7 +490,7 @@ except CycleError as e:
       title: "Ingin menjalankan seluruh DAG tanpa menunggu jadwal",
       topik: "dag.test, uji logika sebagai fungsi biasa",
       isi: [
-        `<p>Kamu ingin melihat seluruh DAG jalan di laptop sebelum push. <code>dag.test()</code> menjalankan satu run penuh dalam satu proses Python, berhenti di kegagalan pertama, sehingga bisa dipasangi debugger.</p>`,
+        `<p>Kamu ingin melihat seluruh DAG jalan di laptop sebelum push. <code>dag.test()</code> menjalankan satu run penuh dalam satu proses Python, sehingga bisa dipasangi debugger. Task yang gagal langsung terlihat di keluaran, tetapi task lain yang tidak bergantung padanya tetap dijalankan.</p>`,
         { lang: "file", filename: "dags/muat_toko.py (bagian bawah)", code: `dag_toko = muat_toko()
 
 if __name__ == "__main__":
@@ -644,7 +646,7 @@ def harian():
     "Asset menjadwalkan berdasarkan data, bukan jam.",
     "Uji berlapis: fungsi biasa, DagBag, dag.test().",
     "Sebelum mengganti executor, cek parallelism, max_active_tasks, dan pool.",
-    "Run sukses yang salah hanya diulang backfill dengan completed.",
+    "Di backfill, run yang sudah sukses hanya diulang dengan pilihan completed. Untuk satu run tertentu, Clear juga bisa.",
   ],
   sumber: [
     { judul: "Airflow: Dynamic task mapping", url: "https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/dynamic-task-mapping.html" },

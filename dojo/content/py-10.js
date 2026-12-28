@@ -277,7 +277,7 @@ except sqlite3.ProgrammingError as e:
 <div class="tw"><table class="t"><tr><th>Driver</th><th>Keluar dari <code>with</code> koneksi</th><th>Koneksi ditutup?</th></tr>
 <tr><td><code>sqlite3</code></td><td>commit, atau rollback kalau error</td><td>tidak</td></tr>
 <tr><td><code>psycopg</code> (versi 3)</td><td>transaksi diselesaikan</td><td>ya</td></tr>
-<tr><td><code>pyodbc</code></td><td>commit</td><td>tidak</td></tr></table></div>
+<tr><td><code>pyodbc</code></td><td>commit, atau rollback kalau error (selama autocommit mati)</td><td>tidak</td></tr></table></div>
 <p>Koneksi yang lupa ditutup menumpuk di server, yang membatasi jumlah koneksi sekaligus.</p>`,
       ],
       cek: {
@@ -699,7 +699,7 @@ for percobaan in range(1, 6):
 penulis.close()
 pemuat.close()`, note: "<code>BEGIN IMMEDIATE</code> mengambil hak tulis, dan <code>timeout=0</code> membuat koneksi kedua langsung gagal tanpa menunggu. Di percobaan kedua penulis pertama selesai, sehingga percobaan ketiga berhasil. Jedanya berlipat dua (0,05 detik, 0,1, 0,2), disebut <i>backoff</i>, supaya database yang sibuk tidak makin dibebani. Di kode sungguhan jeda dan batas percobaannya dipakai lewat decorator coba ulang yang sudah kamu buat." },
         `<p>Tiga syarat coba ulang yang aman:</p>
-<ul><li><b>Ulangi seluruh transaksi</b>, bukan perintah terakhir saja. Sesudah gagal, perubahan sebelumnya sudah dibatalkan.</li>
+<ul><li><b>Ulangi seluruh transaksi</b>, bukan perintah terakhir saja. Sebelum mencoba lagi, batalkan sisanya dengan <code>rollback()</code> atau lewat blok <code>with</code>, karena perintah yang gagal belum tentu membatalkan perubahan sebelumnya.</li>
 <li><b>Muatannya idempoten</b>, aman dijalankan dua kali, misalnya dengan upsert. Koneksi bisa putus tepat sesudah server menyimpan.</li>
 <li><b>Hanya error tertentu, dengan batas.</b> Di PostgreSQL yang layak diulang antara lain kode <code>40001</code> (benturan antar transaksi) dan <code>40P01</code> (deadlock).</li></ul>
 <p>Sesudah percobaan habis, biarkan error-nya keluar supaya penjadwal mencatat gagal.</p>`,

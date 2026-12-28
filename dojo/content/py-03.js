@@ -103,7 +103,7 @@ print(bersihkan_sku("TK10812 ") == "TK-10812")`, note: "Dua <code>True</code>: h
 hasil = harga_web(63900)
 print(hasil)`, tebak: "Baris apa saja yang tercetak?", note: "72900 dicetak oleh fungsi. <code>None</code> dicetak oleh baris terakhir. Fungsi tanpa <code>return</code> tetap mengembalikan sesuatu, yaitu None, sehingga hasilnya tidak bisa dijumlahkan." },
         `<p>Di <i>pipeline</i>, yaitu rangkaian langkah otomatis yang mengambil, merapikan, lalu menyimpan data, biasakan fungsi mengembalikan hasil dengan <code>return</code>. Pemanggilnya yang memutuskan mau dicetak atau disimpan.</p>
-<p>Contoh lain: <code>harga_setelah_diskon(63900, 5000)</code> mengisi parameter pertama dengan 63900 dan kedua dengan 5000. Satu <code>return</code> boleh membawa beberapa nilai dipisah koma. Python membungkusnya menjadi satu tuple, yang bisa langsung dibongkar:</p>`,
+<p>Satu <code>return</code> boleh membawa beberapa nilai dipisah koma. Python membungkusnya menjadi satu tuple, yang bisa langsung dibongkar:</p>`,
         { lang: "py", code: `def rentang_harga(daftar):
     return min(daftar), max(daftar)
 
@@ -350,7 +350,7 @@ waktu = dt.datetime.strptime("21-Sep-2024 17.41", "%d-%b-%Y %H.%M")
 print(waktu)
 print(waktu.date(), waktu.hour)
 print(waktu.strftime("%d/%m/%Y %H:%M"))
-print(waktu.isoformat())`, note: "Tanda baca di format harus sama persis dengan di teks. <code>isoformat()</code> menulis format ISO, pilihan aman untuk disimpan atau dikirim, karena urutan teksnya sama dengan urutan waktunya." },
+print(waktu.isoformat())`, note: "Tanda baca di format harus sama persis dengan di teks. <code>isoformat()</code> menulis format ISO, pilihan aman untuk disimpan atau dikirim, karena urutan teksnya sama dengan urutan waktunya, selama semua nilainya memakai zona waktu yang sama." },
         `<p>Teks yang tidak cocok dengan format memberi <code>ValueError</code>, sehingga bisa masuk daftar baris gagal. Bandingkan tanggal sebagai tanggal, bukan teks: <code>"29/09/2025" &lt; "05/10/2025"</code> sebagai teks salah, karena teks dibandingkan huruf per huruf.</p>`,
         { lang: "py", code: `import datetime as dt
 
@@ -392,7 +392,7 @@ for bulan in (1, 7):
     jadwal = dt.datetime(2025, bulan, 15, 9, 0, tzinfo=london)
     print(jadwal.astimezone(jakarta))`, note: "Keluarannya <code>2025-01-15 16:00:00+07:00</code> lalu <code>2025-07-15 15:00:00+07:00</code>. Jam 09.00 London yang sama menjadi 16.00 di Januari dan 15.00 di Juli." },
         `<p><code>zoneinfo</code> mengambil data zona dari sistem operasi. Windows tidak punya data itu, jadi pasang paket <code>tzdata</code> dengan <code>py -m pip install tzdata</code>. Tanpa data, muncul <code>ZoneInfoNotFoundError</code>.</p>
-<aside class="kerja"><p>Kebiasaan yang umum: simpan waktu dalam UTC, ubah ke zona setempat hanya saat ditampilkan. Jangan membandingkan naive dengan aware: Python menolaknya dengan <code>TypeError</code>.</p></aside>`,
+<aside class="kerja"><p>Kebiasaan yang umum: simpan waktu dalam UTC, ubah ke zona setempat hanya saat ditampilkan. Jangan mencampur naive dengan aware. Membandingkan dengan <code>&lt;</code> atau <code>&gt;</code> dan mengurangkan keduanya ditolak dengan <code>TypeError</code>, sedangkan <code>==</code> diam-diam memberi False.</p></aside>`,
       ],
       cek: {
         q: "Server menyimpan waktu pesanan naive tanpa catatan zona. Apa risikonya?",
@@ -584,7 +584,7 @@ for teks in ["Rp 63.900", ""]:
         print(baca_harga(teks))
     except HargaRusak as err:
         print("ditolak:", err)`, note: "Harga kosong ditangkap sebagai <code>HargaRusak</code>. Error lain tetap menghentikan program, sehingga kesalahan kodemu terlihat." },
-        `<p>Saat error lama diganti dengan error sendiri, tambahkan <code>from err</code> supaya penyebab aslinya tetap tercatat di traceback. Nilainya bisa diperiksa lewat <code>.__cause__</code>.</p>`,
+        `<p>Saat error lama diganti dengan error sendiri, tambahkan <code>from err</code>. Traceback lalu menyebut error lama sebagai sebab langsung, dan nilainya bisa diperiksa lewat <code>.__cause__</code>. Tanpa <code>from</code>, error lama tetap tampil, tetapi hanya dengan keterangan bahwa error baru terjadi saat menangani yang lama, seolah-olah error baru itu bug di penanganannya.</p>`,
         { lang: "py", code: `class HargaRusak(Exception):
     pass
 
@@ -605,7 +605,7 @@ except HargaRusak as err:
         q: "Kenapa <code>raise HargaRusak(...) from err</code> lebih baik daripada tanpa <code>from err</code>?",
         opsi: [
           { t: "Program tidak berhenti", kenapa: "from tidak mengubah apakah error ditangkap." },
-          { t: "Penyebab aslinya tetap tersimpan", benar: true, kenapa: "Traceback menampilkan error lama sebagai sebab langsung, jadi lebih mudah dilacak." },
+          { t: "Error lama ditandai sebagai sebabnya", benar: true, kenapa: "Traceback menyebut error lama sebagai sebab langsung, jadi pembacanya tahu penggantian itu disengaja." },
           { t: "Pesannya otomatis diterjemahkan", kenapa: "Pesan hanya yang kamu tulis." },
         ],
       },
@@ -673,7 +673,7 @@ print(bersih)`, note: "Lima baris lolos, baris 2 ditolak dengan alasan <code>har
     { bentuk: "from zoneinfo import ZoneInfo\nZoneInfo(\"Europe/London\")", arti: "Zona bernama yang tahu jam musim panas. Di Windows perlu paket tzdata.", lain: true },
     { kelompok: "Error", bentuk: "try:\n    ...\nexcept ValueError as err:\n    ...\nelse:\n    ...\nfinally:\n    ...", arti: "else jalan kalau berhasil, finally selalu jalan. Sebut jenis errornya." },
     { bentuk: "except (ValueError, TypeError):", arti: "Menangkap beberapa jenis sekaligus." },
-    { bentuk: "raise ValueError(\"pesan\")\nraise HargaRusak(\"pesan\") from err", arti: "Memunculkan error; from menyimpan penyebab asli." },
+    { bentuk: "raise ValueError(\"pesan\")\nraise HargaRusak(\"pesan\") from err", arti: "Memunculkan error; from menandai error lama sebagai sebabnya." },
     { bentuk: "class HargaRusak(Exception):\n    pass", arti: "Jenis error buatan sendiri." },
     { bentuk: "assert syarat, \"pesan\"", arti: "Pemeriksaan saat mencoba kode; hilang dengan python -O." },
     { bentuk: "isinstance(nilai, (int, float))", arti: "Memeriksa jenis. True juga dianggap int." },
@@ -687,7 +687,7 @@ print(bersih)`, note: "Lima baris lolos, baris 2 ditolak dengan alasan <code>har
     "Variabel yang diisi di dalam fungsi bersifat lokal. Fungsi murni yang kecil mudah dicoba dan diperbaiki.",
     "Nilai bawaan dibuat sekali; pakai <code>None</code> untuk list atau dict. <code>*args</code> tuple, <code>**kwargs</code> dict. Nama dicari lokal, pembungkus, global, bawaan.",
     "Docstring di baris pertama menjelaskan janji fungsi. Simpan waktu dalam UTC; <code>zoneinfo</code> menangani jam musim panas.",
-    "Jenis error sendiri (<code>class X(Exception): pass</code>) memisahkan data rusak dari bug; <code>from err</code> menyimpan penyebabnya.",
+    "Jenis error sendiri (<code>class X(Exception): pass</code>) memisahkan data rusak dari bug; <code>from err</code> menandai penyebabnya.",
     "<code>lambda</code> cocok untuk <code>sorted(key=...)</code>. <code>any</code> dan <code>all</code> memeriksa kumpulan nilai; comprehension sering lebih jelas daripada <code>map</code>/<code>filter</code>.",
     "Pustaka standar (<code>math</code>, <code>datetime</code>, <code>random</code>) langsung bisa di-import; pustaka pihak ketiga dipasang dengan <code>py -m pip install</code>.",
     "<code>replace(day=1)</code> dan <code>timedelta</code> adalah padanan <code>DATE_TRUNC</code> dan <code>INTERVAL</code>; <code>strptime</code>/<code>strftime</code> padanan <code>TO_DATE</code>/<code>TO_CHAR</code>.",

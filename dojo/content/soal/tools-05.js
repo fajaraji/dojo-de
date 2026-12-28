@@ -230,10 +230,10 @@ export const drills = [
   {
     id: "tools-05-21", kind: "match",
     prompt: "Pasangkan pertanyaan dengan perintahnya.",
-    rows: ["Apakah layanan database sedang jalan?", "Apa pesan error layanan itu jam 2 tadi?", "Daftar paket terbaru belum diperbarui"],
+    rows: ["Apakah layanan database sedang jalan?", "Apa catatan systemd tentang layanan itu sejak jam 2 tadi?", "Daftar paket terbaru belum diperbarui"],
     choices: ["<code>systemctl status</code>", "<code>journalctl -u</code>", "<code>apt update</code>"],
     answer: [0, 1, 2],
-    why: "systemctl mengurus keadaan layanan, journalctl membaca lognya, apt update mengunduh daftar paket.",
+    why: "systemctl mengurus keadaan layanan, journalctl membaca catatannya, apt update mengunduh daftar paket.",
     hint: "Keadaan, catatan, paket.",
   },
   {

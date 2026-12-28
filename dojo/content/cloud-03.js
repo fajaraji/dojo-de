@@ -297,7 +297,7 @@ print(langkah2.count())`, note: "Contoh untuk dibaca. Sampai baris <code>explain
             +- * ColumnarToRow (7)
                +- BatchScan (6)</pre>
 <p>Bacalah dari bawah ke atas, mengikuti nomor dalam kurung. <code>BatchScan</code> membaca tabel, <code>Filter</code> menyaring, lalu <code>Exchange</code> menukar data antarpartisi. Dua sisi join masing-masing punya satu <code>Exchange</code>, berarti dua shuffle. Sesudahnya kedua sisi diurutkan dan digabung (<code>SortMergeJoin</code>), dan <code>Project</code> memilih kolom. Angka tanpa nama kolom dan komentar <code>// DATA SHUFFLE</code> ditulis oleh dokumentasi untuk menandainya.</p>
-<aside class="kerja"><p>Saat ditanya kenapa sebuah job lambat, hitung baris <code>Exchange</code> di rencananya lebih dulu. Lalu tanyakan mana yang bisa dihindari, misalnya dengan broadcast untuk tabel kecil.</p></aside>`,
+<aside class="kerja"><p>Saat ditanya kenapa sebuah job lambat, hitung baris <code>Exchange</code> di rencananya lebih dulu. Lalu tanyakan mana yang bisa dihindari, misalnya dengan broadcast untuk tabel kecil. Baris <code>BroadcastExchange</code> tidak ikut dihitung: itu pengiriman salinan tabel kecil ke setiap executor, bukan shuffle.</p></aside>`,
       ],
       cek: {
         q: "Rencana sebuah query tidak berisi satu pun baris <code>Exchange</code>. Apa artinya?",
@@ -486,7 +486,7 @@ ORDER BY channel`, note: "Contoh untuk dibaca. <code>%%sql</code> mengubah bahas
     { bentuk: "df.take(n)", arti: "Aksi: mengambil n baris ke driver.", lain: true },
     { bentuk: "df.count()", arti: "Aksi: jumlah baris.", lain: true },
     { bentuk: "df.collect()", arti: "Aksi: semua baris ke driver. Bisa membuat driver kehabisan memori, begitu juga toPandas().", lain: true },
-    { bentuk: "df.explain(mode=\"formatted\")", arti: "Mencetak rencana tanpa menjalankan. Exchange berarti shuffle.", lain: true },
+    { bentuk: "df.explain(mode=\"formatted\")", arti: "Mencetak rencana tanpa menjalankan. Exchange berarti shuffle; BroadcastExchange bukan.", lain: true },
     { kelompok: "PySpark: SQL dan menulis", bentuk: "df.createOrReplaceTempView(\"orders\")", arti: "Memberi nama sementara untuk SQL; hilang saat sesi berakhir.", lain: true },
     { bentuk: "spark.sql(\"SELECT ...\")", arti: "Menjalankan SQL dan mengembalikan DataFrame.", lain: true },
     { bentuk: "df.write.mode(\"overwrite\").parquet(path)", arti: "mode: errorifexists (bawaan), overwrite, append, ignore. Overwrite tidak atomic.", lain: true },

@@ -141,7 +141,7 @@ export default {
 <tr><td>Langkah hanya dipakai satu query</td><td>CTE</td><td>Tidak membuat apa pun di database, tidak perlu dibereskan.</td></tr>
 <tr><td>Hasil yang sama dibaca beberapa query berurutan</td><td>Tabel sementara</td><td>Dihitung sekali, dipakai berkali-kali.</td></tr>
 <tr><td>Hasil antara besar dan ingin diperiksa dulu sebelum lanjut</td><td>Tabel sementara</td><td>Isinya tetap ada untuk dicek dan dihitung.</td></tr>
-<tr><td>Kamu hanya punya izin membaca</td><td>CTE</td><td>Tabel sementara butuh izin membuat tabel.</td></tr></table></div>
+<tr><td>Kamu tersambung ke salinan PostgreSQL yang hanya bisa dibaca</td><td>CTE</td><td>Tabel sementara ditolak di sana. CTE tidak membuat apa pun.</td></tr></table></div>
 <aside class="jebak"><p>Jangan menyimpan hasil CTE ke tabel biasa "sebentar saja" lalu lupa. Tabel biasa tetap ada, terlihat oleh orang lain, dan isinya cepat basi.</p></aside>`,
       ],
       cek: {

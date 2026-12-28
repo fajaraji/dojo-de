@@ -2,7 +2,7 @@
 import { drills } from "./soal/sql-12.js";
 
 // Daftar harga pemasok beserta aturannya, berisi satu baris.
-const TABEL_HARGA = "create schema latihan;\ncreate table latihan.harga_pemasok (\n  baris_berkas  integer primary key,\n  sku           text not null references app.products (sku),\n  harga         numeric(12,2) check (harga > 0),\n  berlaku_mulai date not null,\n  dimuat_pada   timestamp not null default now(),\n  unique (sku, berlaku_mulai)\n);\ninsert into latihan.harga_pemasok (baris_berkas, sku, harga, berlaku_mulai)\nvalues (1, 'TK-10931', 63900, '2025-09-29');";
+const TABEL_HARGA = "create schema latihan;\ncreate table latihan.harga_pemasok (\n  baris_berkas  integer primary key,\n  sku           text not null references app.products (sku),\n  harga         numeric(12,2) check (harga > 0),\n  berlaku_mulai date not null,\n  dimuat_pada   timestamptz not null default now(),\n  unique (sku, berlaku_mulai)\n);\ninsert into latihan.harga_pemasok (baris_berkas, sku, harga, berlaku_mulai)\nvalues (1, 'TK-10931', 63900, '2025-09-29');";
 
 const SALINAN_PRODUK = "create schema latihan;\ncreate table latihan.produk as\nselect product_id, sku, product_name, brand, list_price, is_active from app.products;";
 

@@ -108,7 +108,7 @@ Soal lama sudah diperiksa. Jangan mengubah id, jenis, atau jawabannya. Yang bole
 
 Jenis soal: `sql`, `fix` (perbaiki query, punya `start`), `build` (membuat tabel, punya `verify`), `number` (`answerSql` atau `answerPy`), `choice` (`options`, `answer`), `explain` (`model`), `py` (`solution`, boleh `check`), `paste` (`command`, `expect`, `sampleOutput`). Untuk `sql`, tulis `ordered: true` kalau urutan dinilai dan sebut urutannya di prompt. Untuk `py`, prompt menyebut persis apa yang dicetak.
 
-Jenis soal yang diklik, seperti di ujian sertifikasi:
+Jenis soal yang diklik:
 
 | `kind` | Isi | `answer` |
 |---|---|---|

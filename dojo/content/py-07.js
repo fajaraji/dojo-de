@@ -501,7 +501,7 @@ print(re.sub(r"([0-9]{2})/([0-9]{2})/([0-9]{4})", r"\\3-\\2-\\1", "kirim 29/09/2
     },
     {
       title: "Polanya terlalu rakus",
-      topik: "^, $, |, \\\\s, *?, re.escape, re.split",
+      topik: "^, $, |, \\s, *?, re.escape, re.split",
       isi: [
         `<p>Daftar kode dari gudang datang dengan pemisah campur: titik koma, koma, dan garis tegak. <code>re.split</code> memecah teks menurut pola. Tanda <code>\\s*</code> berarti nol spasi atau lebih, dan <code>[;,|]</code> berarti salah satu dari tiga tanda itu.</p>`,
         { lang: "py", code: `import re
@@ -520,7 +520,7 @@ print(bool(re.search("1.000", "1x000")), bool(re.search(re.escape("1.000"), "1x0
       cek: {
         q: "Kamu mencari harga <code>1.500</code> di dalam teks dengan <code>re.search(\"1.500\", teks)</code>. Apa risikonya?",
         opsi: [
-          { t: "Teks seperti <code>1x500</code> ikut cocok", benar: true, kenapa: "Titik berarti karakter apa saja. Pakai re.escape atau tulis \\\\. di pola." },
+          { t: "Teks seperti <code>1x500</code> ikut cocok", benar: true, kenapa: "Titik berarti karakter apa saja. Pakai <code>re.escape</code>, atau tulis <code>\\.</code> di pola <code>r\"...\"</code>." },
           { t: "Titik membuat pencarian selalu gagal", kenapa: "Titik juga cocok dengan titik, jadi 1.500 tetap ditemukan." },
           { t: "Hanya awal teks yang diperiksa", kenapa: "search memeriksa di mana saja. Yang memeriksa awal saja adalah match." },
         ],

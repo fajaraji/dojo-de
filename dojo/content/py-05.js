@@ -469,7 +469,7 @@ print(len(dibayar), dibayar["shipping_fee"].sum())`, note: "Tujuh pesanan, ongki
       title: "Seberapa besar melesetnya untuk seluruh data?",
       topik: "merge, isin, how=\"left_anti\"",
       isi: [
-        `<p>Di hari Sabtu dua kesalahan saling menutupi. Tim keuangan bertanya: kalau cara yang sama dipakai untuk semua pesanan, berapa selisihnya?</p>`,
+        `<p>Di hari Sabtu dua kesalahan saling menutupi. Tim keuangan bertanya: kalau merge polos, tanpa memeriksa pesanan yang dibayar dua kali, dipakai untuk semua pesanan, berapa besar ongkir yang terhitung berlipat?</p>`,
         { lang: "py", code: `import pandas as pd
 
 orders = pd.read_csv("/data/app/orders.csv")
@@ -479,7 +479,7 @@ salah = orders.merge(payments, on="order_id")
 print(len(salah), salah["shipping_fee"].sum())
 
 benar = orders[orders["order_id"].isin(payments["order_id"])]
-print(len(benar), benar["shipping_fee"].sum())`, note: "Merge memberi 11715 baris dan ongkir 147559000. Yang benar 11488 pesanan dengan ongkir 144809000, jadi selisihnya 2750000. Keduanya cocok dengan SQL: <code>join</code> biasa dan <code>where exists</code>." },
+print(len(benar), benar["shipping_fee"].sum())`, note: "Merge memberi 11715 baris dan ongkir 147559000. Tanpa baris berlipat: 11488 pesanan dan ongkir 144809000, jadi yang terhitung dua kali 2750000. Keduanya cocok dengan SQL: <code>join</code> biasa dan <code>where exists</code>. Di sini pembayaran berstatus apa pun ikut. Angka untuk tim keuangan hanya memakai yang <code>success</code>: 11254 pesanan dengan ongkir 141943000." },
         `<p>Sisa pesanannya, yang tidak punya pembayaran sama sekali, diambil dengan <code>how="left_anti"</code>: baris kiri yang tidak punya pasangan di kanan. Cara ini ada sejak pandas 3.0.</p>`,
         { lang: "py", code: `import pandas as pd
 
@@ -491,9 +491,9 @@ for status, n in belum["status"].value_counts().items():
     print(status, n)`, note: "519 pesanan tanpa pembayaran: 513 dibatalkan, 4 dikirim, 2 diproses. 11488 + 519 = 12007, seluruh pesanan." },
       ],
       cek: {
-        q: "Setelah merge, jumlah baris naik dari 12007 menjadi 11715 walau 519 pesanan tidak punya pasangan. Kenapa bisa sebanyak itu?",
+        q: "Setelah merge ada 11715 baris, padahal hanya 11488 pesanan yang punya pembayaran. Dari mana 227 baris tambahannya?",
         opsi: [
-          { t: "Sebagian pesanan punya lebih dari satu pembayaran", benar: true, kenapa: "Pesanan yang punya dua pembayaran disalin menjadi dua baris, menutupi sebagian yang terbuang." },
+          { t: "Sebagian pesanan punya lebih dari satu pembayaran", benar: true, kenapa: "Ada 227 pesanan dengan dua pembayaran, dan setiap pesanan itu disalin menjadi dua baris." },
           { t: "Inner merge menyimpan baris tanpa pasangan", kenapa: "Inner merge justru membuang baris yang tidak punya pasangan." },
           { t: "merge membuat baris kosong sebagai pengganti", kenapa: "Inner merge tidak menambah baris kosong." },
         ],

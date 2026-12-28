@@ -30,6 +30,8 @@ def ambil(url, headers=None):
         g = GANGGUAN.pop(0)
         if g == "putus":
             raise _ue.URLError("timed out")
+        if g == "lama":
+            raise TimeoutError("The read operation timed out")
         if isinstance(g, tuple):
             raise _galat(url, g[0], {"Retry-After": str(g[1])})
         raise _galat(url, g)
@@ -210,7 +212,7 @@ print(len(CATATAN))`,
       why: "Empat halaman berisi data (40, 40, 40, 30), lalu loop masih harus meminta halaman 5 untuk mengetahui bahwa halaman itu kosong. Jadi 5 permintaan. Memakai <code>total_pages</code> atau <code>total</code> menghemat satu permintaan, yang terasa kalau kuotanya 60 per jam.",
       hint: "Hitung halaman yang berisi data untuk 150 produk, lalu tambahkan permintaan yang menemukan halaman kosong." },
     { id: "pipe-02-10", kind: "py", level: "wawancara", setup: API_TIRUAN,
-      prompt: "Pertanyaan wawancara: \"Bagaimana pipeline-mu menangani API yang kadang gagal?\" Tulis <code>ambil_dengan_retry(url, maks_coba=4, jeda_awal=1, tidur=time.sleep)</code> yang memanggil <code>ambil(url)</code> dengan aturan: (1) <code>urllib.error.HTTPError</code> berkode 429 atau 500 ke atas, dan <code>urllib.error.URLError</code> lain (jaringan putus), diulang; (2) HTTPError lain langsung dilempar ulang tanpa menunggu; (3) jeda dimulai dari <code>jeda_awal</code> dan dikali dua sesudah setiap kegagalan, tetapi kalau error punya header <code>Retry-After</code>, jeda kali itu memakai angka dari header; (4) setiap jeda dijalankan dengan memanggil <code>tidur(detik)</code>; (5) kalau percobaan ke-<code>maks_coba</code> gagal, error-nya dilempar ulang tanpa menunggu. Fungsimu tidak perlu mencetak apa pun; kode pemeriksa akan memanggilnya dengan beberapa pola kegagalan dan mencetak jeda yang tercatat.",
+      prompt: "Pertanyaan wawancara: \"Bagaimana pipeline-mu menangani API yang kadang gagal?\" Tulis <code>ambil_dengan_retry(url, maks_coba=4, jeda_awal=1, tidur=time.sleep)</code> yang memanggil <code>ambil(url)</code> dengan aturan: (1) <code>urllib.error.HTTPError</code> berkode 429 atau 500 ke atas, <code>urllib.error.URLError</code> lain (jaringan putus), dan <code>TimeoutError</code> (server terlalu lama menjawab), diulang; (2) HTTPError lain langsung dilempar ulang tanpa menunggu; (3) jeda dimulai dari <code>jeda_awal</code> dan dikali dua sesudah setiap kegagalan, tetapi kalau error punya header <code>Retry-After</code>, jeda kali itu memakai angka dari header; (4) setiap jeda dijalankan dengan memanggil <code>tidur(detik)</code>; (5) kalau percobaan ke-<code>maks_coba</code> gagal, error-nya dilempar ulang tanpa menunggu. Fungsimu tidak perlu mencetak apa pun; kode pemeriksa akan memanggilnya dengan beberapa pola kegagalan dan mencetak jeda yang tercatat.",
       start: `import time
 import urllib.error
 
@@ -233,7 +235,7 @@ def ambil_dengan_retry(url, maks_coba=4, jeda_awal=1, tidur=time.sleep):
             tunggu = jeda
             if err.headers.get("Retry-After") is not None:
                 tunggu = int(err.headers["Retry-After"])
-        except urllib.error.URLError:
+        except (urllib.error.URLError, TimeoutError):
             if coba == maks_coba:
                 raise
             tunggu = jeda
@@ -243,7 +245,7 @@ def ambil_dengan_retry(url, maks_coba=4, jeda_awal=1, tidur=time.sleep):
 import urllib.error
 
 URL = "https://api.tokokita.example/v1/products?page=1&per_page=5"
-for pola in [[503, "putus", 502], [(429, 7), 500], [503, 503, 503, 503], [404]]:
+for pola in [[503, "putus", 502], ["lama"], [(429, 7), 500], [503, 503, 503, 503], [404]]:
     GANGGUAN.clear()
     GANGGUAN.extend(pola)
     jeda = []
@@ -251,9 +253,11 @@ for pola in [[503, "putus", 502], [(429, 7), 500], [503, 503, 503, 503], [404]]:
         teks = ambil_dengan_retry(URL, tidur=jeda.append)
         print(pola, "berhasil", len(json.loads(teks)["data"]), jeda)
     except urllib.error.HTTPError as err:
-        print(pola, "menyerah", err.code, jeda)`,
-      why: "Hasil yang benar: [503, 'putus', 502] berhasil dengan jeda [1, 2, 4]; [(429, 7), 500] berhasil dengan jeda [7, 2] (Retry-After 7 dipakai sekali, sedangkan hitungan backoff tetap berjalan 1 lalu 2); empat kali 503 menyerah dengan jeda [1, 2, 4] tanpa menunggu sesudah percobaan terakhir; 404 menyerah tanpa jeda. Di wawancara, sebut juga: hanya kegagalan sementara yang diulang, jumlah percobaan dibatasi, dan kegagalan akhir dilaporkan supaya pipeline berhenti dengan jelas.",
-      hint: "Tangkap <code>urllib.error.HTTPError</code> lebih dulu, baru <code>urllib.error.URLError</code>, karena HTTPError adalah turunan URLError. Contoh retry di atas hampir sama; bedanya, di soal ini fungsi tidak mencetak apa pun." },
+        print(pola, "menyerah", err.code, jeda)
+    except TimeoutError:
+        print(pola, "TimeoutError tidak ditangkap", jeda)`,
+      why: "Hasil yang benar: [503, 'putus', 502] berhasil dengan jeda [1, 2, 4]; ['lama'] berhasil dengan jeda [1]; [(429, 7), 500] berhasil dengan jeda [7, 2] (Retry-After 7 dipakai sekali, sedangkan hitungan backoff tetap berjalan 1 lalu 2); empat kali 503 menyerah dengan jeda [1, 2, 4] tanpa menunggu sesudah percobaan terakhir; 404 menyerah tanpa jeda. Di wawancara, sebut juga: hanya kegagalan sementara yang diulang, jumlah percobaan dibatasi, dan kegagalan akhir dilaporkan supaya pipeline berhenti dengan jelas.",
+      hint: "Tangkap <code>urllib.error.HTTPError</code> lebih dulu, baru <code>urllib.error.URLError</code>, karena HTTPError adalah turunan URLError. <code>TimeoutError</code> bukan turunan keduanya, jadi sebutkan juga. Contoh retry di atas hampir sama; bedanya, di soal ini fungsi tidak mencetak apa pun." },
     { id: "pipe-02-11", kind: "py", setup: API_TIRUAN, prompt: "Fungsi <code>ambil(url)</code> untuk API tiruan sudah disiapkan. Ambil semua halaman produk dengan <code>per_page=50</code> (berhenti sesudah halaman ke-<code>total_pages</code>). Untuk setiap halaman, tulis teks respons <b>apa adanya</b> ke <code>/kerja/raw/products/2025-10-31/page_N.json</code> (N = nomor halaman) sebelum diubah dengan <code>json.loads</code>. Buat foldernya kalau belum ada. Cetak <code>produk: N</code>. Kode pemeriksa lalu mencetak nama berkas di folder itu dan memeriksa apakah isinya sama persis dengan respons API.",
       start: `import json
 from pathlib import Path

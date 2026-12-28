@@ -289,9 +289,10 @@ select ctid as alamat from latihan.stok where sku = 'A1';`, siap: "tabel stok ya
         `<p>Kode errornya <code>40001</code>. Setiap error PostgreSQL punya kode lima karakter seperti ini, namanya <b>SQLSTATE</b>, supaya program mengenali jenis errornya tanpa membaca pesannya. Error ini bisa muncul di perintah mana pun atau saat COMMIT. Aplikasi wajib menangkapnya dan <b>mengulang seluruh transaksi</b>, termasuk pembacaan dan keputusannya, bukan hanya perintah yang gagal.</p>
 <pre>ulangi paling banyak 3 kali:
     jalankan seluruh transaksi (baca, putuskan, tulis, COMMIT)
-    berhasil       -> selesai
-    error 40001    -> ROLLBACK, lalu ulangi dari awal
-    error lain     -> laporkan, jangan diulang</pre>
+    berhasil                -> selesai
+    error 40001 atau 40P01  -> ROLLBACK, lalu ulangi dari awal
+    error lain              -> laporkan, jangan diulang</pre>
+<p><code>40P01</code> adalah kode deadlock, yaitu dua transaksi yang saling menunggu. Kejadiannya kamu lihat di bagian "Saling menunggu" di bab ini.</p>
 <p>Di SQL Server, padanannya error 3960 pada tingkat SNAPSHOT (baris yang mau kamu ubah sudah diubah orang lain sesudah snapshot-mu), dan error 1205 pada deadlock. Keduanya juga diselesaikan dengan mengulang transaksi.</p>
 <p>Supaya jarang diulang: buat transaksinya pendek, dan jangan menunggu jawaban pengguna di tengah transaksi.</p>`,
       ],
@@ -440,7 +441,7 @@ IF @@ROWCOUNT = 0 THROW 50002, 'data sudah diubah orang lain', 1;</pre>`,
           ["", "<code>update ... where sku = 'A1'</code><br>menunggu A", "B menunggu A1: lingkaran tertutup", ""],
           ["lanjut, bisa <code>commit</code>", "<code>ERROR: deadlock detected</code>", "hanya perubahan A yang tersimpan", "Database memilih korban sendiri; kamu tidak bisa mengandalkan siapa."],
         ]),
-        `<p>Itu <b>deadlock</b>. Database mendeteksinya sendiri dan membatalkan salah satu. Di PostgreSQL pesannya berbentuk seperti ini (nomor prosesnya contoh):</p>
+        `<p>Itu <b>deadlock</b>. Database mendeteksinya sendiri dan membatalkan salah satu. Di PostgreSQL kodenya <code>40P01</code> dan pesannya berbentuk seperti ini (nomor prosesnya contoh):</p>
 <pre>ERROR:  deadlock detected
 DETAIL: Process 812 waits for ShareLock on transaction 5531; blocked by process 815.
         Process 815 waits for ShareLock on transaction 5530; blocked by process 812.
@@ -573,7 +574,7 @@ WHERE request_status = 'WAIT';</pre>
     { pg: "for update", tsql: "WITH (UPDLOCK)", note: "Petunjuk di tabel, bukan di akhir query." },
     { pg: "for update skip locked", tsql: "WITH (UPDLOCK, READPAST)", note: "Untuk antrean." },
     { pg: "set lock_timeout = '3s'", tsql: "SET LOCK_TIMEOUT 3000", note: "T-SQL memakai milidetik." },
-    { pg: "error 40001", tsql: "error 3960 (SNAPSHOT), 1205 (deadlock)", note: "Semuanya dijawab dengan mengulang transaksi." },
+    { pg: "error 40001, 40P01 (deadlock)", tsql: "error 3960 (SNAPSHOT), 1205 (deadlock)", note: "Semuanya dijawab dengan mengulang transaksi." },
     { pg: "create index concurrently", tsql: "WITH (ONLINE = ON)", note: "Tergantung edisi SQL Server." },
   ],
   summary: [

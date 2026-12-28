@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { checkKlik, kunciKlik } from "../../app/drills.js";
-import { bentukHtml, klikHtml, lessonHtml, nilaiUjian } from "../../app/lesson.js";
+import { bentukHtml, klikHtml } from "../../app/lesson.js";
 import { groupsOf, PART } from "../../app/bagian.js";
 import { alamatCakupan, halamanIstilah, halamanPerintah } from "../../app/rujukan.js";
 import { letakTopik, periksaTopik, topikLama } from "../lib/topik.mjs";
@@ -38,32 +38,10 @@ test("tampilan soal klik: pilihan tertandai, dan setelah dinilai yang benar dan 
   for (const d of Object.values(SOAL)) assert.doesNotMatch(klikHtml(d, undefined), /aria-pressed="true"|right|wrong/, d.kind);
   assert.equal(klikHtml(SOAL.multi, [0, 1]).split('aria-pressed="true"').length - 1, 2);
   assert.match(klikHtml(SOAL.order, [2, 0]), /<span class="no">2<\/span><span>satu/);
-  const dinilai = klikHtml(SOAL.multi, [0, 1], true);
-  assert.equal(dinilai.split("opt right").length - 1, 2); assert.equal(dinilai.split("opt wrong").length - 1, 1);
-  assert.equal(dinilai.split(" disabled").length - 1, 4);
   assert.match(klikHtml(SOAL.match, [2, null]), /<option value="2" selected>k3/);
   assert.match(klikHtml(SOAL.match, []), />k1</, "tag HTML tidak boleh tampil di pilihan");
   assert.match(kunciKlik(SOAL.order), /<ol><li>tiga<\/li><li>satu<\/li><li>dua<\/li><\/ol>/);
   assert.match(kunciKlik(SOAL.yesno), /<b>Ya<\/b>: s1.*<b>Tidak<\/b>: s2/);
-});
-
-test("simulasi ujian: tombol Selesai sebelum dinilai, lalu nilai per bagian ujian dan pembahasan", () => {
-  const L = { id: "x-01", part: "cloud", title: "Ujian", goals: ["g"], summary: ["s"], terms: [], tsql: [], minutes: 100, sections: [], lead: "l", topik: "t",
-    exam: { minutes: 100, nilai: true, domain: { 1: "Satu", 2: "Dua" }, kasus: { toko: { judul: "Kasus toko", html: "<p>Isi kasus.</p>" } } },
-    drills: Object.values(SOAL).map((d, i) => ({ ...d, domain: i < 2 ? 1 : 2, ...(i > 2 ? { kasus: "toko" } : {}) })) };
-  const buka = (state) => lessonHtml(L, { index: 0, total: 1, at: 1, state: { progress: {}, tries: {}, drafts: {}, baca: {}, ...state } });
-  const awal = buka({});
-  assert.match(awal, /ujian-selesai/); assert.doesNotMatch(awal, /Nilaimu|class="fb/);
-  assert.equal(awal.split('<section class="kasus">').length - 1, 1, "studi kasus tampil utuh sekali, di atas soal pertamanya");
-  assert.equal(awal.split("Buka lagi studi kasus Kasus toko").length - 1, 1, "soal berikutnya bisa membuka lagi ceritanya di tempat");
-  assert.match(awal, /id="terjawab">0 dari 5 terjawab/);
-  assert.match(buka({ jawab: { a: 1, b: [], e: [null, null] } }), /id="terjawab">1 dari 5 terjawab/, "pilihan yang dikosongkan lagi tidak dihitung");
-  const jawab = { a: 1, b: [0, 1], c: [true, false] };
-  const n = nilaiUjian(L, L.drills, jawab);
-  assert.equal(n.persen, 50); assert.equal(n.kosong, 2);
-  assert.deepEqual([...n.per.values()], [{ dapat: 1.5, dari: 2 }, { dapat: 1, dari: 3 }]);
-  const akhir = buka({ jawab, ujian: { "x-01": 1 } });
-  assert.match(akhir, /Nilaimu 50%/); assert.equal(akhir.split('class="fb').length - 1, 5); assert.doesNotMatch(akhir, /ujian-selesai/);
 });
 
 test("tabel bentuk umum perintah aman dari HTML dan punya judul kelompok", () => {

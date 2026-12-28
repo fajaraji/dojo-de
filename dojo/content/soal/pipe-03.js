@@ -311,7 +311,7 @@ print(boleh_jalan("one_failed", ["success", "failed"]), boleh_jalan("one_failed"
       hint: "Pakai <code>all(...)</code> dan <code>any(...)</code>." },
     { id: "pipe-03-20", kind: "choice", prompt: "Di mana password database sebuah DAG sebaiknya disimpan?",
       options: ["Connection Airflow atau variabel lingkungannya", "Ditulis di berkas DAG sebagai konstanta", "Di XCom, lalu dibaca task berikutnya", "Di nama task, supaya mudah dicari"], answer: 0,
-      why: "Berkas DAG ikut tersimpan di Git, dan XCom tersimpan di database Airflow untuk nilai antar task. Connection dibuat untuk hal ini dan passwordnya disimpan terenkripsi.",
+      why: "Berkas DAG ikut tersimpan di Git, dan XCom tersimpan di database Airflow untuk nilai antar task. Connection dibuat untuk hal ini, dan passwordnya disimpan terenkripsi kalau kunci enkripsi Airflow terisi.",
       hint: "Pikirkan apa yang ikut ter-commit." },
     { id: "pipe-03-21", kind: "py", prompt: "<code>log</code> berisi log sebuah task, sudah disiapkan. Cetak baris terakhirnya.",
       setup: `log = """[info] mulai

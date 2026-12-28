@@ -16,7 +16,7 @@ export const drills = [
     why: "Ketiganya berbeda dalam siapa yang menunggu.", hint: "Siapa yang memegang slot?" },
   { id: "pipe-07-06", kind: "number", level: "menengah", prompt: "Delapan sensor <code>poke</code> menunggu 3 jam di worker berkapasitas 16 slot. Berapa slot tersisa untuk task lain selama mereka menunggu?",
     answerPy: "print(16 - 8)", why: "Setiap sensor poke memegang satu slot sepanjang menunggu.", hint: "Slot dipegang terus." },
-  { id: "pipe-07-07", kind: "multi", prompt: "Mana pernyataan benar tentang callback?", options: ["on_failure_callback bisa dipasang lewat default_args", "Error di callback tercatat di log dag processor", "Menandai task gagal dari UI memanggil on_failure_callback", "Callback boleh berupa daftar fungsi"], answer: [0, 1, 3],
+  { id: "pipe-07-07", kind: "multi", prompt: "Mana pernyataan benar tentang callback?", options: ["on_failure_callback bisa dipasang lewat default_args", "Error di callback yang dipasang langsung di DAG(...) tercatat di log dag processor", "Menandai task gagal dari UI memanggil on_failure_callback", "Callback boleh berupa daftar fungsi"], answer: [0, 1, 3],
     why: "Perubahan status dari UI atau CLI tidak memanggil callback.", hint: "Satu pernyataan salah." },
   { id: "pipe-07-08", kind: "choice", prompt: "Kamu ingin peringatan 30 menit sebelum pukul 06:00 kalau run belum selesai. Acuan adalah logical date pukul 02:00. Selang (interval) yang benar?",
     options: ["3 jam 30 menit", "4 jam 30 menit", "30 menit", "6 jam"], answer: 0, why: "02:00 ditambah 3 jam 30 menit adalah 05:30, tiga puluh menit sebelum 06:00.", hint: "Hitung jam sasaran dulu." },

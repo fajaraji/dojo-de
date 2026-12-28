@@ -40,15 +40,15 @@ where order_ts >= '2025-09-02' and status <> 'cancelled';`,
   },
   {
     id: "kerja-02-04", kind: "sql",
-    prompt: "Kriteria diterima: \"daftar tindak lanjut hanya berisi pelanggan yang pernah memesan (bukan dibatalkan) dan tidak memesan lagi sejak <code>2025-08-02</code>\". Tulis query yang menghitung pelanggan seperti itu sebagai <code>jumlah</code>.",
-    start: "select count(*) as jumlah\nfrom app.orders\nwhere order_ts < '2025-08-02';",
+    prompt: "Kriteria diterima: \"daftar tindak lanjut hanya berisi pelanggan yang pernah memesan (bukan dibatalkan) dan tidak memesan lagi sejak <code>2025-08-03</code>, 90 hari sebelum 1 November\". Tulis query yang menghitung pelanggan seperti itu sebagai <code>jumlah</code>.",
+    start: "select count(*) as jumlah\nfrom app.orders\nwhere order_ts < '2025-08-03';",
     solution: `select count(*) as jumlah
 from (
   select customer_id
   from app.orders
   where status <> 'cancelled'
   group by customer_id
-  having max(order_ts) < '2025-08-02'
+  having max(order_ts) < '2025-08-03'
 ) as lama;`,
     checkNames: true,
     why: "Ambil tanggal pesanan terakhir tiap pelanggan dengan MAX, lalu saring dengan HAVING. Menyaring order_ts < tanggal di WHERE keliru, karena pelanggan yang juga memesan sesudahnya tetap ikut.",

@@ -129,7 +129,7 @@ export default {
 <li><b><code>NATURAL JOIN</code></b> mencocokkan semua kolom bernama sama, termasuk yang tidak kamu maksud.</li>
 <li><b><code>count(*)</code> pada kalender yang di-LEFT JOIN</b> memberi 1 untuk hari kosong. Hitung kolom tabel kanan.</li>
 <li><b>Alias SELECT di HAVING atau WHERE</b> ditolak, karena alias baru dibuat sesudah keduanya dikerjakan. Yang ini memunculkan error.</li></ol>
-<p>Ujian ini hanya memakai materi Bagian 1. Topik SQL berikut belum masuk, karena baru dibahas di Bagian 2: <a href="#sql-15">subtotal, pivot, dan statistik</a>, <a href="#sql-16">query untuk setiap baris dan pola teks</a>, <a href="#sql-17">kode yang disimpan di database</a>, <a href="#sql-18">transaksi dan lock</a>, serta <a href="#sql-19">partisi dan query lambat</a>.</p>`,
+<p>Ujian ini hanya memakai materi Bagian 1. Topik SQL berikut belum masuk, karena baru dibahas di Bagian 2: <a href="#sql-15">subtotal, pivot, dan statistik</a>, <a href="#sql-16">query untuk setiap baris dan pola teks</a>, <a href="#sql-17">kode yang disimpan di database</a>, <a href="#sql-18">lock dan tingkat isolasi transaksi</a>, serta <a href="#sql-19">partisi dan mencari sebab query lambat</a>.</p>`,
       ],
     },
   ],
