@@ -87,8 +87,10 @@ test("setiap bab baru punya tempat di menu dan nama kelompok", async () => {
 test("penjaga topik menemukan topik yang hilang dan yang hanya disebut sekali", () => {
   const L = { id: "sql-16", sections: [{ title: "Satu", isi: ["<p>LATERAL dipakai di sini. LATERAL lagi. <code>x ~* 'a'</code></p>", { sql: "select distinct on (a) a from t" }] }], drills: [] };
   assert.deepEqual(letakTopik(L, "lateral").halaman, [{ no: 1, n: 2 }]);
-  const m = periksaTopik(L).join("\n");
+  const semua = periksaTopik(L), m = semua.filter(x => x.startsWith("topik wajib")).join("\n");
   assert.match(m, /"QUALIFY" belum dibahas/); assert.match(m, /"DISTINCT ON" hanya disebut sekali \(halaman 1\)/); assert.doesNotMatch(m, /"LATERAL"/);
+  // sql-16 sudah terbit, jadi bab contoh yang hampir kosong ini juga dilaporkan kehilangan perintah yang pernah diajarkan
+  assert.ok(semua.includes('perintah "LATERAL" pernah diajarkan di bab ini, sekarang hilang'));
 });
 
 const kerangka = (await Promise.all(LESSON_ORDER.map(loadLesson))).filter(L => L.draft).length;

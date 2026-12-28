@@ -101,3 +101,9 @@ Ditolak: memasang Polars dan DuckDB di browser, karena butuh mengunduh paket bar
 |---|---|
 | 28 Des 2026 | Pengukuran kekurangan; rencana |
 | 28 Des 2026 | Aturan dan aplikasi (A): jenis soal ujian, simulasi bernilai, halaman Semua perintah, Semua istilah, dan Daftar cakupan, penjaga topik |
+| 28 Des 2026 | B, gelombang 1: SQL, model data, dan alat laptop (`d685000`) |
+| 28 Des 2026 | Situs memuat ulang sendiri kalau deploy menyajikan berkas lama dan baru bercampur (`9061c0f`) |
+| 28 Des 2026 | B, gelombang 2: Python dasar (`acba30c`), cloud dan Fabric dasar (`739c943`), pipeline (`7131c36`) |
+| 28 Des 2026 | B, gelombang 3: pandas, log, streaming, NoSQL, Terraform, keamanan, jembatan DP-700 (`a0beed7`) |
+| 28 Des 2026 | B, gelombang 4: portofolio, wawancara, dan persiapan karier (`faca116`). Seluruh 51 bab lama sudah lengkap |
+| 28 Des 2026 | D, bab baru `sql-15` (laporan dan statistik) dan `sql-16` (LATERAL, APPLY, QUALIFY, regular expression) |
