@@ -1,0 +1,19 @@
+{
+"0-1": {"galat":{"code":"42703","message":"column \"shipping_fee\" does not exist"}},
+"0-3": {"k":["channel","ongkir"],"a":[0,1],"n":3,"r":[["android","36000.00"],["ios","0.00"],["web","48000.00"]]},
+"1-1": {"k":["order_id","shipping_fee","delivery_fee"],"a":[1,1,1],"n":4,"r":[["104487","12000.00",null],["104488","9000.00",null],["104489","15000.00",null],["104490","0.00",null]]},
+"2-3": {"k":["order_id","shipping_fee","delivery_fee"],"a":[1,1,1],"n":2,"r":[["104487","20000.00","20000.00"],["900001","9000.00","9000.00"]]},
+"3-1": {"k":["semua","sudah_terisi","belum"],"a":[1,1,1],"n":1,"r":[["12007","4000","8007"]]},
+"3-3": {"k":["baris_beda","total_lama","total_baru"],"a":[1,1,1],"n":1,"r":[["0","151132000.00","151132000.00"]]},
+"4-1": {"k":["column_name","is_nullable"],"a":[0,0],"n":5,"r":[["order_id","YES"],["order_ts","YES"],["channel","YES"],["status","YES"],["delivery_fee","NO"]]},
+"4-3": {"galat":{"code":"2BP01","message":"cannot drop column shipping_fee of table pesanan because other objects depend on it"}},
+"5-3": {"out":"Pertama kali:\nV001 dijalankan\nV002 dijalankan\nDiulang:\nV001 dilewati, sudah pernah\nV002 dilewati, sudah pernah\nSetelah V001 disunting orang:\nV001 DITOLAK: isinya berubah sejak dijalankan"},
+"7-1": {"out":"{'lingkungan': 'staging', 'db_host': 'db-staging.internal', 'per_batch': 4000, 'kirim_email': False}\nDitolak: APP_ENV harus salah satu dari ['dev', 'prod', 'staging'], bukan None"},
+"8-1": {"out":"Diuji : sha256:ee69a2202b60\nRabu  : sha256:009102d661b0\nSama? : False"},
+"10-1": {"k":["periksa","lulus"],"a":[0,0],"n":4,"r":[["ada barisnya","true"],["kolom baru terisi","true"],["kolom lama dan baru sama","true"],["tidak ada ongkir minus","true"]]},
+"11-1": {"k":["channel","biru","hijau","selisih"],"a":[0,1,1,1],"n":3,"r":[["android","3112000.00","3052000.00","60000.00"],["ios","1553000.00","1516000.00","37000.00"],["web","2506000.00","2436000.00","70000.00"]]},
+"12-1": {"out":"  5% -> 86 pelanggan\n 25% -> 383 pelanggan\n100% -> 1500 pelanggan"},
+"12-3": {"k":["order_id","ongkir_lama","ongkir_dipakai"],"a":[1,1,1],"n":8,"r":[["104487","12000.00","12000.00"],["104488","9000.00","9000.00"],["104489","15000.00","15000.00"],["104490","0.00","0.00"],["104491","9000.00","9000.00"],["104492","9000.00","9000.00"],["104493","18000.00","18000.00"],["104494","12000.00","12000.00"]]},
+"13-1": {"k":["total","baris"],"a":[1,1],"n":1,"r":[["84000.00","8"]]},
+"16-3": {"out":"cmFoYXNpYS1kYi1wcm9k\nrahasia-db-prod"}
+}

@@ -1,0 +1,43 @@
+# Sumber klaim bab cloud-10 (dibaca 28 Desember 2026)
+
+- Tiga lapisan Snowflake; warehouse tidak berbagi mesin → https://docs.snowflake.com/en/user-guide/intro-key-concepts
+- Credit per jam per ukuran (Gen1), minimal 60 detik, per detik, auto-suspend dan auto-resume aktif, multi-cluster Enterprise → https://docs.snowflake.com/en/user-guide/warehouses-overview
+- Bawaan XSMALL, AUTO_SUSPEND 600, AUTO_RESUME TRUE, pemeriksaan sekitar tiap 30 detik, SCALING_POLICY STANDARD → https://docs.snowflake.com/en/sql-reference/sql/create-warehouse
+- ECONOMY mendahulukan hemat credit → https://docs.snowflake.com/en/user-guide/warehouses-multicluster
+- Cache warehouse hilang saat suspend → https://docs.snowflake.com/en/user-guide/warehouses-considerations
+- Cloud services ditagih kalau lewat 10% (contoh 100/13/103) → https://docs.snowflake.com/en/user-guide/cost-understanding-compute
+- Micro-partition 50-500 MB belum dimampatkan, catatan min/maks, pruning → https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions
+- Clustering key: 3-4 kolom, kardinalitas rendah dulu, tabel besar, memakan credit dan penyimpanan → https://docs.snowflake.com/en/user-guide/tables-clustering-keys
+- Result cache 24 jam, maksimum 31 hari, syarat pemakaian ulang, USE_CACHED_RESULT, RESULT_SCAN → https://docs.snowflake.com/en/user-guide/querying-persisted-results
+- ON_ERROR bawaan ABORT_STATEMENT, FORCE, VALIDATION_MODE → https://docs.snowflake.com/en/sql-reference/sql/copy-into-table
+- File format TYPE bawaan CSV, SKIP_HEADER 0 → https://docs.snowflake.com/en/sql-reference/sql/create-file-format
+- Jenis stage, PUT dari SnowSQL/CLI/driver → https://docs.snowflake.com/en/user-guide/data-load-local-file-system-stage
+- Snowpipe: serverless, AUTO_INGEST bawaan FALSE, per GB, SKIP_FILE, ingatan 14 hari lawan 64 hari, urutan tidak dijamin → https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro
+- Stream: kolom METADATA$, offset maju hanya lewat DML, stale → https://docs.snowflake.com/en/user-guide/streams-intro
+- APPEND_ONLY bawaan FALSE → https://docs.snowflake.com/en/sql-reference/sql/create-stream
+- Task dibuat suspended, AFTER, WHEN, retry 0, suspend setelah 10 gagal → https://docs.snowflake.com/en/sql-reference/sql/create-task
+- Serverless task, SCHEDULE cron → https://docs.snowflake.com/en/user-guide/tasks-intro
+- Dynamic table: TARGET_LAG minimal 60 detik, DOWNSTREAM → https://docs.snowflake.com/en/user-guide/dynamic-tables-about
+- FLATTEN (OUTER bawaan FALSE, INDEX), VARIANT 128 MB → https://docs.snowflake.com/en/sql-reference/functions/flatten dan https://docs.snowflake.com/en/sql-reference/data-types-semistructured
+- Notasi titik dua, titik, cast menghapus kutip → https://docs.snowflake.com/en/user-guide/querying-semistructured
+- QUALIFY: urutan pengerjaan, bukan SQL standar → https://docs.snowflake.com/en/sql-reference/constructs/qualify
+- Time Travel bawaan 1 hari, Enterprise sampai 90, AT/BEFORE, UNDROP → https://docs.snowflake.com/en/user-guide/data-time-travel
+- Fail-safe 7 hari, hanya Snowflake → https://docs.snowflake.com/en/user-guide/data-failsafe
+- Clone: hak wadah tidak ikut, task suspended → https://docs.snowflake.com/en/user-guide/object-clone
+- Role bawaan → https://docs.snowflake.com/en/user-guide/security-access-control-overview ; GRANT → https://docs.snowflake.com/en/sql-reference/sql/grant-privilege
+- Masking policy (Enterprise, satu per kolom) → https://docs.snowflake.com/en/user-guide/security-column-ddm-intro ; row access policy → https://docs.snowflake.com/en/user-guide/security-row-intro
+- Resource monitor: hanya warehouse, hanya ACCOUNTADMIN, SUSPEND lawan SUSPEND_IMMEDIATE, budget → https://docs.snowflake.com/en/user-guide/resource-monitors
+- Trial 30 hari tanpa informasi pembayaran → https://docs.snowflake.com/en/user-guide/admin-trial-account
+- BigQuery slot, fair scheduling → https://docs.cloud.google.com/bigquery/docs/slots
+- On-demand 6,25 USD/TiB, 1 TiB gratis, minimum 10 MB, tarif edition 0,04/0,06/0,10, gratis untuk error dan cache → https://cloud.google.com/bigquery/pricing
+- Sampai 2.000 slot on-demand, reservation → https://docs.cloud.google.com/bigquery/docs/reservations-intro
+- Dry run, maximum bytes billed, LIMIT → https://docs.cloud.google.com/bigquery/docs/running-queries dan https://docs.cloud.google.com/bigquery/docs/best-practices-costs
+- INT64 8, TIMESTAMP 8, STRING 2 + panjang UTF-8 → https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/data-types
+- Cache 24 jam → https://docs.cloud.google.com/bigquery/docs/cached-results
+- Partisi: jenis, 10.000, require_partition_filter, tidak bisa diubah langsung, dry run setelah pruning → https://docs.cloud.google.com/bigquery/docs/partitioned-tables
+- Cluster: 4 kolom, urutan berpengaruh, perkiraan batas atas, recluster gratis → https://docs.cloud.google.com/bigquery/docs/clustered-tables
+- ARRAY/STRUCT, UNNEST, LEFT JOIN, 15 tingkat → https://docs.cloud.google.com/bigquery/docs/arrays dan https://docs.cloud.google.com/bigquery/docs/nested-repeated
+- Scheduled query: 5 menit, @run_date, @run_time, UTC, jam bulat → https://docs.cloud.google.com/bigquery/docs/scheduling-queries
+- Sandbox 10 GiB, 1 TiB, 60 hari, tanpa DML dan streaming → https://docs.cloud.google.com/bigquery/docs/sandbox
+- Time travel BigQuery 7 hari bawaan, minimum 2 → https://docs.cloud.google.com/bigquery/docs/time-travel
+- QUALIFY BigQuery → https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax
