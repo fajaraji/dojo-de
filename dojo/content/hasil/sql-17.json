@@ -1,0 +1,21 @@
+{
+"0-1": {"k":["status","baris"],"a":[0,1],"n":4,"r":[["completed","73"],["processing","109"],["returned","15"],["shipped","168"]]},
+"1-1": {"k":["baris"],"a":[1],"n":1,"r":[["73"]]},
+"2-1": {"k":["pesan"],"a":[0],"n":1,"r":[["baru 290, berubah 75"]]},
+"3-1": {"galat":{"code":"P0001","message":"kiriman kosong, pemuatan dihentikan"}},
+"4-1": {"k":["channel","pesanan","ongkir"],"a":[0,1,1],"n":3,"r":[["android","3","36000.00"],["ios","1","0.00"],["web","4","48000.00"]]},
+"4-3": {"k":["channel","pesanan","ongkir"],"a":[0,1,1],"n":3,"r":[["android","3","36000.00"],["ios","1","0.00"],["web","4","48000.00"]]},
+"5-1": {"k":["urutan","isi"],"a":[1,0],"n":3,"r":[["1","104487 completed"],["2","104488 returned"],["3","104489 completed"]]},
+"6-1": {"k":["line_no","nilai"],"a":[1,1],"n":3,"r":[["1","450900.00"],["2","339900.00"],["3","443700.00"]]},
+"7-1": {"k":["baris","produk","qty","nilai"],"a":[1,0,1,1],"n":3,"r":[["1","Earphone Bluetooth Satria Biru","1","450900.00"],["2","Wajan Anti Lengket 26cm Cendana Hijau","1","339900.00"],["3","Toples Kaca 1L Lumbung","3","443700.00"]]},
+"8-1": {"k":["baris"],"a":[1],"n":1,"r":[["12297"]]},
+"9-1": {"k":["p_diubah","p_ditambah"],"a":[1,1],"n":1,"r":[["75","290"]]},
+"10-1": {"k":["status","pesan"],"a":[0,0],"n":1,"r":[["completed","23505: duplicate key value violates unique constraint \"pesanan_pkey\""]]},
+"12-1": {"k":["table_name"],"a":[0],"n":2,"r":[["pesanan_2025_09"],["pesanan_2025_10"]]},
+"13-1": {"k":["isian","baris"],"a":[0,1],"n":2,"r":[["isian wajar","1"],["isian jahat","1500"]]},
+"13-3": {"k":["nomor","nama","keterangan"],"a":[1,0,0],"n":4,"r":[["1","Hadi Halim","Direktur"],["2","Oki Kurniawan","Manajer"],["3","Wahyu Hutapea","Manajer"],["4","Galih Siregar","Manajer"]]},
+"13-5": {"k":["baris"],"a":[1],"n":1,"r":[["0"]]},
+"14-1": {"k":["order_id","status_lama","status_baru","diubah_oleh"],"a":[1,0,0,0],"n":2,"r":[["104487","completed","cancelled","postgres"],["104489","completed","cancelled","postgres"]]},
+"15-1": {"k":["pertama","kedua","terakhirku"],"a":[1,1,1],"n":1,"r":[["100","101","101"]]},
+"15-3": {"k":["id","baris"],"a":[1,1],"n":2,"r":[["1","365"],["3","120"]]}
+}
