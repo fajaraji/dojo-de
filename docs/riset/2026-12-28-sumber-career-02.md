@@ -1,0 +1,21 @@
+# Sumber tambahan career-02 (dibaca 28 Desember 2026 lewat agen web-fetch)
+
+- Tanda employee, worker, self-employed, contractor; status hukum bisa beda dengan status pajak → https://www.gov.uk/employment-status
+- IR35/off-payroll: kapan berlaku, klien biasanya menentukan, klien kecil non-publik: perantara pekerja → https://www.gov.uk/guidance/understanding-off-payroll-working-ir35
+- "inside IR35" di iklan → https://www.gov.uk/guidance/working-through-an-umbrella-company
+- Umbrella company adalah pemberi kerja dan pembayar → https://www.gov.uk/guidance/working-through-an-umbrella-company
+- Non-UK resident yang bekerja di luar UK "unlikely" kena pajak UK/NICs; kalau tidak kena, off-payroll tidak berlaku → https://www.gov.uk/hmrc-internal-manuals/employment-status-manual/esm10025
+- Perjanjian pajak berganda UK-Indonesia 1994 berlaku → https://www.gov.uk/government/publications/indonesia-tax-treaties
+- EOR: pemberi kerja resmi, klien mengatur kerja harian, EOR urus gaji/pajak (uraian penyedia, bukan pemerintah; halaman gov.uk tidak ditemukan yang mendefinisikan) → https://www.deel.com/glossary/employer-of-record/
+- BPSS, CTC, SC, DV: isi pemeriksaan dan akses → https://www.gov.uk/government/publications/united-kingdom-security-vetting-clearance-levels/national-security-vetting-clearance-levels
+- Butuh sponsor; clearance milik sponsor → https://www.gov.uk/guidance/united-kingdom-security-vetting-applicant
+- Masa tinggal di UK biasanya 3–10 tahun tergantung tingkat; kurang masa tinggal tidak otomatis menggugurkan → https://www.gov.uk/government/publications/hmg-personnel-security-controls/hmg-personnel-security-controls-html
+- Skilled Worker: sponsor, £41.700 atau going rate, sebagian £33.400, B2, biaya £819, surcharge £1.035, dana £1.270 → https://www.gov.uk/skilled-worker-visa (subhalaman your-job, knowledge-of-english, how-much-it-costs)
+- Kode 2133 menyebut data engineers (higher skilled), 3544 data analysts (medium skilled) → https://www.gov.uk/government/publications/skilled-worker-visa-eligible-occupations
+- Global Talent: tanpa tawaran kerja, endorsement Tech Nation 5–8 minggu, £766 (£561+£205), surcharge £1.035, tanpa syarat bahasa/gaji → https://www.gov.uk/global-talent-digital-technology
+- Jam UK berubah Minggu terakhir Maret dan Oktober; 2027: 28 Maret dan 31 Oktober → https://www.gov.uk/when-do-the-clocks-change
+- Konversi 09:00 London → 16:00/15:00 WIB dihitung dengan AT TIME ZONE di mesin latihan.
+- 2.331 lowongan, 13,9% Security Cleared, 9,8% SC Cleared, 1.466 bergaji, median £70.000, kuartil £55.000–£85.000 → https://www.itjobswatch.co.uk/jobs/uk/data%20engineer.do
+- Lowongan jarak jauh/hybrid: median £70.000 (kuartil £55.000–£80.000), 23,4% dan 16,6% clearance → https://www.itjobswatch.co.uk/jobs/work%20from%20home/data%20engineer.do
+- Database administrator £28.000–£62.000; software developer £30.000–£75.000; tidak ada profil data engineer → https://nationalcareers.service.gov.uk/job-profiles/database-administrator , https://nationalcareers.service.gov.uk/job-profiles/software-developer
+- Contoh kalimat iklan, saran soal penipuan dan jam kerja adalah saran penulis.

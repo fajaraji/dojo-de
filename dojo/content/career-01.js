@@ -39,10 +39,51 @@ const TREE = `tokokita-pipeline/
   dbt/                       dbt_project.yml, profiles.yml (pakai env_var), models/, tests/
   tests/                     test_*.py untuk fungsi di dags/tokokita
   infra/                     main.tf (data lake Azure, untuk versi cloud), .terraform.lock.hcl
-  docs/keputusan-desain.md
+  docs/keputusan-desain.md   juga docs/menjalankan.md (langkah backfill dan dbt)
   .github/workflows/ci.yml
   data/                      tidak di-commit: inbox/, raw/, sumber/
   logs/ config/ plugins/     folder Airflow`;
+
+const README_CONTOH = `# tokokita-pipeline
+
+![CI](https://github.com/nama-akun/tokokita-pipeline/actions/workflows/ci.yml/badge.svg)
+
+A daily pipeline that turns the data of a fictional online shop into a tested
+star schema. Practice project.
+
+## Problem
+The shop needs one trusted monthly sales number. Order statuses can change days
+after the order was placed, so yesterday's numbers may be wrong today.
+
+## Architecture
+\`\`\`mermaid
+graph LR;
+    DB[App database] --> RAW[Raw files];
+    CSV[Inbox CSV] --> RAW;
+    API[GitHub API] --> RAW;
+    RAW --> WH[PostgreSQL: raw];
+    WH --> MART[dbt: staging and marts];
+\`\`\`
+Airflow runs it every day. GitHub Actions tests every push.
+
+## How to run
+1. Install Docker Desktop and Python. Clone this repository.
+2. Copy \`.env.example\` to \`.env\` and set \`GUDANG_PASSWORD\`.
+3. \`docker compose up airflow-init\`, then \`docker compose up -d --build\`
+4. \`python scripts/siapkan_sumber.py\`
+5. Follow [the run guide](docs/menjalankan.md) for the backfill and dbt.
+
+## Results
+- 12,297 orders and 28,495 order lines loaded.
+- Line total matches the source: Rp 5,782,717,000.
+- Known gap: 290 orders from the late file have no order lines. A dbt test warns.
+
+## Design decisions
+See [docs/keputusan-desain.md](docs/keputusan-desain.md).
+
+## Data
+All data is made up for this course. No real people.
+`;
 
 /* ---------------------------------------------------------------- berkas contoh */
 const COMPOSE_CHANGES = `# 1) Di blok x-airflow-common: pakai image buatan sendiri
@@ -228,14 +269,19 @@ export default {
   title: "Capstone B: proyek portofolio end-to-end",
   topik: "Proyek utuh di laptop: tiga sumber, Docker, muat bertahap, dbt, tes, Airflow, CI, Terraform, dan cara menceritakannya",
   lead: "Data engineer senior memberimu dua minggu untuk membuat pipeline TokoKita berjalan sendiri di laptop, dalam satu repo yang bisa dijalankan orang lain. Kamu memutuskan urutannya, menentukan kapan setiap tahap selesai, dan menyiapkan cara menceritakannya.",
-  minutes: 600,
+  minutes: 660,
   goals: [
     "Merancang dan membangun satu repo GitHub berisi pipeline data end-to-end TokoKita: ingest dari database, berkas, dan API, sampai model bintang yang teruji.",
     "Memenuhi tujuh unsur repo portofolio dari riset kursus, ditambah load bertahap yang aman diulang, backfill, dan monitoring, dan menunjukkan bukti tiap unsur.",
     "Mengerjakan proyek per milestone dengan definisi selesai yang bisa diperiksa sendiri.",
     "Menilai proyek sendiri dengan rubrik: kriteria, bukti yang diperiksa, dan skor.",
+    "Menulis README yang bisa diikuti orang lain, memperlihatkan hasil tanpa laptopmu, dan menulis poin CV dari angka yang bisa dibuktikan.",
   ],
   terms: [
+    { term: "tautan relatif", def: "Tautan yang ditulis menurut letak berkas di repo, misalnya <code>docs/menjalankan.md</code>, bukan alamat lengkap." },
+    { term: "Mermaid", def: "Cara menggambar diagram dengan teks di berkas Markdown. GitHub menggambarnya otomatis." },
+    { term: "badge", def: "Gambar kecil di README yang menunjukkan status, misalnya workflow CI lulus atau gagal." },
+    { term: "situs statis", def: "Situs berisi berkas yang dikirim apa adanya ke browser, tanpa program atau database yang berjalan di server." },
     { term: "end-to-end", def: "Mencakup seluruh jalur data, dari sumber sampai tabel siap pakai, termasuk penjadwalan, pengujian, dan pemantauannya." },
     { term: "sistem sumber", def: "Sistem tempat data pertama kali dicatat, misalnya database aplikasi toko. Pipeline hanya membacanya, tidak pernah mengubahnya." },
     { term: "muatan awal", def: "Pemuatan pertama yang mengambil seluruh data lama sekaligus, sebelum pipeline harian mengambil perubahan per hari." },
@@ -253,7 +299,7 @@ export default {
 <p><i>End to end</i> berarti <b>end-to-end</b>: seluruh jalur data, dari sumber sampai tabel siap pakai, termasuk penjadwalan, pengujian, dan pemantauannya. <i>Without you clicking anything</i> berarti ada jadwal yang menjalankannya. <i>Clone and run</i> berarti orang lain bisa menyalin repo-mu dan menjalankannya tanpa bertanya.</p>
 <p>Hasilnya repo GitHub publik bernama <code>tokokita-pipeline</code>. Model bintangnya sama dengan Capstone A. Yang baru adalah cara data sampai ke sana:</p>
 <pre class="sql"><code>${esc(DIAGRAM)}</code></pre>
-<p>Tidak ada alat baru. Setiap bagian memakai alat dari bab sebelumnya. Pekerjaannya dibagi menjadi sepuluh tahap, M0 sampai M9, jadi dalam dua minggu ada lebih dari satu hari untuk setiap tahap.</p>
+<p>Tidak ada alat baru. Setiap bagian memakai alat dari bab sebelumnya: berkas mentah dan tabel bantu dari bab pipeline Python, lapisan staging dan marts dari bab dbt, isi model dari Capstone A, dan <code>ops.pipeline_runs</code> dari bab monitoring. Bab ini berisi spesifikasi, bukan kode lengkap: contoh berkasnya kerangka yang kamu lengkapi sendiri. Pekerjaannya dibagi menjadi sepuluh tahap, M0 sampai M9, jadi dalam dua minggu ada lebih dari satu hari untuk setiap tahap.</p>
 <p>Supaya ada yang bisa kamu lacak, pegang tiga pesanan ini. Ketiganya dipesan 29 Oktober 2025. Di database aplikasi statusnya masih <code>shipped</code>. Lalu ada berkas kiriman susulan yang menyebut mereka sudah <code>completed</code>:</p>`,
         { tabel: "select o.order_id, o.status, to_char(o.updated_at, 'DD/MM HH24:MI'), b.status, to_char(b.updated_at, 'DD/MM HH24:MI') from app.orders as o join raw.orders_batch2 as b using (order_id) where o.order_id in (111962, 111964, 111965) order by o.order_id", judul: "Tiga pesanan, dua versi", kolom: ["Nomor", "Status di aplikasi", "Diubah", "Status di berkas susulan", "Diubah"] },
         `<p>Di akhir proyek, gudangmu harus menyimpan versi yang benar untuk ketiganya, berapa kali pun pipeline dijalankan.</p>`,
@@ -268,14 +314,14 @@ export default {
       title: "Kapan proyek ini boleh disebut selesai?",
       isi: [
         `<p>"Sudah jadi" tidak bisa diperiksa. Riset kursus terhadap 52 repo proyek data engineering menemukan bahwa tidak satu pun memiliki ketujuh unsur di bawah. Yang paling sering tidak ada adalah IaC (infrastruktur sebagai kode, di 48 repo), pemodelan data (39 repo), dan CI (37 repo).</p>
-<div class="tw"><table class="t"><tr><th>Unsur</th><th>Dipenuhi oleh</th><th>Bab</th></tr>
-<tr><td>Orkestrasi</td><td><code>dags/tokokita_harian.py</code>, backfill Oktober 2025</td><td>Airflow</td></tr>
-<tr><td>Docker</td><td><code>docker-compose.yaml</code> + <code>Dockerfile</code>: Airflow dan database gudang dengan satu perintah</td><td>Docker</td></tr>
-<tr><td>Pemodelan</td><td><code>dbt/models</code>: staging, dimensi, fakta, mart</td><td>model untuk BI, dbt</td></tr>
-<tr><td>Tes</td><td><code>tests/test_*.py</code>, tes dbt, pemeriksaan data mentah</td><td>pytest, uji kualitas</td></tr>
-<tr><td>CI</td><td><code>.github/workflows/ci.yml</code></td><td>GitHub Actions</td></tr>
-<tr><td>IaC</td><td><code>infra/main.tf</code>: data lake Azure untuk versi cloud</td><td>Terraform</td></tr>
-<tr><td>Dokumentasi</td><td>README, <code>docs/keputusan-desain.md</code>, description di dbt</td><td>Capstone A, dbt</td></tr></table></div>
+<div class="tw"><table class="t"><tr><th>Unsur</th><th>Dipenuhi oleh</th><th>Tahap</th><th>Bab</th></tr>
+<tr><td>Orkestrasi</td><td><code>dags/tokokita_harian.py</code>, backfill Oktober 2025</td><td>M6</td><td>Airflow</td></tr>
+<tr><td>Docker</td><td><code>docker-compose.yaml</code> + <code>Dockerfile</code>: Airflow dan database gudang dengan satu perintah</td><td>M1</td><td>Docker</td></tr>
+<tr><td>Pemodelan</td><td><code>dbt/models</code>: staging, dimensi, fakta, mart</td><td>M4</td><td>model untuk BI, dbt</td></tr>
+<tr><td>Tes</td><td><code>tests/test_*.py</code>, tes dbt, pemeriksaan data mentah</td><td>M5</td><td>pytest, uji kualitas</td></tr>
+<tr><td>CI</td><td><code>.github/workflows/ci.yml</code></td><td>M8</td><td>GitHub Actions</td></tr>
+<tr><td>IaC</td><td><code>infra/main.tf</code>: data lake Azure untuk versi cloud</td><td>M8</td><td>Terraform</td></tr>
+<tr><td>Dokumentasi</td><td>README, <code>docs/keputusan-desain.md</code>, description di dbt</td><td>M9</td><td>Capstone A, dbt</td></tr></table></div>
 <p>Riset itu juga menyarankan tiga praktik: <b>load bertahap yang aman diulang</b>, <b>backfill</b>, dan <b>monitoring</b>. Ia hanya memeriksa keberadaan berkas. Berkas yang ada belum tentu berjalan, jadi setiap tahap kerjamu ditutup dengan bukti.</p>
 <p>Tahap kerja dengan hasil yang jelas, dikerjakan berurutan, disebut <b>milestone</b>. Daftar bukti yang harus ada sebelum satu tahap dianggap selesai disebut <b>definisi selesai</b>. Commit setiap milestone dengan pesan berbahasa Inggris, lalu kerjakan soal <code>paste</code>-nya.</p>
 <div class="tw"><table class="t"><tr><th>Milestone</th><th>Isi</th><th>Selesai kalau</th></tr>
@@ -407,6 +453,111 @@ docker compose cp gudang:/tmp/orders_batch2.csv data\\inbox\\orders_batch2.csv
       latihan: ["career-01-15", "career-01-16"],
     },
     {
+      title: "Perekrut membuka repo-mu. Apa yang ia lihat lebih dulu?",
+      topik: "isi repo proyek",
+      isi: [
+        `<p>Repo-mu sudah jalan. Sekarang bayangkan orang yang menyaring lamaran (perekrut) atau seorang data engineer di tim yang melamarmu membukanya. Ia belum tentu menjalankan apa pun. Coba buka repo-mu di jendela penyamaran (tanpa login) dan lihat dengan matanya.</p>
+<p>Daftar ini saran penulis, bukan aturan dari perusahaan mana pun:</p>
+<div class="tw"><table class="t"><tr><th>Yang dilihat</th><th>Pertanyaan di kepalanya</th><th>Buktinya di repo</th></tr>
+<tr><td>Halaman depan dan README</td><td>Ini proyek apa, dan untuk siapa?</td><td>Dua atau tiga kalimat masalah di paling atas</td></tr>
+<tr><td>Susunan folder</td><td>Bisakah saya menemukan sesuatu?</td><td>Nama folder yang menjelaskan isinya: <code>dags</code>, <code>dbt</code>, <code>tests</code></td></tr>
+<tr><td>Satu berkas kode</td><td>Bisakah orang ini menulis kode yang terbaca?</td><td><code>ingest.py</code>: fungsi pendek dengan nama jelas</td></tr>
+<tr><td>Tes dan tanda CI</td><td>Apakah benar jalan?</td><td>Run hijau untuk commit terbaru</td></tr>
+<tr><td>Riwayat commit</td><td>Bagaimana ia bekerja?</td><td>Commit kecil dengan pesan yang menyebut perubahannya</td></tr>
+<tr><td>Catatan keputusan</td><td>Apakah ia tahu kenapa, bukan hanya cara?</td><td><code>docs/keputusan-desain.md</code></td></tr></table></div>
+<p>Dua hal merusak kesan lebih cepat daripada kekurangan fitur: rahasia (password atau token) yang ikut ter-commit, dan README yang menjanjikan hal yang tidak ada. Kalau sebuah bagian belum selesai, tulis "belum dikerjakan" di bawah judul <i>Next steps</i> (langkah berikutnya).</p>`,
+      ],
+      cek: { q: "README-mu menulis \"real-time pipeline\", padahal jadwalnya sekali sehari. Apa risikonya?", opsi: [
+        { t: "Pembaca meragukan klaim lain di repo", benar: true, kenapa: "Satu klaim yang tidak cocok dengan kode membuat angka dan klaim lain ikut dicurigai." },
+        { t: "CI akan gagal karena kata itu", kenapa: "CI menjalankan kode, bukan membaca klaim di README." },
+        { t: "Repo tidak bisa di-clone orang lain", kenapa: "Isi README tidak memengaruhi git clone." },
+      ] },
+      latihan: ["career-01-20"],
+    },
+    {
+      title: "README seperti apa yang bisa dibaca dalam dua menit?",
+      topik: "README, tautan relatif, Mermaid, badge",
+      isi: [
+        `<p>Orang yang membuka repo-mu mungkin hanya punya dua menit, dan yang pertama tampil adalah berkas README. Di bawah ini contoh isinya, lengkap, dalam bahasa Inggris. Angkanya milik proyek TokoKita di bab ini. Di repo-mu, tulis hanya angka yang kamu lihat di keluaranmu sendiri.</p>`,
+        { lang: "file", filename: "README.md", code: README_CONTOH, note: "Urutannya dari yang paling ingin diketahui pembaca: apa masalahnya, bagaimana alurnya, cara menjalankan, hasil. <i>Known gap</i> berarti kekurangan yang sudah diketahui. Menulisnya sendiri lebih baik daripada membiarkan orang lain menemukannya." },
+        `<p>Tiga hal dari dokumentasi GitHub yang dipakai contoh itu:</p>
+<ul><li><b>Tautan relatif</b>, yaitu tautan yang ditulis menurut letak berkas di repo (<code>docs/keputusan-desain.md</code>), bukan alamat lengkap. GitHub menyarankannya, karena alamat lengkap bisa tidak berfungsi di salinan repo.</li>
+<li><b>Mermaid</b> adalah cara menggambar diagram dengan teks. Blok kode yang diberi nama <code>mermaid</code> digambar GitHub sebagai diagram. <code>graph LR</code> menyusun kotak dari kiri ke kanan, dan <code>--&gt;</code> berarti panah. Karena berbentuk teks, perubahan diagram ikut terlihat di riwayat commit.</li>
+<li><b>Badge</b> (lencana status) adalah gambar kecil yang menunjukkan run workflow terakhir lulus atau gagal. Alamatnya <code>https://github.com/AKUN/REPO/actions/workflows/BERKAS/badge.svg</code>. Untuk repo privat, gambarnya tidak bisa dilihat orang luar.</li></ul>
+<p>Uji README-mu: salin repo ke folder baru, lalu ikuti langkah <i>How to run</i> huruf demi huruf. Setiap langkah yang kamu lakukan tanpa tertulis di sana adalah lubang di README.</p>`,
+      ],
+      cek: { q: "Temanmu mengikuti README-mu dan berhenti di <code>docker compose up</code> dengan pesan GUDANG_PASSWORD kosong. Apa yang perlu dibetulkan?", opsi: [
+        { t: "Tambahkan langkah menyalin dan mengisi .env", benar: true, kenapa: "Langkah yang kamu lakukan di luar kepala harus tertulis, termasuk nama variabelnya." },
+        { t: "Commit berkas .env supaya langsung jalan", kenapa: "Itu membocorkan password ke siapa pun yang membuka repo dan riwayatnya." },
+        { t: "Tulis password di README sebagai contoh", kenapa: "Password di README sama bocornya dengan di .env." },
+      ] },
+      latihan: ["career-01-21"],
+    },
+    {
+      title: "Datanya ikut di-commit? Dan bagaimana orang percaya hasilnya?",
+      topik: "data contoh, batas ukuran berkas, diagram data, bukti pengujian",
+      isi: [
+        `<p>Kamu ingin orang bisa menjalankan proyek tanpa mencari data sendiri. Godaannya: masukkan semua berkas data ke repo.</p>
+<p>GitHub memberi batas. Menurut dokumentasinya, berkas di atas 50 MiB memunculkan peringatan, dan berkas di atas 100 MiB ditolak (MiB adalah satuan ukuran berkas, kira-kira sejuta byte). Repo disarankan tetap kecil, idealnya di bawah 1 GB. Sebelum membagikan data apa pun, jawab tiga pertanyaan:</p>
+<div class="tw"><table class="t"><tr><th>Pertanyaan</th><th>Untuk TokoKita</th></tr>
+<tr><td>Boleh dibagikan?</td><td>Datanya karangan untuk kursus, tanpa orang sungguhan. Data dari tempat kerja atau pelanggan sungguhan tidak pernah masuk.</td></tr>
+<tr><td>Bisa dibuat ulang?</td><td>Ya. <code>siapkan_sumber.py</code> mengunduhnya, jadi folder <code>data/</code> tidak di-commit.</td></tr>
+<tr><td>Cukup kecil untuk tes?</td><td>Kalau tes butuh contoh, commit beberapa baris saja di <code>tests/</code>.</td></tr></table></div>
+<p>Gambarkan juga bentuk datanya, bukan hanya alur alatnya. Satu diagram kecil model bintang (tabel fakta di tengah, dimensi di sekelilingnya) membuat pembaca langsung tahu grain-nya, yaitu arti satu baris fakta. Contoh angka yang layak disebut di dekat diagram, dihitung dari sumbernya:</p>`,
+        { tabel: "select 'pesanan' as isi, count(*) as jumlah_baris from app.orders union all select 'baris isi pesanan', count(*) from app.order_items order by 2", judul: "Ukuran data sumber" },
+        `<p>Lalu <b>bukti pengujian</b>. "Sudah dites" hanya kalimat. Yang bisa diperiksa orang lain:</p>
+<ul><li>Workflow CI yang hijau di tab <b>Actions</b>, beserta lognya.</li>
+<li>Keluaran <code>py -m pytest -q</code> dan baris ringkasan <code>dbt build</code> (ERROR=0, SKIP=0), disalin ke bagian <i>Results</i> dengan tanggalnya.</li>
+<li>Satu kegagalan yang sengaja dibuat: ubah satu baris supaya tes gagal, simpan tangkapan log merahnya, lalu kembalikan. Ini membuktikan tesnya benar-benar bisa menangkap sesuatu.</li></ul>`,
+      ],
+      cek: { q: "Kenapa satu kegagalan yang sengaja dibuat berguna sebagai bukti pengujian?", opsi: [
+        { t: "Menunjukkan tes itu bisa gagal saat data salah", benar: true, kenapa: "Tes yang selalu hijau belum tentu memeriksa apa pun." },
+        { t: "Membuat jumlah run di tab Actions lebih banyak", kenapa: "Jumlah run tidak membuktikan mutu tes." },
+        { t: "Menggantikan keharusan menulis tes unit", kenapa: "Ia menguji tes yang sudah ada, bukan menggantinya." },
+      ] },
+      latihan: ["career-01-22"],
+    },
+    {
+      title: "Orang tidak akan menjalankan Docker-mu. Apa yang bisa ia lihat?",
+      topik: "deploy hasil: dbt docs, GitHub Pages",
+      isi: [
+        `<p>Sebagian pembaca hanya punya lima menit dan tidak akan menjalankan apa pun. Kamu bisa menaruh hasilnya di tempat yang cukup diklik. Menaruh sesuatu di server supaya bisa dipakai orang lain disebut <b>deploy</b>.</p>
+<p><b>GitHub Pages</b> adalah layanan GitHub untuk situs <b>statis</b>: halaman yang cukup dikirim apa adanya (HTML, CSS, JavaScript), tanpa program atau database yang berjalan di server. Jadi ia tidak bisa menjalankan Airflow atau PostgreSQL-mu. Yang bisa ditaruh di sana adalah hasil berupa berkas, misalnya dokumentasi dbt.</p>`,
+        { lang: "shell", code: `cd dbt
+dbt docs generate --profiles-dir .`, note: "Menurut <a href=\"#pipe-04\">bab dbt</a>, perintah ini menyalin <code>index.html</code> dan menulis <code>manifest.json</code> serta <code>catalog.json</code> di folder <code>target</code>. Salin ketiganya ke tempat yang diterbitkan Pages, lalu taruh alamatnya di README. Alamat situs proyek berbentuk <code>https://AKUN.github.io/NAMA-REPO</code>." },
+        `<div class="tw"><table class="t"><tr><th>Yang diperlihatkan</th><th>Cara paling murah</th><th>Hati-hati</th></tr>
+<tr><td>Arti tabel dan kolom, garis asal-usul data</td><td>Dokumentasi dbt di Pages</td><td>Situs itu publik; periksa tidak ada rahasia</td></tr>
+<tr><td>Hasil pipeline</td><td>Tabel ringkas atau gambar grafik di README</td><td>Sebut tanggal datanya</td></tr>
+<tr><td>Pipeline berjalan</td><td>Run CI yang hijau, gambar grid Airflow sesudah backfill</td><td>Gambar bisa usang; perbarui setelah mengubah DAG</td></tr></table></div>
+<p>Menyewa server supaya Airflow menyala terus tidak perlu untuk portofolio, dan bisa menimbulkan biaya. Tulis saja cara menjalankannya.</p>`,
+      ],
+      cek: { q: "Temanmu ingin memasang database PostgreSQL proyeknya di GitHub Pages. Kenapa tidak bisa?", opsi: [
+        { t: "Pages hanya mengirim berkas statis", benar: true, kenapa: "Database adalah program yang harus berjalan dan menjawab query. Pages tidak menjalankannya." },
+        { t: "Pages hanya menerima repo privat", kenapa: "Bukan itu sebabnya. Intinya Pages tidak menjalankan program server." },
+        { t: "PostgreSQL tidak boleh dipakai di portofolio", kenapa: "Boleh. Jalankan lewat Docker dan jelaskan di README." },
+      ] },
+      latihan: ["career-01-23"],
+    },
+    {
+      title: "Proyek ini ditulis bagaimana di CV?",
+      topik: "poin CV dari proyek",
+      isi: [
+        `<p>Di daftar riwayat hidup (CV), proyek biasanya hanya dapat dua atau tiga baris. Rumusnya (saran penulis): <b>kata kerja</b> (apa yang kamu lakukan) + <b>apa yang dibuat</b> (dengan alat apa) + <b>hasil yang bisa diukur</b>. Hasil yang bisa diukur adalah angka yang bisa ditunjukkan lewat query atau keluaran program.</p>
+<div class="tw"><table class="t"><tr><th>Lemah</th><th>Lebih kuat</th><th>Yang berubah</th></tr>
+<tr><td lang="en">Worked on a data pipeline.</td><td lang="en">Built a daily Airflow pipeline that loads 12,297 orders from three sources.</td><td>Ada aksi (<i>built</i>), alat, dan ukuran</td></tr>
+<tr><td lang="en">Used dbt for testing.</td><td lang="en">Modelled 28,495 order lines in dbt with tests that match the source total.</td><td>Hasil tes dijelaskan</td></tr>
+<tr><td lang="en">Improved data quality.</td><td lang="en">Flagged 290 orders that arrived without order lines, using a dbt test.</td><td>Masalah nyata dan cara menangkapnya</td></tr></table></div>
+<p>Jangan menulis "cut runtime by 80%" kalau kamu tidak mengukur waktunya sebelum dan sesudah. Jangan menulis "for a company" untuk proyek latihan. Tambahkan <i>practice project</i> supaya jelas.</p>
+<p>Angkanya diambil dari keluaranmu sendiri. Kalau pipeline-mu memuat jumlah yang berbeda, tulis jumlahmu dan cari tahu sebabnya.</p>`,
+      ],
+      cek: { q: "Kamu belum pernah mengukur seberapa cepat pipeline-mu. Poin mana yang aman ditulis?", opsi: [
+        { t: "Loaded three sources, safe to rerun", benar: true, kenapa: "Keduanya bisa kamu buktikan dengan run ulang dan jumlah baris." },
+        { t: "Made loading 5x faster than before", kenapa: "Tidak ada pengukuran sebelumnya, jadi angkanya karangan." },
+        { t: "Handled millions of rows each day", kenapa: "Data proyek ini belasan ribu pesanan, bukan jutaan per hari." },
+      ] },
+      latihan: ["career-01-24"],
+    },
+    {
       title: "\"Ceritakan proyekmu.\" Apa yang kamu jawab?",
       isi: [
         `<p>Repo yang jalan masih perlu dibaca orang. M9 mulai dari README, dalam bahasa Inggris karena pembacanya perekrut luar negeri, dengan empat bagian: <b>Problem</b> (masalah bisnis TokoKita, dua atau tiga kalimat), <b>Architecture</b> (diagram dan alat di setiap lapisan), <b>How to run</b> (dari <code>git clone</code> sampai <code>dbt build</code>), dan <b>Results</b> (jumlah baris, hasil tes, backfill, dan temuan 290 pesanan tanpa isi). Tambahkan tabel tujuh unsur dengan tautan ke berkas buktinya.</p>
@@ -436,6 +587,20 @@ docker compose cp gudang:/tmp/orders_batch2.csv data\\inbox\\orders_batch2.csv
       latihan: ["career-01-18"],
     },
   ],
+  perintah: [
+    { kelompok: "Menjalankan proyek", bentuk: "docker compose up airflow-init\ndocker compose up -d --build", arti: "Menyiapkan Airflow sekali, lalu menyalakan semua layanan. Tanpa --build, perubahan Dockerfile tidak ikut.", lain: true },
+    { bentuk: "docker compose ps", arti: "Melihat status layanan. Tunggu sampai (healthy) sebelum menjalankan yang lain.", lain: true },
+    { bentuk: "docker compose exec layanan psql -U user -d database -c \"perintah\"", arti: "Menjalankan satu perintah SQL di dalam container.", lain: true },
+    { kelompok: "Berkas dan sumber", bentuk: "\\copy tabel to 'berkas' with (format csv, header)", arti: "Menulis isi tabel ke CSV dari sisi psql, bukan dari server.", lain: true },
+    { bentuk: "docker compose cp layanan:/jalur jalur_laptop", arti: "Menyalin berkas dari container ke laptop.", lain: true },
+    { bentuk: "python scripts\\siapkan_sumber.py", arti: "Menyiapkan database sumber dan gudang. Aman diulang.", lain: true },
+    { kelompok: "Menguji", bentuk: "py -m pytest -q", arti: "Menjalankan semua tes Python dengan keluaran ringkas.", lain: true },
+    { bentuk: "dbt build --profiles-dir .", arti: "Membangun dan menguji semua model; profiles.yml dibaca dari folder ini.", lain: true },
+    { bentuk: "terraform fmt -check\nterraform init -backend=false\nterraform validate", arti: "Memeriksa konfigurasi tanpa akun cloud.", lain: true },
+    { kelompok: "Memperlihatkan hasil", bentuk: "git ls-files", arti: "Melihat berkas yang dicatat Git. .env tidak boleh ada di daftar.", lain: true },
+    { bentuk: "dbt docs generate", arti: "Membuat berkas situs dokumentasi di folder target.", lain: true },
+    { bentuk: "![CI](https://github.com/AKUN/REPO/actions/workflows/BERKAS/badge.svg)", arti: "Lencana status workflow di README.", lain: true },
+  ],
   tsql: [],
   summary: [
     "Capstone B adalah repo <code>tokokita-pipeline</code>: tiga sumber (database, berkas, API) → berkas mentah → raw di database gudang → model bintang dbt, dijadwalkan Airflow, diuji pytest dan dbt, dan diperiksa GitHub Actions.",
@@ -443,6 +608,15 @@ docker compose cp gudang:/tmp/orders_batch2.csv data\\inbox\\orders_batch2.csv
     "Ekstrak memakai data interval setengah terbuka atas <code>updated_at</code>. Hasilnya disimpan mentah, dimuat lewat tabel bantu, lalu di-upsert dengan syarat versi yang lebih baru menang.",
     "Muatan awal (11.359 pesanan) ditambah backfill Oktober (648) memberi 12.007 pesanan. Berkas susulan menambah 290 dan mengoreksi 75, sehingga hasilnya 12.297.",
     "Kerjakan per milestone M0–M9 dengan definisi selesai, lalu nilai dengan rubrik 11 kriteria (skor 0–2).",
+    "README: masalah, alur, cara menjalankan, hasil, dan kekurangan yang diketahui. Data besar dan rahasia tidak di-commit.",
+    "Tunjukkan bukti yang bisa diperiksa (run CI, keluaran tes, dokumentasi dbt), dan tulis poin CV dengan kata kerja, apa yang dibuat, dan hasil terukur.",
+  ],
+  sumber: [
+    { judul: "GitHub: About READMEs", url: "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes" },
+    { judul: "GitHub: diagram Mermaid", url: "https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams" },
+    { judul: "GitHub: lencana status workflow", url: "https://docs.github.com/en/actions/how-tos/monitor-workflows/add-a-status-badge" },
+    { judul: "GitHub: berkas besar", url: "https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github" },
+    { judul: "GitHub Pages", url: "https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages" },
   ],
   drills,
 };

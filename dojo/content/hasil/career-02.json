@@ -2,5 +2,6 @@
 "2-1-3": {"k":["isi","jumlah_baris"],"a":[0,1],"n":2,"r":[["pesanan","12007"],["baris pesanan","28495"]]},
 "2-3": {"k":["penyebab","rupiah"],"a":[0,1],"n":4,"r":[["ongkos kirim yang dibayar","141943000.00"],["pesanan batal","-353685100.00"],["pesanan belum dibayar","-1543600.00"],["seluruh selisih","-213285700.00"]]},
 "2-5": {"out":"- Built a PostgreSQL star schema (3 dimensions, 2 fact tables) for 28,495 order lines from 12,007 orders.\n- Reconciled 22 months of revenue with finance reports and explained the full Rp 213,285,700 gap."},
-"3-1": {"out":"## Problem ada\n## Architecture ada\n## How to run ada\n## Results TIDAK ADA\nbaris 8 mungkin berisi rahasia"}
+"3-1": {"out":"## Problem ada\n## Architecture ada\n## How to run ada\n## Results TIDAK ADA\nbaris 8 mungkin berisi rahasia"},
+"11-1": {"k":["bulan","waktu_jakarta"],"a":[0,0],"n":2,"r":[["Januari","2027-01-11 16:00:00"],["Juli","2027-07-12 15:00:00"]]}
 }

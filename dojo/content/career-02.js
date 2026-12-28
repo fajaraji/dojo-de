@@ -34,10 +34,10 @@ order by v.urutan`;
 export default {
   id: "career-02",
   part: "career",
-  title: "CV, LinkedIn, dan GitHub untuk data engineer",
-  topik: "CV, poin pencapaian, README proyek, profil GitHub, LinkedIn, kredensial DP-700, izin kerja",
+  title: "CV, LinkedIn, GitHub, dan melamar kerja UK dari Indonesia",
+  topik: "CV, poin pencapaian, README proyek, profil GitHub, LinkedIn, kredensial DP-700, izin kerja, jenis kontrak, IR35, security clearance, visa, zona waktu, gaji",
   lead: "Kamu menemukan lowongan data engineer jarak jauh di perusahaan UK. Di bab ini kamu menyiapkan lamarannya dari awal sampai terkirim: CV, bukti di GitHub, profil LinkedIn, dan jawaban jujur soal izin kerja.",
-  minutes: 60,
+  minutes: 110,
   goals: [
     "Menyusun CV berbahasa Inggris mengikuti panduan resmi National Careers Service (UK): bagian yang dimuat dan data pribadi yang tidak dicantumkan.",
     "Menulis poin pencapaian dengan rumus aksi + alat + hasil terukur, dengan angka yang dihitung sendiri dari data proyek.",
@@ -45,8 +45,15 @@ export default {
     "Mengatur headline, bagian Featured, dan Open to Work di LinkedIn.",
     "Menyiapkan profil GitHub: profile README, repo yang di-pin, README proyek yang lengkap, tanpa rahasia, dan dengan lisensi.",
     "Membagikan sertifikasi DP-700 dari profil Microsoft Learn supaya bisa diverifikasi orang lain.",
+    "Membedakan karyawan tetap, kontraktor, umbrella company, dan employer of record, serta membaca tulisan IR35 di iklan.",
+    "Mengenali syarat security clearance, visa, jam kerja, dan lokasi di iklan sebelum melamar, dan menyebut gaji dengan sumber.",
   ],
   terms: [
+    { term: "kontraktor", def: "Orang yang dikontrak untuk pekerjaan atau masa tertentu. Status hukumnya bisa karyawan, <i>worker</i>, atau bekerja sendiri." },
+    { term: "employer of record", def: "Perusahaan yang secara resmi mempekerjakan dan menggajimu atas nama perusahaan lain yang mengatur pekerjaanmu sehari-hari." },
+    { term: "IR35", def: "Aturan pajak UK (<i>off-payroll working</i>) untuk orang yang bekerja lewat perantara miliknya tetapi sebenarnya seperti karyawan klien." },
+    { term: "security clearance", def: "Izin setelah pemeriksaan latar belakang untuk mengakses informasi atau tempat yang dilindungi. Harus disponsori pihak yang membutuhkannya." },
+    { term: "median", def: "Angka tengah: separuh nilai ada di atasnya, separuh di bawahnya." },
     { term: "cv", def: "<i>Curriculum vitae</i>: dokumen ringkas berisi kontak, perkenalan singkat, riwayat pendidikan, riwayat kerja, dan keahlianmu, yang dikirim saat melamar kerja." },
     { term: "perekrut", def: "Orang yang mencari dan menyaring kandidat untuk sebuah lowongan, baik dari perusahaan itu sendiri maupun dari agen perekrutan. Dalam bahasa Inggris: <i>recruiter</i>." },
     { term: "poin pencapaian", def: "Satu baris di CV yang menyebut apa yang kamu kerjakan, dengan alat apa, dan hasilnya dalam angka yang bisa diperiksa." },
@@ -62,16 +69,16 @@ export default {
       isi: [
         `<p>Sari, tokoh contoh kita, baru menyelesaikan proyek TokoKita di kursus ini. Ia tinggal di Indonesia, dan suatu pagi menemukan iklan ini (iklannya juga contoh):</p>
 <blockquote class="tiket" lang="en"><b>Data Engineer (remote), job advert</b><p>You will look after our daily sales pipeline. We need SQL and Python, and someone who checks their numbers. Applicants must have the right to work in the UK. Send your CV and a link to something you have built.</p></blockquote>
-<p><i>Someone who checks their numbers</i> berarti mereka mencari orang yang bisa membuktikan angkanya benar. <i>A link to something you have built</i> berarti cerita saja tidak cukup, harus ada yang bisa dibuka. Kalimat tentang <i>right to work</i> (izin bekerja) dibahas di bagian terakhir, sebelum lamaran dikirim.</p>
+<p><i>Someone who checks their numbers</i> berarti mereka mencari orang yang bisa membuktikan angkanya benar. <i>A link to something you have built</i> berarti cerita saja tidak cukup, harus ada yang bisa dibuka. Kalimat tentang <i>right to work</i> (izin bekerja) dibahas di bagian <i>right to work</i>, sebelum lamaran dikirim.</p>
 <p>Orang yang menyaring lamaran disebut <b>perekrut</b> (<i>recruiter</i>). Ada tiga tempat yang bisa ia buka, dan ketiganya harus menceritakan hal yang sama:</p>
 <div class="tw"><table class="t"><tr><th>Tempat</th><th>Apa itu</th><th>Isi punya Sari</th></tr>
 <tr><td><b>CV</b></td><td><i>Curriculum vitae</i>: dokumen ringkas yang dikirim untuk satu lowongan</td><td>Siapa dia dan apa yang sudah dikerjakan</td></tr>
 <tr><td>LinkedIn</td><td>Jejaring profesional daring. Profilnya bisa ditemukan perekrut walaupun kamu belum melamar</td><td>Cerita yang sama, ditambah sertifikasi</td></tr>
 <tr><td>GitHub</td><td>Tempat repo-mu</td><td>Bukti: gudang data TokoKita (Capstone A) dan proyek portofolio (Capstone B)</td></tr></table></div>
 <p>CV dan profilnya ditulis dalam bahasa Inggris, karena sasarannya perusahaan UK. Nasihat di bab ini ada dua jenis:</p>
-<ul><li><b>Fakta</b>: diambil dari halaman resmi (pemerintah UK, LinkedIn, GitHub, Microsoft), diperiksa 27 November 2026.</li>
+<ul><li><b>Fakta</b>: diambil dari halaman resmi (pemerintah UK, LinkedIn, GitHub, Microsoft), diperiksa 27 November 2026, dan bagian kerja, visa, clearance, serta gaji pada 28 Desember 2026.</li>
 <li><b>Saran</b>: pendapat penulis kursus. Boleh kamu tolak kalau iklan lowongan meminta hal lain.</li></ul>
-<p>Angka gaji, jumlah lowongan, dan kebiasaan "perusahaan UK pada umumnya" tidak ditulis, karena tidak ada sumber resmi yang bisa dikutip.</p>`,
+<p>Angka gaji dan jumlah lowongan hanya ditulis di bagian yang punya sumber yang bisa kamu buka. Kebiasaan "perusahaan UK pada umumnya" tidak ditulis, karena tidak ada sumber resmi yang bisa dikutip.</p>`,
       ],
       cek: {
         q: "CV Sari menulis \"3 years of Spark\", sedangkan di LinkedIn tertulis ia baru mulai belajar data bulan lalu. Apa masalahnya?",
@@ -148,7 +155,7 @@ References available on request.`, note: "Semua isinya contoh. Ganti dengan data
           { t: "<p><i>Built a PostgreSQL star schema (3 dimensions, 2 fact tables) for 28,495 order lines from 12,007 orders.</i></p><p>Dalam bahasa Inggris pemisah ribuan memakai koma.</p>" },
         ] },
         `<p>Poin kedua menjawab permintaan iklan, <i>checks their numbers</i>. Nilai semua baris pesanan Rp 5.782.717.000, sedangkan laporan keuangan 22 bulan hanya Rp 5.569.431.300. Di Capstone A selisihnya dipecah sampai habis:</p>`,
-        { tabel: SELISIH, judul: "Selisih laporan keuangan dikurangi nilai pesanan", sorot: [4], catatan: "Angka negatif berarti uang itu dihitung di pesanan, tetapi tidak ada di laporan keuangan. Baris 4 adalah jumlah baris 1 sampai 3, dan sama dengan 5.569.431.300 dikurangi 5.782.717.000." },
+        { tabel: SELISIH, judul: "Selisih laporan keuangan dikurangi nilai pesanan", sorot: [4], catatan: "Nilai pesanan di sini berarti <code>sum(qty * unit_price - discount)</code> atas baris pesanan. Angka negatif berarti uang itu dihitung di pesanan, tetapi tidak ada di laporan keuangan. Baris 4 adalah jumlah baris 1 sampai 3, dan sama dengan 5.569.431.300 dikurangi 5.782.717.000." },
         `<p>Dua poinnya bisa disusun dengan Python, sehingga angkanya tidak mungkin salah ketik:</p>`,
         { lang: "py", code: `import pandas as pd
 
@@ -177,7 +184,7 @@ print(f"- Reconciled {len(keuangan)} months of revenue with finance reports and 
       title: "Perekrut mengklik tautan repo. Apa yang ia baca?",
       isi: [
         `<p>Di CV, Sari menaruh tautan ke repo <code>tokokita-dw</code>. Yang pertama tampil di sana adalah README. Menurut dokumentasi GitHub, README biasanya menjelaskan apa yang dikerjakan proyek, kenapa berguna, cara memulai, tempat mencari bantuan, dan siapa pengurusnya. GitHub mencarinya di folder <code>.github</code>, lalu folder utama, lalu <code>docs</code>, dan membuat daftar isi dari judul-judulnya (baris berawalan <code>#</code>).</p>
-<p>Saran penulis untuk proyek data, empat bagian dengan judul bahasa Inggris: <b>Problem</b> (masalah bisnisnya, dua atau tiga kalimat), <b>Architecture</b> (alur data dan alatnya), <b>How to run</b> (perintah dari <code>git clone</code> sampai hasil pertama), dan <b>Results</b> (angka hasil dan buktinya). Draf Sari bisa diperiksa dengan kode:</p>`,
+<p>Saran penulis untuk proyek data, empat bagian dengan judul bahasa Inggris: <b>Problem</b> (masalah bisnisnya, dua atau tiga kalimat), <b>Architecture</b> (alur data, misalnya <code>raw → staging → dw → mart</code>, dan alatnya), <b>How to run</b> (perintah dari <code>git clone</code> sampai hasil pertama), dan <b>Results</b> (angka hasil dan buktinya). Draf Sari bisa diperiksa dengan kode:</p>`,
         { lang: "py", code: `draf = """# tokokita-dw
 ## Problem
 TokoKita needs one trusted monthly revenue number.
@@ -295,11 +302,157 @@ git log --oneline -5`, note: "Jalankan di folder repo. Baris pertama menampilkan
         opsi: [
           { t: "Haknya sama dengan karyawan tetap di UK", kenapa: "Self-employed menjalankan usaha sendiri, dan antara lain tidak mendapat cuti berbayar." },
           { t: "Pajaknya pasti dipotong oleh perusahaan", kenapa: "Salah satu tanda self-employed adalah membayar pajak sendiri. Aturan untuk Sari perlu ditanyakan ke ahlinya." },
-          { t: "Kontraknya dibaca bersama ahli hukum dulu", benar: true, kenapa: "Kontrak menentukan bentuk hubungan kerja, dan halaman gov.uk tidak membahas kerja dari luar UK." },
+          { t: "Kontraknya dibaca bersama ahli hukum dulu", benar: true, kenapa: "Kontrak menentukan bentuk hubungan kerja, dan definisi gov.uk itu menurut hukum UK." },
         ],
       },
       latihan: ["career-02-13", "career-02-14"],
     },
+    {
+      title: "\"Outside IR35\", \"via EOR\", \"permanent\". Kamu ditawari yang mana?",
+      topik: "karyawan tetap, kontraktor, umbrella company, employer of record",
+      isi: [
+        `<p>Minggu berikutnya Sari melihat tiga iklan untuk pekerjaan yang mirip. Yang satu menulis <i>permanent</i>, yang satu <i>contract</i>, yang satu <i>hired through an EOR</i>. Kata-kata itu menentukan siapa yang menggajimu dan hak apa yang kamu punya.</p>
+<div class="tw"><table class="t"><tr><th>Bentuk</th><th>Kontraknya dengan siapa</th><th>Ciri</th></tr>
+<tr><td><b>Karyawan tetap</b> (<i>permanent employee</i>)</td><td>Perusahaan yang memakai tenagamu</td><td>Kontrak kerja, atasan mengatur pekerjaan, cuti berbayar, tidak bisa mengirim orang lain menggantikanmu</td></tr>
+<tr><td><b>Kontraktor</b> (<i>contractor</i>)</td><td>Perusahaan, agen, atau lewat usahamu sendiri</td><td>Dikontrak untuk pekerjaan atau masa tertentu. Menurut gov.uk, kontraktor bisa berstatus karyawan, <i>worker</i>, atau <i>self-employed</i></td></tr>
+<tr><td><i>Umbrella company</i></td><td>Perusahaan perantara itu</td><td>Menurut gov.uk: usaha yang sering dipakai agen perekrutan untuk membayar pekerja sementara. Perusahaan itulah pemberi kerjamu dan yang membayarmu</td></tr>
+<tr><td><b>Employer of record</b> (EOR)</td><td>Perusahaan EOR</td><td>Penyedia EOR menjadi pemberi kerja resmi di negaramu dan mengurus gaji serta pajak; perusahaan klien mengatur pekerjaan sehari-hari</td></tr></table></div>
+<p>Penjelasan EOR di atas diambil dari halaman istilah milik Deel, salah satu penyedia EOR, jadi itu uraian penjual tentang layanannya sendiri, bukan definisi pemerintah. Cara kerjanya bisa berbeda antar penyedia. Pertanyaan untuk perekrut: <i>Which company will be my legal employer, and in which country?</i> (perusahaan mana pemberi kerja resmi saya, dan di negara mana?).</p>
+<p>Gov.uk juga menyebut tanda-tanda <i>self-employed</i>: mengajukan penawaran harga untuk mendapat pekerjaan, tidak diawasi langsung saat bekerja, mengirim tagihan, membayar pajaknya sendiri, dan tidak mendapat cuti sakit atau cuti berbayar. Status dalam hukum ketenagakerjaan bisa berbeda dari status untuk pajak, kata halaman yang sama (diperiksa 28 Desember 2026).</p>`,
+      ],
+      cek: { q: "Iklan menulis bahwa kamu akan dipekerjakan lewat EOR. Apa yang paling tepat kamu tanyakan lebih dulu?", opsi: [
+        { t: "Siapa pemberi kerja resminya dan di negara mana", benar: true, kenapa: "Itu menentukan kontrak, gaji, pajak, dan cuti yang berlaku untukmu." },
+        { t: "Berapa banyak baris di tabel terbesar mereka", kenapa: "Itu pertanyaan teknis, tidak menjawab bentuk hubungan kerjanya." },
+        { t: "Apakah mereka memakai Python atau SQL Server", kenapa: "Berguna nanti, tetapi tidak menjelaskan siapa yang mempekerjakanmu." },
+      ] },
+      latihan: ["career-02-16"],
+    },
+    {
+      title: "\"Outside IR35\". Apakah itu berlaku untuk Sari?",
+      topik: "IR35, off-payroll working, pajak",
+      isi: [
+        `<p>Di iklan kontrak, Sari menemukan tulisan <i>outside IR35</i> dan <i>inside IR35</i>. <b>IR35</b> adalah sebutan untuk aturan pajak UK yang juga disebut <i>off-payroll working</i> (bekerja di luar daftar gaji). Menurut gov.uk, aturan itu berlaku kalau seorang pekerja memberi jasa ke klien lewat perantara miliknya sendiri (misalnya perusahaan kecilnya), padahal seandainya ia memberi jasa langsung, ia akan dianggap karyawan klien itu.</p>
+<p>Istilah di iklan: <i>inside IR35</i> berarti klien memutuskan aturan itu berlaku, <i>outside IR35</i> berarti tidak. Siapa yang menentukan? Menurut gov.uk, biasanya klien. Kalau kliennya usaha kecil di luar sektor pemerintah, perantara si pekerja yang menentukan.</p>
+<h3>Kalau kamu tinggal di Indonesia</h3>
+<p>Manual HMRC (kantor pajak UK), halaman ESM10025, menulis bahwa pekerja yang bukan penduduk pajak UK dan bekerja di luar UK kecil kemungkinan terkena pajak UK atau <i>National Insurance</i> (iuran jaminan sosial UK), dan kalau tidak terkena, aturan off-payroll tidak berlaku. Kata "kecil kemungkinan" itu penting: bukan jaminan, dan tergantung keadaanmu. Kalau kamu pernah bekerja dari UK atau tinggal di sana, jawabannya bisa lain.</p>
+<p>Itu soal pajak UK. Kewajiban pajakmu di Indonesia tetap ada dan ditentukan aturan Indonesia; UK dan Indonesia punya perjanjian penghindaran pajak berganda (berlaku sejak 1994). Tanyakan ke Direktorat Jenderal Pajak atau konsultan pajak. Halaman-halaman ini diperiksa 28 Desember 2026, dan aturan pajak bisa berubah.</p>`,
+      ],
+      cek: { q: "Sari tinggal di Indonesia dan hanya bekerja dari sana untuk klien UK. Apa yang bisa ia simpulkan dari halaman ESM10025?", opsi: [
+        { t: "Pajak UK kecil kemungkinan berlaku, tetap perlu dicek", benar: true, kenapa: "Halaman itu memakai kata unlikely, dan pajak Indonesia tidak dibahas di sana." },
+        { t: "Ia pasti bebas pajak di kedua negara", kenapa: "Halaman UK tidak membahas pajak Indonesia sama sekali." },
+        { t: "Kontrak inside IR35 otomatis berlaku padanya", kenapa: "Menurut halaman itu, kalau tidak terkena pajak UK, aturannya tidak berlaku." },
+      ] },
+      latihan: ["career-02-17", "career-02-18"],
+    },
+    {
+      title: "\"Must be eligible for SC clearance.\" Bisakah Sari?",
+      topik: "security clearance: BPSS, CTC, SC, DV",
+      isi: [
+        `<p>Beberapa iklan data menyebut <i>security cleared</i> atau <i>SC cleared</i>. Ini tidak jarang: dari 2.331 lowongan tetap "Data Engineer" di UK selama enam bulan sampai 27 Desember 2026, 13,9% menyebut <i>Security Cleared</i> dan 9,8% <i>SC Cleared</i> (IT Jobs Watch, situs statistik lowongan swasta). Di antara lowongan yang menawarkan kerja jarak jauh atau campuran, angkanya lebih tinggi: 23,4% dan 16,6%.</p>
+<p><b>Security clearance</b> adalah izin yang diberikan setelah pemeriksaan latar belakang, supaya seseorang boleh mengakses informasi atau tempat yang dilindungi. Tingkatnya di halaman gov.uk:</p>
+<div class="tw"><table class="t"><tr><th>Tingkat</th><th>Singkatnya</th></tr>
+<tr><td><b>BPSS</b> (<i>Baseline Personnel Security Standard</i>)</td><td>Penyaringan sebelum bekerja, bukan clearance: identitas, izin kerja di UK, riwayat kerja, catatan pidana yang masih berlaku</td></tr>
+<tr><td><b>CTC</b> (<i>Counter Terrorist Check</i>)</td><td>Untuk posisi di dekat tokoh yang berisiko atau bahan yang bernilai bagi teroris. Dibangun di atas BPSS</td></tr>
+<tr><td><b>SC</b> (<i>Security Check</i>)</td><td>Akses sering dan lama ke aset berklasifikasi SECRET (rahasia), ditambah cek riwayat kredit</td></tr>
+<tr><td><b>DV</b> (<i>Developed Vetting</i>)</td><td>Akses sering ke aset TOP SECRET (sangat rahasia), dengan wawancara rinci dan pemeriksaan keuangan penuh</td></tr></table></div>
+<p>Dua aturan yang menentukan bagi pelamar dari luar UK:</p>
+<ul><li><b>Kamu tidak bisa mengurusnya sendiri.</b> Harus ada <b>sponsor</b>, biasanya petugas keamanan atau bagian personalia pemberi kerja, yang menyatakan posisinya memang butuh clearance. Clearance itu milik pihak yang mensponsori, bukan milikmu.</li>
+<li><b>Lama tinggal di UK.</b> Panduan pemerintah (<i>HMG Personnel Security Controls</i>) menulis bahwa pemeriksaan yang bermakna butuh masa tinggal di UK yang cukup, biasanya 3 sampai 10 tahun tergantung tingkatnya, tanpa merinci angka per tingkat. Panduan itu juga menulis bahwa kurangnya masa tinggal di UK tidak selalu menggugurkan.</li></ul>
+<p>Bagi Sari yang belum pernah tinggal di UK, saran penulis: anggap lowongan seperti itu tertutup, kecuali perekrut menyatakan sebaliknya secara tertulis. Tanyakan: <i>I have never lived in the UK. Is clearance still possible for this role?</i> (saya belum pernah tinggal di UK, apakah clearance masih mungkin?). Fakta di halaman ini diperiksa 28 Desember 2026.</p>`,
+      ],
+      cek: { q: "Temanmu berkata akan mendaftar SC clearance sendiri dulu supaya lamarannya lebih menarik. Apa yang salah?", opsi: [
+        { t: "Clearance butuh sponsor dari pihak yang membutuhkannya", benar: true, kenapa: "Perorangan tidak bisa memulai prosesnya sendiri." },
+        { t: "SC hanya berlaku untuk posisi di kepolisian", kenapa: "SC dipakai di banyak posisi yang butuh akses ke informasi rahasia." },
+        { t: "SC diberikan otomatis setelah lulus BPSS", kenapa: "BPSS hanya penyaringan awal; SC pemeriksaan tambahan." },
+      ] },
+      latihan: ["career-02-19", "career-02-20"],
+    },
+    {
+      title: "Kalau mau pindah ke UK, jalur mana?",
+      topik: "Skilled Worker visa, Global Talent visa",
+      isi: [
+        `<p>Sari ingin tahu seandainya suatu hari ia pindah. Dua visa sering disebut untuk orang data. Angka di bawah dibaca di gov.uk pada 28 Desember 2026. Aturan visa sering berubah, jadi buka halamannya lagi sebelum memutuskan apa pun.</p>
+<div class="tw"><table class="t"><tr><th></th><th>Skilled Worker visa</th><th>Global Talent visa (teknologi digital)</th></tr>
+<tr><td>Butuh tawaran kerja?</td><td>Ya, dari pemberi kerja yang disetujui Home Office, dengan <i>certificate of sponsorship</i></td><td>Tidak</td></tr>
+<tr><td>Untuk siapa</td><td>Pekerjaan yang ada di daftar pekerjaan yang memenuhi syarat</td><td>Pemimpin atau calon pemimpin di bidangnya, dinilai lewat <i>endorsement</i> (surat dukungan) dari Tech Nation</td></tr>
+<tr><td>Gaji minimum</td><td>£41.700 setahun atau tarif pekerjaan itu (<i>going rate</i>), mana yang lebih tinggi; sebagian kasus boleh mulai £33.400</td><td>Tidak ada syarat gaji</td></tr>
+<tr><td>Bahasa Inggris</td><td>Minimal B2 di skala CEFR (skala tingkat bahasa Eropa)</td><td>Tidak ada syarat bahasa</td></tr>
+<tr><td>Biaya utama</td><td>Permohonan dari luar UK sampai 3 tahun £819, ditambah biaya kesehatan biasanya £1.035 per tahun, dan dana tabungan minimal £1.270</td><td>£766 (£561 endorsement + £205 visa), ditambah biaya kesehatan biasanya £1.035 per tahun</td></tr></table></div>
+<p>Di daftar kode pekerjaan Skilled Worker, kode 2133 (analis bisnis IT, arsitek, dan perancang sistem) menyebut <i>data engineers</i> dan digolongkan <i>higher skilled</i>. Data analyst (kode 3544) digolongkan <i>medium skilled</i>, yang hanya memenuhi syarat kalau ada di daftar tambahan pemerintah. Endorsement Global Talent biasanya diputuskan 5 sampai 8 minggu.</p>`,
+      ],
+      cek: { q: "Sari belum punya tawaran kerja di UK, tetapi ingin tahu jalur mana yang tidak mensyaratkannya. Jawaban yang benar?", opsi: [
+        { t: "Global Talent, asal lolos endorsement", benar: true, kenapa: "Visa itu tidak butuh tawaran kerja, tetapi penilaiannya untuk pemimpin atau calon pemimpin." },
+        { t: "Skilled Worker, asal bahasa Inggrisnya B2", kenapa: "Skilled Worker tetap butuh sponsor dari pemberi kerja." },
+        { t: "Keduanya mensyaratkan tawaran kerja", kenapa: "Gov.uk menulis Global Talent tidak membutuhkannya." },
+      ] },
+      latihan: ["career-02-21"],
+    },
+    {
+      title: "Rapat tim pukul 09:00 di London. Jam berapa di rumahmu?",
+      topik: "zona waktu, jam musim panas",
+      isi: [
+        `<p>Perekrut menulis: <i>We have a daily stand-up at 9am UK time.</i> (rapat singkat harian pukul 09:00 waktu UK). Jam Inggris berubah dua kali setahun: dimajukan 1 jam pada Minggu terakhir Maret dan dimundurkan pada Minggu terakhir Oktober (gov.uk). Waktu Indonesia Barat tidak ikut berubah. Database bisa menghitungnya:</p>`,
+        { sql: `select bulan,
+       (waktu_london at time zone 'Europe/London') at time zone 'Asia/Jakarta' as waktu_jakarta
+from (values ('Januari', timestamp '2027-01-11 09:00'),
+             ('Juli',    timestamp '2027-07-12 09:00')) as v(bulan, waktu_london)`, note: "Rapat 09:00 London jatuh pukul 16:00 WIB di Januari dan 15:00 WIB di Juli. <code>at time zone</code> pertama membaca jam itu sebagai jam London, yang kedua mengubahnya ke jam Jakarta." },
+        `<p>Di 2027 jam UK berubah pada 28 Maret dan 31 Oktober. Dari situ hitung jam kerjamu: kalau tim ingin 4 jam bersama mulai pukul 09:00 London, di WIB itu 15:00 sampai 19:00 saat musim panas, dan 16:00 sampai 20:00 saat musim dingin. Tulis jam yang benar-benar sanggup kamu jalani, lalu sebutkan di lamaran.</p>`,
+      ],
+      cek: { q: "Kamu hanya bisa daring sampai 19:00 WIB. Tim minta 09:00 sampai 13:00 waktu London. Apa akibatnya?", opsi: [
+        { t: "Cukup saat musim panas, kurang satu jam di musim dingin", benar: true, kenapa: "Di musim dingin 13:00 London sama dengan 20:00 WIB." },
+        { t: "Selalu cukup sepanjang tahun", kenapa: "Selisihnya berubah saat jam UK dimundurkan." },
+        { t: "Tidak pernah cukup sama sekali", kenapa: "Di musim panas 13:00 London sama dengan 19:00 WIB." },
+      ] },
+      latihan: ["career-02-22"],
+    },
+    {
+      title: "\"Remote\" di iklan: boleh dari Indonesia?",
+      topik: "membaca iklan lowongan, remote",
+      isi: [
+        `<p>Sari melihat tulisan <i>Remote</i> dan hampir langsung melamar. Kata itu belum berarti "dari negara mana pun". Baca seluruh iklan dan cari kalimat seperti ini (contoh, dengan terjemahan):</p>
+<div class="tw"><table class="t"><tr><th>Kalimat di iklan</th><th>Artinya dan yang harus dilakukan</th></tr>
+<tr><td lang="en">Remote (UK only)</td><td>Jarak jauh, tetapi harus di UK. Lewati.</td></tr>
+<tr><td lang="en">Must have the right to work in the UK</td><td>Harus punya izin kerja UK. Tanyakan dulu; jangan mengaku punya.</td></tr>
+<tr><td lang="en">Hybrid, two days a week in our London office</td><td>Harus datang ke kantor. Lewati selama kamu di Indonesia.</td></tr>
+<tr><td lang="en">SC clearance required</td><td>Lihat halaman security clearance di atas.</td></tr>
+<tr><td lang="en">We hire in any country where our EOR operates</td><td>Perusahaan bisa mempekerjakan di negara lain lewat EOR. Tanyakan apakah Indonesia termasuk.</td></tr>
+<tr><td lang="en">Work from anywhere, core hours 10am to 2pm UK time</td><td>Lokasi bebas, tetapi jam bersama ditentukan. Hitung ke WIB.</td></tr></table></div>
+<p>Baca juga urutan syarat: <i>must have</i> (wajib) berbeda dari <i>nice to have</i> (nilai tambah). Kamu tidak perlu punya semua yang <i>nice to have</i>. Kalau iklan diam soal negara, tanyakan dengan satu kalimat: <i>Can this role be done from Indonesia?</i></p>
+<p>Satu peringatan: jangan pernah membayar untuk "diproses" atau membeli peralatan dari toko yang ditunjuk "perekrut" sebelum ada kontrak. Saran penulis: anggap permintaan uang dari pelamar sebagai tanda penipuan, dan periksa perusahaannya di situs resminya.</p>`,
+      ],
+      cek: { q: "Iklan menulis \"Remote\" di judul, lalu di bawahnya \"Applicants must be based in the UK\". Apa yang paling tepat?", opsi: [
+        { t: "Anggap terbatas untuk UK, tanyakan bila ragu", benar: true, kenapa: "Syarat rinci di badan iklan lebih menentukan daripada label di judul." },
+        { t: "Melamar, karena judulnya sudah Remote", kenapa: "Label Remote tidak membatalkan syarat lokasi di bawahnya." },
+        { t: "Menulis alamat UK palsu di CV", kenapa: "Itu kebohongan yang akan terbongkar saat pemeriksaan izin kerja." },
+      ] },
+      latihan: ["career-02-23"],
+    },
+    {
+      title: "Berapa gaji yang masuk akal disebut?",
+      topik: "rentang gaji",
+      isi: [
+        `<p>Perekrut bertanya: <i>What are your salary expectations?</i> (berapa harapan gajimu?). Jawab dengan angka yang punya sumber. Dua sumber yang bisa dibuka (dibaca 28 Desember 2026):</p>
+<div class="tw"><table class="t"><tr><th>Sumber</th><th>Peran</th><th>Angka per tahun</th></tr>
+<tr><td><a href="https://www.itjobswatch.co.uk/jobs/uk/data%20engineer.do">IT Jobs Watch</a> (swasta), enam bulan sampai 27 Desember 2026, 1.466 iklan bergaji</td><td>Data Engineer tetap, UK</td><td>Median £70.000. Separuh tengah £55.000 sampai £85.000</td></tr>
+<tr><td><a href="https://www.itjobswatch.co.uk/jobs/work%20from%20home/data%20engineer.do">IT Jobs Watch</a>, lowongan jarak jauh atau campuran</td><td>Data Engineer tetap</td><td>Median £70.000, seperempat terbawah £55.000, seperempat teratas £80.000</td></tr>
+<tr><td><a href="https://nationalcareers.service.gov.uk/job-profiles/database-administrator">National Careers Service</a> (pemerintah)</td><td><i>Database administrator</i></td><td>£28.000 (awal) sampai £62.000 (berpengalaman)</td></tr>
+<tr><td><a href="https://nationalcareers.service.gov.uk/job-profiles/software-developer">National Careers Service</a></td><td><i>Software developer</i></td><td>£30.000 sampai £75.000</td></tr></table></div>
+<p><b>Median</b> adalah angka tengah: separuh iklan menawarkan lebih, separuh kurang. National Careers Service tidak punya profil khusus data engineer saat diperiksa.</p>
+<p>Baca angka itu dengan hati-hati: itu gaji iklan untuk orang yang bekerja di UK atau dengan syarat UK, dan median itu tidak memisahkan pemula dari yang berpengalaman. Data itu tidak menyebut berapa yang dibayar ke orang di Indonesia, dan "jarak jauh" di situ belum tentu berarti dari luar UK. Saran penulis: tanya dulu rentang anggaran mereka, <i>Could you share the salary range for this role?</i>, sebelum menyebut angkamu.</p>`,
+      ],
+      cek: { q: "Sari menulis harapan gaji £70.000 karena itu median di IT Jobs Watch. Apa yang ia lewatkan?", opsi: [
+        { t: "Median itu dari iklan UK, belum tentu cocok untuk pemula di luar UK", benar: true, kenapa: "Median mencampur semua tingkat pengalaman dan lokasi kerja di UK." },
+        { t: "Median selalu angka gaji paling tinggi", kenapa: "Median angka tengah, bukan yang tertinggi." },
+        { t: "Angka dalam pound tidak boleh ditulis", kenapa: "Menyebut mata uang yang dipakai iklan itu wajar." },
+      ] },
+      latihan: ["career-02-24", "career-02-25"],
+    },
+  ],
+  perintah: [
+    { kelompok: "Memeriksa repo sebelum dibagikan", bentuk: "git ls-files", arti: "Melihat berkas yang ikut terkirim. .env dan folder data tidak boleh ada.", lain: true },
+    { bentuk: "git remote -v\ngit log --oneline -5", arti: "Memastikan repo tersambung ke GitHub dan pesan commit terbaru jelas.", lain: true },
+    { kelompok: "Angka untuk CV dan jadwal", bentuk: "print(f\"{len(tabel):,}\")", arti: "Menulis angka dengan pemisah ribuan koma, sesuai kebiasaan bahasa Inggris.", lain: true },
+    { bentuk: "(waktu at time zone 'Europe/London') at time zone 'Asia/Jakarta'", arti: "Mengubah jam London menjadi jam Jakarta, termasuk perubahan musim panas.", lain: true },
   ],
   tsql: [],
   summary: [
@@ -310,7 +463,23 @@ git log --oneline -5`, note: "Jalankan di folder repo. Baris pertama menampilkan
     "Rahasia yang terlanjur di-commit harus dicabut atau diganti. Tanpa lisensi, orang lain tidak boleh menyalin atau membagikan kodemu.",
     "LinkedIn: headline tampil di hasil pencarian, Featured memamerkan hasil kerja, Open to Work bisa untuk semua anggota, hanya perekrut, atau hanya kamu.",
     "Kredensial DP-700 dibagikan dari profil Microsoft Learn yang publik, bertanda Online Verifiable, dan diperbarui gratis setiap tahun.",
+    "Karyawan tetap, kontraktor, umbrella company, dan employer of record berbeda soal siapa yang mempekerjakan dan menggajimu.",
+    "Security clearance butuh sponsor dan biasanya masa tinggal di UK 3 sampai 10 tahun. Skilled Worker butuh sponsor; Global Talent tidak butuh tawaran kerja.",
+    "Baca syarat lokasi, izin, dan jam di badan iklan, bukan hanya label Remote. Sebut gaji dengan sumber.",
     "Bekerja di UK butuh izin kerja (misalnya Skilled Worker visa) dan pemeriksaan right to work. Bekerja jarak jauh dari Indonesia ditentukan oleh kontrak; pertanyaan hukum dan pajak dibawa ke ahlinya.",
+  ],
+  sumber: [
+    { judul: "gov.uk: status kerja", url: "https://www.gov.uk/employment-status" },
+    { judul: "gov.uk: IR35", url: "https://www.gov.uk/guidance/understanding-off-payroll-working-ir35" },
+    { judul: "HMRC: pekerja di luar UK (ESM10025)", url: "https://www.gov.uk/hmrc-internal-manuals/employment-status-manual/esm10025" },
+    { judul: "gov.uk: umbrella company", url: "https://www.gov.uk/guidance/working-through-an-umbrella-company" },
+    { judul: "Deel: employer of record", url: "https://www.deel.com/glossary/employer-of-record/" },
+    { judul: "gov.uk: tingkat clearance", url: "https://www.gov.uk/government/publications/united-kingdom-security-vetting-clearance-levels/national-security-vetting-clearance-levels" },
+    { judul: "gov.uk: HMG Personnel Security Controls", url: "https://www.gov.uk/government/publications/hmg-personnel-security-controls/hmg-personnel-security-controls-html" },
+    { judul: "gov.uk: Skilled Worker visa", url: "https://www.gov.uk/skilled-worker-visa" },
+    { judul: "gov.uk: Global Talent visa", url: "https://www.gov.uk/global-talent-digital-technology" },
+    { judul: "gov.uk: perubahan jam", url: "https://www.gov.uk/when-do-the-clocks-change" },
+    { judul: "IT Jobs Watch: Data Engineer", url: "https://www.itjobswatch.co.uk/jobs/uk/data%20engineer.do" },
   ],
   drills,
 };

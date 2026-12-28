@@ -15,8 +15,9 @@ export default {
   title: "Latihan wawancara data engineer",
   topik: "SQL dan Python wawancara, desain model dan pipeline, metode STAR, pertanyaan untuk pewawancara",
   lead: "Undangan wawancara dari perusahaan UK sudah masuk. Di bab ini kamu menjalani satu wawancara dari sapaan sampai pertanyaan balik, dengan kalimat Inggris pendek yang bisa langsung diucapkan.",
-  minutes: 120,
+  minutes: 200,
   goals: [
+    "Memperkirakan volume data, mengerjakan take-home, merancang pipeline di papan tulis, dan menjawab soal SLA serta kegagalan.",
     "Mengenali jenis tahap wawancara data engineer dan menyiapkan diri untuk setiap jenisnya.",
     "Menyelesaikan soal SQL tingkat wawancara di data TokoKita: peringkat per kelompok, retensi, deduplikasi, jeda antarpesanan, total berjalan, dan corong aktivitas (berapa orang yang sampai di setiap tahap, dari melihat sampai membeli).",
     "Menyelesaikan soal Python tingkat wawancara: membaca log, deduplikasi dengan dict, dan rata-rata per pesanan dengan pandas.",
@@ -25,6 +26,8 @@ export default {
     "Menyiapkan pertanyaan untuk pewawancara.",
   ],
   terms: [
+    { term: "take-home", def: "Tugas wawancara yang dikerjakan sendiri di rumah dengan batas waktu." },
+    { term: "perkiraan volume", def: "Hitungan kasar besar data: baris per hari, dikali jumlah hari, dikali ukuran satu baris." },
     { term: "wawancara teknis", def: "Tahap wawancara yang menguji keterampilan kerja secara langsung, misalnya menulis SQL atau Python, atau merancang model data dan pipeline." },
     { term: "live coding", def: "Menulis kode secara langsung di depan pewawancara (tatap muka atau lewat layar bersama), sambil menjelaskan apa yang sedang dikerjakan." },
     { term: "desain sistem", def: "Soal wawancara yang meminta kamu merancang susunan komponen sebuah sistem, misalnya pipeline dari sumber data sampai dashboard, lalu menjelaskan alasan setiap pilihan." },
@@ -47,7 +50,7 @@ export default {
 <tr><td><b>Pertanyaan perilaku</b></td><td>Cara kamu bekerja dan berkomunikasi</td></tr></table></div>
 <p>National Careers Service, layanan karier resmi pemerintah Inggris, menyebut wawancara bisa tatap muka, telepon, video, presentasi, atau <i>assessment centre</i> (rangkaian tugas untuk melihat cara kamu bekerja dengan orang lain, menghadapi masalah, dan berkomunikasi). Persiapan yang disarankannya: baca deskripsi pekerjaan dengan teliti, pelajari situs perusahaan, baca ulang CV-mu, siapkan contoh dari pengalamanmu, dan berlatih dengan orang yang kamu percaya.</p>
 <p>Untuk wawancara video, ia menyarankan antara lain: coba mikrofon dan perangkat lunaknya lebih dulu, masuk paling lambat setengah jam sebelumnya, pakai komputer atau laptop alih-alih tablet atau ponsel, cari tempat tenang yang cukup terang, letakkan kamera setinggi mata, dan beri jeda di akhir pertanyaan supaya tidak memotong pewawancara. Saran kursus: siapkan juga editor dan database latihan di laptop, karena kamu mungkin diminta berbagi layar.</p>
-<p>Kalau tahap berikutnya belum jelas, tanyakan ke perekrut. Untuk latihan, pasang batas waktu, misalnya 20 menit per soal SQL, dan ucapkan langkahmu keras-keras. Sesudah soal selesai, baca penjelasan jawabannya dan ulangi yang gagal beberapa hari kemudian.</p>`,
+<p>Bab ini tidak mengajarkan perintah baru; isinya mengulang dan menggabungkan materi sebelumnya, jadi kalau sebuah soal terasa berat, kembali ke bab asalnya. Kalau tahap berikutnya belum jelas, tanyakan ke perekrut. Untuk latihan, pasang batas waktu, misalnya 20 menit per soal SQL, dan ucapkan langkahmu keras-keras. Sesudah soal selesai, baca penjelasan jawabannya dan ulangi yang gagal beberapa hari kemudian.</p>`,
       ],
       cek: {
         q: "Wawancara video mulai pukul 14:00. Kapan dan bagaimana kamu bersiap, menurut saran National Careers Service?",
@@ -100,7 +103,14 @@ export default {
        dense_rank() over (order by shipping_fee) as peringkat_rapat
 ${HARI_ITU}
 order by shipping_fee, order_id`, note: "<code>dense_rank()</code> tidak meloncat: 0, 9.000, dan 12.000 mendapat 1, 2, 3, sehingga nomor sampai 3 memuat enam pesanan. <code>rank()</code> meloncat dari 2 ke 5, jadi hanya empat pesanan. <code>row_number()</code> memberi tiga baris saja." },
-        `<p>Tinggal menyaring. Godaannya menulis <code>where dense_rank() over (...) &lt;= 3</code>. PostgreSQL menolaknya, karena window function hanya boleh dipakai di daftar SELECT dan di ORDER BY:</p>`,
+        `<p>Seri juga muncul di harga. Di kategori 13 (Alat Pembersih) ada dua produk seharga 31.900:</p>`,
+        { sql: `select product_name, list_price,
+       dense_rank() over (order by list_price) as peringkat_rapat
+from app.products
+where category_id = 13
+order by list_price, product_id
+limit 5`, note: "Kalau diminta tiga harga termurah, produk yang seri ikut semua, hasilnya empat produk." },
+        `<p>Tinggal menyaring. Godaannya menulis <code>where dense_rank() over (...) &lt;= 3</code> (atau <code>where row_number() over (...) &lt;= 3</code>). PostgreSQL menolaknya, karena window function hanya boleh dipakai di daftar SELECT dan di ORDER BY:</p>`,
         { sql: `select order_id, shipping_fee
 ${HARI_ITU}
   and dense_rank() over (order by shipping_fee) <= 3`, galat: "42P20" },
@@ -198,6 +208,52 @@ print("pesanan:", len(per_pesanan), "rata-rata per pesanan:", round(per_pesanan.
       latihan: ["career-03-14", "career-03-15"],
     },
     {
+      title: "\"Here's a take-home task. You have three hours.\"",
+      topik: "take-home: tugas dibawa pulang",
+      isi: [
+        `<p>Sebelum atau sesudah obrolan, sebagian perusahaan mengirim <b>take-home</b>: tugas yang kamu kerjakan sendiri di rumah dengan batas waktu. Contoh suratnya:</p>
+<blockquote class="tiket" lang="en"><b>Alex, hiring manager, email</b><p>Please build a daily sales summary for October 2025. Send us your SQL and a short note on your assumptions. Please spend no more than three hours.</p></blockquote>
+<p><i>Assumptions</i> (anggapan) adalah hal yang tidak dijawab di soal lalu kamu putuskan sendiri. <i>No more than three hours</i> berarti mereka menilai pilihanmu, bukan jumlah fiturnya. Urutan kerja yang disarankan: baca dua kali, tulis pertanyaan (kirim kalau masih ada waktu), pakai 2 jam untuk yang diminta, 30 menit untuk memeriksa, 30 menit untuk catatan. Contoh pengerjaannya, mulai dari anggapan:</p>
+<div class="tw"><table class="t"><tr><th>Pertanyaan</th><th>Anggapan yang ditulis</th></tr>
+<tr><td>Pesanan batal ikut?</td><td>Tidak</td></tr>
+<tr><td>Penjualan itu apa?</td><td><code>qty * unit_price - discount</code>, tanpa ongkir</td></tr>
+<tr><td>Tanggal yang mana?</td><td><code>order_ts</code>, waktu pesanan dibuat</td></tr></table></div>`,
+        { sql: `select o.order_ts::date as tanggal,
+       count(distinct o.order_id) as pesanan,
+       sum(i.qty * i.unit_price - i.discount) as penjualan
+from app.orders as o
+join app.order_items as i on i.order_id = o.order_id
+where o.status <> 'cancelled'
+  and o.order_ts >= date '2025-10-29' and o.order_ts < date '2025-11-01'
+group by o.order_ts::date
+order by tanggal`, note: "Tiga hari terakhir Oktober, supaya hasilnya pendek di layar. Di jawaban sungguhan, batas tanggalnya 1 Oktober sampai sebelum 1 November. <code>count(distinct ...)</code> perlu karena join ke barang membuat satu pesanan muncul berkali-kali." },
+        `<p>Lalu periksa dengan cara lain. Untuk seluruh Oktober, total dari tabel barang tanpa dikelompokkan harus sama dengan jumlah seluruh baris harian:</p>`,
+        { sql: `select count(distinct o.order_id) as pesanan,
+       sum(i.qty * i.unit_price - i.discount) as penjualan
+from app.orders as o
+join app.order_items as i on i.order_id = o.order_id
+where o.status <> 'cancelled'
+  and o.order_ts >= date '2025-10-01' and o.order_ts < date '2025-11-01'` },
+        `<p>Terakhir catatannya, pendek dan dalam bahasa Inggris:</p>`,
+        { lang: "file", filename: "NOTES.md", code: `## Assumptions
+- Cancelled orders are excluded.
+- Sales = qty * unit_price - discount. Shipping is not included.
+- The order date is order_ts. Time zone is not recorded in the data.
+
+## Checks
+- Daily rows add up to the monthly total: Rp 255,701,600 from 557 orders.
+
+## With more time
+- Add tests, schedule the query, and confirm the definition with finance.`, note: "Bagian <i>With more time</i> (kalau ada waktu lagi) menunjukkan kamu tahu apa yang belum dikerjakan, tanpa melewati batas tiga jam." },
+      ],
+      cek: { q: "Tiga jam hampir habis dan ringkasanmu benar, tetapi dashboard yang tadinya kamu rencanakan belum dibuat. Apa yang sebaiknya kamu lakukan?", opsi: [
+        { t: "Kirim sekarang, tulis dashboard sebagai langkah lanjutan", benar: true, kenapa: "Batas waktu bagian dari tugas, dan yang diminta sudah jadi." },
+        { t: "Lanjutkan sampai malam supaya terlihat rajin", kenapa: "Kamu melewati batas yang diminta, dan yang dinilai bukan banyaknya." },
+        { t: "Ganti soal dengan yang lebih mudah dikerjakan", kenapa: "Itu tidak menjawab permintaan mereka." },
+      ] },
+      latihan: ["career-03-21", "career-03-22"],
+    },
+    {
       title: "\"Rancang tabel dan pipeline untuk data ini.\"",
       isi: [
         `<p>Alex berkata: <i>Marketing wants daily sales by category and city. Design the tables.</i> (tim pemasaran ingin penjualan harian per kategori dan kota). Saran kursus: jawab dengan urutan desain dimensional.</p>
@@ -230,6 +286,74 @@ print("pesanan:", len(per_pesanan), "rata-rata per pesanan:", round(per_pesanan.
         ],
       },
       latihan: ["career-03-16", "career-03-17", "career-03-03"],
+    },
+    {
+      title: "\"How big is this data?\" Perkirakan sebelum merancang",
+      topik: "perkiraan volume data",
+      isi: [
+        `<p>Alex bertanya: <i>How much data will this be in a year?</i> (setahun datanya sebesar apa?). Ia tidak minta angka tepat. Ia ingin melihat caramu memperkirakan, karena itu menentukan alat yang pantas dipakai. Rumusnya: <b>perkiraan volume</b> = baris per hari × jumlah hari × ukuran satu baris. Angka awalnya dari data TokoKita:</p>`,
+        { tabel: "select 'pesanan' as tabel, count(*) as baris, round(count(*)::numeric / (select count(distinct order_ts::date) from app.orders), 1) as per_hari, round(avg(pg_column_size(o.*))) as byte_per_baris from app.orders as o union all select 'isi pesanan', count(*), round(count(*)::numeric / (select count(distinct order_ts::date) from app.orders), 1), round(avg(pg_column_size(i.*))) from app.order_items as i union all select 'kunjungan halaman', count(*), round(count(*)::numeric / (select count(distinct event_ts::date) from raw.web_events), 1), round(avg(pg_column_size(w.*))) from raw.web_events as w", judul: "Bahan perkiraan", kolom: ["Tabel", "Baris sekarang", "Baris per hari", "Byte per baris"] },
+        `<p>Byte adalah satuan ukuran data; satu juta byte kira-kira 1 MB. Kolom terakhir adalah ukuran rata-rata satu baris menurut PostgreSQL, belum termasuk <b>indeks</b> (daftar bantu untuk mencari cepat). Sekarang hitung setahun, bulatkan supaya bisa dihitung di kepala:</p>
+<ul><li>Pesanan: sekitar 18 per hari × 365 = 6.500 baris × 84 byte, kurang dari 1 MB.</li>
+<li>Isi pesanan: sekitar 43 per hari × 365 = 15.700 baris × 50 byte, kurang dari 1 MB.</li>
+<li>Kunjungan halaman: sekitar 393 per hari × 365 = 143.000 baris × 66 byte, sekitar 9 MB.</li></ul>
+<p>Totalnya sekitar 10 MB per tahun. Kalikan 1.000 untuk toko yang jauh lebih besar: sekitar 10 GB per tahun (GB kira-kira seribu MB). Itu pun masih muat di satu database. Ucapkan: <i>At this size a single database is enough. I would add a distributed tool only if the volume grew a lot.</i> (di ukuran ini satu database cukup; alat terdistribusi, yaitu yang membagi kerja ke banyak mesin, baru dipakai kalau volumenya tumbuh banyak).</p>
+<p>Lengkapi dengan puncak. Rata-rata pesanan sekitar 18 per hari, tetapi hari tersibuk di data ini mencapai 58. Rancang untuk puncaknya, bukan rata-ratanya. Sebut anggapanmu, misalnya "I assume growth of 50% a year" (saya anggap tumbuh 50% setahun).</p>`,
+      ],
+      cek: { q: "Sebuah sensor mengirim 1 baris per detik, 100 byte per baris. Kira-kira berapa data per hari?", opsi: [
+        { t: "Sekitar 9 MB", benar: true, kenapa: "86.400 detik × 100 byte = 8.640.000 byte, sekitar 9 MB." },
+        { t: "Sekitar 9 GB", kenapa: "Itu seribu kali terlalu besar." },
+        { t: "Sekitar 90 KB", kenapa: "Itu seratus kali terlalu kecil." },
+      ] },
+      latihan: ["career-03-23", "career-03-24"],
+    },
+    {
+      title: "Alex memberimu papan tulis kosong",
+      topik: "merancang pipeline di papan tulis",
+      isi: [
+        `<p>Alex membuka papan tulis bersama: <i>Design a pipeline that shows sales on a dashboard.</i> Jangan langsung menggambar. Tanya dulu, lalu gambar pelan-pelan sambil bicara.</p>`,
+        { judul: "Dari pertanyaan ke gambar", langkah: [
+          { t: `<p><b>Tanya.</b> <i>Who uses this, and how fresh must it be?</i> (siapa pemakainya, seberapa segar datanya?) <i>Where does the data come from?</i> <i>How much is there?</i> Jawaban contoh: tim pemasaran, pagi hari, dari database toko dan berkas, kecil.</p>` },
+          { t: `<p><b>Gambar sumber dan tujuan dulu.</b></p><pre>database toko ----\\
+                   ?  ----> dashboard
+berkas kiriman ---/</pre>` },
+          { t: `<p><b>Isi lapisannya</b> sambil menyebut alasannya.</p><pre>database toko ---\\
+                  raw ---> staging ---> fakta + dimensi ---> dashboard
+berkas kiriman --/</pre>` },
+          { t: `<p><b>Tambahkan yang menjaga:</b> jadwal harian, tes sesudah transformasi, catatan run dan peringatan. Katakan apa yang terjadi kalau dijalankan dua kali: hasilnya sama.</p><pre>raw ---> staging ---> fakta + dimensi ---> [tes] ---> dashboard
+   jadwal harian 01.00   |   catatan run + peringatan bila gagal</pre>` },
+          { t: `<p><b>Tutup dengan pilihan yang kamu tolak:</b> <i>I chose daily batches, not streaming, because nobody needs it within minutes.</i> (batch harian, bukan data mengalir terus, karena tidak ada yang butuh dalam hitungan menit).</p>` },
+        ] },
+        `<p>Kalau tidak yakin, katakan <i>Let me think out loud.</i> (saya pikirkan sambil bicara). Diam lama lebih sulit dinilai daripada jalan pikiran yang kamu ucapkan.</p>`,
+      ],
+      cek: { q: "Alex meminta rancangan pipeline. Langkah pertama yang paling baik?", opsi: [
+        { t: "Tanya pemakai, kesegaran, sumber, dan ukurannya", benar: true, kenapa: "Jawabannya menentukan jadwal, alat, dan bentuk tabel." },
+        { t: "Menggambar Kafka dan Spark untuk berjaga-jaga", kenapa: "Alat besar tanpa alasan menambah biaya dan sulit dibela." },
+        { t: "Menulis query pertama di papan tulis", kenapa: "Belum jelas apa yang harus dibangun." },
+      ] },
+      latihan: ["career-03-25"],
+    },
+    {
+      title: "\"Jam tiga pagi pipeline-mu gagal. Lalu apa?\"",
+      topik: "SLA, seberapa segar data, kegagalan",
+      isi: [
+        `<p>Alex menguji hal yang paling sering ditemui di kerja: kegagalan. Pertanyaan pertamanya biasanya tentang <b>SLA</b> (<i>service level agreement</i>, kesepakatan tertulis tentang layanan), misalnya: data pesanan kemarin siap paling lambat pukul 07:00. Itu soal <b>seberapa segar</b> datanya. Cara memeriksa kesegaran: lihat waktu data terbaru.</p>`,
+        { sql: `select max(order_ts) as pesanan_terbaru, max(updated_at) as perubahan_terbaru
+from app.orders`, note: "Di cerita ini hari ini 31 Oktober 2025, jadi data sampai pukul 23:20 masih segar. Kalau angka terbarunya dua hari lalu, pipeline terlambat walaupun status run-nya sukses." },
+        `<div class="tw"><table class="t"><tr><th>Alex bertanya</th><th>Jawab singkat yang baik</th></tr>
+<tr><td lang="en">How do you know it failed?</td><td>Run ditandai gagal dan ada peringatan; ada juga pemeriksaan kesegaran supaya "sukses tapi kosong" ketahuan.</td></tr>
+<tr><td lang="en">What do you do first?</td><td>Baca log, cari penyebabnya, beri tahu pemakai data bahwa angkanya terlambat.</td></tr>
+<tr><td lang="en">Is it safe to rerun?</td><td>Ya, karena load-nya idempoten: hasilnya sama dijalankan sekali atau berkali-kali.</td></tr>
+<tr><td lang="en">What if the source changes a column?</td><td>Pemeriksaan data mentah gagal dan transformasi tidak jalan, lalu kamu bicarakan dengan pemilik sumbernya.</td></tr>
+<tr><td lang="en">How do you stop it happening again?</td><td>Tambah tes untuk penyebab itu, dan catat di dokumen.</td></tr></table></div>
+<p>Jangan janji "tidak akan pernah gagal". Kalimat yang lebih kuat: <i>Failures will happen, so I design to notice them early and rerun safely.</i> (kegagalan pasti terjadi, jadi saya rancang agar cepat ketahuan dan aman diulang).</p>`,
+      ],
+      cek: { q: "Run pagi ini berstatus sukses, tetapi dashboard masih menampilkan data dua hari lalu. Apa yang paling perlu ditambahkan?", opsi: [
+        { t: "Pemeriksaan kesegaran data, bukan hanya status run", benar: true, kenapa: "Status sukses tidak membuktikan ada data baru." },
+        { t: "Run tambahan setiap jam tanpa pemeriksaan", kenapa: "Kalau sumbernya kosong, semua run tetap sukses dan tetap basi." },
+        { t: "Janji ke pemakai bahwa tidak akan terulang", kenapa: "Tanpa pemeriksaan, tidak ada yang akan tahu lain kali." },
+      ] },
+      latihan: ["career-03-26", "career-03-27"],
     },
     {
       title: "\"Tell me about a time you found a problem in the data.\"",
@@ -276,6 +400,35 @@ print("pesanan:", len(per_pesanan), "rata-rata per pesanan:", round(per_pesanan.
       },
       latihan: ["career-03-20"],
     },
+    {
+      title: "Simulasi 45 menit: semua tahap sekaligus",
+      topik: "simulasi wawancara",
+      isi: [
+        `<p>Sekarang gabungkan semuanya tanpa membuka halaman di atas. Siapkan penghitung waktu dan rekam suaramu. Kalau ada teman, minta ia menjadi Alex.</p>
+<div class="tw"><table class="t"><tr><th>Menit</th><th>Bagian</th><th>Yang kamu kerjakan</th></tr>
+<tr><td>0 sampai 5</td><td>Perkenalan</td><td>Jawab <i>Tell me about yourself</i> dalam tiga kalimat</td></tr>
+<tr><td>5 sampai 20</td><td>SQL</td><td>Satu soal peringkat: tanyakan seri, sebut grain, tulis, periksa</td></tr>
+<tr><td>20 sampai 30</td><td>Rancangan</td><td>Papan tulis: tanya dulu, gambar, perkirakan volume, jawab soal kegagalan</td></tr>
+<tr><td>30 sampai 40</td><td>Perilaku</td><td>Satu cerita STAR</td></tr>
+<tr><td>40 sampai 45</td><td>Pertanyaanmu</td><td>Dua pertanyaan dan ucapan terima kasih</td></tr></table></div>
+<p>Sesudah itu dengarkan rekamanmu dan beri tanda: apakah kamu bertanya sebelum menulis, apakah setiap angka punya asal, apakah ada jawaban "tidak tahu" yang jujur, dan apakah kalimat Inggrismu pendek. Pilih satu hal saja untuk diperbaiki pada latihan berikutnya.</p>`,
+      ],
+      cek: { q: "Di simulasi kamu buntu di soal SQL selama lima menit. Apa yang paling berguna?", opsi: [
+        { t: "Ucapkan apa yang sudah kamu tahu dan di mana macetnya", benar: true, kenapa: "Pewawancara bisa menilai cara berpikirmu dan memberi petunjuk." },
+        { t: "Diam sampai jawabannya muncul sendiri", kenapa: "Pewawancara tidak bisa menilai apa yang tidak diucapkan." },
+        { t: "Lompat ke soal lain tanpa memberi tahu", kenapa: "Itu membingungkan dan membuang konteks." },
+      ] },
+      latihan: ["career-03-28", "career-03-29"],
+    },
+  ],
+  perintah: [
+    { kelompok: "Peringkat dan penyaringan", bentuk: "row_number() over (partition by kolom order by kolom)\nrank() over (order by kolom)\ndense_rank() over (order by kolom)", arti: "Memberi nomor atau peringkat. Seri: row_number beda, rank meloncat, dense_rank tidak." },
+    { bentuk: "with nama as (select ... dense_rank() over (...) as r from tabel)\nselect * from nama where r <= 3", arti: "Menyaring hasil window function di query luar, karena tidak boleh di WHERE." },
+    { kelompok: "Menggabungkan", bentuk: "tabel left join lain on kunci and syarat_tabel_kanan", arti: "Syarat tabel kanan di ON supaya baris tanpa pasangan tetap ada." },
+    { bentuk: "coalesce(sum(kolom), 0)", arti: "Mengganti NULL dengan nol pada hasil penjumlahan." },
+    { bentuk: "count(distinct kolom)", arti: "Menghitung nilai berbeda, misalnya pesanan setelah join ke barang." },
+    { bentuk: "select max(kolom_waktu) from tabel", arti: "Memeriksa kesegaran data." },
+    { kelompok: "pandas", bentuk: "a.merge(b, on=\"kunci\", how=\"inner\", validate=\"many_to_one\")\ndf.groupby(\"kunci\")[\"nilai\"].sum()", arti: "Menggabung dengan pemeriksaan bentuk hubungan, lalu menjumlahkan per grain sebelum dirata-rata.", lain: true },
   ],
   tsql: [
     { pg: "row_number() / rank() / dense_rank() over (partition by … order by …)", tsql: "sama", note: "Di T-SQL, fungsi peringkat juga dipakai dengan OVER. Menurut dokumentasi Microsoft, fungsi peringkat tidak menerima ROWS atau RANGE." },
@@ -291,6 +444,9 @@ print("pesanan:", len(per_pesanan), "rata-rata per pesanan:", round(per_pesanan.
     "Rata-rata harus dihitung pada grain yang diminta: jumlahkan per pesanan dulu, baru dirata-rata.",
     "Desain model: proses bisnis, grain, dimensi, fakta, lalu cara membuktikannya. Desain pipeline: ingest, penyimpanan mentah, transformasi, kualitas, orkestrasi, idempoten, backfill, monitoring, biaya.",
     "STAR: Situation, Task, Action, Result (termasuk apa yang kamu pelajari). Pakai cerita dengan angka yang bisa kamu buktikan.",
+    "Take-home: kerjakan yang diminta dalam batas waktunya, tulis anggapan dan cara memeriksanya.",
+    "Sebelum merancang, tanya pemakai, kesegaran, sumber, dan ukuran. Perkirakan volume dari baris per hari × ukuran baris, dan lihat puncaknya.",
+    "Saat ditanya kegagalan: cara mengetahuinya, langkah pertama, aman diulang, dan cara mencegah terulang. Sukses belum tentu segar.",
     "Siapkan dua atau tiga pertanyaan untuk pewawancara yang jawabannya benar-benar ingin kamu ketahui.",
   ],
   drills,
