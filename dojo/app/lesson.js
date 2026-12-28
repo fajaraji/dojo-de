@@ -171,9 +171,13 @@ ${d.start ? `<button data-act="reset" data-id="${d.id}">Kembalikan kode awal</bu
 // exam.nilai = simulasi: jawaban baru dinilai setelah tombol "Selesai" di bawah ditekan.
 function examHtml(L) {
   return `<div class="callout exam"><b class="lab">Waktu ujian: ${L.exam.minutes} menit</b>
-<p>${L.exam.nilai ? "Mulai penghitung waktu, lalu jawab semua soal. Jawabanmu disimpan, dan baru dinilai setelah kamu menekan tombol Selesai di bagian paling bawah." : "Mulai penghitung waktu, lalu kerjakan semua soal tanpa membuka bab lain. Petunjuk dan solusi sebuah soal baru bisa dibuka setelah kamu menekan Cek dua kali di soal itu."}</p>
+<p>${L.exam.nilai ? "Mulai penghitung waktu, lalu jawab semua soal. Jawabanmu disimpan, dan baru dinilai setelah kamu menekan tombol Selesai di bawah layar." : "Mulai penghitung waktu, lalu kerjakan semua soal tanpa membuka bab lain. Petunjuk dan solusi sebuah soal baru bisa dibuka setelah kamu menekan Cek dua kali di soal itu."}</p>
 <div class="row"><span class="clock" id="exam-clock">${L.exam.minutes}:00</span><button class="pri" data-act="exam-start" data-id="${L.id}">Mulai</button><button data-act="exam-reset" data-id="${L.id}">Ulang dari awal</button></div></div>`;
 }
+
+/** Soal klik yang belum disentuh, atau yang pilihannya sudah dikosongkan lagi. */
+export const kosongJawab = (j) => j === undefined || j === null || (Array.isArray(j) && j.every(x => x === undefined || x === null));
+export const teksTerjawab = (drills, jawab = {}) => `${drills.filter(d => !kosongJawab(jawab[d.id])).length} dari ${drills.length} terjawab`;
 
 /** Nilai simulasi: jumlah poin, dan rinciannya per domain. Soal dengan beberapa baris diberi nilai sebagian. */
 export function nilaiUjian(L, drills, jawab = {}) {
@@ -181,7 +185,7 @@ export function nilaiUjian(L, drills, jawab = {}) {
   let dapat = 0, kosong = 0;
   for (const d of drills) {
     const j = jawab[d.id], r = checkKlik(d, j), poin = r.benar / r.dari, k = String(d.domain);
-    if (j === undefined || j === null || (Array.isArray(j) && !j.length)) kosong++;
+    if (kosongJawab(j)) kosong++;
     dapat += poin;
     if (per.has(k)) { per.get(k).dapat += poin; per.get(k).dari++; }
   }
@@ -199,13 +203,16 @@ function simulasiHtml(L, drills, no, state) {
   const selesai = !!((state.ujian || {})[L.id]), jawab = state.jawab || {};
   let kasus = null;
   const soal = drills.map(d => {
-    const buka = d.kasus && d.kasus !== kasus ? `<section class="kasus"><h2>${L.exam.kasus[d.kasus].judul}</h2><div class="prose">${L.exam.kasus[d.kasus].html}</div></section>` : "";
+    const K = d.kasus && L.exam.kasus[d.kasus], isiKasus = K && `<div class="prose">${K.html}</div>`;
+    const buka = K && d.kasus !== kasus ? `<section class="kasus"><h2>${K.judul}</h2>${isiKasus}</section>` : "";
+    // soal berikutnya dari studi kasus yang sama: ceritanya bisa dibuka di tempat, tanpa menggulir ke atas
+    const ulang = K && !buka ? `<details class="gist ulang"><summary>Buka lagi studi kasus ${K.judul}</summary>${isiKasus}</details>` : "";
     kasus = d.kasus || null;
     const r = checkKlik(d, jawab[d.id]);
-    return `${buka}<section class="box drill" id="d-${d.id}"><div class="dh"><span class="tag">Soal ${no.get(d.id)} · ${KIND[d.kind]}</span></div><div class="dq">${sorotTeks(d.prompt)}</div>${selesai ? gistHtml(d) : ""}
+    return `${buka}<section class="box drill" id="d-${d.id}"><div class="dh"><span class="tag">Soal ${no.get(d.id)} · ${KIND[d.kind]}</span></div>${ulang}<div class="dq">${sorotTeks(d.prompt)}</div>${selesai ? gistHtml(d) : ""}
 <div id="klik-${d.id}">${klikHtml(d, jawab[d.id], selesai)}</div>${selesai ? `<div class="fb ${r.ok ? "good" : "bad"}"><b>${r.ok ? "Benar." : "Belum tepat."}</b>${r.ok ? "" : ` Jawaban yang benar:${kunciKlik(d)}`} ${d.why}</div>` : ""}</section>`;
   }).join("");
-  return `${examHtml(L)}${selesai ? nilaiHtml(L, drills, state) : ""}${soal}${selesai ? "" : `<div class="row"><button class="pri" data-act="ujian-selesai" data-id="${L.id}">Selesai dan lihat nilai</button></div>`}`;
+  return `${examHtml(L)}${selesai ? nilaiHtml(L, drills, state) : ""}${soal}${selesai ? "" : `<div class="ujian-bar"><span class="clock">${L.exam.minutes}:00</span><span id="terjawab">${teksTerjawab(drills, jawab)}</span><button class="pri" data-act="ujian-selesai" data-id="${L.id}">Selesai dan lihat nilai</button></div>`}`;
 }
 
 /** Tabel bentuk umum perintah di satu bab. Baris dengan `kelompok` diawali judul kecil. */

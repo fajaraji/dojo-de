@@ -1,0 +1,58 @@
+# Sumber fakta bab cloud-11 (dibaca 28 Desember 2026)
+
+- Daftar Region, jumlah Availability Zone, Region sesudah 20 Maret 2019 (termasuk Jakarta) harus diaktifkan → https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html
+- Availability Zone terpisah dari kegagalan zone lain → https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
+- Root user: akses penuh, jangan untuk kerja harian, MFA → https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html
+- Unsur policy (Version, Statement, Sid, Effect, Action, Resource, Condition), urutan tidak berpengaruh → https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements.html
+- Deny eksplisit mengalahkan Allow → https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html
+- Role: kredensial sementara, trust policy dan permissions policy, service role, role chaining 1 jam, tidak ada role bawaan, IAM user bila federation tidak bisa → https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html
+- Prefix: minimal 3.500 tulis dan 11.000 baca per detik → https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html
+- list_objects_v2: paling banyak 1.000 per panggilan, paginator → https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/list_objects_v2.html (lewat Context7)
+- Storage class dan lama minimum → https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html
+- Lifecycle transition dan expiration, berlaku untuk objek lama dan baru, biaya permintaan → https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html
+- Versioning mati secara bawaan, suspended, delete marker, versi ditagih → https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html
+- SSE-S3 otomatis sejak 5 Januari 2023 tanpa biaya tambahan → https://docs.aws.amazon.com/AmazonS3/latest/userguide/default-encryption-faq.html
+- Event notification: tujuan, SQS FIFO tidak didukung, setidaknya sekali, putaran bila menulis ke bucket sama → https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html
+- Lambda: batas 1.800 detik (30 menit), memori 128 sampai 10.240 MB, CPU mengikuti memori → https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
+- EventBridge: event bus, pipes, Scheduler, Custom Event Bus untuk aplikasi baru → https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html
+- Step Functions Standard dan Express: lama, jaminan, tagihan, tipe tidak bisa diubah, .sync tidak ada di Express → https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html
+- MWAA: DAG di S3, autoscaling worker, log ke CloudWatch → https://docs.aws.amazon.com/mwaa/latest/userguide/what-is-mwaa.html
+- Glue Data Catalog satu per account per Region; crawler dan classifier → https://docs.aws.amazon.com/glue/latest/dg/components-overview.html
+- Jenis job, DPU (4 vCPU, 16 GB), G.1X, batas waktu bawaan 480 menit (Glue 5.0+), maksimum jalan bersamaan bawaan 1 → https://docs.aws.amazon.com/glue/latest/dg/add-job.html
+- Job bookmark: bawaan disable, waktu ubah S3, kunci JDBC, transformation_ctx, job.init, job.commit, reset tidak membersihkan tujuan → https://docs.aws.amazon.com/glue/latest/dg/monitor-continuations.html
+- EMR: kerangka big data, EC2/EKS/Serverless → https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html
+- EMR Serverless: application, job run, pre-initialized capacity → https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/emr-serverless.html
+- Athena serverless, bayar per query → https://docs.aws.amazon.com/athena/latest/ug/what-is.html
+- Athena: partisi, kolom, kompresi, ditagih menurut byte dipindai sebelum dekompresi → https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html
+- Partition projection → https://docs.aws.amazon.com/athena/latest/ug/partition-projection.html
+- MSCK REPAIR TABLE → https://docs.aws.amazon.com/athena/latest/ug/msck-repair-table.html
+- Batas data pindai per query, minimal 10 MB → https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html
+- Gaya distribusi Redshift → https://docs.aws.amazon.com/redshift/latest/dg/c_choosing_dist_sort.html
+- Sort key, blok 1 MB, compound bawaan, AUTO → https://docs.aws.amazon.com/redshift/latest/dg/t_Sorting_data.html
+- COPY dari prefix atau manifest → https://docs.aws.amazon.com/redshift/latest/dg/t_loading-tables-from-s3.html
+- UNLOAD: bawaan teks dipisah |, paralel, ALLOWOVERWRITE → https://docs.aws.amazon.com/redshift/latest/dg/r_UNLOAD.html
+- Redshift Serverless: namespace dan workgroup → https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-whatis.html
+- RPU 16 GB, kapasitas dasar bawaan 128, minimum 4 → https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-capacity.html
+- Tagihan Serverless per detik, minimum 60 detik, penyimpanan terpisah, query connection pool ditagih → https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-billing.html
+- Spectrum → https://docs.aws.amazon.com/redshift/latest/dg/c-using-spectrum.html
+- S3 Tables: table bucket, Iceberg, perawatan otomatis → https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables.html
+- Kinesis: shard 1.000 record atau 1 MB per detik tulis, 2 MB baca, MD5 partition key, mode kapasitas → https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html
+- Retensi 24 jam bawaan, sampai 365 hari → https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html
+- Firehose: tujuan → https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html
+- Firehose buffer bawaan 5 MB atau 300 detik → https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/client/firehose/ (lewat Context7)
+- MSK dan MSK Serverless → https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html
+- RDS: engine dan pembagian tanggung jawab → https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
+- DynamoDB: partition key, sort key, Streams 24 jam → https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html
+- DMS full load dan CDC dari log transaksi, tidak real time → https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Task.CDC.html
+- Lake Formation: izin kolom, baris, sel; hybrid access mode; LF-Tags → https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html
+- Secrets Manager: rotasi, fungsi Lambda, kunci KMS aws/secretsmanager → https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html
+- Jenis KMS key dan biaya → https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html
+- CloudWatch Logs: log group, log stream, retention → https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatchLogsConcepts.html
+- CloudTrail Event history 90 hari, trail, data events → https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html
+- VPC: subnet, route table, biaya komponen → https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html
+- Gateway endpoint S3 tanpa biaya tambahan → https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html
+- boto3 Athena start_query_execution dan get_query_execution → https://docs.aws.amazon.com/boto3/latest/reference/services/athena/client/start_query_execution.html (lewat Context7)
+- Free Tier: kredit 100 + sampai 100 dolar, Free account plan 6 bulan → https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier.html
+- AWS Budgets diperbarui sampai tiga kali sehari → https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html
+
+Catatan: harga tidak dikutip di bab. Angka 0,50 dolar per jam di halaman Free Tier adalah angka karangan yang diberi label.

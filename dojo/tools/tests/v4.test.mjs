@@ -54,7 +54,10 @@ test("simulasi ujian: tombol Selesai sebelum dinilai, lalu nilai per bagian ujia
   const buka = (state) => lessonHtml(L, { index: 0, total: 1, at: 1, state: { progress: {}, tries: {}, drafts: {}, baca: {}, ...state } });
   const awal = buka({});
   assert.match(awal, /ujian-selesai/); assert.doesNotMatch(awal, /Nilaimu|class="fb/);
-  assert.equal(awal.split("Isi kasus.").length - 1, 1, "studi kasus tampil sekali, di atas soal pertamanya");
+  assert.equal(awal.split('<section class="kasus">').length - 1, 1, "studi kasus tampil utuh sekali, di atas soal pertamanya");
+  assert.equal(awal.split("Buka lagi studi kasus Kasus toko").length - 1, 1, "soal berikutnya bisa membuka lagi ceritanya di tempat");
+  assert.match(awal, /id="terjawab">0 dari 5 terjawab/);
+  assert.match(buka({ jawab: { a: 1, b: [], e: [null, null] } }), /id="terjawab">1 dari 5 terjawab/, "pilihan yang dikosongkan lagi tidak dihitung");
   const jawab = { a: 1, b: [0, 1], c: [true, false] };
   const n = nilaiUjian(L, L.drills, jawab);
   assert.equal(n.persen, 50); assert.equal(n.kosong, 2);
