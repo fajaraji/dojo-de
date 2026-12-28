@@ -15,6 +15,9 @@ const kode = (b) => [b.sql, b.code, b.note, b.keluaran].filter(Boolean).join("\n
 /** Penjelasan dan kode setiap halaman materi (bukan daftar istilah, rangkuman, tabel perintah, atau soal). */
 export const isiHalaman = (L) => (L.sections || []).map(s => ({ title: s.title,
   teks: polos([s.title, ...blocksOf(s).flatMap(b => typeof b === "string" ? [b] : [b.judul, b.catatan, ...(b.tambah ? [b.tambah.judul, ...b.tambah.isi] : []), ...(b.kolom || []), ...(panelsOf(b) || []).flatMap(l => [l.nama, l.t])]), ...examplesOf(s).map(kode)].filter(Boolean).join("\n")) }));
+/** Yang menonjol di setiap halaman: judul, istilah tebal, kode, dan isi tabel. Topik yang tidak ada di sini hanya lewat di kalimat biasa. */
+const isiMenonjol = (L) => (L.sections || []).map(s => polos([s.title, s.topik, ...blocksOf(s).flatMap(b => typeof b === "string"
+  ? [...b.matchAll(/<(b|strong|dfn|code|pre|td|th|h3|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map(m => m[2]) : [b.judul, ...(b.kolom || [])]), ...examplesOf(s).map(kode)].filter(Boolean).join("\n"))).join("\n");
 const isiSoal = (L) => (L.drills || []).map(d => polos([d.prompt, d.why, d.model, d.start, d.solution, d.command, ...(d.options || []), ...(d.statements || []), ...(d.rows || []), ...(d.choices || [])].filter(Boolean).join("\n")));
 
 /**
@@ -33,7 +36,7 @@ export function letakTopik(L, topik) {
   const bentuk = (topik === "|" ? [topik] : topik.split("|")).map(pola);
   const hitung = (t) => bentuk.reduce((n, b) => n + (t.match(b) || []).length, 0);
   const halaman = isiHalaman(L).map((h, i) => ({ no: i + 1, n: hitung(h.teks) })).filter(x => x.n);
-  return { topik, halaman, sebut: halaman.reduce((n, h) => n + h.n, 0), soal: isiSoal(L).filter(t => hitung(t)).length };
+  return { topik, halaman, sebut: halaman.reduce((n, h) => n + h.n, 0), soal: isiSoal(L).filter(t => hitung(t)).length, menonjol: hitung(isiMenonjol(L)) > 0 };
 }
 
 /** Masalah kelengkapan satu bab, sebagai kalimat. */

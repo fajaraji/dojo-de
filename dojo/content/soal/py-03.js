@@ -162,4 +162,56 @@ export const drills = [
     { id: "py-03-15", kind: "explain", prompt: "Kenapa saat memvalidasi berkas pemasok lebih baik mengumpulkan semua baris yang gagal daripada menghentikan program di baris gagal pertama? Dan kenapa aturan pembersihan sebaiknya dipecah menjadi fungsi kecil?",
       model: "Kalau program berhenti di baris gagal pertama, kita hanya tahu satu masalah, lalu harus memperbaiki dan menjalankan ulang berkali-kali. Dengan mengumpulkan baris gagal beserta pesannya, satu kali jalan sudah memberi daftar lengkap yang bisa dikirim ke pemasok, sementara baris yang benar tetap diproses. Fungsi kecil yang murni (misalnya bersihkan_harga, baca_tanggal) bisa dicoba sendiri dengan beberapa contoh nilai, mudah dibaca, dan kalau format pemasok berubah cukup satu fungsi yang diperbaiki.",
       hint: "Pikirkan berapa kali program harus dijalankan ulang, dan apa yang perlu diubah kalau formatnya berubah." },
-  ];
+  { id: "py-03-16", kind: "py", prompt: "Perbaiki fungsi ini supaya setiap panggilan tanpa <code>daftar</code> mulai dari list kosong. Keluarannya <code>[1]</code> lalu <code>[2]</code>.", start: "def catat(x, daftar=[]):\n    daftar.append(x)\n    return daftar\n\nprint(catat(1))\nprint(catat(2))\n", solution: `def catat(x, daftar=None):
+    if daftar is None:
+        daftar = []
+    daftar.append(x)
+    return daftar
+
+print(catat(1))
+print(catat(2))`, why: "Nilai bawaan dibuat sekali saat <code>def</code>. Dengan <code>None</code>, list baru dibuat di setiap panggilan.", hint: "Jadikan None sebagai tanda belum diisi." },
+  { id: "py-03-17", kind: "py", prompt: "Buat fungsi <code>jumlahkan(*angka)</code> yang mengembalikan totalnya. Cetak <code>jumlahkan(63900, 34900)</code> lalu <code>jumlahkan()</code>: <code>98800</code> dan <code>0</code>.", start: "def jumlahkan(*angka):\n", solution: `def jumlahkan(*angka):
+    return sum(angka)
+
+print(jumlahkan(63900, 34900))
+print(jumlahkan())`, why: "<code>angka</code> menjadi tuple; <code>sum()</code> atas tuple kosong memberi 0.", hint: "Kumpulan argumennya sudah berupa tuple." },
+  { id: "py-03-18", kind: "choice", level: "wawancara", prompt: "<code>opsi = {\"qty\": 2}</code>. Bagaimana meneruskannya sebagai argumen bernama ke <code>f</code>?", options: ["<code>f(opsi)</code>", "<code>f(*opsi)</code>", "<code>f(**opsi)</code>"], answer: 2, why: "<code>**</code> membongkar dict menjadi argumen bernama. <code>*</code> hanya memberi kuncinya sebagai argumen posisi.", hint: "Satu bintang untuk list, dua untuk dict." },
+  { id: "py-03-19", kind: "choice", prompt: "Kenapa <code>n = n + 1</code> di dalam fungsi memberi <code>UnboundLocalError</code> saat <code>n</code> hanya ada di luar?", options: ["n dianggap lokal tetapi belum diisi", "Variabel luar tidak bisa dibaca", "Angka tidak bisa ditambah di dalam fungsi"], answer: 0, why: "Penugasan di dalam fungsi membuat n lokal di seluruh isi fungsi, sehingga sisi kanan membaca nama kosong.", hint: "Lihat aturan LEGB." },
+  { id: "py-03-20", kind: "py", prompt: "Ubah <code>tambah</code> supaya menerima jumlah lama dan mengembalikan yang baru, tanpa <code>global</code>. Cetak <code>2</code> setelah dua panggilan.", start: "n = 0\n\ndef tambah(jumlah):\n    pass\n", solution: `n = 0
+
+def tambah(jumlah):
+    return jumlah + 1
+
+n = tambah(n)
+n = tambah(n)
+print(n)`, why: "Nilai masuk lewat parameter dan keluar lewat return, jadi tidak ada perubahan tersembunyi.", hint: "Simpan hasil panggilan ke n." },
+  { id: "py-03-21", kind: "py", prompt: "Tambahkan docstring <code>Hitung ongkir.</code> ke fungsi <code>ongkir</code>, lalu cetak <code>__doc__</code>-nya.", start: "def ongkir():\n    return 9000\n", solution: `def ongkir():
+    """Hitung ongkir."""
+    return 9000
+
+print(ongkir.__doc__)`, why: "Docstring harus baris pertama di dalam fungsi.", hint: "Tiga tanda kutip, tepat di bawah baris def." },
+  { id: "py-03-22", kind: "py", prompt: "Baca <code>\"21-09-2024 17.41\"</code> menjadi datetime, lalu cetak dalam bentuk <code>2024-09-21 17:41:00</code>.", start: "import datetime as dt\nteks = \"21-09-2024 17.41\"\n", solution: `import datetime as dt
+teks = "21-09-2024 17.41"
+print(dt.datetime.strptime(teks, "%d-%m-%Y %H.%M"))`, why: "Format harus cocok dengan tanda baca teks: tanda hubung, spasi, dan titik.", hint: "%d, %m, %Y, %H, %M." },
+  { id: "py-03-23", kind: "choice", prompt: "Format mana yang menulis <code>16/09/25</code> dari tanggal 16 September 2025?", options: ["<code>%d/%m/%Y</code>", "<code>%m/%d/%y</code>", "<code>%d/%m/%y</code>"], answer: 2, why: "<code>%y</code> huruf kecil memberi tahun dua angka, dan urutannya hari lalu bulan.", hint: "Perhatikan huruf besar-kecil pada y." },
+  { id: "py-03-24", kind: "py", prompt: "Cetak waktu <code>2025-10-31 14:00</code> WIB (selisih +7) dalam UTC. Keluarannya <code>2025-10-31 07:00:00+00:00</code>.", start: "import datetime as dt\n", solution: `import datetime as dt
+wib = dt.timezone(dt.timedelta(hours=7))
+waktu = dt.datetime(2025, 10, 31, 14, 0, tzinfo=wib)
+print(waktu.astimezone(dt.timezone.utc))`, why: "<code>.astimezone()</code> mengubah jam ke zona tujuan untuk saat yang sama.", hint: "Buat zona +7 dengan timedelta, lalu astimezone." },
+  { id: "py-03-25", kind: "py", prompt: "Buat error <code>StokKurang</code>, lalu munculkan di <code>ambil()</code> kalau <code>minta</code> lebih besar dari <code>stok</code> dengan pesan <code>stok kurang</code>. Tangkap dan cetak pesannya.", start: "stok = 3\nminta = 5\n", solution: `stok = 3
+minta = 5
+
+class StokKurang(Exception):
+    pass
+
+def ambil(stok, minta):
+    if minta > stok:
+        raise StokKurang("stok kurang")
+    return stok - minta
+
+try:
+    ambil(stok, minta)
+except StokKurang as err:
+    print(err)`, why: "Jenis error sendiri hanya menangkap kejadian yang dimaksud.", hint: "class StokKurang(Exception): pass" },
+  { id: "py-03-26", kind: "choice", level: "wawancara", prompt: "Kenapa <code>except Exception: pass</code> di dalam pipeline berbahaya?", options: ["Error hilang diam-diam dan data tampak beres", "Python menolak menjalankannya", "Programnya jadi lebih lambat"], answer: 0, why: "Semua error biasa ditelan, termasuk bug. Catat lalu teruskan, atau tangkap jenis yang spesifik.", hint: "Apa yang terlihat oleh orang yang menjalankan?" },
+];

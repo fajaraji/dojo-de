@@ -237,4 +237,33 @@ for jenis in sorted(jumlah):
     print(jenis, jumlah[jenis])`,
       why: "<code>list(...)</code> memuat semua baris ke memori; dengan berkas 20 GB, program akan kehabisan memori. Mengulang pembaca baris demi baris hanya menyimpan satu baris dan dict hitungan yang kecil (5 kunci). Hasilnya add_to_cart 3092, checkout 1230, purchase 835, search 4109, view 14293, sama dengan <code>select event_type, count(*) from raw.web_events group by event_type</code>.",
       hint: "Hapus <code>list(...)</code>; ulangi <code>csv.DictReader(f)</code> langsung di dalam blok <code>with</code>." },
-  ];
+  { id: "py-04-17", kind: "py", prompt: "Kode ini gagal dengan <code>KeyError</code> karena berkasnya berpenanda BOM. Perbaiki sehingga mencetak <code>9</code>.", start: "import csv\nwith open(\"/kerja/u.csv\", \"w\", encoding=\"utf-8-sig\", newline=\"\") as f:\n    f.write(\"row_no\\n9\\n\")\nwith open(\"/kerja/u.csv\", encoding=\"utf-8\", newline=\"\") as f:\n    for b in csv.DictReader(f):\n        print(b[\"row_no\"])\n", solution: `import csv
+with open("/kerja/u.csv", "w", encoding="utf-8-sig", newline="") as f:
+    f.write("row_no\\n9\\n")
+with open("/kerja/u.csv", encoding="utf-8-sig", newline="") as f:
+    for b in csv.DictReader(f):
+        print(b["row_no"])`, why: "<code>utf-8-sig</code> saat membaca melewati penanda di awal berkas.", hint: "Ubah encoding di bagian membaca." },
+  { id: "py-04-18", kind: "choice", prompt: "Apa yang dijamin oleh <code>with</code> pada berkas?", options: ["Berkas ditutup walaupun ada error", "Berkas tidak pernah gagal dibaca", "Isi berkas dicadangkan"], answer: 0, why: "Context manager menjalankan pekerjaan keluarnya, yaitu menutup berkas, bagaimanapun blok itu berakhir. Ia tidak mencegah error dan tidak membuat cadangan.", hint: "Apa pekerjaan saat keluar?" },
+  { id: "py-04-19", kind: "py", prompt: "Tulis ke <code>/kerja/s.csv</code> satu baris <code>a;b</code> dengan <code>csv.writer</code> berpemisah titik koma, lalu cetak isinya tanpa spasi di ujung: <code>a;b</code>.", start: "import csv\n", solution: `import csv
+with open("/kerja/s.csv", "w", encoding="utf-8", newline="") as f:
+    csv.writer(f, delimiter=";").writerow(["a", "b"])
+with open("/kerja/s.csv", encoding="utf-8", newline="") as f:
+    print(f.read().strip())`, why: "<code>delimiter</code> mengganti koma dengan titik koma.", hint: "csv.writer(f, delimiter=\";\")" },
+  { id: "py-04-20", kind: "choice", level: "wawancara", prompt: "Data dari DictReader harus diteruskan dengan hanya 3 dari 8 kolomnya. Apa cara yang paling tepat?", options: ["<code>extrasaction=\"ignore\"</code> di DictWriter", "Menghapus baris yang punya kolom lebih", "Menulis semua kolom lalu minta penerima membuangnya"], answer: 0, why: "DictWriter hanya menulis kolom di fieldnames. Tanpa pengaturan itu, kunci berlebih memberi ValueError.", hint: "Apa yang membuat DictWriter menolak kunci tambahan?" },
+  { id: "py-04-21", kind: "py", prompt: "Dari <code>respons</code>, cetak kota setiap pesanan, dengan <code>-</code> kalau tidak ada: <code>Medan</code>, <code>-</code>, <code>-</code>.", start: "respons = [{\"address\": {\"city\": \"Medan\"}}, {}, {\"address\": None}]\n", solution: `respons = [{"address": {"city": "Medan"}}, {}, {"address": None}]
+for r in respons:
+    print((r.get("address") or {}).get("city", "-"))`, why: "<code>or {}</code> menangani alamat yang tidak ada maupun bernilai None.", hint: "Ganti None dengan dict kosong sebelum get kedua." },
+  { id: "py-04-22", kind: "py", prompt: "Pindahkan <code>/kerja/masuk/a.csv</code> (sudah dibuat di kode awal) ke <code>/kerja/arsip/</code> dengan <code>shutil</code>, lalu cetak <code>False True</code>: apakah asalnya masih ada, dan apakah salinan di arsip ada.", start: "import shutil\nfrom pathlib import Path\nPath(\"/kerja/masuk\").mkdir(exist_ok=True)\nPath(\"/kerja/arsip\").mkdir(exist_ok=True)\nPath(\"/kerja/masuk/a.csv\").write_text(\"x\", encoding=\"utf-8\")\n", solution: `import shutil
+from pathlib import Path
+Path("/kerja/masuk").mkdir(exist_ok=True)
+Path("/kerja/arsip").mkdir(exist_ok=True)
+Path("/kerja/masuk/a.csv").write_text("x", encoding="utf-8")
+shutil.move("/kerja/masuk/a.csv", "/kerja/arsip/a.csv")
+print(Path("/kerja/masuk/a.csv").exists(), Path("/kerja/arsip/a.csv").exists())`, why: "<code>move</code> memindahkan, sehingga berkas asal hilang.", hint: "Bukan copy." },
+  { id: "py-04-23", kind: "py", prompt: "Tulis teks <code>halo</code> ke <code>/kerja/h.txt.gz</code> dengan <code>gzip</code>, lalu baca lagi dan cetak.", start: "import gzip\n", solution: `import gzip
+with gzip.open("/kerja/h.txt.gz", "wt", encoding="utf-8") as f:
+    f.write("halo")
+with gzip.open("/kerja/h.txt.gz", "rt", encoding="utf-8") as f:
+    print(f.read())`, why: "Mode <code>wt</code> dan <code>rt</code> memakai teks; tanpa t, gzip meminta byte.", hint: "gzip.open dengan mode wt lalu rt." },
+  { id: "py-04-24", kind: "choice", level: "wawancara", prompt: "Kapan memilih <code>zip</code> daripada <code>gzip</code>?", options: ["Saat mengirim beberapa berkas jadi satu", "Saat hanya ada satu berkas CSV", "Saat isinya perlu dienkripsi"], answer: 0, why: "gzip mengecilkan satu aliran data; zip adalah arsip berisi banyak berkas.", hint: "Berapa berkas yang bisa ditampung masing-masing?" },
+];

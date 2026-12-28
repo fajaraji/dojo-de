@@ -198,4 +198,37 @@ elif status == "cancelled":
     print("Kembalikan uang")
 else:
     print("Periksa barang")`, why: "<code>returned</code> bukan completed dan bukan cancelled, jadi masuk <code>else</code>. Setiap baris <code>if</code>, <code>elif</code>, dan <code>else</code> diakhiri titik dua, dan isinya menjorok 4 spasi.", hint: "Dua syarat memakai <code>==</code>, sisanya ditangkap <code>else</code>." },
-  ];
+  { id: "py-02-18", kind: "py", prompt: "Variabel <code>channel</code> berisi <code>\"ios\"</code>. Dengan <code>match</code>, cetak <code>aplikasi</code> untuk <code>android</code> atau <code>ios</code>, <code>situs</code> untuk <code>web</code>, dan <code>lain</code> untuk yang lain.", start: "channel = \"ios\"\n", solution: `channel = "ios"
+match channel:
+    case "android" | "ios":
+        print("aplikasi")
+    case "web":
+        print("situs")
+    case _:
+        print("lain")`, why: "<code>|</code> menggabung dua pola dalam satu case, dan <code>case _</code> menangkap sisanya.", hint: "Dua channel boleh ditulis dalam satu <code>case</code> dengan <code>|</code>." },
+  { id: "py-02-19", kind: "py", prompt: "Dari <code>antrean</code>, buang 104492, lalu sisipkan 104490 di paling depan. Cetak listnya: <code>[104490, 104487, 104488]</code>.", start: "antrean = [104487, 104492, 104488]\n", solution: `antrean = [104487, 104492, 104488]
+antrean.remove(104492)
+antrean.insert(0, 104490)
+print(antrean)`, why: "<code>.remove()</code> mencari nilai, dan <code>.insert(0, x)</code> menaruh di depan.", hint: "Satu metode membuang menurut nilai, satu lagi menyisipkan menurut posisi." },
+  { id: "py-02-20", kind: "choice", prompt: "<code>x = [1, 2, 3, 4, 5]</code>. Apa isi <code>x[1::2]</code>?", options: ["[1, 3, 5]", "[2, 4]", "[2, 3]"], answer: 1, why: "Mulai dari indeks 1 (nilai 2), lalu melompat dua: 4.", hint: "Angka ketiga adalah langkah." },
+  { id: "py-02-21", kind: "py", prompt: "Cetak potongan berisi 4 nomor dari <code>nomor</code>, satu potongan per baris: <code>[1, 2, 3, 4]</code>, <code>[5, 6, 7, 8]</code>, <code>[9, 10]</code>.", start: "nomor = list(range(1, 11))\n", solution: `nomor = list(range(1, 11))
+for awal in range(0, len(nomor), 4):
+    print(nomor[awal:awal + 4])`, why: "<code>range()</code> dengan langkah 4 memberi posisi awal 0, 4, 8. Potongan terakhir lebih pendek tanpa error.", hint: "Ulangi posisi awal dengan <code>range(0, len(nomor), 4)</code>." },
+  { id: "py-02-22", kind: "choice", level: "wawancara", prompt: "Tipe mana yang <b>tidak bisa</b> diubah di tempat?", options: ["list", "dict", "tuple", "set"], answer: 2, why: "tuple immutable. list, dict, dan set mutable.", hint: "Yang bisa jadi kunci dict." },
+  { id: "py-02-23", kind: "py", prompt: "Kode ini ikut mengubah data asli. Perbaiki dengan salinan dalam, sehingga mencetak <code>0</code> lalu <code>5000</code>.", start: "import copy\nasli = [{\"ongkir\": 0}]\nuji = asli\nuji[0][\"ongkir\"] = 5000\nprint(asli[0][\"ongkir\"])\nprint(uji[0][\"ongkir\"])\n", solution: `import copy
+asli = [{"ongkir": 0}]
+uji = copy.deepcopy(asli)
+uji[0]["ongkir"] = 5000
+print(asli[0]["ongkir"])
+print(uji[0]["ongkir"])`, why: "<code>uji = asli</code> hanya nama kedua, dan <code>.copy()</code> saja masih berbagi dict di dalamnya. <code>deepcopy</code> menyalin dictnya juga.", hint: "Salinan dangkal belum cukup untuk list of dict." },
+  { id: "py-02-24", kind: "py", prompt: "Cetak satu nilai: channel dengan jumlah terbanyak dari <code>hitung</code> (<code>web</code>).", start: "hitung = {\"android\": 3, \"web\": 4, \"ios\": 1}\n", solution: `hitung = {"android": 3, "web": 4, "ios": 1}
+print(max(hitung, key=hitung.get))`, why: "<code>max()</code> atas dict memeriksa kuncinya, dan <code>key=hitung.get</code> membandingkan jumlahnya.", hint: "Pakai <code>max()</code> dengan <code>key=</code>." },
+  { id: "py-02-25", kind: "py", prompt: "Urutkan <code>barang</code> menurut <code>harga</code> dari termurah, lalu cetak nama satu per baris.", start: "from operator import itemgetter\nbarang = [{\"nama\": \"Matras\", \"harga\": 68900}, {\"nama\": \"Earphone\", \"harga\": 273900}, {\"nama\": \"Tali\", \"harga\": 50900}]\n", solution: `from operator import itemgetter
+barang = [{"nama": "Matras", "harga": 68900}, {"nama": "Earphone", "harga": 273900}, {"nama": "Tali", "harga": 50900}]
+for b in sorted(barang, key=itemgetter("harga")):
+    print(b["nama"])`, why: "<code>itemgetter(\"harga\")</code> mengambil harga dari setiap dict sebagai dasar urutan.", hint: "Pakai <code>sorted()</code> dengan <code>key=itemgetter(...)</code>." },
+  { id: "py-02-26", kind: "py", prompt: "Dengan <code>Counter</code>, cetak dua pasangan terbanyak dari <code>status</code>.", start: "from collections import Counter\nstatus = [\"completed\", \"returned\", \"completed\", \"completed\", \"completed\", \"cancelled\", \"completed\", \"returned\"]\n", solution: `from collections import Counter
+status = ["completed", "returned", "completed", "completed", "completed", "cancelled", "completed", "returned"]
+print(Counter(status).most_common(2))`, why: "<code>most_common(2)</code> mengurutkan dari terbanyak: completed 5, returned 2.", hint: "Satu metode Counter memberi yang terbanyak." },
+  { id: "py-02-27", kind: "choice", level: "wawancara", prompt: "Kapan <code>defaultdict(list)</code> lebih cocok daripada <code>Counter</code>?", options: ["Saat menghitung kemunculan", "Saat mengumpulkan isi per kelompok", "Saat membuang nilai kembar"], answer: 1, why: "Counter menyimpan jumlah. defaultdict(list) menyimpan daftar isi setiap kelompok. Membuang kembaran pakai set.", hint: "Apa yang disimpan di setiap kunci?" },
+];

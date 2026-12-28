@@ -50,4 +50,24 @@ potongan = 27400
 ongkir = 18000
 nilai_barang = 2 * harga_earphone - potongan + jumlah_matras * harga_matras
 print(nilai_barang + ongkir)`, why: "Hitungan ditulis sesudah <code>jumlah_matras</code> diubah, jadi memakai nilai 4. Tagihannya naik 68.900 dari 745.100.", hint: "Simpan hasil hitungan ke <code>nilai_barang</code>, lalu cetak jumlahnya dengan <code>ongkir</code>." },
+    { id: "py-01-17", kind: "choice", prompt: "Skrip berhenti dengan pesan yang baris terakhirnya <code>NameError: name 'ongkr' is not defined</code>. Apa penyebab yang paling mungkin?", options: ["Variabelnya berisi None", "Nama variabel salah ketik", "Ongkirnya bertipe teks"], answer: 1, why: "NameError berarti Python tidak mengenal nama itu. Di sini huruf i-nya hilang. Variabel berisi None tetap dikenal, dan tipe yang tidak cocok memberi TypeError.", hint: "Perhatikan ejaan nama di pesannya." },
+    { id: "py-01-18", kind: "py", prompt: "Kode ini punya dua kesalahan: satu susunan dan satu nama. Perbaiki sampai mencetak <code>Tagihan: 745100</code>.", start: "nilai_barang = 727100\nongkir = 18000\nprint(\"Tagihan:\" nilai_barang + ongkr)\n", solution: `nilai_barang = 727100
+ongkir = 18000
+print("Tagihan:", nilai_barang + ongkir)`, why: "Koma yang hilang di antara dua nilai memberi SyntaxError. Setelah koma dipasang, <code>ongkr</code> memberi NameError karena namanya <code>ongkir</code>.", hint: "Jalankan, baca baris terakhir pesannya, betulkan satu, lalu jalankan lagi." },
+    { id: "py-01-19", kind: "py", prompt: "Hitung biaya 0,5% dari <code>754500</code> dengan <code>Decimal</code>, lalu bulatkan ke rupiah utuh dengan <code>ROUND_HALF_UP</code>. Cetak satu angka: <code>3773</code>.", start: "from decimal import Decimal, ROUND_HALF_UP\n", solution: `from decimal import Decimal, ROUND_HALF_UP
+biaya = Decimal("754500") * Decimal("0.005")
+print(biaya.quantize(Decimal("1"), rounding=ROUND_HALF_UP))`, why: "Hasil kalinya 3772.500. <code>ROUND_HALF_UP</code> membawa nilai tengah ke 3773, sedangkan <code>round()</code> memilih 3772.", hint: "Buat kedua angka sebagai Decimal dari teks, lalu pakai <code>quantize()</code>." },
+    { id: "py-01-20", kind: "choice", prompt: "Nilai mana yang paling tepat disimpan sebagai <code>Decimal</code>?", options: ["Jumlah barang di keranjang", "Nomor pesanan pelanggan", "Kurs dolar dengan empat desimal"], answer: 2, why: "Kurs punya pecahan yang harus tepat. Jumlah barang dan nomor pesanan adalah bilangan bulat, cukup int.", hint: "Mana yang punya angka di belakang koma dan menyangkut uang?" },
+    { id: "py-01-21", kind: "py", prompt: "Cetak dua baris dengan f-string: (1) kode tagihan <code>INV-00104493</code> dari <code>nomor</code>, (2) persen potongan <code>3.6%</code> dari <code>potongan / nilai_awal</code>.", start: "nomor = 104493\npotongan = 27400\nnilai_awal = 754500\n", solution: `nomor = 104493
+potongan = 27400
+nilai_awal = 754500
+print(f"INV-{nomor:08d}")
+print(f"{potongan / nilai_awal:.1%}")`, why: "<code>08d</code> mengisi nol sampai 8 digit. <code>.1%</code> mengalikan 100, menyisakan satu desimal, dan menambah tanda persen.", hint: "Lihat tabel format: isian nol dan persen." },
+    { id: "py-01-22", kind: "choice", prompt: "Apa yang dicetak <code>print(f\"{18000=}\")</code>?", options: ["18000", "18000=18000", "=18000", "Error"], answer: 1, why: "Tanda <code>=</code> sebelum kurung kurawal tutup mencetak tulisan ekspresinya, tanda sama dengan, lalu nilainya.", hint: "Format ini dipakai untuk memeriksa variabel." },
+    { id: "py-01-23", kind: "py", prompt: "Terjemahkan <code>select cast('63900' as int) + 15000, 'TK' || '-10931', 7 / 2</code> (di PostgreSQL hasil ketiganya 3) ke Python. Cetak tiga baris: <code>78900</code>, <code>TK-10931</code>, <code>3</code>.", start: "harga_teks = \"63900\"\n", solution: `harga_teks = "63900"
+print(int(harga_teks) + 15000)
+print("TK" + "-10931")
+print(7 // 2)`, why: "<code>CAST</code> menjadi <code>int()</code>, <code>||</code> menjadi <code>+</code>, dan pembagian bilangan bulat di PostgreSQL menjadi <code>//</code>. <code>7 / 2</code> di Python memberi 3.5.", hint: "Ubah teksnya dulu, dan pilih tanda bagi yang tepat." },
+    { id: "py-01-24", kind: "choice", level: "wawancara", prompt: "<code>x = 0</code>. Mana yang menghasilkan <code>True</code>?", options: ["<code>x is None</code>", "<code>bool(x)</code>", "<code>x is not None</code>"], answer: 2, why: "0 adalah nilai yang ada, jadi bukan None. Tetapi 0 termasuk falsy, sehingga <code>bool(x)</code> False.", hint: "Bedakan kosong dari dianggap salah." },
   ];
+
