@@ -1,0 +1,11 @@
+{
+"0-1": {"k":["sku","produk","jumlah"],"a":[0,0,1],"n":3,"r":[["A1","Earphone Bluetooth","5"],["B2","Wajan Anti Lengket","2"],["C3","Toples Kaca 1L","10"]]},
+"4-3": {"k":["sku","jumlah"],"a":[0,1],"n":1,"r":[["A1","3"]]},
+"6-1": {"k":["transaction_isolation"],"a":[0],"n":1,"r":[["serializable"]]},
+"7-1": {"k":["versi_lama","versi_baru"],"a":[0,0],"n":1,"r":[["(0,1)","(0,4)"]]},
+"9-1": {"k":["mode","granted"],"a":[0,0],"n":2,"r":[["RowExclusiveLock","true"],["RowShareLock","true"]]},
+"10-1": {"k":["sku","jumlah"],"a":[0,1],"n":1,"r":[["B2","2"]]},
+"11-1": {"k":["id","tugas","petugas"],"a":[1,0,0],"n":1,"r":[["1","kirim struk","pekerja-1"]]},
+"12-1": {"k":["sku","jumlah","versi"],"a":[0,1,1],"n":1,"r":[["C3","9","2"]]},
+"15-1": {"k":["state","jumlah_penahan"],"a":[0,1],"n":1,"r":[["active","0"]]}
+}

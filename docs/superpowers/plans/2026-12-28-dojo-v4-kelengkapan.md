@@ -107,4 +107,5 @@ Ditolak: memasang Polars dan DuckDB di browser, karena butuh mengunduh paket bar
 | 28 Des 2026 | B, gelombang 3: pandas, log, streaming, NoSQL, Terraform, keamanan, jembatan DP-700 (`a0beed7`) |
 | 28 Des 2026 | B, gelombang 4: portofolio, wawancara, dan persiapan karier (`faca116`). Seluruh 51 bab lama sudah lengkap |
 | 28 Des 2026 | D, bab baru `sql-15` (laporan dan statistik) dan `sql-16` (LATERAL, APPLY, QUALIFY, regular expression) (`d3bda24`) |
-| 28 Des 2026 | D, bab baru `sql-17` (tabel sementara, PL/pgSQL dan T-SQL prosedural, trigger, SQL dinamis) dan `sql-19` (partisi, jenis index, join, vacuum, columnstore) |
+| 28 Des 2026 | D, bab baru `sql-17` (tabel sementara, PL/pgSQL dan T-SQL prosedural, trigger, SQL dinamis) dan `sql-19` (partisi, jenis index, join, vacuum, columnstore) (`44f9c4d`) |
+| 28 Des 2026 | D, bab baru `sql-18` (ACID, tingkat isolasi, MVCC, lock, SKIP LOCKED, deadlock, NOLOCK, index CONCURRENTLY) |
