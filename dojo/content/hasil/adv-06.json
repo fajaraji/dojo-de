@@ -1,0 +1,22 @@
+{
+"0-1": {"k":["customer_id","n","r","case"],"a":[1,1,1,0],"n":8,"r":[["129","0","126","ya"],["778","2","36","ya"],["784","0","214","tidak"],["974","1","62","tidak"],["1039","1","2","tidak"],["1305","0","100","tidak"],["1375","1","64","ya"],["1422","2","7","tidak"]]},
+"1-1": {"k":["pelanggan","pesan_lagi","persen"],"a":[1,1,1],"n":1,"r":[["1348","357","26.5"]]},
+"2-1-0": {"k":["benar","semua","akurasi"],"a":[1,1,1],"n":1,"r":[["1082","1348","80.3"]]},
+"2-1-1": {"k":["benar","semua","akurasi"],"a":[1,1,1],"n":1,"r":[["825","1348","61.2"]]},
+"2-3": {"k":["benar","semua","akurasi"],"a":[1,1,1],"n":1,"r":[["991","1348","73.5"]]},
+"3-1": {"k":["tebak_ya","ya_benar","semua_ya","presisi","recall"],"a":[1,1,1,1,1],"n":1,"r":[["60","31","357","51.7","8.7"]]},
+"4-1": {"k":["tanggal_tebak","berlaku_mulai","n_90hari"],"a":[0,0,1],"n":2,"r":[["2025-08-15","2025-08-01","3"],["2025-09-01","2025-09-01","1"]]},
+"5-1": {"k":["pelanggan","beda","selisih_terbesar"],"a":[1,1,1],"n":1,"r":[["1352","475","5"]]},
+"6-1": {"k":["bulan","pesanan","persen_web"],"a":[0,1,1],"n":5,"r":[["2025-06","529","35.2"],["2025-07","554","34.8"],["2025-08","572","33.7"],["2025-09","544","34.0"],["2025-10","590","36.3"]]},
+"6-3": {"out":"Oktober: 0.0059\nLonjakan: 0.2779"},
+"8-1": {"out":"0.421  cara mengembalikan barang\n0.989  kapan uang saya kembali\n0.214  kurir belum datang"},
+"9-3": {"out":"probes= 1  recall=0.45  baris diperiksa=227\nprobes= 5  recall=0.85  baris diperiksa=1057\nprobes=20  recall=1.00  baris diperiksa=4034"},
+"10-1": {"out":"Per paragraf: 3\n - Retur barang. Barang boleh dikembalikan\n - Pengembalian uang. Uang kembali ke cara\n - Pengiriman. Pesanan dikirim dari gudang\nPer 12 kata, tumpang 4: 6\n - Retur barang. Barang boleh dikembalikan paling lambat 7 hari sejak diterima. Barang\n - hari sejak diterima. Barang harus belum dipakai. Pengembalian uang. Uang kembali ke"},
+"11-1": {"out":"3 potongan: 105.00 dolar untuk 10.000 pertanyaan\n20 potongan: 405.00 dolar untuk 10.000 pertanyaan"},
+"12-1": {"out":"Jawab hanya dari sumber di bawah. Kalau jawabannya tidak ada, katakan tidak tahu.\n\n<sumber nama=\"uang\">Uang kembali ke cara bayar semula dalam 5 hari kerja setelah barang kami terima.</sumber>\n\nPertanyaan: kapan uang saya kembali\n\nskor: 0.392"},
+"12-3": {"out":"[(0.2672612419124244, 'retur', 'Barang boleh dikembalikan paling lambat 7 hari sejak diterima. Barang harus belum dipakai.')]"},
+"13-1": {"out":"lulus\nsumber tidak dikenal: ['faq_2019']\nbukan JSON\ntanpa sumber"},
+"14-1": {"out":"benar kapan uang saya kembali -> ['uang']\nbenar barang rusak bisa dikembalikan -> ['retur']\nbenar ongkos kirim dihitung bagaimana -> ['kirim']\nSALAH dana saya belum masuk -> ['retur']\n3 dari 4"},
+"15-1": {"out":"Saya Budi Ramadhan, email [EMAIL], HP [TELEPON]. Retur dong."},
+"16-1": {"k":["channel","ongkir_salah"],"a":[0,1],"n":3,"r":[["android","36000.00"],["ios","0.00"],["web","96000.00"]]}
+}

@@ -1,0 +1,17 @@
+{
+"2-1": {"out":"104488 simpan processing\n104494 simpan processing\n104488 simpan completed\n104488 simpan returned\n104494 hapus\n104494 tombstone, lewati\nulangan: sudah pernah, lewati\nhasil: {104488: 'returned'}"},
+"3-1": {"k":["pesan_snapshot_orders","pesan_snapshot_customers"],"a":[1,1],"n":1,"r":[["12007","1500"]]},
+"4-1": {"out":"","galat":{"message":"TypeError: 'NoneType' object is not subscriptable","traceback":"Traceback (most recent call last):\n  File \"kodemu.py\", line 2, in <module>\n    print(pesan[\"value\"][\"op\"])\n          ~~~~~~~~~~~~~~^^^^^^\nTypeError: 'NoneType' object is not subscriptable"}},
+"7-2": {"out":"masuk gudang: [104487, 104488, 104490]\ndead letter : [{'offset': 2, 'isi': 'order_id=104489', 'sebab': 'Expecting value'}]"},
+"9-1": {"out":"{'order_id': 104488, 'status': 'returned'}"},
+"9-3-0": {"out":"v2 baca data v1: {'order_id': 104488, 'status': 'returned', 'voucher': None}\nv1 baca data v2: {'order_id': 104488, 'status': 'returned'}"},
+"9-3-1": {"out":"v1 baca data v2: {'order_id': 104488, 'status': 'returned'}\nv2 baca data v1 gagal: 'kolom wajib hilang: kurir'"},
+"9-3-2": {"out":"v2 baca v1 gagal: 'kolom wajib hilang: status_pesanan'\nv1 baca v2 gagal: 'kolom wajib hilang: status'"},
+"10-1": {"out":"3 partition: {104487: 2, 104488: 0, 104489: 1, 104490: 0}\n4 partition: {104487: 1, 104488: 0, 104489: 3, 104490: 1}"},
+"11-1": {"out":"3 ISR | min 1: diterima, salinan: 3 | min 2: diterima, salinan: 3\n2 ISR | min 1: diterima, salinan: 2 | min 2: diterima, salinan: 2\n1 ISR | min 1: diterima, salinan: 1 | min 2: ditolak"},
+"13-1": {"out":"1 masuk 200 lag 0\n2 masuk 200 lag 0\n3 masuk 900 lag 500\n4 masuk 900 lag 1000\n5 masuk 900 lag 1500\n6 masuk 200 lag 1300\n7 masuk 200 lag 1100\n8 masuk 200 lag 900"},
+"14-1": {"out":"500 pesan x 0.2 detik = 100.0 -> aman\n500 pesan x 0.8 detik = 400.0 -> dikeluarkan\n100 pesan x 0.8 detik = 80.0 -> aman"},
+"15-1": {"out":"sesudah dipadatkan: [(3, 104488, 'returned'), (4, 104494, None)]\nsesudah tombstone dibuang: [(3, 104488, 'returned')]"},
+"17-1": {"out":"322 /produk/TK-10329 -> Medan\n322 /cari -> Surabaya\n999 / -> (belum dikenal)"},
+"18-1": {"out":"1 baca 80 antre 50\n2 baca 50 antre 70\n3 baca 30 antre 70\n4 baca 30 antre 70\n5 baca 30 antre 70\n6 baca 30 antre 70"}
+}
