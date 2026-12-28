@@ -14,6 +14,7 @@ import { homeHtml } from "./beranda.js";
 import { pgErrorHtml as errorHtml, pyErrorHtml } from "./galat.js";
 import { tombolEditor } from "./editor.js";
 
+document.documentElement.dataset.jalan = "1"; // semua berkas aplikasi berhasil dimuat (lihat awal.js)
 const $ = (id) => document.getElementById(id);
 
 const statusEl = $("status");

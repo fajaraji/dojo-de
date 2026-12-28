@@ -97,3 +97,10 @@ test("tidak ada topik yang hilang dari bab yang sudah tampil", { todo: kerangka 
   assert.deepEqual(hilang, []);
   for (const id of Object.keys(topikLama())) assert.ok(lessons.some(L => L.id === id), `bab ${id} hilang`);
 });
+
+test("halaman memuat ulang sendiri kalau berkas aplikasi datang setengah lama setengah baru", async () => {
+  const { readFile } = await import("node:fs/promises"), baca = (p) => readFile(new URL("../../" + p, import.meta.url), "utf8");
+  const index = await baca("index.html"), awal = index.indexOf('src="app/awal.js"'), utama = index.indexOf('src="app/main.js"');
+  assert.ok(awal > 0 && awal < utama, "awal.js harus dimuat sebelum main.js");
+  assert.match(await baca("app/main.js"), /document\.documentElement\.dataset\.jalan = /, "main.js harus memberi tanda bahwa aplikasi sudah berjalan");
+});
