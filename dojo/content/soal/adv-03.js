@@ -337,4 +337,58 @@ else:
       model: "State lokal hanya ada di satu laptop, jadi setiap orang punya catatan berbeda tentang infrastruktur yang sama, dan dua orang bisa menjalankan apply bersamaan lalu saling menimpa. Saya memindahkan state ke remote backend, misalnya backend azurerm di Azure Blob Storage atau s3 dengan use_lockfile, supaya hanya ada satu state bersama dan state dikunci selama seseorang menjalankan Terraform. Akses ke tempat state dibatasi karena state bisa berisi rahasia, dan terraform.tfstate dimasukkan ke .gitignore. Kredensial backend tidak ditulis di blok backend, tetapi diambil dari variabel lingkungan atau login Entra ID. Sesudah itu saya sarankan apply hanya dijalankan dari pipeline CI setelah rencananya ditinjau di pull request, bukan dari laptop masing-masing.",
       hint: "Ada dua masalah: state tidak sama di setiap laptop, dan tidak ada yang mencegah dua apply bersamaan.",
     },
+    {
+      id: "adv-03-18", kind: "choice",
+      prompt: "Apa yang dilakukan blok <code>data</code> saat <code>terraform destroy</code>?",
+      options: ["Tidak menghapus objek yang dibacanya", "Menghapus objeknya seperti resource", "Menghapus objek kalau tidak dipakai lagi", "Menyalin objek lalu menghapus aslinya"],
+      answer: 0,
+      why: "Data source hanya membaca. Terraform tidak membuat, mengubah, atau menghapus objek yang dirujuk blok data.",
+      hint: "Data hanya punya satu jenis operasi.",
+    },
+    {
+      id: "adv-03-19", kind: "py",
+      prompt: "Dari list lama <code>[\"bandung\", \"depok\", \"medan\", \"surabaya\"]</code> kota <code>depok</code> dibuang. Dengan <code>count</code>, alamat memakai nomor urut. Cetak berapa nomor yang isinya berubah dan berapa nomor yang hilang, dua angka dipisah spasi.",
+      start: `lama = ["bandung", "depok", "medan", "surabaya"]
+baru = ["bandung", "medan", "surabaya"]
+
+a = {k: k for k in lama}
+b = {k: k for k in baru}
+print(sum(1 for x in a if x in b and a[x] != b[x]), sum(1 for x in a if x not in b))`,
+      solution: `lama = ["bandung", "depok", "medan", "surabaya"]
+baru = ["bandung", "medan", "surabaya"]
+
+a = {i: k for i, k in enumerate(lama)}
+b = {i: k for i, k in enumerate(baru)}
+print(sum(1 for x in a if x in b and a[x] != b[x]), sum(1 for x in a if x not in b))`,
+      why: "Hasilnya 2 1: nomor 1 dan 2 berganti isi, nomor 3 hilang. Kode awal memakai nama sebagai alamat, yaitu perilaku for_each: tidak ada yang berubah, satu hilang.",
+      hint: "Alamat count adalah nomor posisi. Pakai <code>enumerate</code>.",
+    },
+    {
+      id: "adv-03-20", kind: "choice",
+      prompt: "Apa yang dilakukan <code>terraform import</code>?",
+      options: ["Mencatat objek yang sudah ada ke state", "Mengunduh provider dari registry", "Membuat salinan objek di platform", "Menghapus objek lalu membuatnya ulang"],
+      answer: 0,
+      why: "Import menghubungkan objek nyata dengan alamat resource di state, tanpa membuat atau menghapus objek. Mengunduh provider adalah tugas init.",
+      hint: "Objeknya sudah ada; yang belum ada catatannya.",
+    },
+    {
+      id: "adv-03-21", kind: "explain",
+      prompt: "Jelaskan apa itu drift dan bagaimana kamu menanganinya kalau perubahan manual itu ternyata perlu dipertahankan.",
+      model: "Drift adalah selisih antara infrastruktur nyata dan yang dicatat atau ditulis di Terraform, biasanya karena perubahan manual di portal. Saya melihatnya dengan plan -refresh-only atau plan biasa. Kalau perubahannya benar, saya menulisnya juga di berkas .tf lewat pull request sehingga plan berikutnya tidak mengusulkan apa pun; apply -refresh-only saja tidak cukup karena berkasnya masih lama.",
+      hint: "Mana yang menjadi tujuan Terraform, state atau berkas?",
+    },
+    {
+      id: "adv-03-22", kind: "choice",
+      prompt: "Pengaturan mana yang membuat Terraform menolak rencana yang menghapus sebuah database?",
+      options: ["prevent_destroy di blok lifecycle", "sensitive di blok variable", "ignore_changes di blok lifecycle", "keep_locally di blok image"],
+      answer: 0,
+      why: "prevent_destroy menolak rencana yang menghapus objek itu. ignore_changes hanya mengabaikan perubahan atribut, sensitive menyembunyikan nilai, keep_locally untuk image Docker.",
+      hint: "Cari yang berbicara tentang penghapusan.",
+    },
+    {
+      id: "adv-03-23", kind: "explain", level: "wawancara",
+      prompt: "Pertanyaan wawancara: \"Kapan kamu memilih Bicep dan kapan Terraform?\"",
+      model: "Bicep khusus Azure, tidak perlu mengelola berkas state karena Azure sendiri yang menjadi sumber keadaan, dan rencananya dilihat dengan what-if. Terraform bisa mengelola banyak platform lewat provider dengan satu cara kerja, tetapi state-nya harus disimpan, dikunci, dan dilindungi. Kalau semuanya di Azure dan tim kecil, Bicep masuk akal; kalau beberapa cloud atau layanan lain ikut, Terraform. Saya juga mengikuti alat yang sudah dipakai tim.",
+      hint: "Bandingkan jangkauan platform dan urusan state.",
+    },
   ];

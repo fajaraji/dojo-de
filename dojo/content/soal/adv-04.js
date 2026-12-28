@@ -332,4 +332,51 @@ order by tanggal;`,
       model: "Last night's order load finished at 00:58, 13 minutes after the agreed 00:45. The first run failed at 00:03, so we ran it again. All 17 orders for 31 October are in the report now, so you can use the numbers. We're checking why the first run failed and will share what we find on Monday. (Kalimat ketiga paling ditunggu tim keuangan: angkanya boleh dipakai. Kalau penyebabnya belum diketahui, tulis begitu dan sebut kapan kabar berikutnya, jangan menebak.)",
       hint: "Mulai dari akibatnya bagi mereka, bukan dari nama program yang gagal.",
     },
+    {
+      id: "adv-04-20", kind: "choice",
+      prompt: "Laptop berisi salinan database dicuri dalam keadaan mati. Pelindung mana yang paling berperan?",
+      options: ["Enkripsi disk (saat disimpan)", "TLS di sambungan", "Row-level security", "Audit log di server"],
+      answer: 0,
+      why: "Data yang dicuri berupa berkas di disk. TLS hanya melindungi data di jaringan, RLS dan audit hanya berlaku lewat database yang berjalan.",
+      hint: "Datanya sedang dikirim atau sedang tersimpan?",
+    },
+    {
+      id: "adv-04-21", kind: "py",
+      prompt: "Hari ini 31 Oktober 2025. Dari daftar rahasia di kode, cetak nama yang umurnya lebih dari 90 hari, satu per baris, urut abjad.",
+      start: `import datetime as dt
+
+hari_ini = dt.date(2025, 10, 31)
+rahasia = {"token_crm": "2025-10-01", "kunci_lake": "2025-05-10", "password_dwh": "2025-07-15", "token_bi": "2025-08-30"}
+for nama in sorted(rahasia):
+    print(nama)`,
+      solution: `import datetime as dt
+
+hari_ini = dt.date(2025, 10, 31)
+rahasia = {"token_crm": "2025-10-01", "kunci_lake": "2025-05-10", "password_dwh": "2025-07-15", "token_bi": "2025-08-30"}
+for nama in sorted(rahasia):
+    if (hari_ini - dt.date.fromisoformat(rahasia[nama])).days > 90:
+        print(nama)`,
+      why: "kunci_lake (174 hari) dan password_dwh (108 hari) lewat 90 hari. token_bi berumur 62 hari dan token_crm 30 hari.",
+      hint: "Kurangkan dua tanggal, lalu baca <code>.days</code>.",
+    },
+    {
+      id: "adv-04-22", kind: "explain",
+      prompt: "Jelaskan kenapa menghapus password di commit baru tidak cukup, dan apa urutan yang benar.",
+      model: "Password lama tetap ada di riwayat Git dan mungkin sudah disalin, diklon, atau dipindai. Langkah pertama mencabut dan mengganti password itu, lalu memperbarui program yang memakainya, memeriksa log apakah sudah dipakai orang lain, dan memindahkan rahasia ke penyimpanan rahasia. Menulis ulang riwayat hanya perlu untuk data yang tidak bisa dicabut.",
+      hint: "Apa yang terjadi pada salinan repositori yang sudah ada?",
+    },
+    {
+      id: "adv-04-23", kind: "choice",
+      prompt: "Mana yang termasuk lima pengendalian teknis Cyber Essentials?",
+      options: ["Pembaruan keamanan", "Pemodelan data", "Uji beban server", "Analisis biaya cloud"],
+      answer: 0,
+      why: "Lima pengendaliannya: firewall, pengaturan aman, pembaruan keamanan, pengendalian akses pengguna, dan perlindungan dari program jahat.",
+      hint: "Cari yang menutup celah pada perangkat lunak.",
+    },
+    {
+      id: "adv-04-24", kind: "explain", level: "wawancara",
+      prompt: "Pertanyaan wawancara: \"Perusahaan kami sedang mengejar ISO 27001. Sebagai data engineer, bukti apa yang bisa kamu siapkan?\"",
+      model: "Daftar role dan hak akses dengan tinjauan berkala, catatan persetujuan akses dari pemilik data, audit log, bukti enkripsi saat disimpan dan dikirim, rotasi rahasia, riwayat pull request untuk perubahan pipeline, catatan insiden dan tindak lanjutnya, serta klasifikasi data. Intinya bukti bahwa aturan benar-benar dijalankan, bukan hanya tertulis.",
+      hint: "Auditor meminta bukti yang bisa diperiksa.",
+    },
   ];

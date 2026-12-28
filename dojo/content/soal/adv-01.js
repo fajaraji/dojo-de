@@ -341,4 +341,44 @@ laporan         web-events      2          1               3               2    
       model: "Load bertahap dengan watermark tidak melihat baris yang dihapus, dan kalau status berubah beberapa kali di antara dua jadwal, hanya status terakhir yang terambil. Jadwal malam juga terlalu lambat untuk kebutuhan hitungan menit. Saya mengusulkan CDC: perubahan tingkat baris di database sumber (tambah, ubah, hapus) ditangkap sebagai aliran event, dimulai dengan snapshot isi tabel. Di Fabric, ini bisa dibuat dengan sumber CDC di Eventstream (misalnya PostgreSQL CDC atau Azure SQL Database CDC), lalu dikirim ke lakehouse atau eventhouse. Karena pengirimannya at-least-once, pemuatan di tujuan harus idempoten, misalnya upsert berdasarkan kunci pesanan dan urutan perubahan, sehingga event dobel tidak merusak hasil. Saya juga akan memantau lag dan mencocokkan hitungan dengan sumber secara berkala.",
       hint: "Sebutkan dua kelemahan watermark, apa yang ditangkap CDC, dan bagaimana menangani event dobel.",
     },
+    {
+      id: "adv-01-17", kind: "choice",
+      prompt: "Consumer dengan group baru dinyalakan memakai pengaturan bawaan. Topic sudah berisi ribuan event, tetapi tidak ada yang terbaca. Sebab yang paling mungkin?",
+      options: [
+        "auto.offset.reset bawaannya latest, jadi ia mulai dari ujung",
+        "Event lama sudah dihapus begitu group lain membacanya",
+        "Group baru hanya boleh membaca satu partition pertama",
+        "enable.auto.commit bawaannya false sehingga ia menunggu",
+      ],
+      answer: 0,
+      why: "Tanpa offset tersimpan, consumer memakai auto.offset.reset, yang bawaannya latest. Membaca tidak menghapus event, group baru boleh mendapat semua partition, dan enable.auto.commit bawaannya true.",
+      hint: "Group baru belum punya pembatas.",
+    },
+    {
+      id: "adv-01-18", kind: "number",
+      prompt: "Event 30 Oktober 2025 di <code>/data/raw/web_events.csv</code> ada di sebuah topic. Group baru dinyalakan dengan <code>auto.offset.reset=earliest</code>. Berapa event yang akan ia baca kalau topic hanya berisi event tanggal itu?",
+      answerPy: `import csv
+
+n = 0
+with open("/data/raw/web_events.csv", encoding="utf-8", newline="") as f:
+    for e in csv.DictReader(f):
+        if e["event_ts"].startswith("2025-10-30"):
+            n += 1
+print(n)`,
+      why: "earliest membaca dari offset tertua yang masih ada, jadi semua 365 event hari itu. Dengan latest, group baru tidak membaca satu pun event lama.",
+      hint: "Hitung baris yang event_ts-nya diawali 2025-10-30.",
+    },
+    {
+      id: "adv-01-19", kind: "number",
+      prompt: "Program pengolah sudah melihat event time terbesar 02:41:30, dengan toleransi keterlambatan 3 menit. Watermark-nya pukul 02:38:30. Dari window tumbling 5 menit mulai 02:30, 02:35, dan 02:40, berapa window yang sudah ditutup?",
+      answerPy: `print(sum(1 for akhir in [35, 40, 45] if 38.5 >= akhir))`,
+      why: "Hanya window 02:30 sampai 02:35 yang akhirnya sudah dilewati watermark 02:38:30. Window 02:35 berakhir 02:40 dan masih terbuka.",
+      hint: "Sebuah window ditutup kalau watermark sudah mencapai jam akhirnya.",
+    },
+    {
+      id: "adv-01-20", kind: "explain",
+      prompt: "Jelaskan dengan kalimatmu sendiri apa itu watermark di pengolahan stream, dan apa untung rugi memperbesar toleransi keterlambatan.",
+      model: "Watermark adalah perkiraan program pengolah bahwa event sampai jam kejadian tertentu sudah datang semua, biasanya event time terbesar yang sudah dilihat dikurangi toleransi. Begitu watermark melewati akhir sebuah window, window itu ditutup. Toleransi yang lebih besar membuat lebih banyak event terlambat masih terhitung, tetapi hasil window baru final lebih lambat dan program harus menyimpan lebih banyak window yang belum ditutup.",
+      hint: "Kapan sebuah window boleh dianggap selesai?",
+    },
   ];

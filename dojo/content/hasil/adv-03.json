@@ -1,3 +1,4 @@
 {
-"7-1": {"out":"docker_image.postgres ['no-op']\ndocker_container.postgres ['create']\nlocal_file.halo ['delete', 'create']\nakan dibuat: 2"}
+"8-3": {"out":"count | isi berubah: ['gudang[1]'] | alamat hilang: ['gudang[2]']\nfor_each | isi berubah: [] | alamat hilang: ['gudang[depok]']"},
+"13-1": {"out":"docker_image.postgres ['no-op']\ndocker_container.postgres ['create']\nlocal_file.halo ['delete', 'create']\nakan dibuat: 2"}
 }

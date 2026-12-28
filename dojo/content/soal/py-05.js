@@ -88,4 +88,50 @@ print(len(pertama))
 for kanal, n in pertama["channel"].value_counts().items():
     print(kanal, n)`, why: "<code>drop_duplicates(subset=\"customer_id\")</code> menyimpan kemunculan pertama (bawaan <code>keep=\"first\"</code>). Karena data sudah diurutkan, yang tersimpan adalah pesanan paling awal. Hasilnya android 664, web 476, ios 270, sama dengan query <code>row_number() over (partition by customer_id order by order_ts, order_id) = 1</code>.", hint: "Urutkan dulu, baru <code>drop_duplicates(subset=...)</code>." },
     { id: "py-05-16", kind: "explain", level: "wawancara", prompt: "<code>orders.groupby(\"voucher_code\").size()</code> memberi 3 baris, sedangkan <code>select voucher_code, count(*) from app.orders group by voucher_code</code> memberi 4 baris. Jelaskan penyebabnya dan cara menyamakan hasilnya. Jelaskan juga kenapa <code>(orders[\"voucher_code\"] == np.nan).sum()</code> memberi 0.", model: "Sel voucher yang kosong dibaca pandas sebagai NaN. Secara bawaan <code>groupby</code> membuang kunci NaN (<code>dropna=True</code>), sedangkan GROUP BY di SQL membuat satu kelompok untuk NULL. Hasil SQL punya baris keempat untuk 9967 pesanan tanpa voucher. Untuk menyamakan, pakai <code>groupby(\"voucher_code\", dropna=False)</code>, atau ganti NaN dengan <code>fillna</code> dulu. <code>== np.nan</code> memberi 0 karena NaN tidak pernah sama dengan apa pun, termasuk dirinya sendiri, seperti <code>= NULL</code> di SQL. Nilai kosong dicari dengan <code>isna()</code>.", hint: "Apa yang dilakukan groupby pada kunci kosong secara bawaan? Dan apa hasil <code>np.nan == np.nan</code>?" },
+    { id: "py-05-17", kind: "choice", prompt: "<code>df.info()</code> menulis 500 baris, dan kolom <code>email</code> punya Non-Null Count 480. Apa artinya?", options: ["Ada 20 email yang kosong", "Ada 20 email yang kembar", "Ada 480 email yang berbeda", "Ada 480 email yang sah"], answer: 0, why: "Non-Null Count menghitung sel terisi. 500 - 480 = 20 sel kosong. info() tidak memeriksa kembar atau benar tidaknya isi.", hint: "Non-null artinya tidak kosong." },
+    { id: "py-05-18", kind: "py", prompt: "Dengan <code>query</code>, hitung pesanan berchannel <code>ios</code> yang ongkirnya lebih dari isi variabel <code>batas</code>. Cetak satu angka: <code>169</code>.", start: "import pandas as pd\n\norders = pd.read_csv(\"/data/app/orders.csv\")\nbatas = 20000\n", solution: `import pandas as pd
+
+orders = pd.read_csv("/data/app/orders.csv")
+batas = 20000
+print(len(orders.query("channel == 'ios' and shipping_fee > @batas")))`, why: "Di dalam teks query, <code>and</code> boleh dipakai dan <code>@batas</code> mengambil variabel Python.", hint: "Teksnya memakai tanda kutip tunggal untuk <code>'ios'</code>, dan <code>@</code> untuk variabel." },
+    { id: "py-05-19", kind: "choice", prompt: "Sesudah <code>b = a</code> lalu <code>b[\"x\"] = 0</code>, apa isi kolom <code>x</code> di <code>a</code>?", options: ["Tetap seperti semula", "Ikut menjadi 0", "Menjadi kosong (NaN)", "Kolomnya hilang"], answer: 1, why: "<code>=</code> tidak menyalin; a dan b menunjuk tabel yang sama. Pakai <code>b = a.copy()</code> kalau a harus utuh.", hint: "Apakah tanda sama dengan membuat salinan?" },
+    { id: "py-05-20", kind: "py", prompt: "Dari <code>/data/app/products.csv</code>, ambil 3 produk termurah (urutkan menurut <code>list_price</code> lalu <code>product_id</code>), pilih <code>product_id</code> dan <code>list_price</code>, ganti namanya menjadi <code>id</code> dan <code>harga</code>, lalu cetak dengan <code>print(hasil.to_string(index=False))</code>.", start: "import pandas as pd\n\nproducts = pd.read_csv(\"/data/app/products.csv\")\n", solution: `import pandas as pd
+
+products = pd.read_csv("/data/app/products.csv")
+murah = products.sort_values(["list_price", "product_id"]).head(3)
+hasil = murah[["product_id", "list_price"]].rename(columns={"product_id": "id", "list_price": "harga"})
+print(hasil.to_string(index=False))`, why: "Urutan naik adalah bawaan, <code>product_id</code> menjadi penentu kalau harganya seri, dan <code>rename</code> mengembalikan tabel baru.", hint: "<code>sort_values([...]).head(3)</code>, pilih dua kolom, lalu <code>rename(columns={...})</code>." },
+    { id: "py-05-21", kind: "py", prompt: "Hitung jumlah pesanan per gabungan <code>channel</code> dan <code>status</code>, hanya untuk status <code>cancelled</code>. Hasilnya kolom <code>channel</code>, <code>status</code>, <code>jumlah</code>. Cetak dengan <code>print(hasil.to_string(index=False))</code>.", start: "import pandas as pd\n\norders = pd.read_csv(\"/data/app/orders.csv\")\n", solution: `import pandas as pd
+
+orders = pd.read_csv("/data/app/orders.csv")
+batal = orders[orders["status"] == "cancelled"]
+hasil = batal.groupby(["channel", "status"]).size().reset_index(name="jumlah")
+print(hasil.to_string(index=False))`, why: "Saring dulu, kelompokkan dengan list dua kunci, lalu <code>reset_index(name=\"jumlah\")</code>. Android 346 dan ios 144 sama dengan hitungan SQL.", hint: "<code>groupby([...]).size().reset_index(name=...)</code>." },
+    { id: "py-05-22", kind: "choice", prompt: "Setiap pesanan punya satu pelanggan, dan satu pelanggan bisa punya banyak pesanan. Untuk <code>orders.merge(customers, on=\"customer_id\")</code>, nilai <code>validate</code> mana yang sesuai?", options: ["one_to_one", "one_to_many", "many_to_one", "many_to_many"], answer: 2, why: "Kiri (pesanan) berulang, kanan (pelanggan) unik. one_to_one akan gagal; many_to_many tidak memeriksa apa pun.", hint: "Sebut sisi kiri dulu, lalu kanan." },
+    { id: "py-05-23", kind: "py", prompt: "Kode awal menumpuk dua tabel, tetapi nama kolomnya beda. Samakan <code>ID</code> menjadi <code>order_id</code>, tumpuk dengan <code>concat</code> dan <code>ignore_index=True</code>, buang baris yang sama persis, lalu cetak <code>print(hasil.to_string(index=False))</code>.", start: "import pandas as pd\n\na = pd.DataFrame({\"order_id\": [104487, 104488], \"amount\": [123800, 323500]})\nb = pd.DataFrame({\"ID\": [104488, 104489], \"amount\": [323500, 181900]})\n", solution: `import pandas as pd
+
+a = pd.DataFrame({"order_id": [104487, 104488], "amount": [123800, 323500]})
+b = pd.DataFrame({"ID": [104488, 104489], "amount": [323500, 181900]})
+b = b.rename(columns={"ID": "order_id"})
+hasil = pd.concat([a, b], ignore_index=True).drop_duplicates()
+print(hasil.to_string(index=False))`, why: "Tanpa rename ada dua kolom kunci yang setengah kosong. concat tidak membuang kembaran, jadi drop_duplicates disambung sesudahnya.", hint: "Tiga langkah: <code>rename</code>, <code>pd.concat</code>, <code>drop_duplicates</code>." },
+    { id: "py-05-24", kind: "py", prompt: "Kode ini berhenti dengan <code>KeyError</code>. Perbaiki supaya mencetak jumlah pesanan android: <code>5426</code>.", start: `import pandas as pd
+
+orders = pd.read_csv("/data/app/orders.csv")
+print((orders["Channel"] == "android").sum())
+`, solution: `import pandas as pd
+
+orders = pd.read_csv("/data/app/orders.csv")
+print((orders["channel"] == "android").sum())`, why: "Nama kolom dibedakan huruf besar dan kecilnya. <code>list(orders.columns)</code> menunjukkan nama aslinya.", hint: "Baris terakhir pesan error menyebut nama yang dicari." },
+    { id: "py-05-25", kind: "py", prompt: "<code>dicari</code> berisi nomor pesanan sebagai teks. Hitung berapa yang ada di <code>orders</code>. Cetak satu angka: <code>2</code>.", start: "import pandas as pd\n\norders = pd.read_csv(\"/data/app/orders.csv\")\ndicari = pd.Series([\"104487\", \"104494\", \"999999\"])\n", solution: `import pandas as pd
+
+orders = pd.read_csv("/data/app/orders.csv")
+dicari = pd.Series(["104487", "104494", "999999"])
+print(dicari.astype("int64").isin(orders["order_id"]).sum())`, why: "Teks tidak pernah sama dengan angka, jadi ubah dulu jenisnya dengan <code>astype</code>. <code>pd.Series([...])</code> membuat satu kolom dari list.", hint: "<code>.astype(\"int64\")</code> sebelum <code>isin</code>." },
+    { id: "py-05-26", kind: "number", prompt: "Berapa pelanggan berbeda yang punya minimal satu pesanan tanpa pembayaran? Gabungkan <code>orders</code> dengan <code>payments</code> memakai <code>how=\"left_anti\"</code>, lalu hitung <code>customer_id</code> yang berbeda.", answerPy: `import pandas as pd
+
+orders = pd.read_csv("/data/app/orders.csv")
+payments = pd.read_csv("/data/app/payments.csv")
+belum = orders.merge(payments[["order_id"]], on="order_id", how="left_anti")
+print(belum["customer_id"].nunique())`, why: "<code>left_anti</code> menyisakan 519 pesanan tanpa pembayaran, lalu <code>nunique</code> menghitung pelanggannya satu kali masing-masing.", hint: "Ada 519 pesanan tanpa pembayaran, tetapi satu pelanggan bisa punya lebih dari satu." },
   ];

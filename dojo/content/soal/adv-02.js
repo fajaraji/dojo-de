@@ -221,4 +221,64 @@ docker exec latihan-redis redis-cli TTL keranjang:322`,
       model: "Saya akan mulai dari pola akses dan kebutuhan datanya, bukan dari label modern. Pembayaran dan rekonsiliasi keuangan butuh transaksi yang mencakup beberapa tabel dan constraint yang ketat, dan pedoman arsitektur Azure menyarankan database relasional untuk transaksi lintas entitas seperti itu. Pesanan dengan barangnya memang cocok dibentuk sebagai dokumen karena selalu dibaca bersama, tetapi PostgreSQL sudah bisa menyimpannya di kolom jsonb tanpa pindah database. Bagian yang bentuknya sering berubah, misalnya atribut produk per kategori, bisa dipertimbangkan untuk model dokumen. Dari sisi data, pemindahan berarti pipeline ekstrak harus siap menghadapi skema fleksibel: kunci hilang, tipe berubah, dan data bersarang. Untuk laporan, data tetap dimuat ke gudang data atau lakehouse. Usul saya: tetapkan dulu masalah apa yang mau diselesaikan, lalu pilih model per bagian data, bukan memindahkan semuanya sekaligus.",
       hint: "Pisahkan data per kebutuhan: transaksi keuangan, pesanan yang dibaca utuh, dan data yang bentuknya sering berubah.",
     },
+    {
+      id: "adv-02-17", kind: "choice",
+      prompt: "Tabel DynamoDB menyimpan pesanan dengan partition key <code>customer_id</code> dan sort key <code>order_ts</code>. Pertanyaan mana yang paling murah dijawab?",
+      options: ["Pesanan terbaru milik satu pelanggan", "Semua pesanan berstatus dibatalkan", "Total omzet seluruh pelanggan", "Pesanan termahal sepanjang bulan"],
+      answer: 0,
+      why: "Menyebut partition key memungkinkan Query, dan sort key sudah mengurutkan menurut waktu. Tiga pertanyaan lain harus membaca seluruh tabel.",
+      hint: "Mana yang menyebut partition key?",
+    },
+    {
+      id: "adv-02-18", kind: "explain",
+      prompt: "Jelaskan kenapa di Cassandra data yang sama boleh disalin ke beberapa tabel, dan apa bebannya bagi aplikasi.",
+      model: "Cassandra tidak punya JOIN, dan query hanya cepat kalau menyebut partition key, jadi setiap pola pertanyaan mendapat tabel yang dirancang untuknya dengan salinan data. Bebannya, aplikasi harus menulis ke semua salinan dan menjaganya tidak berbeda, serta ruang penyimpanan bertambah.",
+      hint: "Pikirkan cara Cassandra menemukan baris.",
+    },
+    {
+      id: "adv-02-19", kind: "choice",
+      prompt: "Kebutuhan mana yang paling cocok untuk Neo4j?",
+      options: ["Menelusuri akun yang saling terhubung berlapis", "Menyimpan sesi login yang cepat kedaluwarsa", "Menjumlahkan penjualan harian per kota", "Mencari kata di ribuan deskripsi barang"],
+      answer: 0,
+      why: "Graf kuat untuk menelusuri hubungan. Sesi cocok di Redis, penjumlahan di gudang data, dan pencarian kata di mesin pencari.",
+      hint: "Graf menyimpan hubungan secara langsung.",
+    },
+    {
+      id: "adv-02-20", kind: "py",
+      prompt: "Buat inverted index dari nama barang di <code>/data/app/products.csv</code> (huruf kecil, dipisah spasi), lalu cetak nomor barang yang memuat kata <code>sapu</code> <b>dan</b> <code>lantai</code> sebagai satu list urut.",
+      start: `import csv
+
+index = {}
+with open("/data/app/products.csv", encoding="utf-8", newline="") as f:
+    for p in csv.DictReader(f):
+        for kata in p["product_name"].lower().split():
+            index.setdefault(kata, set()).add(int(p["product_id"]))
+
+print(sorted(index["sapu"] | index["sinar"]))`,
+      solution: `import csv
+
+index = {}
+with open("/data/app/products.csv", encoding="utf-8", newline="") as f:
+    for p in csv.DictReader(f):
+        for kata in p["product_name"].lower().split():
+            index.setdefault(kata, set()).add(int(p["product_id"]))
+
+print(sorted(index["sapu"] & index["lantai"]))`,
+      why: "Hasilnya [73, 76, 79, 82], empat Sapu Lantai. <code>&amp;</code> mengambil irisan (harus ada di keduanya), sedangkan <code>|</code> gabungan.",
+      hint: "Dua himpunan digabung dengan syarat \"dan\".",
+    },
+    {
+      id: "adv-02-21", kind: "choice",
+      prompt: "Kamu memilih shard key untuk tabel aktivitas web yang sangat besar. Query rutin selalu menyebut pelanggan. Pilihan mana yang paling masuk akal?",
+      options: ["customer_id, karena banyak nilai dan sering dipakai", "event_type, karena nilainya hanya beberapa", "event_ts, karena tanggalnya selalu bertambah", "tidak perlu shard key, cukup tambah server"],
+      answer: 0,
+      why: "customer_id punya banyak nilai dan dipakai di query. event_type terlalu sedikit nilainya, dan event_ts membuat tulisan baru menumpuk di satu shard.",
+      hint: "Cari nilai yang banyak, merata, dan dipakai saat membaca.",
+    },
+    {
+      id: "adv-02-22", kind: "explain", level: "wawancara",
+      prompt: "Pertanyaan wawancara: \"Apa itu teorema CAP, dan apa pilihanmu untuk data stok saat jaringan antarserver putus?\"",
+      model: "CAP: saat jaringan antarserver terbelah, sistem terdistribusi tidak bisa sekaligus menjamin semua server menampilkan data yang sama (consistency) dan tetap menjawab setiap permintaan (availability). Toleransi terhadap putusnya jaringan tidak bisa ditawar. Untuk stok dan pembayaran saya memilih menolak sementara demi angka yang benar (CP), karena menjual barang yang tidak ada lebih mahal diperbaiki. Untuk data seperti jumlah suka saya memilih tetap melayani (AP). Saat jaringan normal keduanya bisa didapat.",
+      hint: "Bedakan keadaan normal dan keadaan jaringan putus.",
+    },
   ];

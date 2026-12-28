@@ -489,4 +489,59 @@ ERROR pemakaian: py hitung_baris.py NAMA_BERKAS
     { id: "py-07-18", kind: "explain", prompt: "Skrip harian yang memuat harga pemasok akan dijalankan penjadwal setiap malam. Jelaskan dengan kalimatmu sendiri apa saja yang sebaiknya dicatat di log (beserta levelnya), di mana lognya disimpan, dan kenapa skrip harus mengembalikan kode keluar yang benar.",
       model: "Saya mencatat dengan logging, bukan print, ke berkas log dengan format yang memuat waktu, level, dan nama logger, supaya besok pagi bisa dibaca dan diurutkan. INFO untuk langkah normal: berkas apa yang dibaca, berapa baris dibaca, berapa yang dimuat. WARNING untuk hal tak terduga yang tidak menghentikan proses, misalnya baris 2 tanpa harga dilewati, beserta nomor barisnya. ERROR, lewat logger.exception di dalam except, untuk kegagalan seperti berkas sumber tidak ada, supaya traceback-nya ikut tersimpan. DEBUG hanya dinyalakan saat mencari masalah. Penjadwal tidak membaca log, hanya kode keluar. Jadi main mengembalikan 0 kalau berhasil dan angka lain kalau gagal, lalu skrip diakhiri sys.exit(main(...)), supaya penjadwal bisa memberi peringatan saat tugas gagal.",
       hint: "Bayangkan kamu membuka log besok pagi karena angka laporan salah. Informasi apa yang kamu butuhkan, dan apa yang dilihat penjadwal?" },
+    { id: "py-07-19", kind: "choice", prompt: "Kenapa <code>logging.info(\"dimuat %d\", n)</code> lebih disukai daripada <code>logging.info(f\"dimuat {n}\")</code>?", options: ["Teks baru dirakit kalau catatannya dipakai", "f-string tidak boleh dipakai di dalam logging", "%d membuat angkanya tersimpan di berkas", "Level INFO hanya menerima tanda persen"], answer: 0, why: "Dengan argumen terpisah, penggabungan teks ditunda sampai catatan lolos saringan level. f-string tetap bisa jalan, tetapi selalu dirakit.", hint: "Pikirkan catatan DEBUG yang jumlahnya ribuan." },
+    { id: "py-07-20", kind: "py", prompt: "Logger <code>muat</code> sudah punya handler ke layar, tetapi pesan INFO tidak muncul. Perbaiki dengan satu baris supaya tercetak <code>INFO baris dimuat: 5</code>.", start: `import logging
+import sys
+
+logger = logging.getLogger("muat")
+h = logging.StreamHandler(sys.stdout)
+h.setFormatter(logging.Formatter("%(levelname)s %(message)s"))
+logger.addHandler(h)
+
+logger.info("baris dimuat: %d", 5)
+`, solution: `import logging
+import sys
+
+logger = logging.getLogger("muat")
+logger.setLevel(logging.INFO)
+h = logging.StreamHandler(sys.stdout)
+h.setFormatter(logging.Formatter("%(levelname)s %(message)s"))
+logger.addHandler(h)
+
+logger.info("baris dimuat: %d", 5)`, why: "Logger tanpa level mengikuti logger utama (WARNING), jadi INFO dibuang sebelum sampai ke handler.", hint: "Yang disaring lebih dulu adalah level logger." },
+    { id: "py-07-21", kind: "py", prompt: "Lengkapi <code>baca</code> supaya error <code>int()</code> dibungkus menjadi <code>BarisRusakError(\"rusak\")</code> dengan error asli sebagai penyebab. Cetak <code>type(e.__cause__).__name__</code>: <code>ValueError</code>.", start: "class BarisRusakError(Exception):\n    \"\"\"Baris tidak terbaca.\"\"\"\n\ndef baca(teks):\n    return int(teks)\n\ntry:\n    baca(\"12x\")\nexcept BarisRusakError as e:\n    print(type(e.__cause__).__name__)\n", solution: `class BarisRusakError(Exception):
+    """Baris tidak terbaca."""
+
+def baca(teks):
+    try:
+        return int(teks)
+    except ValueError as e:
+        raise BarisRusakError("rusak") from e
+
+try:
+    baca("12x")
+except BarisRusakError as e:
+    print(type(e.__cause__).__name__)`, why: "<code>from e</code> mengisi <code>__cause__</code>, sehingga penyebab aslinya tetap terbaca.", hint: "<code>try</code>, <code>except ValueError as e</code>, lalu <code>raise ... from e</code>." },
+    { id: "py-07-22", kind: "py", prompt: "Dengan grup bernama <code>sku</code> dan <code>fullmatch</code>, cetak <code>TK-10001</code> dari alamat <code>/produk/TK-10001</code>.", start: "import re\n\nalamat = \"/produk/TK-10001\"\n", solution: `import re
+
+alamat = "/produk/TK-10001"
+m = re.fullmatch(r"/produk/(?P<sku>TK-[0-9]{5})", alamat)
+print(m.group("sku"))`, why: "<code>(?P&lt;sku&gt;...)</code> menamai grup, sehingga isinya diambil dengan nama.", hint: "Grupnya ditulis <code>(?P&lt;sku&gt;...)</code>." },
+    { id: "py-07-23", kind: "choice", prompt: "Apa hasil <code>re.search(r\"\\[.*\\]\", \"[a] [b]\").group()</code>?", options: ["[a]", "[a] [b]", "a] [b", "Tidak ada yang cocok"], answer: 1, why: "<code>.*</code> mengambil sebanyak mungkin, sampai kurung tutup terakhir. Dengan <code>.*?</code> hasilnya <code>[a]</code>.", hint: "Pola ini rakus." },
+    { id: "py-07-24", kind: "py", prompt: "Tangkap keluaran <code>laporan()</code> ke <code>io.StringIO</code>, lalu cetak jumlah barisnya: <code>2</code>. Kembalikan <code>sys.stdout</code> dengan <code>finally</code>.", start: "import io\nimport sys\n\ndef laporan():\n    print(\"dimuat 5\")\n    print(\"ditolak 1\")\n", solution: `import io
+import sys
+
+def laporan():
+    print("dimuat 5")
+    print("ditolak 1")
+
+buf = io.StringIO()
+lama = sys.stdout
+sys.stdout = buf
+try:
+    laporan()
+finally:
+    sys.stdout = lama
+print(len(buf.getvalue().splitlines()))`, why: "Selama <code>sys.stdout</code> diganti, <code>print</code> menulis ke buffer. <code>finally</code> mengembalikannya apa pun yang terjadi.", hint: "Simpan <code>sys.stdout</code> lama dulu." },
+    { id: "py-07-25", kind: "choice", prompt: "Kamu hanya ingin menjalankan tes yang namanya memuat kata <code>sku</code>. Mana yang dipakai?", options: ["pytest -x sku", "pytest -k sku", "pytest -v sku", "pytest -q sku"], answer: 1, why: "<code>-k</code> menyaring menurut nama. <code>-x</code> berhenti di kegagalan pertama, <code>-v</code> dan <code>-q</code> hanya mengatur rincian laporan.", hint: "Huruf yang dipakai untuk menyaring nama." },
   ];

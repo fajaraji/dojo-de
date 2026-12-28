@@ -72,13 +72,14 @@ export default {
   title: "Infrastructure as Code dengan Terraform",
   topik: "infrastructure as code, Terraform, provider, plan, apply, state, remote backend, modul",
   lead: "Server database latihan tim hilang, dan tidak ada yang ingat pengaturannya. Di bab ini kamu menulis pengaturan itu di berkas, sehingga server yang sama bisa dibuat ulang kapan saja.",
-  minutes: 75,
+  minutes: 140,
   goals: [
     "Menjelaskan apa itu infrastructure as code dan kenapa lebih baik daripada mengeklik portal cloud.",
     "Memasang Terraform di Windows dari unduhan resmi dan memeriksanya dengan <code>terraform version</code>.",
     "Membaca dan menulis konfigurasi dasar: blok <code>terraform</code> dengan <code>required_providers</code>, <code>provider</code>, <code>resource</code>, <code>variable</code>, <code>locals</code>, dan <code>output</code>.",
     "Menjalankan alur <code>init</code>, <code>plan</code>, <code>apply</code>, dan <code>destroy</code> dengan provider lokal tanpa akun cloud, termasuk membuat container PostgreSQL.",
     "Menjelaskan isi state, kenapa <code>terraform.tfstate</code> tidak di-commit, dan gunanya remote backend.",
+    "Memakai data source, count, dan for_each, mengimpor objek yang sudah ada, menangani drift, serta membaca Bicep yang setara.",
     "Menjauhkan rahasia dari berkas konfigurasi, dan membaca rencana Terraform dalam bentuk JSON dengan Python.",
   ],
   terms: [
@@ -90,6 +91,9 @@ export default {
     { term: "remote backend", def: "Tempat penyimpanan state di luar laptop, misalnya Azure Blob Storage atau Amazon S3, supaya satu state dipakai bersama tim dan bisa dikunci saat seseorang menjalankan Terraform." },
     { term: "modul terraform", def: "Kumpulan resource yang dikelola bersama dalam satu folder. Folder tempat kamu menjalankan Terraform adalah root module; modul yang dipanggil dari blok <code>module</code> disebut child module." },
     { term: "rencana terraform", def: "Hasil <code>terraform plan</code>: daftar perubahan (buat, ubah, ganti, hapus) yang akan dilakukan supaya infrastruktur nyata sesuai dengan konfigurasi. Rencana belum mengubah apa pun." },
+    { term: "data source", def: "Blok data di Terraform yang hanya membaca objek yang sudah ada, tanpa membuat, mengubah, atau menghapusnya." },
+    { term: "drift", def: "Selisih antara keadaan nyata infrastruktur dan catatan atau berkas Terraform, biasanya karena ada yang mengubahnya di luar Terraform." },
+    { term: "bicep", def: "Bahasa infrastructure as code buatan Microsoft untuk Azure, yang diterjemahkan menjadi ARM template." },
   ],
   introduces: [],
   sections: [
@@ -138,7 +142,7 @@ Get-ChildItem $HOME\\tools\\terraform`, note: "Sesuaikan nama zip dengan yang ka
         { lang: "file", filename: "main.tf", code: MAIN_LOCAL, note: "Ini isi berkas, bukan perintah. Provider <code>local</code> 2.9.1 adalah yang terbaru di registry saat bab ini ditulis." },
         `<p>Baca dari blok <code>resource</code>. Itu satu <b>resource Terraform</b>, yaitu satu objek yang dikelola: berkas <code>halo.txt</code>. Label pertama jenisnya (<code>local_file</code>), label kedua nama pilihanmu (<code>halo</code>), sehingga alamatnya <code>local_file.halo</code>. Nama itu hanya dipakai Terraform untuk mencatat. <code>filename</code> wajib ada, isinya diberikan lewat tepat satu dari <code>content</code>, <code>content_base64</code>, atau <code>source</code>, dan folder induk yang belum ada ikut dibuat. Panduan gaya resmi menyarankan nama berupa kata benda dengan garis bawah, misalnya <code>web_api</code>.</p>
 <p>Blok di atasnya menyiapkan bahan:</p>
-<ul><li><code>required_providers</code>: provider yang dibutuhkan. <code>source</code> berisi pembuat dan nama provider, misalnya <code>hashicorp/local</code>. Terraform mencarinya di <code>registry.terraform.io</code>, kecuali kamu menulis alamat lain di depannya. <code>~&gt; 2.9</code> berarti 2.9 atau lebih baru tetapi tetap 2.x.</li>
+<ul><li><code>required_providers</code>: provider yang dibutuhkan. <code>source</code> berbentuk <code>namespace/jenis</code>, yaitu pembuat dan nama provider, misalnya <code>hashicorp/local</code>. Terraform mencarinya di <code>registry.terraform.io</code>, kecuali kamu menulis alamat lain di depannya. <code>~&gt; 2.9</code> berarti 2.9 atau lebih baru tetapi tetap 2.x.</li>
 <li><code>provider "local" {}</code>: pengaturan provider. Dokumentasinya tidak mencantumkan pengaturan apa pun, jadi kosong.</li>
 <li><code>variable</code>: masukan dari luar, dipanggil <code>var.nama_toko</code>. <code>default</code> adalah nilai bawaannya.</li>
 <li><code>locals</code>: nama untuk nilai yang dipakai berulang, dipanggil <code>local.folder_keluaran</code> (tanpa s), hanya di modul (folder) tempat ditulis.</li>
@@ -215,7 +219,7 @@ Changes to Outputs:
 Get-Content keluaran\\halo.txt
 terraform state list`, note: "Sesudah <code>yes</code>, muncul <code>Apply complete! Resources: 1 added, 0 changed, 0 destroyed.</code> dan output <code>alamat_berkas</code>. <code>halo.txt</code> berisi <code>Halo dari Terraform untuk TokoKita</code>, dan baris terakhir mencetak <code>local_file.halo</code>." },
         `<p>Di folder itu sekarang ada <code>terraform.tfstate</code>. Berkas JSON ini adalah <b>state Terraform</b>: catatan yang memetakan setiap resource ke objek nyatanya beserta nilai atributnya. Dari situ Terraform tahu <code>local_file.halo</code> sudah ada dan tidak perlu dibuat lagi. <code>terraform state list</code> membaca daftar alamatnya, dan <code>terraform output</code> membaca nilai output.</p>
-<p>Sekarang ganti nama toko dari perintah. Opsi <code>-var</code> mengalahkan <code>default</code>.</p>`,
+<p>Sekarang ganti nama toko dari perintah. Opsi <code>-var="nama=nilai"</code> mengalahkan <code>default</code>.</p>`,
         { lang: "shell", code: `terraform plan -var="nama_toko=Toko Maju"`, keluaran: `  # local_file.halo must be replaced
 -/+ resource "local_file" "halo" {
       ~ content              = "Halo dari Terraform untuk TokoKita" -> "Halo dari Terraform untuk Toko Maju" # forces replacement
@@ -244,7 +248,7 @@ Plan: 1 to add, 0 to change, 1 to destroy.` },
     {
       title: "Rekanmu mau ikut mengubah server yang sama",
       isi: [
-        `<p>Kamu akan mendorong folder ini ke Git supaya rekanmu bisa memakainya. Tunggu dulu: tidak semua berkas boleh ikut. Menurut dokumentasi, state dan berkas rencana bisa berisi rahasia, seperti kata sandi awal database atau token API, dan state lokal disimpan sebagai teks biasa. Jadi state tidak di-commit, tidak diedit tangan (pakai perintah <code>terraform state</code>), dan tidak boleh hilang, karena tanpa state Terraform tidak tahu objek mana miliknya.</p>`,
+        `<p>Kamu akan mendorong folder ini ke Git supaya rekanmu bisa memakainya. Tunggu dulu: tidak semua berkas boleh ikut. Menurut dokumentasi, state dan berkas rencana bisa berisi rahasia, seperti kata sandi awal database atau token API, dan state lokal disimpan sebagai teks biasa. Jadi state beserta cadangannya (<code>terraform.tfstate.*</code>) tidak di-commit, tidak diedit tangan (pakai perintah <code>terraform state</code>), dan tidak boleh hilang, karena tanpa state Terraform tidak tahu objek mana miliknya.</p>`,
         { lang: "file", filename: ".gitignore", code: `# folder unduhan provider dan modul
 .terraform/
 
@@ -374,6 +378,218 @@ output "akun_uji" {
         ],
       },
     },
+{
+      title: "Berkas yang sudah ada: bisakah dibaca tanpa ikut dikelola?",
+      topik: "data source",
+      isi: [
+        `<p>Tim lain menaruh berkas <code>daftar_kota.txt</code> di folder proyek. Konfigurasimu perlu isinya, tetapi berkas itu bukan milikmu dan tidak boleh ikut terhapus saat <code>destroy</code>.</p>
+<p>Blok <b>data source</b> (<code>data</code>) hanya membaca sesuatu yang sudah ada. Ia tidak membuat, tidak mengubah, dan tidak menghapus. Bentuknya mirip resource, dan hasilnya dipanggil dengan <code>data.jenis.nama.atribut</code>.</p>`,
+        { lang: "file", filename: "baca.tf", code: `data "local_file" "kota" {
+  filename = "\${path.module}/daftar_kota.txt"
+}
+
+output "isi_daftar" {
+  value = data.local_file.kota.content
+}`, note: "Kalau berkasnya tidak ada, data source memberi error. Simpan berkas teksnya lebih dulu." },
+        `<p>Di cloud, pola ini sering dipakai untuk merujuk sesuatu buatan tim lain, misalnya jaringan atau resource group yang sudah ada:</p>`,
+        { lang: "file", filename: "main.tf", code: `data "azurerm_resource_group" "bersama" {
+  name = "rg-tokokita-data"
+}`, note: "Hanya dibaca. Sesudahnya lokasi grup itu bisa dipakai lewat <code>data.azurerm_resource_group.bersama.location</code>." },
+        `<div class="tw"><table class="t"><tr><th></th><th><code>resource</code></th><th><code>data</code></th></tr>
+<tr><td>Membuat dan mengubah</td><td>Ya</td><td>Tidak</td></tr>
+<tr><td>Ikut terhapus saat destroy</td><td>Ya</td><td>Tidak</td></tr>
+<tr><td>Dipakai untuk</td><td>Milik konfigurasi ini</td><td>Sudah ada, milik pihak lain</td></tr></table></div>`,
+      ],
+      cek: {
+        q: "Penyimpanan bersama dibuat dan diurus tim platform. Pipeline-mu hanya perlu tahu alamatnya. Apa yang kamu tulis?",
+        opsi: [
+          { t: "Blok data yang membacanya", benar: true, kenapa: "Kamu hanya membaca, dan destroy-mu tidak bisa menghapus milik tim lain." },
+          { t: "Blok resource dengan nama sama", kenapa: "Terraform akan mencoba membuatnya, atau menganggapnya milikmu." },
+          { t: "Alamatnya diketik sebagai teks", kenapa: "Bisa, tetapi diam-diam basi kalau tim platform mengubahnya." },
+        ],
+      },
+      latihan: ["adv-03-18"],
+    },
+    {
+      title: "Satu berkas untuk tiap kota, tanpa menyalin blok tiga kali",
+      topik: "count, for_each",
+      isi: [
+        `<p>Gudang di Bandung, Depok, dan Medan masing-masing butuh berkas pengaturan. Menyalin blok resource tiga kali bisa, tetapi kota keempat berarti salinan keempat.</p>
+<p>Ada dua cara. <code>count</code> membuat sejumlah salinan bernomor mulai 0, dan nomornya dibaca dengan <code>count.index</code>. <code>for_each</code> membuat satu salinan per anggota <i>map</i> (pasangan kunci dan nilai) atau <i>set</i> (kumpulan teks tanpa urutan), dibaca dengan <code>each.key</code> dan <code>each.value</code>. List harus diubah dulu dengan <code>toset()</code>.</p>`,
+        { lang: "file", filename: "kota.tf", code: `variable "kota" {
+  type    = list(string)
+  default = ["bandung", "depok", "medan"]
+}
+
+resource "local_file" "gudang" {
+  for_each = toset(var.kota)
+  filename = "\${path.module}/keluaran/\${each.key}.txt"
+  content  = "Gudang \${each.key}"
+}
+
+output "berkas" {
+  value = [for k, f in local_file.gudang : f.filename]
+}`, note: "Alamat tiap salinan memakai kuncinya, misalnya <code>local_file.gudang[\"depok\"]</code>. Dengan <code>count = length(var.kota)</code> dan <code>var.kota[count.index]</code>, alamatnya menjadi <code>local_file.gudang[0]</code>, <code>[1]</code>, <code>[2]</code>." },
+        `<p>Bedanya terasa saat Depok ditutup. Alamat adalah cara Terraform mengenali objek. Hitung sendiri alamat sebelum dan sesudahnya:</p>`,
+        { lang: "py", code: `lama = ["bandung", "depok", "medan"]
+baru = ["bandung", "medan"]
+
+def alamat_count(kota):
+    return {"gudang[" + str(i) + "]": k for i, k in enumerate(kota)}
+
+def alamat_for_each(kota):
+    return {"gudang[" + k + "]": k for k in kota}
+
+for nama, buat in [("count", alamat_count), ("for_each", alamat_for_each)]:
+    a = buat(lama)
+    b = buat(baru)
+    berubah = sorted(x for x in a if x in b and a[x] != b[x])
+    hilang = sorted(x for x in a if x not in b)
+    print(nama, "| isi berubah:", berubah, "| alamat hilang:", hilang)`, note: "Dengan count, nomor 1 sekarang berarti Medan, dan nomor 2 hilang: dua salinan tersentuh. Dengan for_each, hanya salinan Depok yang hilang." },
+        `<p><b>Pakai</b> <code>count</code> untuk salinan yang persis sama, atau saklar ada dan tidak ada (<code>count = var.aktif ? 1 : 0</code>). <b>Pakai</b> <code>for_each</code> kalau tiap salinan punya identitas. Keduanya tidak boleh dipakai di blok yang sama.</p>`,
+      ],
+      cek: {
+        q: "Tiga akun penyimpanan dibuat dengan <code>count</code> dari list nama. Nama pertama dibuang dari list. Apa risikonya?",
+        opsi: [
+          { t: "Akun yang lain ikut diubah atau dibuat ulang", benar: true, kenapa: "Nomor bergeser, sehingga alamat lama menunjuk nama yang berbeda." },
+          { t: "Hanya akun pertama yang dihapus", kenapa: "Itu perilaku yang didapat dengan for_each, karena alamatnya memakai kunci." },
+          { t: "Tidak ada yang berubah sama sekali", kenapa: "List berubah, jadi jumlah dan isi salinan ikut berubah." },
+        ],
+      },
+      latihan: ["adv-03-19"],
+    },
+    {
+      title: "Resource group sudah dibuat lewat portal. Haruskah dihapus dulu?",
+      topik: "terraform import, blok import",
+      isi: [
+        `<p>Seseorang sudah membuat <code>rg-tokokita-data</code> dengan mengeklik portal. Kalau kamu menulis blok resource dengan nama itu dan menjalankan apply, Terraform mengira objek itu belum ada, karena tidak tercatat di state.</p>
+<p><b>Import</b> mencatat objek yang sudah ada ke state, tanpa membuatnya ulang. Yang dibutuhkan: blok resource yang cocok, alamatnya, dan ID objek di platform. Cara dalam berkas memakai blok <code>import</code>, sehingga bisa ditinjau di rencana:</p>`,
+        { lang: "file", filename: "import.tf", code: `import {
+  to = azurerm_resource_group.data
+  id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-tokokita-data"
+}`, note: "Hanya dibaca. ID Azure berbentuk jalur seperti ini; angka nol diganti ID langgananmu. Jalankan plan, periksa, baru apply." },
+        `<p>Cara lain lewat perintah, yang langsung mengubah state:</p>`,
+        { lang: "shell", code: `terraform import azurerm_resource_group.data /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-tokokita-data
+terraform plan`, note: "Hanya dibaca. Sesudah import, plan yang baik tidak mengusulkan perubahan. Kalau masih ada, samakan konfigurasimu dengan keadaan nyata." },
+        `<p>Kalau blok resource-nya belum ditulis, <code>terraform plan -generate-config-out=berkas.tf</code> bisa membuatkannya dari blok import. Periksa hasilnya sebelum dipakai. Satu objek nyata hanya boleh tercatat di satu alamat. Tidak semua jenis resource mendukung import, jadi baca bagian <i>Import</i> di dokumentasi providernya.</p>`,
+      ],
+      cek: {
+        q: "Database produksi dibuat manual setahun lalu. Tim ingin mengelolanya dengan Terraform tanpa kehilangan data. Langkah mana yang tepat?",
+        opsi: [
+          { t: "Tulis resource, import, lalu periksa plan", benar: true, kenapa: "Objek yang ada dicatat ke state, dan plan menunjukkan selisih sebelum ada yang diubah." },
+          { t: "Tulis resource lalu langsung apply", kenapa: "Terraform mencoba membuat objek baru dengan nama yang sama." },
+          { t: "Hapus dulu, lalu buat lewat Terraform", kenapa: "Menghapus database berarti datanya ikut hilang." },
+        ],
+      },
+      latihan: ["adv-03-20"],
+    },
+    {
+      title: "Rekanmu mengubah pengaturan di portal. Apa yang terjadi besok?",
+      topik: "drift, -refresh-only, ignore_changes",
+      isi: [
+        `<p>Saat ada gangguan tengah malam, seseorang menambah tag di portal. Konfigurasi dan kenyataan sekarang berbeda. Selisih seperti ini disebut <b>drift</b>.</p>
+<p><code>terraform plan</code> membaca keadaan nyata, jadi ia akan mengusulkan mengembalikannya ke isi berkas. Kalau kamu hanya mau melihat apa yang berubah di luar Terraform, pakai mode <i>refresh only</i>:</p>`,
+        { lang: "shell", code: `terraform plan -refresh-only
+terraform apply -refresh-only`, note: "Hanya dibaca. Yang pertama menampilkan drift. Yang kedua mencatat keadaan nyata ke state, tanpa mengubah infrastruktur." },
+        `<p>Sesudah <code>apply -refresh-only</code>, berkas <code>.tf</code> tetap isi lama. Plan biasa berikutnya masih ingin mengembalikannya. Jadi pilih salah satu:</p>
+<div class="tw"><table class="t"><tr><th>Perubahan di portal itu</th><th>Tindakan</th></tr>
+<tr><td>Benar dan mau dipertahankan</td><td>Tulis juga di berkas <code>.tf</code>, lewat pull request</td></tr>
+<tr><td>Salah atau sementara</td><td>Jalankan <code>apply</code> biasa supaya kembali ke isi berkas</td></tr>
+<tr><td>Memang diurus alat lain</td><td>Minta Terraform mengabaikannya dengan <code>ignore_changes</code></td></tr></table></div>`,
+        { lang: "file", filename: "main.tf", code: `resource "azurerm_resource_group" "data" {
+  name     = "rg-tokokita-data"
+  location = "West Europe"
+
+  lifecycle {
+    ignore_changes = [tags]
+  }
+}`, note: "Hanya dibaca. Perubahan pada tags tidak lagi diusulkan untuk dikembalikan." },
+      ],
+      cek: {
+        q: "Kamu menjalankan <code>apply -refresh-only</code> sesudah ada perubahan manual, lalu <code>plan</code> biasa. Apa yang tampak?",
+        opsi: [
+          { t: "Usulan mengembalikan ke isi berkas", benar: true, kenapa: "State sudah mengikuti kenyataan, tetapi berkas masih lama, dan berkas yang jadi tujuan." },
+          { t: "Tidak ada perubahan apa pun", kenapa: "Itu terjadi kalau berkas .tf juga sudah disamakan." },
+          { t: "Berkas .tf sudah diperbarui sendiri", kenapa: "Terraform tidak menulis ulang berkas konfigurasimu." },
+        ],
+      },
+      latihan: ["adv-03-21"],
+    },
+    {
+      title: "Kamu mengganti nama blok, dan rencana mau menghapus database",
+      topik: "moved, prevent_destroy",
+      isi: [
+        `<p>Label <code>halo</code> diganti <code>sapaan</code>. Bagi Terraform, alamat lama hilang dan alamat baru muncul: hapus satu, buat satu. Untuk berkas sepele, untuk database bencana.</p>
+<p>Blok <code>moved</code> memberi tahu bahwa itu objek yang sama. Terraform memindahkan catatannya di state tanpa menghapus apa pun:</p>`,
+        { lang: "file", filename: "moved.tf", code: `moved {
+  from = local_file.halo
+  to   = local_file.sapaan
+}`, note: "Label di blok resource juga harus sudah menjadi sapaan. Periksa plan: tidak boleh ada delete." },
+        `<p>Untuk benda yang berharga, pasang pagar. <code>prevent_destroy</code> membuat Terraform menolak rencana yang akan menghapus objek itu:</p>`,
+        { lang: "file", filename: "main.tf", code: `resource "azurerm_storage_account" "lake" {
+  # argumen lain seperti sebelumnya
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}`, note: "Hanya dibaca. Pagar ini tidak menolong kalau seluruh blok resource dihapus dari berkas, karena pengaturannya ikut hilang." },
+        `<p>Argumen <code>lifecycle</code> lain yang sering muncul: <code>create_before_destroy</code>, yang membuat pengganti lebih dulu sebelum menghapus yang lama. Pagar di Terraform bukan cadangan data. Database tetap harus punya backup sendiri.</p>`,
+      ],
+      cek: {
+        q: "Sebuah resource berisi data diganti labelnya saja. Apa yang kamu tambahkan sebelum apply?",
+        opsi: [
+          { t: "Blok moved dari alamat lama ke baru", benar: true, kenapa: "Catatan state dipindahkan, objeknya tidak disentuh." },
+          { t: "Opsi -auto-approve", kenapa: "Itu hanya melewati konfirmasi. Penghapusannya tetap terjadi." },
+          { t: "Blok data dengan label lama", kenapa: "Data hanya membaca, tidak mengubah catatan resource." },
+        ],
+      },
+      latihan: ["adv-03-22"],
+    },
+    {
+      title: "Kantormu hanya memakai Azure. Perlukah Terraform?",
+      topik: "Bicep, what-if",
+      isi: [
+        `<p>Tim lain menulis infrastrukturnya dengan <b>Bicep</b>, bahasa IaC buatan Microsoft khusus Azure. Perintah Bicep menerjemahkannya menjadi <i>ARM template</i>, berkas JSON yang dimengerti Azure. Akun penyimpanan yang tadi kamu tulis dengan Terraform, di Bicep bentuknya begini:</p>`,
+        { lang: "file", filename: "main.bicep", code: `param lokasi string = resourceGroup().location
+param namaAkun string = 'tokokitalake'
+
+resource lake 'Microsoft.Storage/storageAccounts@2025-06-01' = {
+  name: namaAkun
+  location: lokasi
+  kind: 'StorageV2'
+  sku: {
+    name: 'Standard_LRS'
+  }
+  properties: {
+    isHnsEnabled: true
+  }
+}
+
+output idAkun string = lake.id`, note: "Hanya dibaca. <code>param</code> setara variable, <code>resource</code> memuat jenis dan versi API (antarmuka Azure), dan <code>output</code> sama gunanya. Resource group ditentukan saat perintah dijalankan." },
+        `<p>Padanan data source adalah kata <code>existing</code>, yang merujuk objek tanpa membuatnya lagi:</p>`,
+        { lang: "file", filename: "rujuk.bicep", code: `resource lama 'Microsoft.Storage/storageAccounts@2025-06-01' existing = {
+  name: 'tokokitalake'
+}`, note: "Hanya dibaca." },
+        `<p>Rencananya disebut <b>what-if</b>: menampilkan perubahan tanpa mengubah apa pun.</p>`,
+        { lang: "shell", code: `az deployment group what-if --resource-group rg-tokokita-data --template-file main.bicep
+az deployment group create --resource-group rg-tokokita-data --template-file main.bicep`, note: "Hanya dibaca: butuh langganan Azure." },
+        `<div class="tw"><table class="t"><tr><th></th><th>Terraform</th><th>Bicep</th></tr>
+<tr><td>Platform</td><td>Banyak, lewat provider</td><td>Azure</td></tr>
+<tr><td>Catatan state</td><td>Berkas state yang harus kamu jaga</td><td>Tidak ada; Azure sendiri sumber kebenarannya</td></tr>
+<tr><td>Lihat rencana</td><td><code>plan</code></td><td><code>what-if</code></td></tr>
+<tr><td>Terapkan</td><td><code>apply</code></td><td><code>deployment group create</code></td></tr></table></div>
+<p>Kalau semua infrastrukturmu di Azure dan tim tidak mau mengurus state, Bicep masuk akal. Kalau ada beberapa cloud atau layanan lain, Terraform lebih cocok. Ikuti yang sudah dipakai tim: dua alat untuk benda yang sama membuat bingung.</p>`,
+      ],
+      cek: {
+        q: "Apa yang tidak perlu kamu urus di Bicep, tetapi wajib di Terraform?",
+        opsi: [
+          { t: "Menyimpan dan mengunci berkas state", benar: true, kenapa: "Bicep tidak menyimpan state sendiri; Azure yang tahu keadaan resource." },
+          { t: "Meninjau perubahan sebelum diterapkan", kenapa: "Keduanya perlu: what-if di Bicep, plan di Terraform." },
+          { t: "Menyimpan berkas konfigurasi di Git", kenapa: "Konfigurasi Bicep maupun Terraform sama-sama disimpan di Git." },
+        ],
+      },
+      latihan: ["adv-03-23"],
+    },
     {
       title: "Bagaimana CI menangkap penghapusan sebelum terjadi?",
       isi: [
@@ -407,7 +623,7 @@ for rc in plan["resource_changes"]:
     print(rc["address"], rc["change"]["actions"])
 dibuat = [rc["address"] for rc in plan["resource_changes"] if "create" in rc["change"]["actions"]]
 print("akan dibuat:", len(dibuat))`, note: "Dua resource dihitung \"akan dibuat\": container yang baru, dan berkas yang diganti. Image tidak berubah." },
-        `<p>Di laptop ada satu jebakan. Di Windows PowerShell 5.1, operator <code>&gt;</code> menulis berkas dengan format teks UTF-16, yang gagal dibaca sebagai UTF-8. Pakai <code>Out-File -Encoding utf8</code>, yang menulis UTF-8 dengan BOM, lalu buka di Python dengan <code>encoding="utf-8-sig"</code> (bab Berkas). Pembacaan itu tetap jalan untuk UTF-8 tanpa BOM.</p>`,
+        `<p>Di laptop ada satu jebakan. Di Windows PowerShell 5.1, operator <code>&gt;</code> menulis berkas dengan format teks UTF-16LE (UTF-16), yang gagal dibaca sebagai UTF-8. Pakai <code>Out-File -Encoding utf8</code>, yang menulis UTF-8 dengan BOM, lalu buka di Python dengan <code>encoding="utf-8-sig"</code> (bab Berkas). Pembacaan itu tetap jalan untuk UTF-8 tanpa BOM.</p>`,
         { lang: "file", filename: "hitung_plan.py", code: `import json
 
 with open("plan.json", encoding="utf-8-sig") as f:
@@ -428,6 +644,34 @@ print("akan dibuat:", len(dibuat))`, note: "Versi laptop: simpan di folder <code
       },
       latihan: ["adv-03-06", "adv-03-13", "adv-03-14"],
     },
+  ],
+  perintah: [
+{ kelompok: "Alur dasar", bentuk: "terraform version", arti: "Memeriksa versi yang terpasang.", lain: true },
+    { bentuk: "terraform init", arti: "Mengunduh provider dan modul, membuat .terraform.lock.hcl. Ulangi setelah menambah modul.", lain: true },
+    { bentuk: "terraform fmt\nterraform validate", arti: "Merapikan lalu memeriksa sah tidaknya konfigurasi.", lain: true },
+    { bentuk: "terraform plan -var=\"nama=nilai\" -out=tfplan", arti: "Melihat rencana tanpa mengubah apa pun, lalu menyimpannya.", lain: true },
+    { bentuk: "terraform apply", arti: "Menjalankan perubahan setelah kamu mengetik yes. -auto-approve melewati konfirmasi.", lain: true },
+    { bentuk: "terraform destroy", arti: "Menghapus semua objek yang dikelola konfigurasi ini.", lain: true },
+    { bentuk: "terraform state list\nterraform output", arti: "Membaca daftar resource di state dan nilai output.", lain: true },
+    { bentuk: "terraform show -json tfplan", arti: "Rencana dalam JSON; periksa resource_changes[].change.actions.", lain: true },
+    { kelompok: "Menulis konfigurasi", bentuk: "terraform {\n  required_providers {\n    nama = { source = \"namespace/jenis\", version = \"~> 2.9\" }\n  }\n}", arti: "Provider yang dibutuhkan. ~> 2.9 berarti 2.9 ke atas tetapi tetap 2.x.", lain: true },
+    { bentuk: "resource \"jenis\" \"nama\" { argumen = nilai }", arti: "Objek yang dikelola, alamatnya jenis.nama.", lain: true },
+    { bentuk: "data \"jenis\" \"nama\" { argumen = nilai }", arti: "Membaca objek yang sudah ada; dipanggil data.jenis.nama.atribut.", lain: true },
+    { bentuk: "variable \"nama\" {\n  type = string\n  sensitive = true\n}", arti: "Masukan, dipanggil var.nama. sensitive hanya menyembunyikan di keluaran, nilainya tetap ada di state.", lain: true },
+    { bentuk: "locals { nama = ekspresi }\noutput \"nama\" { value = ekspresi }", arti: "Nilai bantu (local.nama) dan nilai yang ditampilkan.", lain: true },
+    { bentuk: "count = 3", arti: "Salinan bernomor, count.index mulai 0. Membuang anggota di tengah menggeser nomor.", lain: true },
+    { bentuk: "for_each = toset([\"a\", \"b\"])", arti: "Satu salinan per kunci, dibaca each.key dan each.value. List harus diubah dengan toset.", lain: true },
+    { bentuk: "module \"nama\" {\n  source = \"./modules/x\"\n}", arti: "Memakai ulang sekumpulan resource; hasil dibaca module.nama.output.", lain: true },
+    { bentuk: "backend \"azurerm\" { ... }", arti: "State bersama di dalam blok terraform. Tidak boleh memakai variable.", lain: true },
+    { kelompok: "Mengelola yang sudah ada", bentuk: "import {\n  to = jenis.nama\n  id = \"id-objek\"\n}", arti: "Mencatat objek yang sudah ada ke state lewat rencana.", lain: true },
+    { bentuk: "terraform import ALAMAT ID", arti: "Cara lewat perintah; langsung mengubah state.", lain: true },
+    { bentuk: "terraform plan -generate-config-out=berkas.tf", arti: "Membuatkan blok resource dari blok import. Periksa hasilnya.", lain: true },
+    { bentuk: "terraform plan -refresh-only\nterraform apply -refresh-only", arti: "Melihat drift, lalu mencatatnya ke state tanpa mengubah infrastruktur.", lain: true },
+    { bentuk: "moved {\n  from = alamat_lama\n  to   = alamat_baru\n}", arti: "Mengganti nama tanpa hapus dan buat ulang.", lain: true },
+    { bentuk: "lifecycle {\n  prevent_destroy = true\n  ignore_changes  = [tags]\n  create_before_destroy = true\n}", arti: "Menolak penghapusan, mengabaikan perubahan tertentu, atau membuat pengganti dulu.", lain: true },
+    { kelompok: "Bicep (dibaca saja)", bentuk: "param nama string = 'nilai'\nresource simbol 'Jenis@versi' = { ... }\noutput nama string = simbol.id", arti: "Bentuk dasar Bicep. existing sebelum = merujuk tanpa membuat.", lain: true },
+    { bentuk: "az deployment group what-if --resource-group rg --template-file main.bicep", arti: "Rencana perubahan tanpa mengubah apa pun.", lain: true },
+    { bentuk: "az deployment group create --resource-group rg --template-file main.bicep", arti: "Menerapkan berkas Bicep.", lain: true },
   ],
   tsql: [],
   summary: [

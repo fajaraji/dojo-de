@@ -24,7 +24,7 @@ export default {
   title: "Streaming dan Kafka",
   topik: "streaming, Kafka, topic, partition, offset, consumer group, window, CDC, Eventstream",
   lead: "Tim gudang TokoKita tidak mau menunggu laporan besok pagi untuk tahu ada barang yang tiba-tiba diserbu. Kamu akan mengikuti sembilan klik pelanggan dari saat terjadi sampai selesai dihitung, lewat Apache Kafka.",
-  minutes: 90,
+  minutes: 100,
   goals: [
     "Membedakan pemrosesan batch dan streaming, dan menjelaskan kapan streaming benar-benar perlu.",
     "Menjelaskan event, producer, consumer, broker, topic, partition, offset, consumer group, lag, dan retention di Apache Kafka.",
@@ -32,6 +32,7 @@ export default {
     "Membedakan at-most-once, at-least-once, dan exactly-once, lalu membuang event dobel berdasarkan <code>event_id</code>.",
     "Membedakan event time dan processing time, lalu menghitung window tumbling dan hopping dari <code>raw.web_events</code>.",
     "Menjelaskan Change Data Capture (CDC) dan bedanya dengan load bertahap memakai watermark.",
+    "Menentukan titik mulai consumer group baru dan memakai watermark untuk memutuskan kapan sebuah window ditutup.",
     "Menjalankan Kafka satu node dengan Docker di laptop: membuat topic, mengirim dan membaca event, serta membaca lag consumer group.",
     "Mengenali Eventstream, Eventhouse, dan KQL di Fabric Real-Time Intelligence beserta kaitannya dengan DP-700.",
   ],
@@ -58,6 +59,8 @@ export default {
     { term: "eventstream", def: "Fitur Fabric Real-Time Intelligence untuk menerima event dari berbagai sumber, mengolahnya tanpa kode atau dengan SQL, lalu mengirimnya ke tujuan seperti eventhouse atau lakehouse." },
     { term: "eventhouse", def: "Database Fabric untuk menyimpan dan menganalisis data streaming berbasis waktu. Satu eventhouse menampung satu atau lebih KQL database." },
     { term: "kql", def: "Kusto Query Language: bahasa query untuk eventhouse. Query ditulis sebagai urutan langkah yang disambung tanda <code>|</code>." },
+    { term: "watermark event time", def: "Di pengolahan stream: perkiraan sampai jam kejadian mana event sudah datang semua, biasanya event time terbesar yang sudah dilihat dikurangi toleransi keterlambatan." },
+    { term: "late event", def: "Event yang tiba sesudah potongan waktunya dianggap selesai oleh program pengolah." },
   ],
   introduces: [],
   sections: [
@@ -65,6 +68,7 @@ export default {
       title: "Laporan besok pagi sudah terlambat",
       isi: [
         `<blockquote class="tiket" lang="en"><b>Warehouse lead, chat</b><p>When an item suddenly starts selling like crazy, we need to know within seconds, not from tomorrow's report.</p></blockquote>
+<p>Keputusan seperti itu juga muncul saat stok barang yang habis harus segera diperbarui supaya tidak terus dijual, atau saat error di aplikasi tiba-tiba melonjak.</p>
 <p>Kata penentunya <i>within seconds</i>, dalam hitungan detik. Pipeline yang kamu buat selama ini bekerja secara <b>batch</b> (berkelompok): menurut jadwal, misalnya setiap malam, semua data baru diambil lalu diolah sekaligus. Secepat apa pun querynya, hasilnya baru ada setelah jadwal berikutnya.</p>
 <p>Yang diminta gudang adalah <b>streaming</b> (aliran): begitu sesuatu terjadi, catatannya langsung dikirim dan diolah. Satu catatan seperti itu disebut <b>event</b> (kejadian). Ini sembilan event yang akan kamu ikuti sepanjang bab, diambil dari <code>raw.web_events</code> pada dini hari 30 Oktober 2025. Jamnya sepi, sehingga semuanya bisa diperiksa dengan tangan. Mekanismenya sama persis saat ribuan orang menyerbu.</p>`,
         { tabel: URUT, judul: "Sembilan klik dari dua pelanggan", kolom: ["Event", "Pelanggan", "Jenis", "Jam"], sorot: [9] },
@@ -91,7 +95,7 @@ export default {
     {
       title: "Sembilan klik masuk ke Kafka. Ditaruh di mana?",
       isi: [
-        `<p>Aplikasi mengirim sembilan event tadi ke satu kelompok bernama <code>web-events</code>. Kelompok event seperti ini disebut <b>topic</b>. Kalau nanti klik datang ribuan per detik, satu antrean di satu server tidak akan kuat, jadi topic dipotong. Ikuti yang terjadi dengan tiga potongan:</p>`,
+        `<p>Aplikasi mengirim sembilan event tadi ke satu kelompok bernama <code>web-events</code>. Kelompok event seperti ini disebut <b>topic</b>. Kalau nanti klik datang ribuan per detik, satu antrean di satu server tidak akan kuat, jadi topic dipotong supaya potongannya bisa disebar ke banyak broker. Satu topic boleh ditulis banyak producer dan dibaca banyak consumer. Ikuti yang terjadi dengan tiga potongan:</p>`,
         { judul: "Dari satu antrean menjadi tiga", langkah: [
           { t: "<p>Sembilan event sesuai urutan kirim. Setiap event diberi kunci: nomor pelanggannya.</p>", tabel: URUT, kolom: ["Event", "Pelanggan", "Jenis", "Jam"] },
           { t: "<p>Topic <code>web-events</code> dibuat dengan 3 potongan bernomor 0, 1, dan 2. Potongan ini disebut <b>partition</b> (Kafka). Untuk setiap event, producer menghitung <i>hash</i> dari kuncinya (angka yang dihitung dari isi kunci, dengan fungsi bernama murmur2), lalu mengambil sisa baginya dengan 3. Kunci yang sama selalu menghasilkan nomor yang sama.</p>" },
@@ -113,7 +117,7 @@ with open("/data/raw/web_events.csv", encoding="utf-8", newline="") as f:
 
 print(offset_berikut)
 print("pelanggan 363 kalau partition jadi 4:", kafka_partition(363, 4))`, note: "Partition 0 berisi 5 event (offset 0–4) dan partition 2 berisi 4 event (offset 0–3). Baris terakhir menunjukkan jebakannya: dengan 4 partition, pelanggan 363 pindah dari partition 2 ke 1." },
-        `<p><b>Urutan hanya dijamin di dalam satu partition.</b> Klik pelanggan 491 pasti terbaca 23222, 23224, 23226, 23228, 23230. Tetapi consumer bisa saja membaca 23230 lebih dulu daripada 23223 milik pelanggan 363, karena keduanya ada di partition berbeda. Itu sebabnya kuncinya nomor pelanggan: urutan klik setiap pelanggan terjaga.</p>
+        `<p><b>Urutan hanya dijamin di dalam satu partition.</b> Klik pelanggan 491 pasti terbaca 23222, 23224, 23226, 23228, 23230. Tetapi consumer bisa saja membaca 23230 lebih dulu daripada 23223 milik pelanggan 363, karena keduanya ada di partition berbeda. Itu sebabnya kuncinya nomor pelanggan: urutan klik setiap pelanggan terjaga. Satu partition boleh berisi banyak kunci. Yang dijamin hanya bahwa satu kunci tidak tersebar ke beberapa partition.</p>
 <aside class="jebak"><p><b>Jangan sembarangan menambah partition.</b> Rumusnya memakai jumlah partition, jadi kunci lama bisa pindah, sedangkan event lama tidak ikut dipindahkan. Riwayat satu pelanggan jadi terbelah di dua partition.</p></aside>
 <p>Nama partition mirip <code>PARTITION BY</code> di window function SQL, tetapi urusannya lain.</p>`,
       ],
@@ -158,6 +162,33 @@ print("pelanggan 363 kalau partition jadi 4:", kafka_partition(363, 4))`, note: 
         ],
       },
       latihan: ["adv-01-03"],
+    },
+{
+      title: "Group baru dinyalakan. Ia mulai membaca dari mana?",
+      topik: "auto.offset.reset, enable.auto.commit",
+      isi: [
+        `<p>Tim pemasaran menyalakan consumer baru dengan group <code>promo</code>. Sembilan event sudah ada di topic, tetapi consumer itu diam saja. Tidak ada error.</p>
+<p>Group <code>promo</code> belum pernah commit, jadi tidak ada pembatas. Untuk keadaan itu consumer memakai pengaturan <code>auto.offset.reset</code>. Nilai bawaannya <code>latest</code> (paling akhir): mulai dari ujung partition, sehingga event lama dilewati. Nilai <code>earliest</code> (paling awal) membaca dari offset tertua yang masih disimpan.</p>
+<p>Lihat akibatnya untuk partition 0 (5 event) dan partition 2 (4 event):</p>
+<div class="tw"><table class="t"><tr><th><code>auto.offset.reset</code></th><th>Group baru mulai di</th><th>Event lama yang terbaca</th></tr>
+<tr><td><code>latest</code> (bawaan)</td><td>offset 5 dan offset 4</td><td>0</td></tr>
+<tr><td><code>earliest</code></td><td>offset 0 dan offset 0</td><td>5 + 4 = 9</td></tr>
+<tr><td><code>none</code></td><td>tidak mulai, consumer melempar error</td><td>0</td></tr></table></div>
+<p>Pengaturan ini hanya dipakai kalau group tidak punya offset tersimpan, atau offset tersimpannya sudah tidak ada di server (misalnya sudah terhapus karena retention). Group <code>gudang</code> yang sudah commit angka 3 tetap lanjut dari 3, apa pun nilainya. Di alat konsol, <code>--from-beginning</code> yang kamu pakai nanti berperan serupa untuk group baru.</p>
+<p>Ada satu pengaturan lagi yang perlu kamu tahu: <code>enable.auto.commit</code>, bawaannya <code>true</code>. Selama menyala, consumer menyimpan offsetnya sendiri secara berkala di latar belakang. Enak, tetapi waktu commit tidak kamu tentukan. Kalau offset hanya boleh bergeser sesudah barisnya benar-benar tertulis, setel ke <code>false</code> lalu commit dari programmu.</p>`,
+        { lang: "file", filename: "consumer.properties", code: `group.id=promo
+auto.offset.reset=earliest
+enable.auto.commit=false`, note: "Hanya dibaca. Ini bentuk pengaturan consumer: nama group, mulai dari awal kalau belum punya pembatas, dan commit diatur program." },
+      ],
+      cek: {
+        q: "Group <code>laporan</code> sudah commit offset 3 di sebuah partition. Kamu menyalakannya lagi dengan <code>auto.offset.reset=earliest</code>. Ia mulai dari mana?",
+        opsi: [
+          { t: "Dari offset 3", benar: true, kenapa: "Pengaturan itu hanya berlaku kalau tidak ada offset tersimpan yang masih sah." },
+          { t: "Dari offset 0", kenapa: "Itu terjadi untuk group yang belum pernah commit." },
+          { t: "Dari ujung partition", kenapa: "Itu perilaku latest untuk group tanpa offset tersimpan." },
+        ],
+      },
+      latihan: ["adv-01-17", "adv-01-18"],
     },
     {
       title: "Pembayaran 50.900: tercatat nol, satu, atau dua kali?",
@@ -228,6 +259,52 @@ print("menurut waktu tiba:", per_waktu_tiba)`, note: "<code>awal_window</code> m
       },
       latihan: ["adv-01-15"],
     },
+{
+      title: "Jam 02:30 sampai 02:35 ditutup kapan?",
+      topik: "late event, watermark",
+      isi: [
+        `<p>Event 23226 datang terlambat. Program pengolah tidak bisa menunggu selamanya, karena gudang butuh angkanya. Ia perlu aturan untuk memutuskan "potongan waktu ini sudah lengkap".</p>
+<p>Aturan yang umum: catat event time terbesar yang sudah dilihat, lalu kurangi dengan toleransi keterlambatan. Hasilnya disebut <b>watermark event time</b>, biasanya cukup disebut watermark: perkiraan "event sebelum jam ini sudah datang semua". Ini bukan watermark pipeline batch, yang mencatat sampai mana data sudah dimuat. Idenya mirip, tetapi yang ini bergerak terus selagi event mengalir.</p>
+<p>Potongan 02:30 sampai 02:35 ditutup begitu watermark mencapai 02:35. Event untuk potongan itu yang datang sesudahnya disebut <b>late event</b> (event terlambat). Hitung sendiri dengan toleransi 0 menit dan 2 menit, mengikuti urutan tiba:</p>
+<div class="tw"><table class="t"><tr><th>Urutan tiba</th><th>Event time</th><th>Watermark, toleransi 0</th><th>Watermark, toleransi 2 menit</th></tr>
+<tr><td>23227</td><td>02:30:59</td><td>02:30:59</td><td>02:28:59</td></tr>
+<tr><td>23228</td><td>02:32:02</td><td>02:32:02</td><td>02:30:02</td></tr>
+<tr><td>23229</td><td>02:32:34</td><td>02:32:34</td><td>02:30:34</td></tr>
+<tr><td>23230</td><td>02:36:01</td><td>02:36:01 (tutup)</td><td>02:34:01 (masih buka)</td></tr>
+<tr><td>23226</td><td>02:30:02</td><td>ditolak</td><td>diterima</td></tr></table></div>`,
+        { lang: "py", code: `import datetime as dt
+
+tiba = [(23227, "02:30:59"), (23228, "02:32:02"), (23229, "02:32:34"),
+        (23230, "02:36:01"), (23226, "02:30:02")]
+tutup = dt.datetime.fromisoformat("2025-10-30 02:35:00")
+
+for toleransi in [0, 2]:
+    terbesar = None
+    jumlah = 0
+    terlambat = []
+    for event_id, jam in tiba:
+        waktu = dt.datetime.fromisoformat("2025-10-30 " + jam)
+        if waktu < tutup:
+            if terbesar is not None and terbesar - dt.timedelta(minutes=toleransi) >= tutup:
+                terlambat.append(event_id)
+            else:
+                jumlah = jumlah + 1
+        if terbesar is None or waktu > terbesar:
+            terbesar = waktu
+    print("toleransi", toleransi, "menit: window 02:30 =", jumlah, "terlambat:", terlambat)`, note: "Dengan toleransi 0, window 02:30 berisi 3 dan event 23226 ditolak. Dengan 2 menit, isinya 4, sama dengan yang benar-benar terjadi." },
+        `<p>Toleransi adalah tukar-menukar. Makin besar, makin sedikit event yang tertinggal, tetapi hasil window baru final lebih lambat. Dengan 2 menit, angka 02:30 baru pasti sesudah ada event berjam 02:37 atau lebih. Saat toko sepi dan tidak ada event baru, watermark yang dihitung seperti ini juga tidak bergerak.</p>
+<p>Nama dan jaminannya berbeda antar alat. Kafka Streams menyebut toleransinya <i>grace period</i>. Di Spark, data yang lebih lambat dari batasnya boleh dibuang, tetapi tidak dijamin dibuang. Jadi baca dokumentasi mesin yang kamu pakai, dan simpan event terlambat di tabel terpisah kalau angkanya harus bisa dikoreksi.</p>`,
+      ],
+      cek: {
+        q: "Laporan per 5 menit sering kehilangan event dari ponsel yang sinyalnya putus beberapa menit. Apa yang kamu ubah, dan apa harganya?",
+        opsi: [
+          { t: "Toleransi diperbesar, hasil final lebih lambat", benar: true, kenapa: "Window ditunggu lebih lama, sehingga event terlambat masih masuk." },
+          { t: "Pakai processing time, tanpa harga apa pun", kenapa: "Event terlambat lalu terhitung di jam yang salah." },
+          { t: "Toleransi diperkecil, hasil lebih lengkap", kenapa: "Window ditutup lebih cepat, sehingga makin banyak event tertinggal." },
+        ],
+      },
+      latihan: ["adv-01-19", "adv-01-20"],
+    },
     {
       title: "Berapa klik dalam lima menit terakhir?",
       isi: [
@@ -293,7 +370,8 @@ docker exec broker /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server l
   '327:{"event_id":7,"event_type":"search"}' \\
   '800:{"event_id":12,"event_type":"view"}' |
   docker exec -i broker /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic web-events --reader-property parse.key=true --reader-property key.separator=:`, note: "Jalankan salah satu saja, versi PowerShell atau versi ini. Kalau dua-duanya, setiap event tercatat dua kali." },
-        `<p>Selesai latihan, hapus containernya. Tidak ada volume, jadi semua event ikut hilang.</p>`,
+        `<p>Di hasil <code>--describe</code> ada dua kata yang akan sering kamu lihat. <code>ReplicationFactor: 1</code> berarti setiap partition hanya punya satu salinan, karena brokernya cuma satu. <code>Leader</code> adalah broker yang melayani tulis dan baca partition itu. Di cluster sungguhan salinannya lebih dari satu, supaya satu broker mati tidak menghilangkan event.</p>
+<p>Selesai latihan, hapus containernya. Tidak ada volume, jadi semua event ikut hilang.</p>`,
         { lang: "shell", code: `docker rm -f broker`, note: "Jalankan sesudah semua latihan Docker di bab ini selesai." },
       ],
       cek: {
@@ -315,11 +393,11 @@ docker exec broker /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server l
 <p>Di Microsoft Fabric, urusan streaming ada di <b>Real-Time Intelligence</b>:</p>
 <div class="tw"><table class="t"><tr><th>Bagian</th><th>Tugasnya</th></tr>
 <tr><td>Real-Time hub</td><td>Katalog semua aliran data di organisasi</td></tr>
-<tr><td><b>Eventstream</b></td><td>Menerima event (termasuk dari Apache Kafka, Azure Event Hubs, dan sumber CDC untuk Azure SQL Database, PostgreSQL, MySQL, atau SQL Server di mesin virtual), mengolahnya tanpa kode atau dengan SQL, lalu mengirim ke eventhouse, lakehouse (format Delta Lake), atau Activator. Punya <i>endpoint</i> (alamat sambungan) Kafka, jadi aplikasi berprotokol Kafka cukup mengganti alamat. Batasnya antara lain pesan 1 MB dan retention paling lama 90 hari</td></tr>
+<tr><td><b>Eventstream</b></td><td>Menerima event (termasuk dari Apache Kafka, Azure Event Hubs, dan sumber CDC untuk Azure SQL Database, PostgreSQL, MySQL, atau SQL Server di mesin virtual), mengolahnya tanpa kode atau dengan SQL, lalu mengirim ke eventhouse, lakehouse (format Delta Lake), atau Activator. Punya <i>endpoint</i> (alamat sambungan) Kafka, jadi aplikasi berprotokol Kafka cukup mengganti alamat. Pengolahan tanpa kode misalnya filter, group by dengan window, dan join. Batasnya antara lain ukuran satu pesan 5 MB (bawaan, bisa dinaikkan sampai 20 MB di tab <b>Event Size</b> pada pengaturan eventstream) dan retention paling lama 90 hari</td></tr>
 <tr><td><b>Eventhouse</b></td><td>Database untuk data streaming berbasis waktu. Menampung satu atau lebih KQL database, dan datanya diatur menurut waktu tiba</td></tr>
 <tr><td><b>KQL</b></td><td>Bahasa query eventhouse: mulai dari nama tabel, setiap langkah disambung <code>|</code>. <code>bin(kolom, 5m)</code> membulatkan waktu ke bawah, jadi <code>summarize ... by bin(...)</code> adalah window tumbling</td></tr>
 <tr><td>Activator</td><td>Menjalankan tindakan, misalnya mengirim peringatan ke gudang, saat data memenuhi syarat</td></tr></table></div>
-<p>Dua contoh ini hanya untuk dibaca, karena jalannya di Fabric. Yang pertama KQL:</p>`,
+<p>Dua contoh ini hanya untuk dibaca, karena jalannya di Fabric. Yang pertama KQL, yang ditulis di <b>KQL queryset</b> (editor query KQL di Fabric):</p>`,
         { lang: "file", filename: "pembelian-per-5-menit.kql", code: `WebEvents
 | where event_type == "purchase"
 | summarize jumlah = count() by bin(event_ts, 5m)`, note: "Anggap event TokoKita dimuat ke tabel WebEvents. Bacanya: ambil tabel, saring pembelian, lalu hitung per 5 menit." },
@@ -347,6 +425,25 @@ GROUP BY
       },
       latihan: ["adv-01-16"],
     },
+  ],
+  perintah: [
+{ kelompok: "Menjalankan Kafka di Docker", bentuk: "docker run -d --name broker -p 9092:9092 apache/kafka:4.4.0", arti: "Menyalakan satu broker untuk latihan. Tanpa volume, event hilang saat container dihapus.", lain: true },
+    { bentuk: "docker rm -f broker", arti: "Menghentikan dan menghapus container beserta eventnya.", lain: true },
+    { kelompok: "Alat konsol Kafka (di /opt/kafka/bin)", bentuk: "kafka-topics.sh --create --topic nama --partitions 3 --bootstrap-server localhost:9092", arti: "Membuat topic. Menambah partition belakangan memindahkan sebagian kunci ke partition lain.", lain: true },
+    { bentuk: "kafka-topics.sh --describe --topic nama --bootstrap-server localhost:9092", arti: "Menampilkan jumlah partition, salinan, dan leader.", lain: true },
+    { bentuk: "kafka-topics.sh --delete --topic nama --bootstrap-server localhost:9092", arti: "Menghapus topic beserta semua eventnya.", lain: true },
+    { bentuk: "kafka-console-producer.sh --topic nama --bootstrap-server localhost:9092\n  --reader-property parse.key=true --reader-property key.separator=:", arti: "Mengirim tiap baris masukan sebagai event. Teks sebelum titik dua pertama menjadi kunci.", lain: true },
+    { bentuk: "kafka-console-consumer.sh --topic nama --from-beginning --max-messages 4\n  --bootstrap-server localhost:9092 --formatter-property print.partition=true\n  --formatter-property print.offset=true --formatter-property print.key=true", arti: "Membaca event dari awal dan ikut mencetak partition, offset, dan kunci.", lain: true },
+    { bentuk: "kafka-console-consumer.sh --topic nama --group namagroup --bootstrap-server localhost:9092", arti: "Membaca sebagai anggota consumer group, sehingga posisinya disimpan.", lain: true },
+    { bentuk: "kafka-consumer-groups.sh --describe --group namagroup --bootstrap-server localhost:9092", arti: "Menampilkan CURRENT-OFFSET, LOG-END-OFFSET, dan LAG tiap partition.", lain: true },
+    { kelompok: "Pengaturan Kafka", bentuk: "retention.ms = 604800000", arti: "Lama event disimpan per topic, bawaan 7 hari. -1 berarti tanpa batas waktu.", lain: true },
+    { bentuk: "retention.bytes = -1", arti: "Batas ukuran per partition. Bawaannya tanpa batas.", lain: true },
+    { bentuk: "enable.idempotence = true", arti: "Broker membuang kiriman dobel akibat producer mengulang. Tidak mengurus pengulangan di sisi consumer.", lain: true },
+    { bentuk: "auto.offset.reset = latest | earliest | none", arti: "Titik mulai group yang belum punya offset tersimpan. Bawaan latest, sehingga event lama dilewati.", lain: true },
+    { bentuk: "enable.auto.commit = true | false", arti: "true (bawaan) menyimpan offset berkala di latar belakang. false berarti programmu yang commit.", lain: true },
+    { kelompok: "Fabric (dibaca saja)", bentuk: "Tabel\n| where kolom == \"nilai\"\n| summarize jumlah = count() by bin(waktu, 5m)", arti: "Query KQL: saring lalu hitung per window tumbling 5 menit.", lain: true },
+    { bentuk: "SELECT ... INTO output FROM input TIMESTAMP BY kolom\nGROUP BY kolom, TumblingWindow(minute, 5)", arti: "Operator SQL Eventstream. Tanpa TIMESTAMP BY yang dipakai waktu tiba.", lain: true },
+    { bentuk: "HoppingWindow(minute, 10, 5)", arti: "Window 10 menit yang maju setiap 5 menit.", lain: true },
   ],
   tsql: [],
   summary: [

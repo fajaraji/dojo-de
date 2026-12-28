@@ -22,15 +22,16 @@ export default {
   id: "adv-02",
   part: "advanced",
   title: "NoSQL",
-  topik: "NoSQL, database dokumen, jsonb, json_normalize, MongoDB, Redis, konsistensi",
+  topik: "NoSQL, DynamoDB, Cassandra, Neo4j, Elasticsearch, sharding, CAP, database dokumen, jsonb, json_normalize, MongoDB, Redis, konsistensi",
   lead: "Tim aplikasi TokoKita punya dua keluhan: setiap jenis barang butuh isian sendiri, dan keranjang belanja harus muncul seketika. Kamu akan mencoba jawabannya dengan lima barang dan delapan pesanan yang sudah kamu kenal.",
-  minutes: 75,
+  minutes: 130,
   goals: [
     "Menjelaskan apa itu NoSQL dan kenapa database jenis ini ada di samping database relasional.",
     "Membedakan empat jenis NoSQL (dokumen, key-value, wide-column, graf) beserta contoh produk dan kegunaannya.",
     "Memutuskan kapan data disisipkan (embed) dan kapan dirujuk (referensi) di model dokumen, dengan contoh pesanan TokoKita.",
     "Menyusun dan membaca dokumen JSON di PostgreSQL dengan <code>jsonb</code>, <code>-&gt;</code>, <code>-&gt;&gt;</code>, <code>@&gt;</code>, <code>jsonb_build_object</code>, dan <code>jsonb_agg</code>.",
     "Mengenali risiko skema fleksibel saat mengekstrak data, lalu meratakan dokumen bersarang dengan <code>pandas.json_normalize</code>.",
+    "Membandingkan DynamoDB, Cassandra, Neo4j, dan Elasticsearch, lalu memilih shard key dan menjelaskan teorema CAP.",
     "Menjelaskan konsistensi kuat lawan eventual dan lima tingkat konsistensi Azure Cosmos DB.",
     "Menjalankan MongoDB dan Redis di laptop dengan image Docker resmi, dan tahu kapan tetap memilih database relasional.",
   ],
@@ -47,6 +48,10 @@ export default {
     { term: "replika", def: "Salinan data yang sama di server lain. Database terdistribusi menyalin setiap tulisan ke beberapa replika." },
     { term: "konsistensi kuat", def: "Jaminan bahwa setiap pembacaan mengembalikan versi data terbaru yang sudah di-commit, dari replika mana pun." },
     { term: "eventual consistency", def: "Jaminan paling lemah: replika akhirnya sama, tetapi sebuah pembacaan bisa mengembalikan nilai lama, bahkan lebih lama dari yang pernah dibaca sebelumnya." },
+    { term: "sharding", def: "Membagi baris atau dokumen ke beberapa server; tiap server memegang satu bagian yang disebut shard." },
+    { term: "shard key", def: "Kolom atau kunci yang nilainya menentukan di shard mana sebuah data disimpan. Di DynamoDB dan Cosmos DB disebut partition key." },
+    { term: "teorema cap", def: "Saat sambungan antarserver putus, sistem terdistribusi harus memilih antara angka yang selalu sama (consistency) atau tetap menjawab setiap permintaan (availability)." },
+    { term: "inverted index", def: "Daftar dari setiap kata ke dokumen yang memuatnya, dasar pencarian teks." },
   ],
   introduces: [],
   sections: [
@@ -294,6 +299,7 @@ docker exec latihan-redis redis-cli GET keranjang:322
 docker exec latihan-redis redis-cli TTL keranjang:322`, keluaran: "PONG\nOK\n3\n600", note: "PING memastikan server menjawab. SET menyimpan nilai 3 di kunci <code>keranjang:322</code> dan <code>EX 600</code> menghapusnya setelah 600 detik. GET membaca nilainya, TTL memberi sisa umur dalam detik." },
         `<p>Nama kunci biasanya diberi awalan dengan titik dua, seperti <code>keranjang:322</code>. SET menimpa nilai lama. Dengan opsi <code>NX</code>, ia hanya menyimpan kalau kunci belum ada. TTL menjawab -1 kalau kunci tidak punya batas waktu dan -2 kalau kuncinya tidak ada.</p>
 <p>Nilai paling dasar di Redis adalah <i>string</i> (deretan byte, maksimal 512 MB). Ada juga <i>hash</i> (pasangan field dan nilai, mirip dict), list, dan set.</p>
+<p>Data di memori tetap bisa disimpan ke disk. Secara bawaan Redis memotret datanya berkala ke berkas <code>dump.rdb</code> (disebut RDB), sehingga beberapa menit terakhir bisa hilang kalau server mati mendadak. Pilihan lain, AOF, mencatat setiap tulisan. Karena itu jangan jadikan Redis satu-satunya tempat data yang tidak boleh hilang, misalnya pembayaran.</p>
 <p>Keluaran di atas tidak menulis <code>(integer)</code> di depan angka, karena <code>redis-cli</code> mencetak nilai mentah saat keluarannya bukan ke terminal, misalnya lewat <code>docker exec</code> tanpa <code>-t</code>.</p>`,
         { lang: "shell", code: `docker rm -f latihan-redis`, note: "Jalankan sesudah soal Redis selesai." },
       ],
@@ -306,6 +312,181 @@ docker exec latihan-redis redis-cli TTL keranjang:322`, keluaran: "PONG\nOK\n3\n
         ],
       },
       latihan: ["adv-02-01", "adv-02-14"],
+    },
+{
+      title: "Tim AWS bertanya: bisakah keranjang dan pesanan disimpan di DynamoDB?",
+      topik: "DynamoDB, partition key, sort key",
+      isi: [
+        `<p>Satu tim memakai AWS (layanan cloud milik Amazon) dan tidak mau mengurus server sendiri. Layanan mereka <b>Amazon DynamoDB</b>, database key-value dan dokumen yang dikelola AWS. Datanya disimpan sebagai <i>item</i> (padanan baris) di <i>table</i>, dan setiap item berisi <i>attribute</i> (padanan kolom). Di luar kunci utamanya, tidak ada skema yang harus ditetapkan.</p>
+<p>Kunci utamanya dua pilihan. <b>Partition key</b> saja, atau partition key ditambah <b>sort key</b>. Partition key menentukan tempat simpan. Item dengan partition key sama disimpan berdampingan, urut menurut sort key. Untuk "pesanan milik pelanggan", partition key-nya <code>customer_id</code> dan sort key-nya <code>order_ts</code>.</p>
+<p>Membacanya dengan <b>Query</b>, yang menyebut partition key. Ada juga <b>Scan</b>, yang membaca seluruh tabel lalu menyaring. Scan jauh lebih mahal, jadi rancang tabel supaya pertanyaan rutin bisa dijawab Query.</p>`,
+        { lang: "shell", code: `aws dynamodb query \`
+    --table-name pesanan_pelanggan \`
+    --key-condition-expression "customer_id = :c" \`
+    --expression-attribute-values file://nilai.json`, note: "Hanya dibaca: butuh akun AWS dan AWS CLI. <code>:c</code> adalah tempat nilai, dan isinya diambil dari berkas." },
+        { lang: "file", filename: "nilai.json", code: `{":c": {"N": "322"}}`, note: "Setiap nilai diberi tanda tipe. <code>N</code> berarti angka, ditulis di dalam kutip." },
+        `<p>Batas yang perlu diingat: satu item paling besar 400 KB, termasuk nama attribute-nya. Secara bawaan pembacaan bersifat <i>eventually consistent</i> (bisa sesaat melihat nilai lama). Meminta pembacaan kuat dengan <code>ConsistentRead</code> bisa, dengan biaya baca dua kali lipat, dan tidak berlaku di global secondary index (index tambahan dengan kunci yang berbeda).</p>
+<p><b>Pakai</b> kalau pola bacanya sudah pasti lewat kunci dan trafiknya besar. <b>Jangan pakai</b> kalau pertanyaannya sering berubah-ubah, butuh JOIN, atau analisis seluruh data. Untuk analisis, muat datanya ke gudang data.</p>`,
+      ],
+      cek: {
+        q: "Laporan harian butuh semua pesanan berstatus cancelled dari tabel yang partition key-nya <code>customer_id</code>. Apa yang terjadi kalau dijalankan langsung di DynamoDB?",
+        opsi: [
+          { t: "Seluruh tabel dipindai, mahal dan lambat", benar: true, kenapa: "Tanpa nilai partition key tidak bisa memakai Query, sehingga semua item dibaca." },
+          { t: "Query biasa, karena status tersimpan", kenapa: "Query harus menyebut partition key. Status bukan kunci di tabel ini." },
+          { t: "Ditolak, karena status tidak ada di skema", kenapa: "Attribute di luar kunci boleh ada tanpa dideklarasikan." },
+        ],
+      },
+      latihan: ["adv-02-17"],
+    },
+    {
+      title: "Tiga pesanan terbaru pelanggan 322, dari jutaan baris",
+      topik: "Apache Cassandra, partition key, kolom clustering, ALLOW FILTERING",
+      isi: [
+        `<p>Halaman "riwayat pesanan" dibuka terus-menerus, dan selalu dengan pertanyaan yang sama: tiga pesanan terbaru milik satu pelanggan. Di PostgreSQL jawabannya begini:</p>`,
+        { sql: `select order_id, order_ts, status
+from app.orders
+where customer_id = 322
+order by order_ts desc
+limit 3`, note: "Pelanggan 322 punya 23 pesanan. Yang tampil tiga terbaru." },
+        `<p><b>Apache Cassandra</b> (wide-column) dibuat untuk pertanyaan seperti itu pada data yang sangat besar, di banyak server. Tabelnya dirancang dari pertanyaannya: partition key <code>customer_id</code>, lalu kolom clustering <code>order_ts</code> yang menurun. Sintaks tabelnya ada di halaman pertama bab ini. Dengan rancangan itu, semua pesanan pelanggan 322 ada di satu tempat dan sudah urut.</p>`,
+        { lang: "file", filename: "riwayat.cql", code: `SELECT order_id, order_ts, status
+FROM pesanan_per_pelanggan
+WHERE customer_id = 322
+LIMIT 3;`, note: "Hanya dibaca. CQL adalah bahasa query Cassandra, mirip SQL." },
+        `<p>Miripnya berhenti di sana. CQL tidak punya JOIN dan subquery. Partition key harus disebut dengan sama dengan. Kalau kamu menyaring kolom lain tanpa partition key, Cassandra menolak, kecuali kamu menambahkan <code>ALLOW FILTERING</code>, yang berarti "pindai semuanya" dan waktunya sulit diperkirakan.</p>
+<p>Kalau ada pertanyaan kedua, misalnya "pesanan per status", kamu membuat tabel kedua berisi salinan datanya. Dokumentasinya juga menyarankan menjaga partisi tidak terlalu besar: di bawah 100.000 nilai dan 100 MB.</p>
+<p><b>Pakai</b> untuk tulisan yang sangat banyak dan pertanyaan yang sudah pasti, misalnya data sensor atau riwayat per pengguna. <b>Jangan pakai</b> kalau butuh JOIN, transaksi lintas banyak entitas, atau pertanyaan yang belum diketahui.</p>`,
+      ],
+      cek: {
+        q: "Query <code>SELECT * FROM pesanan_per_pelanggan WHERE status = 'returned'</code> ditolak. Apa cara yang paling sehat kalau pertanyaan ini rutin?",
+        opsi: [
+          { t: "Buat tabel lain yang dirancang untuk status", benar: true, kenapa: "Di Cassandra satu pola pertanyaan biasanya mendapat tabelnya sendiri." },
+          { t: "Tambahkan ALLOW FILTERING di aplikasi", kenapa: "Query jalan, tetapi memindai semua partisi dan waktunya sulit diperkirakan." },
+          { t: "Gabungkan dengan tabel status lewat JOIN", kenapa: "CQL tidak mendukung JOIN, jadi cara ini tidak bisa ditulis sama sekali." },
+        ],
+      },
+      latihan: ["adv-02-18"],
+    },
+    {
+      title: "Pembeli Buku Belajar SQL itu juga membeli apa?",
+      topik: "Neo4j, Cypher, node, relationship",
+      isi: [
+        `<p>Tim pemasaran ingin saran "pelanggan seperti kamu juga membeli". Pertanyaannya berupa lompatan: dari satu buku ke pembelinya, lalu dari pembelinya ke barang lain. Di SQL, setiap lompatan adalah JOIN lagi.</p>
+<p><b>Neo4j</b> menyimpan hubungan itu langsung. Benda disebut <b>node</b> (simpul) dengan label, misalnya <code>:Pelanggan</code>. Hubungan disebut <b>relationship</b>, punya satu jenis dan arah. Keduanya boleh membawa properti. Bahasanya <b>Cypher</b>, yang menggambar pola: node dalam kurung, hubungan dalam kurung siku dengan panah.</p>`,
+        { lang: "file", filename: "beli.cypher", code: `CREATE (p:Pelanggan {id: 974})-[:MEMBELI]->(b:Produk {id: 137});
+
+MATCH (:Produk {id: 137})<-[:MEMBELI]-(p:Pelanggan)-[:MEMBELI]->(lain:Produk)
+RETURN lain.id, count(p) AS pembeli
+ORDER BY pembeli DESC;`, note: "Hanya dibaca. Perintah pertama membuat dua node dan satu hubungan. Yang kedua membaca pola: siapa membeli buku 137, lalu apa lagi yang ia beli." },
+        `<p>Cocokkan dengan data. Dari delapan pesanan Sabtu itu, buku 137 dibeli pelanggan 1039 dan 974. Di PostgreSQL, barang lain yang dibeli <b>keduanya</b> sepanjang riwayat:</p>`,
+        { sql: `select i.product_id, count(distinct o.customer_id) as pembeli
+from app.orders as o
+join app.order_items as i on i.order_id = o.order_id
+where o.customer_id in (974, 1039) and i.product_id <> 137
+group by i.product_id
+having count(distinct o.customer_id) = 2
+order by i.product_id`, note: "Daftar ini barang yang sama-sama pernah dibeli dua orang itu." },
+        `<p><b>Pakai</b> database graf kalau pertanyaannya menelusuri hubungan berlapis, misalnya jaringan penipuan atau rekomendasi. <b>Jangan pakai</b> untuk menjumlahkan omzet seluruh toko atau sekadar membaca satu baris lewat kuncinya. Itu pekerjaan database lain.</p>`,
+      ],
+      cek: {
+        q: "Laporan omzet bulanan seluruh toko sebaiknya dikerjakan di mana?",
+        opsi: [
+          { t: "Di gudang data, karena itu penjumlahan", benar: true, kenapa: "Tidak ada hubungan berlapis yang ditelusuri, hanya banyak baris yang dijumlahkan." },
+          { t: "Di Neo4j, karena pesanan punya pelanggan", kenapa: "Punya hubungan tidak berarti pertanyaannya menelusuri hubungan." },
+          { t: "Di Redis, karena paling cepat membaca", kenapa: "Cepat untuk satu kunci, bukan untuk menjumlahkan semua pesanan." },
+        ],
+      },
+      latihan: ["adv-02-19"],
+    },
+    {
+      title: "Pelanggan mengetik \"sapu sinar\". Barang mana yang muncul?",
+      topik: "Elasticsearch, inverted index, match query",
+      isi: [
+        `<p>Kotak pencarian toko dibuat dengan <code>ILIKE '%sapu sinar%'</code>, dan hasilnya sering kosong kalau urutan katanya berbeda. Pencarian teks bekerja dengan cara lain: lebih dulu dibuat daftar "kata ini muncul di barang mana saja". Daftar itu disebut <b>inverted index</b> (index terbalik). Buat sendiri versi kecilnya:</p>`,
+        { lang: "py", code: `import csv
+
+index = {}
+with open("/data/app/products.csv", encoding="utf-8", newline="") as f:
+    for p in csv.DictReader(f):
+        for kata in p["product_name"].lower().split():
+            index.setdefault(kata, set()).add(int(p["product_id"]))
+
+print("lantai:", sorted(index["lantai"]))
+keduanya = index["sapu"] & index["sinar"]
+salah_satu = index["sapu"] | index["sinar"]
+print("sapu DAN sinar:", sorted(keduanya))
+print("sapu ATAU sinar:", len(salah_satu), "barang")`, note: "Mencari sebuah kata cukup membuka satu entri, tanpa membaca semua nama barang. <code>&amp;</code> mengambil yang ada di kedua himpunan, <code>|</code> yang ada di salah satunya." },
+        `<p><b>Elasticsearch</b> adalah mesin pencari yang memakai cara itu. Satu kumpulan data di sana disebut <b>index</b> (beda arti dengan index database), dan isinya dokumen JSON. Query <code>match</code> memecah teks pencarian menjadi kata, lalu secara bawaan memakai aturan ATAU. Dengan <code>operator: and</code>, semua kata harus ada.</p>`,
+        { lang: "file", filename: "cari.txt", code: `GET /produk/_search
+{
+  "query": {
+    "match": {
+      "nama": { "query": "sapu sinar", "operator": "and" }
+    }
+  }
+}`, note: "Hanya dibaca. Ini permintaan ke server Elasticsearch: cari di index produk, field nama." },
+        `<p>Dokumen baru baru bisa dicari sesudah sekitar 1 detik, karena index diperbarui berkala. Itu yang disebut <i>near real-time</i>. Hasil pencarian diurutkan menurut kecocokan.</p>
+<p><b>Pakai</b> untuk pencarian teks, saran pencarian, dan menelusuri log. <b>Jangan pakai</b> sebagai catatan utama transaksi atau untuk menggabung banyak tabel. Data aslinya tetap di database utama, lalu disalin ke mesin pencari.</p>`,
+      ],
+      cek: {
+        q: "Query match \"sapu sinar\" tanpa <code>operator</code> mengembalikan banyak barang merek Sinar yang bukan sapu. Kenapa?",
+        opsi: [
+          { t: "Bawaannya cukup salah satu kata cocok", benar: true, kenapa: "Operator bawaan match adalah OR." },
+          { t: "Index-nya belum diperbarui", kenapa: "Itu membuat barang baru belum muncul, bukan barang yang salah ikut muncul." },
+          { t: "Elasticsearch tidak bisa membaca dua kata", kenapa: "Teksnya dipecah menjadi kata, dan keduanya dicari." },
+        ],
+      },
+      latihan: ["adv-02-20"],
+    },
+    {
+      title: "Satu server tidak cukup. Pesanan dibagi bagaimana?",
+      topik: "sharding, shard key, hot partition",
+      isi: [
+        `<p>Andaikan pesanan TokoKita tumbuh seribu kali lipat. Data harus dibagi ke beberapa server. Membagi baris ke beberapa server disebut <b>sharding</b>, setiap server pemegang bagian disebut <b>shard</b>, dan kolom yang menentukan bagian mana disebut <b>shard key</b> (di DynamoDB dan Cosmos DB disebut partition key).</p>
+<p>Coba sharding ke tiga shard dengan <code>customer_id</code>: nomor shard adalah sisa bagi nomor pelanggan dengan 3.</p>`,
+        { sql: `select customer_id % 3 as shard, count(*) as pesanan
+from app.orders
+group by 1
+order by 1`, note: "Tiga shard berisi 3.957, 3.920, dan 4.130 pesanan. Rata, karena pelanggannya banyak." },
+        `<p>Sekarang pakai <code>channel</code> sebagai shard key. Nilainya cuma tiga, dan android saja sudah 5.426 dari 12.007 pesanan. Satu server jadi jauh lebih sibuk. Shard yang kebanjiran disebut <i>hot partition</i> (bagian panas), dan menambah server tidak menolong karena satu nilai tidak bisa dibelah.</p>
+<div class="tw"><table class="t"><tr><th>Periksa calon shard key</th><th>Kenapa</th></tr>
+<tr><td>Nilainya banyak</td><td>Nilai yang sedikit membatasi jumlah bagian</td></tr>
+<tr><td>Tidak didominasi satu nilai</td><td>Nilai yang sering muncul menumpuk di satu server</td></tr>
+<tr><td>Tidak terus naik</td><td>Tanggal atau nomor urut membuat semua tulisan baru masuk server yang sama. Pilihan lain: shard dari hash nilainya</td></tr>
+<tr><td>Dipakai di pertanyaan rutin</td><td>Pada sharding, permintaan tanpa shard key dikirim ke semua shard (<i>scatter-gather</i>)</td></tr></table></div>
+<p>Di MongoDB, program perantara bernama <code>mongos</code> mengarahkan query ke shard yang benar kalau shard key disebut. Di Azure Cosmos DB, satu nilai partition key paling banyak menyimpan 20 GB, dan nilainya tidak bisa diganti di tempat. Jadi pilih dengan hati-hati sejak awal.</p>`,
+      ],
+      cek: {
+        q: "Pesanan di-shard menurut tanggal pesanan. Toko sedang ramai. Apa yang terjadi?",
+        opsi: [
+          { t: "Tulisan baru menumpuk di satu shard", benar: true, kenapa: "Tanggal terus naik, jadi semua pesanan hari ini jatuh ke bagian yang sama." },
+          { t: "Tulisan terbagi rata ke semua shard", kenapa: "Yang rata adalah data lama, bukan tulisan yang sedang masuk." },
+          { t: "Server menolak shard key bertipe tanggal", kenapa: "Tipenya boleh. Masalahnya pada arah nilainya yang selalu naik." },
+        ],
+      },
+      latihan: ["adv-02-21"],
+    },
+    {
+      title: "Kabel antara dua server putus. Penjualan diteruskan atau dihentikan?",
+      topik: "CAP, partition tolerance",
+      isi: [
+        `<p>TokoKita menaruh salinan stok di dua server: Jakarta dan Surabaya. Stok toples tinggal 1. Lalu jaringan di antara keduanya putus. Pelanggan di Jakarta dan di Surabaya sama-sama menekan beli. Kedua server masih hidup, tetapi tidak bisa saling bertanya.</p>
+<div class="tw"><table class="t"><tr><th>Pilihan</th><th>Yang terjadi pada toples terakhir</th><th>Harganya</th></tr>
+<tr><td>Jaga angka tetap sama</td><td>Salah satu server menolak penjualan sampai tersambung lagi</td><td>Sebagian pelanggan tidak bisa membeli</td></tr>
+<tr><td>Tetap melayani</td><td>Keduanya menjual, lalu stok tercatat minus satu</td><td>Satu pesanan harus dibatalkan dan diperbaiki</td></tr></table></div>
+<p>Ini isi <b>teorema CAP</b>. Tiga hurufnya: <i>consistency</i> (semua orang melihat data yang sama pada saat yang sama), <i>availability</i> (setiap permintaan mendapat jawaban), dan <i>partition tolerance</i> (sistem tetap jalan walau sambungan antarserver putus). "Partition" di sini berarti jaringan terbelah, bukan partisi data.</p>
+<p>Putusnya jaringan tidak bisa dicegah di sistem yang tersebar di banyak server. Jadi pilihan nyatanya ada saat itu terjadi: mengorbankan C (tetap melayani, disebut AP) atau A (menolak demi angka benar, disebut CP). Saat jaringan normal, keduanya bisa didapat sekaligus. Huruf C di sini juga beda dengan C di ACID, yang bicara soal aturan data tidak dilanggar.</p>
+<p>Penggolongan produk sebagai CP atau AP hanya gambaran kasar, karena banyak database bisa diatur, misalnya tingkat konsistensi Cosmos DB di halaman berikut. Tanyakan per jenis data: stok dan pembayaran lebih aman menolak, sedangkan jumlah suka boleh tertinggal.</p>`,
+      ],
+      cek: {
+        q: "Saat jaringan terbelah, halaman jumlah \"suka\" sebuah produk tetap menampilkan angka yang mungkin tertinggal. Pilihan apa yang diambil?",
+        opsi: [
+          { t: "Tetap tersedia, konsistensi dilonggarkan", benar: true, kenapa: "Pengguna tetap dijawab walau angkanya belum sama di semua server." },
+          { t: "Konsisten, ketersediaan dikorbankan", kenapa: "Kalau begitu halaman menolak menjawab sampai jaringan pulih." },
+          { t: "Keduanya penuh, tanpa ada yang dikorbankan", kenapa: "Selama jaringan terbelah, dua server tidak bisa memastikan angkanya sama sambil tetap melayani." },
+        ],
+      },
+      latihan: ["adv-02-22"],
     },
     {
       title: "Ulasan baru belum muncul. Dan apa semua harus pindah?",
@@ -328,6 +509,7 @@ docker exec latihan-redis redis-cli TTL keranjang:322`, keluaran: "PONG\nOK\n3\n
 <tr><td>Pembacaan per kunci yang sangat cepat, cache</td><td>Key-value</td></tr>
 <tr><td>Data sensor berkolom banyak, jarang terisi, dan sering ditulis</td><td>Wide-column, atau database time series (khusus data berurutan waktu)</td></tr>
 <tr><td>Penelusuran hubungan yang dalam</td><td>Graf</td></tr>
+<tr><td>Mencari kata di dalam teks, hasil diurutkan menurut kecocokan</td><td>Mesin pencari, misalnya Elasticsearch</td></tr>
 <tr><td>Analisis riwayat dalam jumlah besar</td><td>Analitik/OLAP</td></tr></table></div>
 <p>Jadi pembayaran dan rekonsiliasi keuangan TokoKita tetap relasional, sedangkan katalog cocok menjadi dokumen. Panduan itu juga memberi tanda bahaya: kalau orang makin sering meminta gabungan data yang tidak direncanakan dari database dokumen, siapkan juga salinan relasional untuk dibaca.</p>
 <p>Pilihannya tidak harus salah satu. PostgreSQL dengan jsonb dan SQL Server dengan fungsi JSON menyimpan kolom biasa dan dokumen di satu tabel. Untuk analisis, data NoSQL tetap dimuat ke gudang data atau lakehouse, misalnya lewat mirroring Cosmos DB ke OneLake.</p>`,
@@ -343,6 +525,31 @@ docker exec latihan-redis redis-cli TTL keranjang:322`, keluaran: "PONG\nOK\n3\n
       latihan: ["adv-02-03"],
     },
   ],
+  perintah: [
+{ kelompok: "jsonb di PostgreSQL", bentuk: "doc -> 'kunci'", arti: "Nilai kunci sebagai jsonb. Membandingkannya dengan teks biasa gagal." },
+    { bentuk: "doc ->> 'kunci'", arti: "Nilai kunci sebagai teks. Kunci yang tidak ada menghasilkan NULL." },
+    { bentuk: "doc -> 'items' -> 1", arti: "Elemen kedua larik. Nomor mulai 0, angka negatif dari belakang." },
+    { bentuk: "doc @> '{\"kunci\": nilai}'", arti: "True kalau dokumen memuat potongan itu, termasuk di dalam larik." },
+    { bentuk: "doc ? 'kunci'", arti: "True kalau kuncinya ada, walaupun nilainya JSON null." },
+    { bentuk: "jsonb_build_object('kunci1', nilai1, 'kunci2', nilai2, ...)", arti: "Membuat satu objek dari pasangan kunci dan nilai." },
+    { bentuk: "jsonb_agg(nilai ORDER BY kolom)", arti: "Mengumpulkan banyak baris menjadi satu larik. Tanpa ORDER BY urutannya tidak tentu." },
+    { bentuk: "CROSS JOIN jsonb_array_elements(doc -> 'items') AS b", arti: "Membongkar larik menjadi satu baris per elemen." },
+    { bentuk: "jsonb_pretty(doc)", arti: "Teks JSON yang menjorok supaya mudah dibaca." },
+    { bentuk: "jsonb_typeof(nilai)", arti: "Jenis nilai JSON, misalnya untuk membedakan null." },
+    { kelompok: "Meratakan dokumen di pandas", bentuk: "pd.json_normalize(data)", arti: "List dict menjadi DataFrame; objek bersarang menjadi kolom bertitik. Larik dibiarkan utuh.", lain: true },
+    { bentuk: "pd.json_normalize(data, record_path=\"items\", meta=[\"id\"], errors=\"ignore\")", arti: "Satu baris per elemen larik, kunci induk ikut disalin. errors=\"ignore\" mengabaikan kunci meta yang hilang.", lain: true },
+    { kelompok: "MongoDB", bentuk: "mongosh namadb --quiet --eval \"perintah\"", arti: "Menjalankan satu perintah JavaScript.", lain: true },
+    { bentuk: "db.pesanan.insertOne({...})", arti: "Menyimpan satu dokumen. _id yang sudah ada ditolak (E11000).", lain: true },
+    { bentuk: "db.pesanan.countDocuments({ 'items.product_id': 82 })", arti: "Menghitung dokumen yang larik items-nya punya setidaknya satu barang itu.", lain: true },
+    { kelompok: "Redis", bentuk: "SET kunci nilai EX detik", arti: "Menyimpan dengan batas waktu. Dengan NX hanya kalau kunci belum ada.", lain: true },
+    { bentuk: "GET kunci", arti: "Membaca nilai.", lain: true },
+    { bentuk: "TTL kunci", arti: "Sisa umur dalam detik; -1 tanpa batas, -2 kunci tidak ada.", lain: true },
+    { kelompok: "Database NoSQL lain (dibaca saja)", bentuk: "aws dynamodb query --table-name tabel\n  --key-condition-expression \"kunci = :v\"\n  --expression-attribute-values file://nilai.json", arti: "Membaca item satu partition key di DynamoDB.", lain: true },
+    { bentuk: "SELECT kolom FROM tabel WHERE partition_key = nilai LIMIT n;", arti: "Query CQL Cassandra. Tanpa partition key butuh ALLOW FILTERING, yang memindai semua.", lain: true },
+    { bentuk: "CREATE (a:Label {id: 1})-[:JENIS]->(b:Label {id: 2})", arti: "Membuat node dan hubungan di Neo4j.", lain: true },
+    { bentuk: "MATCH (a:Label)-[:JENIS]->(b) RETURN b", arti: "Mencari pola hubungan di Neo4j.", lain: true },
+    { bentuk: "GET /index/_search\n{ \"query\": { \"match\": { \"field\": { \"query\": \"kata\", \"operator\": \"and\" } } } }", arti: "Pencarian teks di Elasticsearch. Tanpa operator, cukup satu kata cocok.", lain: true },
+  ],
   tsql: [
     { pg: "kolom jsonb", tsql: "kolom json (SQL Server 2025, Azure SQL Database) atau nvarchar(max)", note: "Tipe <code>json</code> menyimpan dokumen dalam bentuk biner dan tersedia umum mulai SQL Server 2025. Versi lama menyimpan JSON sebagai teks <code>nvarchar</code>." },
     { pg: "doc ->> 'status'", tsql: "JSON_VALUE(doc, '$.status')", note: "JSON_VALUE mengambil nilai tunggal (skalar). Jalur ditulis dengan <code>$.</code> di depan." },
@@ -352,6 +559,8 @@ docker exec latihan-redis redis-cli TTL keranjang:322`, keluaran: "PONG\nOK\n3\n
     { pg: "doc @> '{...}'", tsql: "JSON_CONTAINS (SQL Server 2025)", note: "SQL Server 2025 menambah fungsi JSON_CONTAINS. Bab ini tidak membahas aturan pencocokannya; baca dokumentasi resminya sebelum memakai." },
   ],
   summary: [
+    "DynamoDB dibaca lewat partition key; Cassandra merancang satu tabel per pertanyaan; Neo4j menelusuri hubungan; Elasticsearch mencari kata lewat inverted index.",
+    "Sharding membagi data menurut shard key yang harus banyak nilainya, merata, dan dipakai saat membaca. Saat jaringan putus, CAP memaksa memilih konsisten atau tersedia.",
     "NoSQL = database nonrelasional, dioptimalkan untuk skema fleksibel, horizontal scale, dan pola akses tertentu. Jenis utamanya dokumen, key-value, wide-column, dan graf.",
     "Model dokumen: data yang dibaca bersama disimpan bersama. Embed untuk data milik induk yang kecil dan dibaca bersama (barang pesanan); referensi untuk data yang berdiri sendiri atau tumbuh tanpa batas (pelanggan).",
     "PostgreSQL: pakai <code>jsonb</code>. <code>-&gt;</code> memberi jsonb, <code>-&gt;&gt;</code> memberi teks, <code>@&gt;</code> memeriksa apakah dokumen memuat dokumen lain. <code>jsonb_build_object</code> dan <code>jsonb_agg(... order by ...)</code> menyusun dokumen dari tabel.",

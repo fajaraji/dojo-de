@@ -28,7 +28,7 @@ export default {
   title: "Keamanan, tata kelola, dan monitoring data",
   topik: "data pribadi, GRANT, view, row-level security, masking, hash bergaram, katalog data, audit log, monitoring, insiden",
   lead: "Anak magang ternyata bisa membaca nomor telepon semua pelanggan. Kamu menutup aksesnya tanpa menghentikan pekerjaannya, mencatat siapa pemilik datanya, lalu menangani satu insiden: laporan kosong di Sabtu pagi.",
-  minutes: 90,
+  minutes: 120,
   goals: [
     "Menunjuk kolom data pribadi di TokoKita dan memberi setiap kolom kelas klasifikasi.",
     "Memberi hak akses minimum di PostgreSQL dengan <code>CREATE ROLE</code>, <code>GRANT</code>, dan <code>REVOKE</code>, lalu mengujinya dengan <code>SET ROLE</code>.",
@@ -36,6 +36,7 @@ export default {
     "Menyamarkan data dengan masking (tampilkan sebagian) dan pseudonimisasi (hash bergaram) di SQL maupun Python.",
     "Menjelaskan katalog data, pemilik data, glosarium bisnis, dan lineage, termasuk padanannya di Microsoft Fabric.",
     "Memantau pipeline dari catatan run: gagal, sukses tapi kosong, dan terlambat dari SLA, lalu menjelaskan alert dan audit log.",
+    "Menjelaskan enkripsi saat disimpan dan dikirim, rotasi rahasia, serta beda ISO 27001, SOC 2, dan Cyber Essentials.",
     "Menangani satu insiden sampai selesai: balas, ukur dampak, baca log, isi ulang datanya tanpa baris dobel, lalu tulis kabarnya dalam bahasa Inggris.",
   ],
   terms: [
@@ -58,6 +59,11 @@ export default {
     { term: "insiden", def: "Kejadian yang mengganggu pemakai data dan perlu segera ditangani, misalnya laporan yang kosong. Dalam bahasa Inggris: <i>incident</i>." },
     { term: "postmortem", def: "Catatan tertulis sesudah insiden: apa yang terjadi, dampaknya, tindakan yang diambil, penyebabnya, dan tindak lanjutnya, tanpa menyalahkan orang." },
     { term: "audit log", def: "Catatan tentang siapa melakukan apa, kapan, dan terhadap data mana, yang disimpan supaya bisa diperiksa kemudian." },
+    { term: "enkripsi", def: "Mengubah data menjadi teks acak yang hanya bisa dibuka dengan kunci, saat disimpan atau saat dikirim." },
+    { term: "tls", def: "Transport Layer Security: protokol yang mengenkripsi sambungan jaringan dan, kalau diperiksa, memastikan server yang dituju asli." },
+    { term: "rotasi rahasia", def: "Mengganti password, token, atau kunci secara berkala dan saat bocor." },
+    { term: "iso 27001", def: "Standar internasional untuk sistem pengelolaan keamanan informasi; perusahaan bisa disertifikasi." },
+    { term: "cyber essentials", def: "Skema sertifikasi keamanan siber dasar dari pemerintah Inggris dengan lima pengendalian teknis." },
   ],
   introduces: ["RIGHT()"],
   sections: [
@@ -313,6 +319,72 @@ print("garam lain:", hashlib.sha256(("garam-lain" + "1").encode("utf-8")).hexdig
       ] },
       latihan: ["adv-04-08", "adv-04-12", "adv-04-02"],
     },
+{
+      title: "Laptop hilang atau kabel disadap: datanya masih aman?",
+      topik: "enkripsi saat disimpan, TLS",
+      isi: [
+        `<p>Hak akses hanya berlaku kalau orang masuk lewat database. Orang yang mencuri disk, atau yang menyadap jaringan antara aplikasi dan database, tidak bertanya lewat GRANT. Penangkalnya <b>enkripsi</b>: mengubah data menjadi teks acak yang hanya bisa dibuka dengan kunci.</p>
+<div class="tw"><table class="t"><tr><th>Keadaan data</th><th>Yang dilindungi</th><th>Contoh</th></tr>
+<tr><td><b>Saat disimpan</b> (<i>at rest</i>)</td><td>Disk atau cadangan yang dicuri</td><td>Enkripsi disk (LUKS di Linux), enkripsi bawaan penyimpanan cloud</td></tr>
+<tr><td><b>Saat dikirim</b> (<i>in transit</i>)</td><td>Data yang lewat jaringan</td><td>TLS</td></tr></table></div>
+<p>Azure Storage mengenkripsi semua akun secara bawaan dengan AES-256 (standar enkripsi yang umum), dan tidak bisa dimatikan. Kuncinya diurus Microsoft, atau kamu bisa memakai kunci sendiri di Key Vault (<i>customer-managed key</i>). Caranya berlapis: data dikunci dengan kunci data, lalu kunci data itu dikunci lagi dengan kunci induk. Cara ini disebut <i>envelope encryption</i>. Enkripsi disk tidak melindungi apa pun selagi server menyala dan orang masuk dengan akun yang sah.</p>
+<h3>TLS: sambungan yang terkunci</h3>
+<p><b>TLS</b> (<i>Transport Layer Security</i>, dulu sering disebut SSL) mengenkripsi sambungan, sehingga password, query, dan hasilnya tidak terbaca di jalan. Di PostgreSQL, program memilih seberapa ketat lewat <code>sslmode</code>:</p>
+<div class="tw"><table class="t"><tr><th>sslmode</th><th>Terenkripsi?</th><th>Server dipastikan asli?</th></tr>
+<tr><td><code>disable</code></td><td>Tidak</td><td>Tidak</td></tr>
+<tr><td><code>prefer</code> (bawaan)</td><td>Mungkin</td><td>Tidak</td></tr>
+<tr><td><code>require</code></td><td>Ya</td><td>Tidak</td></tr>
+<tr><td><code>verify-full</code></td><td>Ya</td><td>Ya, sertifikat dan nama server dicocokkan</td></tr></table></div>
+<p>Bawaan <code>prefer</code> tidak disarankan untuk sambungan yang harus aman: kalau server menolak TLS, sambungan tetap jalan tanpa enkripsi. Untuk data pelanggan, pakai <code>verify-full</code>, supaya penyerang yang menyamar sebagai server ketahuan.</p>`,
+        { lang: "file", filename: "koneksi.txt", code: `postgresql://analis@db.tokokita.example:5432/tokokita?sslmode=verify-full&sslrootcert=ca.pem`, note: "Hanya dibaca. <code>sslrootcert</code> menunjuk sertifikat penerbit yang kamu percaya." },
+        `<p>Di sisi server, baris <code>hostssl</code> di <code>pg_hba.conf</code> (berkas aturan masuk PostgreSQL) memaksa klien memakai TLS. View <code>pg_stat_ssl</code> menunjukkan sambungan mana yang terenkripsi. Di mesin latihan, TLS mati karena tidak ada jaringan:</p>`,
+        { sql: `select name as pengaturan, setting as nilai
+from pg_settings
+where name in ('ssl', 'password_encryption')
+order by name`, note: "<code>ssl</code> off. <code>password_encryption</code> menunjukkan cara password disimpan, di sini scram-sha-256: yang disimpan hasil hash, bukan passwordnya." },
+      ],
+      cek: {
+        q: "Aplikasi tersambung dengan <code>sslmode=require</code>. Apa yang belum dijamin?",
+        opsi: [
+          { t: "Server yang dituju benar-benar asli", benar: true, kenapa: "require mengenkripsi, tetapi tidak memeriksa sertifikat dan nama server." },
+          { t: "Sambungannya terenkripsi", kenapa: "Itu justru dijamin oleh require." },
+          { t: "Disk server terenkripsi", kenapa: "Itu urusan enkripsi saat disimpan, bukan pengaturan sambungan." },
+        ],
+      },
+      latihan: ["adv-04-20"],
+    },
+    {
+      title: "Password database ikut ter-commit ke Git. Cukup dihapus?",
+      topik: "penyimpanan rahasia, rotasi",
+      isi: [
+        `<p>Seorang rekan menaruh password di <code>config.py</code>, mendorongnya ke GitHub, lalu menghapusnya di commit berikutnya. Password itu masih ada di riwayat Git, dan mungkin sudah disalin orang.</p>
+<p>Urutan yang benar: <b>ganti dulu rahasianya</b> (cabut yang lama). Sesudah yang lama tidak berlaku, riwayat biasanya tidak perlu ditulis ulang. Menulis ulang riwayat tidak menarik salinan yang sudah diambil orang lain. GitHub punya <i>secret scanning</i> yang mencari kunci bocor di riwayat repositori.</p>
+<p>Mencegahnya: simpan <b>rahasia</b> (<i>secret</i>: password, token, kunci) di tempat khusus, bukan di kode.</p>
+<div class="tw"><table class="t"><tr><th>Tempat</th><th>Kapan dipakai</th></tr>
+<tr><td>Variabel lingkungan, berkas <code>.env</code> yang di-<code>.gitignore</code></td><td>Latihan di laptop</td></tr>
+<tr><td>Penyimpanan rahasia di layanan CI, misalnya GitHub Actions secrets</td><td>Pipeline otomatis</td></tr>
+<tr><td>Layanan seperti Azure Key Vault</td><td>Produksi: akses diatur dan dicatat</td></tr>
+<tr><td>Identitas terkelola (program dikenali platform tanpa password)</td><td>Kalau tersedia, pilihan terbaik karena tidak ada rahasia yang disimpan</td></tr></table></div>
+<p><b>Rotasi rahasia</b> berarti mengganti rahasia secara berkala, bukan hanya saat bocor. Dokumentasi Azure tidak menetapkan satu jangka: ikuti kebijakan perusahaan, dengan contoh 60 sampai 90 hari. Periksa sendiri mana yang sudah lewat 90 hari:</p>`,
+        { lang: "py", code: `import datetime as dt
+
+hari_ini = dt.date(2025, 10, 31)
+rahasia = [("password_db", "2025-06-01"), ("token_api", "2025-09-15"), ("kunci_storage", "2025-07-20")]
+for nama, terakhir in rahasia:
+    umur = (hari_ini - dt.date.fromisoformat(terakhir)).days
+    print(nama, umur, "hari", "GANTI" if umur > 90 else "aman")`, note: "Daftar ini contoh buatan. Password dan kunci penyimpanan sudah lewat 90 hari." },
+        `<p>Supaya rotasi tidak mematikan aplikasi, banyak layanan memberi dua kunci. Akun penyimpanan Azure punya <code>key1</code> dan <code>key2</code>: pindahkan aplikasi ke kunci kedua, buat ulang kunci pertama, pindahkan kembali, lalu buat ulang kunci kedua. Token berbagi (<i>SAS</i>) yang ditandatangani kunci lama ikut tidak berlaku.</p>`,
+      ],
+      cek: {
+        q: "Token API bocor di commit yang sudah didorong. Langkah pertama?",
+        opsi: [
+          { t: "Cabut token itu dan buat yang baru", benar: true, kenapa: "Yang sudah bocor harus dianggap diketahui orang; hanya pencabutan yang menghentikannya." },
+          { t: "Tulis ulang riwayat Git lebih dulu", kenapa: "Lama, dan salinan yang sudah diambil tetap ada." },
+          { t: "Hapus di commit baru", kenapa: "Token masih ada di riwayat." },
+        ],
+      },
+      latihan: ["adv-04-21", "adv-04-22"],
+    },
     {
       title: "Auditor bertanya: data ini milik siapa?",
       isi: [
@@ -347,6 +419,29 @@ order by name;`, note: "pg_settings berisi semua pengaturan server. Di halaman i
         { t: "Pemilik data, misalnya tim CRM", benar: true, kenapa: "Pemilik data menentukan arti data dan menyetujui siapa yang boleh memakainya." },
         { t: "Atasan si analis, karena ia yang memberi tugas", kenapa: "Atasan bisa menjelaskan kebutuhannya, tetapi bukan penanggung jawab data pelanggan." },
       ] },
+    },
+{
+      title: "Klien Inggris bertanya: apakah kalian punya sertifikat keamanan?",
+      topik: "ISO 27001, SOC 2, Cyber Essentials",
+      isi: [
+        `<p>Calon klien mengirim kuesioner: <i>Are you ISO 27001 certified, do you have a SOC 2 report, or Cyber Essentials?</i> Ketiganya cara pihak luar memeriksa apakah perusahaan menjaga data dengan baik. Kamu tidak mengurusnya sendiri, tetapi pekerjaanmu (hak akses, audit log, enkripsi) menjadi bukti yang diperiksa.</p>
+<div class="tw"><table class="t"><tr><th></th><th>Apa itu</th><th>Hasilnya</th></tr>
+<tr><td><b>ISO 27001</b></td><td>Standar internasional untuk ISMS (<i>Information Security Management System</i>), yaitu sistem pengelolaan keamanan informasi: risiko, aturan, dan peninjauannya</td><td>Sertifikat dari badan sertifikasi terakreditasi, diaudit berkala</td></tr>
+<tr><td><b>SOC 2</b></td><td>Laporan menurut kriteria AICPA (ikatan akuntan publik Amerika): keamanan, ketersediaan, ketepatan pemrosesan, kerahasiaan, dan privasi</td><td>Laporan berisi pendapat auditor independen, bukan sertifikat</td></tr>
+<tr><td><b>Cyber Essentials</b></td><td>Skema pemerintah Inggris (NCSC, pusat keamanan siber nasionalnya) dengan lima pengendalian teknis</td><td>Sertifikat; versi <b>Plus</b> diuji teknis oleh pihak independen</td></tr></table></div>
+<p>Laporan SOC 2 punya dua jenis. <i>Type 1</i> tidak menilai kinerja selama suatu periode. <i>Type 2</i> menilai apakah pengendalian benar-benar berjalan selama periode tertentu, sehingga lebih meyakinkan.</p>
+<p>Lima pengendalian Cyber Essentials: <i>firewall</i> (penyaring lalu lintas jaringan), pengaturan yang aman, pembaruan keamanan, pengendalian akses pengguna, dan perlindungan dari program jahat. Cyber Essentials dasar berupa penilaian diri yang diperiksa penilai.</p>
+<p>Untuk kamu, artinya sehari-hari: hak akses minimum ditinjau berkala, audit log disimpan, perubahan lewat pull request, dan insiden dicatat. Auditor meminta bukti, bukan janji. Sertifikat satu layanan cloud juga tidak otomatis berlaku untuk caramu memakainya.</p>`,
+      ],
+      cek: {
+        q: "Vendor mengirim laporan SOC 2 Type 1. Klien ingin tahu apakah pengendaliannya berjalan konsisten setahun ini. Apa jawabanmu?",
+        opsi: [
+          { t: "Minta laporan Type 2", benar: true, kenapa: "Type 2 menilai jalannya pengendalian selama suatu periode." },
+          { t: "Type 1 sudah cukup", kenapa: "Type 1 tidak melihat kinerja selama periode waktu." },
+          { t: "Minta sertifikat SOC 2", kenapa: "SOC 2 berupa laporan auditor, bukan sertifikat." },
+        ],
+      },
+      latihan: ["adv-04-23", "adv-04-24"],
     },
     {
       title: "Pipeline berwarna hijau, datanya kosong",
@@ -457,6 +552,25 @@ where event_ts >= timestamp '2025-10-31'
       ] },
       latihan: ["adv-04-17", "adv-04-19"],
     },
+  ],
+  perintah: [
+{ kelompok: "Hak akses", bentuk: "CREATE ROLE nama", arti: "Membuat role. Bawaannya tidak bisa login." },
+    { bentuk: "GRANT USAGE ON SCHEMA skema TO nama", arti: "Tanpa ini hak atas tabel di skema tidak bisa dipakai." },
+    { bentuk: "GRANT SELECT ON tabel TO nama", arti: "Memberi hak baca. TO PUBLIC memberi ke semua role." },
+    { bentuk: "GRANT SELECT (kolom1, kolom2) ON tabel TO nama", arti: "Hak per kolom; select * lalu ditolak." },
+    { bentuk: "REVOKE SELECT ON tabel FROM nama", arti: "Mencabut hak." },
+    { bentuk: "SET ROLE nama\nRESET ROLE", arti: "Menguji hak sebagai role itu. Superuser melewati pemeriksaan, jadi jangan menguji dengan akunmu sendiri." },
+    { bentuk: "has_table_privilege('nama', 'skema.tabel', 'SELECT')", arti: "Menjawab boleh atau tidak tanpa error." },
+    { kelompok: "Membatasi kolom dan baris", bentuk: "CREATE VIEW nama AS SELECT kolom FROM tabel", arti: "View tanpa kolom pribadi. Bawaannya memakai hak pemilik view." },
+    { bentuk: "ALTER TABLE tabel ENABLE ROW LEVEL SECURITY", arti: "Menyalakan pembatasan baris. Tanpa policy, tidak ada baris terlihat." },
+    { bentuk: "CREATE POLICY nama ON tabel FOR SELECT TO role USING (syarat)", arti: "Baris yang syaratnya benar terlihat. Pemilik tabel dan superuser melewatinya." },
+    { kelompok: "Menyamarkan", bentuk: "right(teks, n)", arti: "n karakter terakhir, untuk masking. Masking tanpa pembatasan hak tidak melindungi." },
+    { bentuk: "encode(sha256(convert_to(garam || nilai, 'UTF8')), 'hex')", arti: "Kode samaran. convert_to mengubah teks menjadi byte; tanpa garam bisa ditebak." },
+    { bentuk: "hashlib.sha256(byte).hexdigest()", arti: "Padanan di Python. Bukan untuk menyimpan password.", lain: true },
+    { kelompok: "Mencatat dan memeriksa", bentuk: "COMMENT ON COLUMN skema.tabel.kolom IS 'teks'", arti: "Mencatat kelas data. Komentar terbaca semua pengguna." },
+    { bentuk: "log_statement = none | ddl | mod | all", arti: "Audit perintah di PostgreSQL. Log bisa berisi data sensitif.", lain: true },
+    { kelompok: "Sambungan aman", bentuk: "sslmode=verify-full", arti: "Enkripsi TLS dan pemeriksaan sertifikat serta nama server. Bawaan prefer tidak memeriksa.", lain: true },
+    { bentuk: "hostssl database user alamat metode", arti: "Baris pg_hba.conf yang mewajibkan TLS.", lain: true },
   ],
   tsql: [
     { pg: "create role analis_laporan;", tsql: "CREATE ROLE analis_laporan;\nCREATE USER budi WITHOUT LOGIN;\nALTER ROLE analis_laporan ADD MEMBER budi;", note: "Di SQL Server, CREATE ROLE membuat role database (kelompok) di database aktif saja. Login (tingkat server) dan user (tingkat database) adalah dua hal terpisah; anggota ditambahkan dengan ALTER ROLE ... ADD MEMBER." },

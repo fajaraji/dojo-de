@@ -164,4 +164,40 @@ print((~gagal & mekar).sum())`,
     { id: "py-06-14", kind: "explain", level: "wawancara", prompt: "Pertanyaan wawancara: \"Data mentah dari sistem sumber akan disimpan di lakehouse dan dibaca berkali-kali oleh analis. Kenapa kamu menyimpannya sebagai Parquet, bukan CSV?\" Jawab dengan kalimatmu sendiri, sebut minimal tiga alasan.",
       model: "Pertama, Parquet menyimpan tipe setiap kolom, jadi tanggal tetap tanggal dan bilangan bulat yang boleh kosong tetap bilangan bulat. CSV hanya teks, sehingga setiap pembaca harus menebak tipe lagi dan bisa menebak berbeda. Kedua, Parquet menyimpan data per kolom dan mengompresi setiap kolom, sehingga berkasnya lebih kecil; di data pesanan TokoKita, Parquet sekitar 35% ukuran CSV. Ketiga, analis biasanya hanya butuh beberapa kolom. Parquet bisa dibaca per kolom, dan statistik min/max di metadata membuat pembaca bisa melewati row group yang tidak berisi data yang dicari, sehingga lebih cepat. Terakhir, Parquet adalah dasar Delta Lake dan OneLake di Microsoft Fabric, jadi formatnya langsung cocok dengan lakehouse.",
       hint: "Pikirkan tipe data, ukuran berkas, membaca sebagian kolom, dan alat yang dipakai di lakehouse." },
+    { id: "py-06-15", kind: "py", prompt: "Kode awal menulis berkas bertitik koma dengan satu baris judul. Baca dengan benar, lalu cetak <code>print(t.shape)</code>: <code>(2, 3)</code>.", start: "import pandas as pd\n\nopen(\"/kerja/a.csv\", \"w\").write(\"LAPORAN\\nsku;qty;kota\\nTK-1;2;Medan\\nTK-2;5;Depok\\n\")\nt = pd.read_csv(\"/kerja/a.csv\")\nprint(t.shape)\n", solution: `import pandas as pd
+
+open("/kerja/a.csv", "w").write("LAPORAN\\nsku;qty;kota\\nTK-1;2;Medan\\nTK-2;5;Depok\\n")
+t = pd.read_csv("/kerja/a.csv", sep=";", skiprows=1)
+print(t.shape)`, why: "<code>sep=\";\"</code> memisah kolom dengan benar dan <code>skiprows=1</code> melewati baris judul laporan.", hint: "Dua parameter: pemisah, dan jumlah baris yang dilewati." },
+    { id: "py-06-16", kind: "py", prompt: "Berkas berisi angka bergaya <code>1.234,50</code> dan tanda <code>-</code> untuk kosong. Baca supaya kolom <code>harga</code> menjadi angka, lalu cetak dua baris: <code>t[\"harga\"].sum()</code> (<code>36134.5</code>) dan jumlah kosongnya (<code>1</code>).", start: "import pandas as pd\n\nopen(\"/kerja/b.csv\", \"w\").write(\"sku;harga\\nTK-1;1.234,50\\nTK-2;34.900,00\\nTK-3;-\\n\")\n", solution: `import pandas as pd
+
+open("/kerja/b.csv", "w").write("sku;harga\\nTK-1;1.234,50\\nTK-2;34.900,00\\nTK-3;-\\n")
+t = pd.read_csv("/kerja/b.csv", sep=";", decimal=",", thousands=".", na_values=["-"])
+print(t["harga"].sum())
+print(t["harga"].isna().sum())`, why: "<code>thousands</code> dan <code>decimal</code> menjelaskan gaya angkanya, dan <code>na_values</code> mengubah <code>-</code> menjadi NaN.", hint: "<code>sep</code>, <code>decimal</code>, <code>thousands</code>, dan <code>na_values</code>." },
+    { id: "py-06-17", kind: "choice", prompt: "Berkas berisi <code>03/04/2025</code> yang berarti 3 April. <code>read_csv(…, parse_dates=[\"tgl\"])</code> tanpa <code>date_format</code> membacanya sebagai apa?", options: ["3 April 2025", "4 Maret 2025", "Teks apa adanya", "Error ValueError"], answer: 1, why: "Tanpa bentuk yang disebut, pandas menebak bulan di depan selama nilainya masuk akal, dan tidak memberi tanda apa pun. Tulis <code>date_format=\"%d/%m/%Y\"</code>.", hint: "03 bisa dibaca sebagai bulan." },
+    { id: "py-06-18", kind: "py", prompt: "Baca <code>/data/app/customers.csv</code>, hanya kolom <code>customer_id</code> dan <code>phone</code>, dengan <code>phone</code> sebagai teks. Cetak telepon baris pertama: <code>087883032573</code>.", start: "import pandas as pd\n\n", solution: `import pandas as pd
+
+c = pd.read_csv("/data/app/customers.csv", usecols=["customer_id", "phone"], dtype={"phone": "str"})
+print(c["phone"][0])`, why: "<code>usecols</code> memilih kolom dan <code>dtype</code> mencegah telepon ditebak sebagai angka.", hint: "<code>usecols=[...]</code> dan <code>dtype={...}</code>." },
+    { id: "py-06-19", kind: "choice", prompt: "<code>read_csv</code> berhenti dengan <code>UnicodeDecodeError</code> pada berkas yang disimpan dari Excel lama di Windows. Langkah pertama yang wajar?", options: ["Coba encoding=\"cp1252\" lalu periksa hurufnya", "Tambahkan on_bad_lines=\"skip\" pada pembacaan", "Ubah semua kolom dengan astype(str)", "Hapus baris yang memuat huruf beraksen"], answer: 0, why: "Error itu soal cara byte diterjemahkan menjadi huruf. cp1252 adalah dugaan yang wajar untuk berkas seperti itu, dan hasilnya tetap harus dilihat.", hint: "Masalahnya pada penerjemahan byte menjadi huruf." },
+    { id: "py-06-20", kind: "py", prompt: "Berkas punya satu baris yang kolomnya kelebihan. Baca dengan fungsi penampung (<code>engine=\"python\"</code>), lalu cetak jumlah baris yang lolos (<code>2</code>) dan jumlah yang ditolak (<code>1</code>).", start: "import pandas as pd\n\nopen(\"/kerja/c.csv\", \"w\").write(\"sku,nama\\nTK-1,Kopi\\nTK-2,Teh, hijau\\nTK-3,Gula\\n\")\nditolak = []\n", solution: `import pandas as pd
+
+open("/kerja/c.csv", "w").write("sku,nama\\nTK-1,Kopi\\nTK-2,Teh, hijau\\nTK-3,Gula\\n")
+ditolak = []
+
+def catat(potongan):
+    ditolak.append(potongan)
+    return None
+
+t = pd.read_csv("/kerja/c.csv", on_bad_lines=catat, engine="python")
+print(len(t))
+print(len(ditolak))`, why: "Fungsi dipanggil untuk setiap baris yang kolomnya kelebihan. Ia menyimpan isinya lalu mengembalikan <code>None</code> supaya baris itu dibuang.", hint: "Fungsi satu parameter yang memakai <code>append</code> dan mengembalikan <code>None</code>." },
+    { id: "py-06-21", kind: "multi", prompt: "Kolom <code>qty</code> berisi 5.0, 2.0, dan NaN. Mana yang benar?", options: ["astype(\"int64\") memunculkan error", "astype(\"Int64\") menyimpan kosong sebagai <NA>", "dropna() mengisi kosong dengan 0", "sum() menghitung NaN sebagai galat"], answer: [0, 1], why: "int64 tidak punya tempat untuk kosong, sedangkan Int64 punya. dropna membuang baris, bukan mengisi, dan sum melewati NaN.", hint: "Pilih dua." },
+    { id: "py-06-22", kind: "py", prompt: "Dari <code>nama</code>, ambil angka berat yang diikuti <code>g</code> dengan <code>str.extract</code>, ubah dengan <code>pd.to_numeric</code>, lalu cetak jumlahnya: <code>700.0</code>.", start: "import pandas as pd\n\nnama = pd.Series([\"Kopi 200g\", \"Gula 500g\", \"Teh 25 kantong\"])\n", solution: `import pandas as pd
+
+nama = pd.Series(["Kopi 200g", "Gula 500g", "Teh 25 kantong"])
+berat = pd.to_numeric(nama.str.extract(r"(\\d+)g")[0])
+print(berat.sum())`, why: "Pola <code>(\\d+)g</code> hanya cocok dengan angka yang diikuti g. Teh tidak cocok sehingga NaN, dan <code>sum</code> melewatinya.", hint: "Hasil <code>extract</code> adalah tabel; ambil kolom <code>[0]</code>." },
+    { id: "py-06-23", kind: "choice", prompt: "Dari 61 baris masuk, 49 lolos dan 11 ada di berkas penolakan. Apa artinya?", options: ["Ada satu baris yang hilang tanpa tercatat", "Satu baris lolos sekaligus ditolak", "Angka itu wajar untuk data dobel", "Berkas penolakan memuat judul kolom"], answer: 0, why: "49 + 11 = 60, bukan 61. Setiap baris masuk harus berakhir di salah satu tempat.", hint: "Jumlahkan keduanya." },
   ];
